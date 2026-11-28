@@ -760,6 +760,19 @@
     return varlik.cevrimiciSayisi(idler);
   });
 
+  const yazanMetni = $derived(
+    zaman.yazanlar.length === 1
+      ? t("yaziyor.bir", { ad: zaman.yazanlar[0].ad })
+      : zaman.yazanlar.length === 2
+        ? t("yaziyor.iki", { a: zaman.yazanlar[0].ad, b: zaman.yazanlar[1].ad })
+        : t("yaziyor.cok", { n: zaman.yazanlar.length }),
+  );
+
+  /** Call this room: a DM rings the other person, a group starts (or joins) a group call. · Bu odayı ara: DM karşı tarafı çaldırır, grup bir grup araması başlatır (ya da katılır). */
+  function odayiAra() {
+    if (bilgi) void arama.ara({ id: bilgi.id, ad: bilgi.ad, avatarHarf: bilgi.avatarHarf, avatarMxc: bilgi.avatarMxc });
+  }
+
   /** Unread total across all other chats (excluding this open room), shown on the phone back button. · Açık oda dışındaki diğer sohbetlerdeki okunmamış toplamı (telefonda geri düğmesinde). */
   const digerOkunmamis = $derived(
     odalar.liste.reduce((n, o) => (o.id === buOda || o.davet || o.alan ? n : n + Math.max(o.okunmamis, o.bahsedilme)), 0),
@@ -769,7 +782,7 @@
   function zilNabiz(node: HTMLElement) {
     const inis = () => {
       if (!hareketVar()) return;
-      const hedef = node.querySelector<HTMLElement>(".geri-rozet") ?? node.querySelector<HTMLElement>("svg") ?? node;
+      const hedef = node.querySelector<HTMLElement>(".geri-nokta") ?? node.querySelector<HTMLElement>("svg") ?? node;
       const sure = sureMs("--sure-orta") || 200;
       hedef.style.willChange = "transform";
       const temizle = () => {
@@ -844,14 +857,8 @@
           <button class="simge-dugme" class:tonlu={aramaAcik} aria-label={t("mesajAra.odadaAra")} aria-pressed={aramaAcik} use:hizliGecis onclick={() => (aramaAcik = true)}><Ikon ad="ara" /></button>
           {#if katilinabilir && surenArama}
             {@render katilDugmesi(surenArama.katilimcilar.length, 18)}
-          {:else if aranabilir && bilgi}
-            <button
-              class="simge-dugme"
-              aria-label={t("oda.ara")}
-              onclick={() => bilgi && arama.ara({ id: bilgi.id, ad: bilgi.ad, avatarHarf: bilgi.avatarHarf, avatarMxc: bilgi.avatarMxc })}
-            >
-              <Ikon ad="telefon" />
-            </button>
+          {:else if bilgi}
+            <button class="simge-dugme" aria-label={t("oda.sesliAra")} onclick={odayiAra}><Ikon ad="telefon" /></button>
           {/if}
           {#if bilgi}
             <button class="simge-dugme" aria-label={t("baslik.bilgi")} onclick={() => (bilgiAcik = true)}><Ikon ad="bilgi" /></button>
@@ -872,9 +879,9 @@
           onclick={() => gezinme.odaKapat()}
         >
           <Ikon ad="geri" />
-          {#if digerOkunmamis > 0}
-            <span class="rozet geri-rozet" aria-hidden="true">{digerOkunmamis > 99 ? "99+" : digerOkunmamis}</span>
-          {/if}
+          <!-- A dot, not a number: a count beside "back" read as this room's own unread (design 10). The label still says how many.
+               Sayı değil nokta: "geri"nin yanındaki sayı bu odanın okunmamışı gibi okunuyordu (tasarım 10). Etiket kaç tane olduğunu yine söyler. -->
+          {#if digerOkunmamis > 0}<span class="geri-nokta" aria-hidden="true"></span>{/if}
         </button>
         {/if}
 
@@ -890,32 +897,20 @@
           <div class="kapsul kapsul-kimlik bekle" aria-hidden="true"><span class="b-yuz kucuk parilti"></span><span class="b-ad parilti"></span></div>
         {/if}
 
-        <div class="kapsul kapsul-eylem">
-          <!-- While "Katıl" is shown the face stack steps aside, otherwise the room name has no room left on a phone; people are still one tap away in the room capsule.
-               "Katıl" görünürken yüz yığını çekilir, yoksa telefonda oda adına yer kalmaz; kişiler oda kapsülünden yine bir dokunuş uzakta. -->
-          {#if bilgi && !katilinabilir}
-            <button
-              class="kisiler-dugme kompakt"
-              aria-label={t("baslik.kisiler")}
-              onclick={() => (uyelerAcik = true)}
-            >
-              {@render yuzler(aranabilir ? 24 : 22)}
-              {#if !aranabilir}<span class="kisiler-sayi">{bilgi.uyeSayisi}</span>{/if}
-            </button>
-          {/if}
-          <button class="simge-dugme" class:tonlu={aramaAcik} aria-label={t("mesajAra.odadaAra")} aria-pressed={aramaAcik} use:hizliGecis onclick={() => (aramaAcik = true)}><Ikon ad="ara" boyut={20} /></button>
-          {#if katilinabilir && surenArama}
-            {@render katilDugmesi(surenArama.katilimcilar.length, 18, false)}
-          {:else if aranabilir && bilgi}
-            <button
-              class="simge-dugme"
-              aria-label={t("oda.ara")}
-              onclick={() => bilgi && arama.ara({ id: bilgi.id, ad: bilgi.ad, avatarHarf: bilgi.avatarHarf, avatarMxc: bilgi.avatarMxc })}
-            >
-              <Ikon ad="telefon" boyut={20} />
-            </button>
-          {/if}
-        </div>
+        <!-- Design 10 (thumb layout): the top bar holds identity and the call only. Search in chat and room settings live in "+"
+             (under the thumb), people in the room capsule; the call stays up here (used rarely, a stretch is fine) and turns into
+             "Katıl" while one is running.
+             Tasarım 10 (başparmak düzeni): üst çubukta yalnızca kimlik ve arama. Sohbette ara ve oda ayarları "+"da (başparmağın altında),
+             kişiler oda kapsülünde; arama burada kalır (seyrek kullanılır, uzanmak sorun değil) ve sürerken "Katıl"a döner. -->
+        {#if bilgi}
+          <div class="kapsul kapsul-eylem">
+            {#if katilinabilir && surenArama}
+              {@render katilDugmesi(surenArama.katilimcilar.length, 18, false)}
+            {:else}
+              <button class="simge-dugme" aria-label={t("oda.sesliAra")} onclick={odayiAra}><Ikon ad="telefon" boyut={20} /></button>
+            {/if}
+          </div>
+        {/if}
         <OdaAramasi {odaId} />
       </header>
       {#if zaman.sabitler.length > 0}
@@ -968,6 +963,13 @@
           {/each}
           <!-- Media still being compressed (before the SDK's local echo takes over) · Hâlâ sıkıştırılan medya (SDK'nın yerel yankısı devralmadan önce) -->
           <MedyaBekleyenler {odaId} />
+          <!-- Who is typing, right above the composer (design 10). The line is always reserved, so its coming and going never moves
+               the messages. · Kim yazıyor, yazma alanının hemen üstünde (tasarım 10). Satır hep ayrılmıştır; gelip gitmesi mesajları oynatmaz. -->
+          {#if zaman.ogeler.length > 0}
+            <p class="yazanlar" role="status" aria-live="polite">
+              {#if zaman.yazanlar.length > 0}<span class="yazan-noktalar" aria-hidden="true"><i></i><i></i><i></i></span>{yazanMetni}{/if}
+            </p>
+          {/if}
           {#if !zaman.yukleniyor && zaman.ogeler.length === 0}<p class="orta">{t("oda.bos")}</p>{/if}
         {/if}
       </div>
@@ -986,7 +988,7 @@
       vurguDegis={(v) => (aramaVurgu = v)}
     />
   {:else}
-    <YazmaAlani {odaId} sifreli={bilgi?.sifreli ?? false} {gonder} altta={altaGorunur} {yeniSayi} enAlta={asagiIn} {seciliOge} bind:yukseklik={altYuk} />
+    <YazmaAlani {odaId} sifreli={bilgi?.sifreli ?? false} sohbetteAra={() => (aramaAcik = true)} odaAyarlari={() => gezinme.odaAyarAc({ odaId })} {gonder} altta={altaGorunur} {yeniSayi} enAlta={asagiIn} {seciliOge} bind:yukseklik={altYuk} />
   {/if}
   </div>
 
@@ -1012,10 +1014,7 @@
 </div>
 
 {#snippet altSatir()}
-  {#if zaman.yazanlar.length > 0}
-    <!-- Someone is typing: the subtitle turns accent coloured · Biri yazıyor: alt başlık vurgu rengine döner -->
-    <span class="alt yaziyor" role="status" aria-live="polite">{zaman.yazanlar.length === 1 ? t("yaziyor.bir", { ad: zaman.yazanlar[0].ad }) : zaman.yazanlar.length === 2 ? t("yaziyor.iki", { a: zaman.yazanlar[0].ad, b: zaman.yazanlar[1].ad }) : t("yaziyor.cok", { n: zaman.yazanlar.length })}</span>
-  {:else if bilgi && aranabilir && bilgi.karsiKullanici}
+  {#if bilgi && aranabilir && bilgi.karsiKullanici}
     <span class="alt"><VarlikRozeti kullaniciId={bilgi.karsiKullanici} /></span>
   {:else if bilgi}
     <span class="alt">
@@ -1087,8 +1086,12 @@
 
 <style>
   /* The room moves aside under its info page (same parallax as list → room). · Oda, bilgi sayfasının altında kenara çekilir (liste → oda ile aynı paralaks). */
-  .oda > :global(*:not(.ekran)) { transition: transform var(--sure-ekran) var(--egri-ac); }
-  .oda.itildi > :global(*:not(.ekran)) { transform: translate3d(-25%, 0, 0); }
+  /* Only the room itself moves (body + people panel). Sheets and dialogs opened from room info are also children of .oda; they are
+     position: fixed, and pushing them left the sheet cut off and the scrim half covering the screen.
+     Yalnızca odanın kendisi kayar (gövde + kişiler paneli). Oda bilgisinden açılan alt sayfalar ve pencereler de .oda'nın çocuğudur;
+     position: fixed'dirler ve onları itmek alt sayfayı kesik, perdeyi ekranın yarısında bırakıyordu. */
+  .oda > :global(:is(.oda-govde, [data-kisiler-paneli])) { transition: transform var(--sure-ekran) var(--egri-ac); }
+  .oda.itildi > :global(:is(.oda-govde, [data-kisiler-paneli])) { transform: translate3d(-25%, 0, 0); }
   .oda { position: relative; overflow: hidden; flex: 1; min-height: 0; display: flex; flex-direction: row; min-width: 0; height: 100%; background: var(--sohbet-zemin, var(--zemin)); }
   .oda-govde { position: relative; overflow: hidden; flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; height: 100%; }
   .tepe { position: absolute; z-index: 3; top: 0; left: 0; right: 0; padding: calc(8px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 0 calc(12px + env(safe-area-inset-left)); pointer-events: none; }
@@ -1099,7 +1102,6 @@
   .kart :global(.serit) { border-bottom: 0; border-top: 1px solid var(--kenar-ince); }
   .ust { min-height: 60px; display: flex; align-items: center; gap: 4px; padding: 6px 8px; }
   .geri { position: relative; }
-  .geri-rozet { position: absolute; top: 2px; right: 0; min-width: 1.125rem; height: 1.125rem; padding: 0 .25rem; border-radius: .5625rem; font-size: .6875rem; border: 2px solid var(--yuzey-2); box-sizing: content-box; pointer-events: none; }
   .kimlik { flex: 1; min-width: 0; min-height: 44px; padding: 4px 10px 4px 6px; display: flex; align-items: center; gap: .625rem; text-align: left; border-radius: 14px; transition: background-color var(--sure-hizli) var(--egri-cikis); }
   @media (hover: hover) {
     .kimlik:hover { background: var(--yuzey-2); }
@@ -1112,7 +1114,6 @@
   .b-yuz.kucuk { width: 32px; height: 32px; border-radius: 8px; }
   .b-ad { width: 96px; max-width: 45%; height: 14px; border-radius: 7px; }
   .ad { font-weight: 600; font-size: .9375rem; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .alt.yaziyor { color: var(--vurgu); font-weight: 500; overflow: hidden; text-overflow: ellipsis; display: block; }
   .alt { display: flex; align-items: center; gap: 5px; min-width: 0; font-size: .75rem; line-height: 1.25; color: var(--yazi-2); white-space: nowrap; overflow: hidden; }
   .uye { overflow: hidden; text-overflow: ellipsis; }
   .alt-ayrac { flex: none; opacity: .7; }
@@ -1137,7 +1138,6 @@
   }
   .kisiler-dugme:not(.tonlu):active { background: var(--yuzey-3); --yuz-kenar: var(--yuzey-3); }
   .kisiler-dugme.tonlu { background: var(--ton); color: var(--ton-ustu); --yuz-kenar: var(--ton); }
-  .kisiler-dugme.kompakt { padding: 0 6px 0 8px; border-radius: 22px; gap: 4px; --yuz-kenar: var(--yuzey-2); }
   .yuz-yigini { display: inline-flex; align-items: center; }
   .yuz-oge { display: inline-flex; border-radius: 8px; border: 2px solid var(--yuz-kenar); }
   .yuz-oge + .yuz-oge { margin-left: -7px; }
@@ -1166,18 +1166,27 @@
     min-height: 46px;
   }
   .kapsul.geri { width: 46px; min-width: 46px; }
-  /* With an unread count the back capsule widens and shows the count beside the arrow instead of on top of it.
-     Okunmamış sayısı varken geri kapsülü genişler; sayı okun üstüne binmez, yanında durur. */
-  .kapsul.geri:has(.geri-rozet) { width: auto; padding: 0 12px 0 8px; gap: 2px; }
-  .kapsul.geri .geri-rozet { position: static; border: 0; box-sizing: border-box; }
+  .kapsul.geri { position: relative; }
+  .geri-nokta { position: absolute; top: 9px; right: 8px; width: 10px; height: 10px; border-radius: 50%; background: var(--vurgu); box-shadow: 0 0 0 2px var(--yuzey-2); }
+  .yazanlar { min-height: 1.25rem; margin: 2px 0 0; padding: 0 4px; display: flex; align-items: center; gap: 6px; font-size: .8125rem; font-weight: 500; color: var(--vurgu); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .yazan-noktalar { display: inline-flex; gap: 3px; flex: none; }
+  .yazan-noktalar i { width: 5px; height: 5px; border-radius: 50%; background: currentColor; opacity: .45; animation: yazan 1.2s ease-in-out infinite; }
+  .yazan-noktalar i:nth-child(2) { animation-delay: .15s; }
+  .yazan-noktalar i:nth-child(3) { animation-delay: .3s; }
+  @keyframes yazan { 0%, 60%, 100% { opacity: .35; transform: none; } 30% { opacity: 1; transform: translateY(-2px); } }
+  :global([data-az-animasyon]) .yazan-noktalar i { animation: none; opacity: .8; }
+  @media (prefers-reduced-motion: reduce) { .yazan-noktalar i { animation: none; opacity: .8; } }
+  /* The room capsule takes all the room between back and the call (design 10): a short name no longer leaves a hole on the right,
+     and the whole width is one big tap target for room info.
+     Oda kapsülü geri ile arama arasındaki bütün yeri alır (tasarım 10): kısa ad sağda boşluk bırakmaz, bütün genişlik oda bilgisi
+     için tek büyük dokunma hedefidir. */
   .kapsul-kimlik {
-    flex: 0 1 auto;
+    flex: 1 1 auto;
     min-width: 0;
-    margin-right: auto;
-    padding: 0 12px 0 6px;
+    padding: 0 16px 0 7px;
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 10px;
     text-align: left;
     max-width: 100%;
   }

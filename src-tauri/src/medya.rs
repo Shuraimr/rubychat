@@ -26,7 +26,8 @@ fn yanit(kod: u16, tur: &str, govde: Vec<u8>) -> Response<Vec<u8>> {
         .unwrap_or_else(|_| Response::new(Vec::new()))
 }
 
-/// Guess the image type from magic bytes (the server may send anything). · Sihirli baytlardan resim türünü tahmin et.
+/// Guess the image type from magic bytes (the server may send anything, and other clients often leave the mimetype out).
+/// Sihirli baytlardan resim türünü tahmin et (sunucu her şeyi gönderebilir, başka istemciler de mimetype'ı çoğu zaman yazmaz).
 fn tur_bul(b: &[u8]) -> &'static str {
     if b.starts_with(&[0x89, b'P', b'N', b'G']) {
         "image/png"
@@ -36,10 +37,33 @@ fn tur_bul(b: &[u8]) -> &'static str {
         "image/gif"
     } else if b.len() > 12 && &b[0..4] == b"RIFF" && &b[8..12] == b"WEBP" {
         "image/webp"
+    } else if b.len() > 12 && &b[4..8] == b"ftyp" && matches!(&b[8..12], b"avif" | b"avis") {
+        "image/avif"
+    } else if b.starts_with(b"BM") {
+        "image/bmp"
+    } else if b.starts_with(&[0, 0, 1, 0]) {
+        "image/x-icon"
+    } else if svg_mi(b) {
+        "image/svg+xml"
     } else {
         "application/octet-stream"
     }
 }
+
+/// SVG is text: an `<svg` tag near the start (after an optional XML header, comments or a BOM).
+/// SVG metindir: başa yakın bir `<svg` etiketi (isteğe bağlı XML başlığı, yorumlar ya da BOM'dan sonra).
+fn svg_mi(b: &[u8]) -> bool {
+    let bas = &b[..b.len().min(2048)];
+    let Ok(metin) = std::str::from_utf8(bas).or_else(|e| std::str::from_utf8(&bas[..e.valid_up_to()])) else { return false };
+    let metin = metin.trim_start_matches('\u{feff}').trim_start();
+    metin.starts_with('<') && metin.to_ascii_lowercase().contains("<svg")
+}
+
+/// SVG answers carry a policy that forbids scripts and outside loads: an `<img>` never runs them anyway, and even a file opened
+/// directly can then never run code in the app's origin.
+/// SVG yanıtları betikleri ve dış yüklemeleri yasaklayan bir politika taşır: `<img>` onları zaten çalıştırmaz; doğrudan açılan
+/// bir dosya bile böylece uygulamanın kökeninde kod çalıştıramaz.
+const SVG_POLITIKA: &str = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; sandbox";
 
 /// Only plain id characters: keeps weird input out of the mxc URI. · Yalnızca düz kimlik karakterleri: tuhaf girdi mxc adresine girmesin.
 fn temiz(s: &str) -> bool {
@@ -48,7 +72,8 @@ fn temiz(s: &str) -> bool {
 
 /// Magic-byte guess for videos (used when the event carries no mimetype). · Video için sihirli bayt tahmini (olayda mimetype yoksa).
 fn video_tur_bul(b: &[u8]) -> Option<&'static str> {
-    if b.len() > 12 && &b[4..8] == b"ftyp" {
+    // AVIF / HEIF share the MP4 box layout; their brands are pictures, not videos. · AVIF / HEIF MP4 kutu düzenini paylaşır; markaları video değil resimdir.
+    if b.len() > 12 && &b[4..8] == b"ftyp" && !matches!(&b[8..12], b"avif" | b"avis" | b"heic" | b"heix" | b"mif1" | b"msf1") {
         Some("video/mp4")
     } else if b.starts_with(&[0x1A, 0x45, 0xDF, 0xA3]) {
         Some("video/webm")
@@ -102,6 +127,7 @@ async fn kayitli_sun(app: &AppHandle, istek: &Request<Vec<u8>>, id: &str) -> Res
         .or_else(|| video_tur_bul(dilim))
         .unwrap_or_else(|| tur_bul(dilim))
         .to_owned();
+    let politika = (tur == "image/svg+xml").then_some(SVG_POLITIKA);
     let toplam = dilim.len();
     // "bytes=START-END" (END optional). Anything else = send the whole body. · "bytes=BAŞ-SON" (SON isteğe bağlı). Başka her şey = tamamını gönder.
     let aralik = istek
@@ -132,9 +158,11 @@ async fn kayitli_sun(app: &AppHandle, istek: &Request<Vec<u8>>, id: &str) -> Res
             if let DosyaGovdesi::Tek(b) = govde {
                 son_dosya_koy(id, Arc::new(b));
             }
-            Response::builder()
-                .status(206)
-                .header("Content-Type", tur)
+            let mut r = Response::builder().status(206);
+            if let Some(p) = politika {
+                r = r.header("Content-Security-Policy", p);
+            }
+            r.header("Content-Type", tur)
                 .header("Accept-Ranges", "bytes")
                 .header("Content-Range", format!("bytes {bas}-{son}/{toplam}"))
                 .header("Cache-Control", "private, max-age=86400")
@@ -151,9 +179,11 @@ async fn kayitli_sun(app: &AppHandle, istek: &Request<Vec<u8>>, id: &str) -> Res
                 DosyaGovdesi::Tek(b) => b,
                 DosyaGovdesi::Paylasilan(b) => Arc::unwrap_or_clone(b),
             };
-            Response::builder()
-                .status(200)
-                .header("Content-Type", tur)
+            let mut r = Response::builder().status(200);
+            if let Some(p) = politika {
+                r = r.header("Content-Security-Policy", p);
+            }
+            r.header("Content-Type", tur)
                 .header("Accept-Ranges", "bytes")
                 .header("Cache-Control", "private, max-age=86400")
                 .body(baytlar)

@@ -182,7 +182,8 @@ pub async fn baslat(app: AppHandle, client: Client) -> Sonuc<(Option<Arc<SyncSer
         None
     };
 
-    gorevler.push(liste_yayincisi(app, client));
+    gorevler.push(liste_yayincisi(app.clone(), client.clone()));
+    gorevler.push(crate::matrix::bildirim_modu::sureleri_izle(app, client));
     Ok((servis, gorevler))
 }
 

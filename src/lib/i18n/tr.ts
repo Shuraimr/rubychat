@@ -12,6 +12,7 @@ import { trAlan } from "./tr-alan";
 import { trBaslik } from "./tr-baslik";
 import { trBaglanti } from "./tr-baglanti";
 import { trDuzen } from "./tr-duzen";
+import { trOdabilgi } from "./tr-odabilgi";
 
 export const tr = {
   // Login · Giriş
@@ -154,6 +155,7 @@ export const tr = {
   "ayar.acTarayici": "Tarayıcı",
   "ayar.acSor": "Sor",
   "ek.galeri": "Galeri",
+  "ek.buSohbet": "Bu sohbet",
   "ek.kamera": "Kamera",
   "ek.dosya": "Dosya",
   "emoji.baslik": "Emoji",
@@ -738,6 +740,7 @@ export const tr = {
   ...trBaslik,
   ...trBaglanti,
   ...trDuzen,
+  ...trOdabilgi,
 } as const;
 
 export type Anahtar = keyof typeof tr;

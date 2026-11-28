@@ -230,7 +230,38 @@ export interface MedyaYetenekleri {
   sistemBildirimi: boolean;
 }
 
+export type GaleriTuru = "medya" | "dosya" | "baglanti";
+
+/** One item in Room Info › Media and files (`matrix/galeri.rs`). · Oda bilgisi › Medya ve dosyalar galerisindeki tek öğe (`matrix/galeri.rs`). */
+export interface GaleriOgesi {
+  olayId: string;
+  /** milliseconds since epoch · epoch'tan beri milisaniye */
+  zaman: number;
+  gonderenAd: string;
+  medya: MedyaBilgisi | null;
+  baglanti: string | null;
+  /** caption or first 120 chars of the message containing a link · açıklama ya da bağlantının geçtiği mesajın ilk 120 karakteri */
+  metin: string | null;
+}
+
+/** One paginated response of `oda_galerisi`; `sonraki === null` means the full room history has been scanned. · `oda_galerisi`nin sayfalanmış yanıtı; `sonraki === null` tüm geçmişin tarandığını gösterir. */
+export interface GaleriSayfasi {
+  ogeler: GaleriOgesi[];
+  sonraki: string | null;
+}
+
 export type BildirimIzni = "verildi" | "verilmedi" | "desteklenmiyor";
+
+export type OdaBildirimModAdi = "tum" | "bahsetme" | "sessiz";
+
+/** Per-room notification mode (matrix/bildirim_modu.rs) · Oda başına bildirim modu (matrix/bildirim_modu.rs) */
+export interface OdaBildirimModu {
+  mod: OdaBildirimModAdi;
+  /** No user-defined rule; using the room default · Kullanıcı ayarı yok; oda varsayılanı */
+  varsayilan: boolean;
+  /** Expiry time (ms since epoch) for a timed mute; null for "until I turn it on" · Süreli sessizde bitiş (epoch'tan beri ms); "ben açana dek" ise null */
+  sessizBitis: number | null;
+}
 
 /** Event "uygulama-ici-bildirim": a message arrived in a room that is not open · "uygulama-ici-bildirim" olayı: açık olmayan odaya mesaj geldi */
 export interface UygulamaIciBildirim {

@@ -37,6 +37,45 @@ export async function resmiCoz(dosya: Blob): Promise<ImageBitmap | null> {
   }
 }
 
+/** Types sent byte for byte, never re-encoded · Bayt bayt gönderilen, asla yeniden kodlanmayan türler */
+export const AYNEN_GIDER = ["image/gif", "image/svg+xml"];
+
+/**
+ * An SVG as a bitmap, only for its size and the thumbnail other clients show (the file itself is sent as the vector it is).
+ * createImageBitmap cannot read an SVG blob, but an <img> can; one without width/height is drawn at 1024 px on its long side.
+ * Null if it does not draw (a broken file).
+ * SVG'nin bitmap'i, yalnızca boyutu ve başka istemcilerin gösterdiği küçük resim için (dosyanın kendisi olduğu gibi vektör gider).
+ * createImageBitmap SVG blob'unu okuyamaz ama <img> okur; genişliği/yüksekliği yazılmamış olan uzun kenarı 1024 px çizilir.
+ * Çizilmezse (bozuk dosya) null.
+ */
+export async function svgCoz(url: string): Promise<ImageBitmap | null> {
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    let g = img.naturalWidth || 1024;
+    let y = img.naturalHeight || 1024;
+    const s = 1024 / Math.max(g, y);
+    if (s > 1 || !img.naturalWidth) {
+      g = Math.round(g * s);
+      y = Math.round(y * s);
+    }
+    return await createImageBitmap(img, { resizeWidth: g, resizeHeight: y });
+  } catch {
+    return null;
+  }
+}
+
+/** Mimetype from the extension, for pickers that leave the type empty · Türü boş bırakan seçiciler için uzantıdan mimetype */
+export function uzantidanTur(ad: string): string {
+  const u = ad.includes(".") ? ad.split(".").pop()!.toLowerCase() : "";
+  const t: Record<string, string> = {
+    png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", avif: "image/avif",
+    bmp: "image/bmp", svg: "image/svg+xml", heic: "image/heic", mp4: "video/mp4", m4v: "video/mp4", webm: "video/webm", mov: "video/quicktime",
+  };
+  return t[u] ?? "";
+}
+
 /** Displayed size of the bitmap after rotating · Bitmap'in döndürmeden sonraki görünen boyutu */
 export function gorunenBoyut(b: { width: number; height: number }, d: Duzenleme): { g: number; y: number } {
   return d.dondur % 180 === 0 ? { g: b.width, y: b.height } : { g: b.height, y: b.width };

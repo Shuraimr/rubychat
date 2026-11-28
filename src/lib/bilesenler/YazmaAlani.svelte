@@ -59,6 +59,8 @@
     enAlta,
     seciliOge = null,
     yukseklik = $bindable(0),
+    sohbetteAra,
+    odaAyarlari,
   }: {
     odaId: string;
     sifreli: boolean;
@@ -74,6 +76,10 @@
     seciliOge?: ZamanOgesi | null;
     /** Measured height of the bar, for the timeline padding · Çubuğun ölçülen yüksekliği, çizelgenin alt boşluğu için */
     yukseklik?: number;
+    /** Phone "+" › This chat: open search in chat · Telefon "+" › Bu sohbet: sohbette aramayı aç */
+    sohbetteAra?: () => void;
+    /** Phone "+" › This chat: open the room settings · Telefon "+" › Bu sohbet: oda ayarlarını aç */
+    odaAyarlari?: () => void;
   } = $props();
 
   // The component is re-created per room ({#key}), so reading the room id once is intended. · Bileşen her odada yeniden kurulur ({#key}); oda kimliğini bir kez okumak bilerek yapılır.
@@ -624,6 +630,19 @@
     <KisayolIpucu oge={seciliOge} />
   {/if}
   <div class="ek acilir" class:acik={ekAcik} inert={!ekAcik} role="menu" aria-label={t("ek.baslik")}>
+    <!-- Phone only (design 10), at the top of the card (user decision): the chat's own tools sit under the thumb instead of the top bar. Wider screens keep them in the
+         top bar, so they are not repeated here.
+         Yalnızca telefon (tasarım 10): sohbetin kendi araçları üst çubuk yerine başparmağın altında. Geniş ekranlarda üst çubukta
+         durdukları için burada tekrarlanmaz. -->
+    {#if !gezinme.genis && (sohbetteAra || odaAyarlari)}
+      <span class="ek-bolum" role="presentation">{t("ek.buSohbet")}</span>
+      {#if sohbetteAra}
+        <button class="ek-satir kisa" role="menuitem" data-dalga style:--r="var(--yazi-2)" onmousedown={(o) => o.preventDefault()} onclick={() => { ekKapat(); sohbetteAra?.(); }}><span class="ek-simge"><Ikon ad="ara" boyut={20} /></span><span class="ek-metin"><strong>{t("mesajAra.odadaAra")}</strong></span></button>
+      {/if}
+      {#if odaAyarlari}
+        <button class="ek-satir kisa" role="menuitem" data-dalga style:--r="var(--yazi-2)" onmousedown={(o) => o.preventDefault()} onclick={() => { ekKapat(); odaAyarlari?.(); }}><span class="ek-simge"><Ikon ad="disli" boyut={20} /></span><span class="ek-metin"><strong>{t("alanYonet.odaAyarlari")}</strong></span></button>
+      {/if}
+    {/if}
     {#each ekler as e (e.id)}
       <button class="ek-satir" role="menuitem" data-dalga style:--r={e.renk} onmousedown={(o) => o.preventDefault()} onclick={() => medyaAc(e.id)}><span class="ek-simge"><Ikon ad={e.ikon} boyut={22} /></span><span class="ek-metin"><strong>{t(`ek.${e.id}`)}</strong><small>{t(`ek.${e.id}Alt`)}</small></span></button>
     {/each}
@@ -694,6 +713,15 @@
   .ek-satir { position: relative; overflow: hidden; min-height: 3.75rem; padding: .5rem 1rem .5rem .625rem; display: flex; align-items: center; gap: .875rem; text-align: left; border-radius: .375rem; background: var(--yuzey-2); }
   .ek-satir:first-child { border-top-left-radius: 1.25rem; border-top-right-radius: 1.25rem; }
   .ek-satir:last-child { border-bottom-left-radius: 1.25rem; border-bottom-right-radius: 1.25rem; }
+  /* "This chat" section: a small label, then shorter rows (a tool, not a kind of attachment). The section's first row rounds its top like the card's.
+     "Bu sohbet" bölümü: küçük bir etiket, sonra daha kısa satırlar (ek türü değil, araç). Bölümün ilk satırı kartınki gibi üstten yuvarlanır. */
+  .ek-bolum { padding: .375rem .75rem .25rem; font-size: .75rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--yazi-2); }
+  .ek-bolum + .ek-satir { border-top-left-radius: 1.25rem; border-top-right-radius: 1.25rem; }
+  /* The section ends where the attachment rows begin: round both sides of the seam and leave a gap. · Bölüm ek satırlarının başladığı yerde biter: ek yerinin iki yanını yuvarla, araya boşluk koy. */
+  .ek-satir.kisa:has(+ .ek-satir:not(.kisa)) { border-bottom-left-radius: 1.25rem; border-bottom-right-radius: 1.25rem; }
+  .ek-satir.kisa + .ek-satir:not(.kisa) { margin-top: .5rem; border-top-left-radius: 1.25rem; border-top-right-radius: 1.25rem; }
+  .ek-satir.kisa { min-height: 3rem; }
+  .ek-satir.kisa .ek-simge { width: 2.25rem; height: 2.25rem; border-radius: .875rem; background: var(--yuzey-3); }
   .ek-simge { flex: none; width: 2.75rem; height: 2.75rem; border-radius: 1rem; display: inline-flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--r) 22%, transparent); color: var(--r); }
   .ek-metin { min-width: 0; display: grid; }
   .ek-metin strong { font-size: 1rem; font-weight: 500; line-height: 1.3; }

@@ -3,11 +3,13 @@
 pub mod alan_yonetimi;
 pub mod alanlar;
 pub mod arama;
+pub mod bildirim_modu;
 pub mod cihaz_giris;
 pub mod dizin;
 pub mod ec;
 pub mod esitleme;
 pub mod eylemler;
+pub mod galeri;
 pub mod hesaplar;
 pub mod kuyruk;
 pub mod medya;

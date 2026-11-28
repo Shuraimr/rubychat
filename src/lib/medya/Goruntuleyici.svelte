@@ -15,7 +15,7 @@
 <script lang="ts">
   import { yerel } from "../i18n";
   import { sureMs as jetonMs } from "../hareket";
-  import { onMount, tick } from "svelte";
+  import { onMount, tick, untrack } from "svelte";
   import { medyaKaydet } from "../api/komutlar";
   import type { ZamanOgesi } from "../api/tipler";
   import Ikon from "../bilesenler/Ikon.svelte";
@@ -25,12 +25,14 @@
   import { m } from "./metin";
   import { medyaUrl } from "./url";
 
-  let { baslangicId, onkapat }: { baslangicId: string; onkapat: () => void } = $props();
+  let { baslangicId, onkapat, liste: ozelListe }: { baslangicId: string; onkapat: () => void; liste?: ZamanOgesi[] } = $props();
 
-  // A snapshot of the room's pictures / videos at open time: the list must not shift under the viewer when new messages arrive.
-  // Açılış anındaki odanın resim / videolarının kopyası: yeni mesaj gelince liste görüntüleyicinin altında kaymamalı.
-  const liste: ZamanOgesi[] = zaman.ogeler.filter((o) => o.medya && (o.medya.tur === "resim" || o.medya.tur === "video"));
-  let sira = $state(Math.max(0, liste.findIndex((o) => o.id === baslangicId)));
+  // A snapshot of the pictures / videos at open time: the list must not shift under the viewer when new messages arrive.
+  // Açılış anındaki resim / videoların kopyası: yeni mesaj gelince liste görüntüleyicinin altında kaymamalı.
+  const liste: ZamanOgesi[] = untrack(() =>
+    (ozelListe ?? zaman.ogeler).filter((o) => o.medya && (o.medya.tur === "resim" || o.medya.tur === "video")),
+  );
+  let sira = $state(Math.max(0, liste.findIndex((o) => o.id === untrack(() => baslangicId))));
   const oge = $derived(liste[sira]);
   const md = $derived(oge?.medya ?? null);
 
@@ -54,6 +56,35 @@
   let tekZamanlayici: ReturnType<typeof setTimeout> | undefined;
 
   const video = $derived(md?.tur === "video");
+  const vektor = $derived(md?.mime === "image/svg+xml");
+
+  // ---- Fitting · Sığdırma ----
+  // The free area (between the tool bars, or the whole screen when they are hidden) and the picture's own size: the size the event
+  // carries first, the decoded image's once it loads (other clients often send none, or a wrong one).
+  // Boş alan (araç çubuklarının arası ya da gizliyken bütün ekran) ve resmin kendi boyutu: önce olayın taşıdığı, resim çözülünce
+  // onunki (başka istemciler çoğu zaman hiç göndermez ya da yanlış gönderir).
+  let alanG = $state(0);
+  let alanY = $state(0);
+  let dogal = $state<{ g: number; y: number } | null>(null);
+  const kutu = $derived.by(() => {
+    const g = dogal?.g || md?.genislik || 0;
+    const y = dogal?.y || md?.yukseklik || 0;
+    if (!alanG || !alanY) return { g: 0, y: 0 };
+    if (!g || !y) return { g: alanG, y: alanY };
+    // A drawing scales freely; a photo grows at most 2x past its own pixels (more would only show blur).
+    // Çizim serbestçe büyür; fotoğraf kendi pikselinin en çok 2 katına büyür (fazlası yalnızca bulanıklık gösterirdi).
+    const s = Math.min(alanG / g, alanY / y, vektor ? Infinity : 2);
+    return { g: Math.round(g * s), y: Math.round(y * s) };
+  });
+
+  function yuklendi(e: Event) {
+    const i = e.currentTarget as HTMLImageElement;
+    // An SVG with only a viewBox reports no size in some webviews: keep the event's size, else a calm square.
+    // Yalnızca viewBox'ı olan SVG bazı webview'lerde boyut bildirmez: olayın boyutu kalsın, yoksa sakin bir kare.
+    if (i.naturalWidth && i.naturalHeight) dogal = { g: i.naturalWidth, y: i.naturalHeight };
+    else if (!md?.genislik) dogal = { g: 1, y: 1 };
+    tamYuklendi = true;
+  }
 
   const sureMs = () => jetonMs("--sure-orta");
 
@@ -88,6 +119,13 @@
     if (e.key === "Escape") kapat();
     else if (e.key === "ArrowLeft") git(-1);
     else if (e.key === "ArrowRight") git(1);
+    else if ((e.key === "+" || e.key === "=") && !video) olcek = Math.min(5, olcek * 1.25);
+    else if (e.key === "-" && !video) {
+      olcek = Math.max(1, olcek / 1.25);
+      const s = sinirla(olcek, x, y);
+      x = s.x;
+      y = s.y;
+    } else if (e.key === "0") sifirla(true);
   }
 
   async function git(yon: number) {
@@ -96,6 +134,7 @@
     sira = yeni;
     sifirla(false);
     tamYuklendi = false;
+    dogal = null;
     araclarGorunur = true;
     await tick();
   }
@@ -219,6 +258,24 @@
     tekZamanlayici = setTimeout(() => (araclarGorunur = !araclarGorunur), 260);
   }
 
+  /** Mouse wheel / touchpad pinch: zoom around the pointer (desktop has no two-finger gesture). · Fare tekeri / dokunmatik yüzey kıstırması: imlecin etrafında yakınlaştır (masaüstünde iki parmak hareketi yok). */
+  function teker(e: WheelEvent) {
+    if (video || !sahne) return;
+    e.preventDefault();
+    const yeni = Math.min(5, Math.max(1, olcek * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0025))));
+    const r = sahne.getBoundingClientRect();
+    // Keep the point under the cursor where it is: shift by how far it sits from the centre, scaled by the zoom change.
+    // İmlecin altındaki nokta yerinde kalsın: merkezden uzaklığı kadar, yakınlaştırma değişimiyle ölçekleyerek kaydır.
+    const ox = e.clientX - (r.left + r.width / 2);
+    const oy = e.clientY - (r.top + r.height / 2);
+    const k = yeni / olcek;
+    anim = false;
+    const s = sinirla(yeni, x - ox * (k - 1), y - oy * (k - 1));
+    olcek = yeni;
+    x = yeni === 1 ? 0 : s.x;
+    y = yeni === 1 ? 0 : s.y;
+  }
+
   async function kaydet() {
     if (!md) return;
     try {
@@ -238,8 +295,9 @@
   const perdeOpaklik = $derived(kapaniyor ? 0 : 1 - Math.min(0.7, suruklemeY / 400));
 </script>
 
-<div bind:this={kok} class="gor" class:kapaniyor role="dialog" aria-modal="true" aria-label={m("gorsel")} tabindex="-1" style:--perde={perdeOpaklik}>
+<div bind:this={kok} class="gor" class:kapaniyor class:tam-ekran={!araclarGorunur && !video} role="dialog" aria-modal="true" aria-label={m("gorsel")} tabindex="-1" style:--perde={perdeOpaklik}>
   <div class="perde"></div>
+  <div class="alan" bind:clientWidth={alanG} bind:clientHeight={alanY}></div>
 
   {#if oge && md}
     {#key oge.id}
@@ -253,11 +311,22 @@
         onpointermove={hareketEtti}
         onpointerup={birakildi}
         onpointercancel={birakildi}
+        onwheel={teker}
         role="presentation"
       >
         {#if md.tur === "resim"}
-          {#if md.kucukId}<img class="alt" src={medyaUrl(md.kucukId)} alt="" draggable="false" />{/if}
-          <img class="tam" class:hazir={tamYuklendi} src={medyaUrl(md.kaynakId)} alt={md.dosyaAdi} draggable="false" onload={() => (tamYuklendi = true)} />
+          {#if md.kucukId}<img class="alt" src={medyaUrl(md.kucukId)} alt="" draggable="false" style:width="{kutu.g}px" style:height="{kutu.y}px" />{/if}
+          <img
+            class="tam"
+            class:hazir={tamYuklendi}
+            class:vektor
+            src={medyaUrl(md.kaynakId)}
+            alt={md.dosyaAdi}
+            draggable="false"
+            style:width="{kutu.g}px"
+            style:height="{kutu.y}px"
+            onload={yuklendi}
+          />
         {:else}
           <!-- svelte-ignore a11y_media_has_caption -->
           <video src={medyaUrl(md.kaynakId)} poster={md.kucukId ? medyaUrl(md.kucukId) : undefined} controls playsinline autoplay preload="metadata"></video>
@@ -323,27 +392,50 @@
   .sahne.video {
     touch-action: auto;
   }
-  img,
-  video {
-    max-width: 100%;
-    max-height: 100%;
+  /* The picture's box is computed in JS (yerlesim): fitted into the free area with its own aspect ratio, whatever the screen's
+     (16:10, 21:9, a tall phone), never cropped, never overflowing. A grid cell with max-height: 100% could not do this (its height
+     was the picture's own, so tall pictures ran off the screen). Thumbnail and full image share the box, so they line up exactly.
+     Resmin kutusu JS'te hesaplanır (yerlesim): boş alana kendi oranıyla sığdırılır, ekranın oranı ne olursa olsun (16:10, 21:9, uzun
+     telefon); hiç kırpılmaz, hiç taşmaz. max-height: 100%'lü ızgara hücresi bunu yapamazdı (yüksekliği resmin kendisininkiydi, uzun
+     resimler ekrandan taşıyordu). Küçük resim ile tam resim aynı kutuyu paylaşır, tam üst üste gelir. */
+  .alan {
+    position: absolute;
+    inset: calc(60px + env(safe-area-inset-top)) 0 calc(60px + env(safe-area-inset-bottom));
+    pointer-events: none;
+  }
+  .gor.tam-ekran .alan {
+    inset: 0;
+  }
+  .sahne img {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    translate: -50% -50%;
     object-fit: contain;
     user-select: none;
     -webkit-user-drag: none;
+    transition:
+      width var(--sure-orta) var(--egri-cikis),
+      height var(--sure-orta) var(--egri-cikis),
+      opacity var(--sure-orta) var(--egri-cikis);
   }
-  .sahne img {
-    grid-area: 1 / 1;
+  /* An SVG is usually a drawing made for a light page: black lines would vanish on the black viewer.
+     SVG çoğu zaman açık sayfa için yapılmış bir çizimdir: siyah çizgiler siyah görüntüleyicide kaybolurdu. */
+  .tam.vektor {
+    background: #f4f4f4;
+  }
+  video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
   }
   .tam {
     opacity: 0;
-    transition: opacity var(--sure-orta) var(--egri-cikis);
   }
   .tam.hazir {
     opacity: 1;
-  }
-  video {
-    width: 100%;
-    height: 100%;
   }
   .arac {
     position: absolute;

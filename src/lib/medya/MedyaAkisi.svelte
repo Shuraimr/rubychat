@@ -27,6 +27,9 @@
     duzenlendiMi,
     gorunenBoyut,
     resimUret,
+    svgCoz,
+    uzantidanTur,
+    AYNEN_GIDER,
     resmiCoz,
     tahminiResimBoyutu,
     UZUN_KENAR,
@@ -193,7 +196,9 @@
 
   async function ogeHazirla(d: File): Promise<Oge> {
     const url = URL.createObjectURL(d);
-    const tur: MedyaTuru = d.type.startsWith("image/") ? "resim" : d.type.startsWith("video/") ? "video" : "dosya";
+    // Some pickers (Android above all) give an empty type: fall back to the extension. · Bazı seçiciler (özellikle Android) türü boş verir: uzantıya düş.
+    const tip = d.type || uzantidanTur(d.name);
+    const tur: MedyaTuru = tip.startsWith("image/") ? "resim" : tip.startsWith("video/") ? "video" : "dosya";
     const taban = {
       id: sayac++,
       dosya: d,
@@ -210,10 +215,12 @@
       duzenlenebilir: false,
     };
     if (tur === "resim") {
-      taban.bitmap = await resmiCoz(d);
-      // GIFs stay as they are (a canvas would flatten the animation); undecodable files (HEIC...) are sent untouched.
-      // GIF'ler olduğu gibi kalır (canvas animasyonu düzleştirirdi); çözülemeyen dosyalar (HEIC...) dokunulmadan gider.
-      taban.duzenlenebilir = !!taban.bitmap && d.type !== "image/gif";
+      taban.bitmap = tip === "image/svg+xml" ? await svgCoz(url) : await resmiCoz(d);
+      // GIFs and SVGs stay as they are (a canvas would flatten the animation / turn the drawing into pixels); undecodable files
+      // (HEIC...) are sent untouched.
+      // GIF'ler ve SVG'ler olduğu gibi kalır (canvas animasyonu düzleştirir / çizimi piksele çevirirdi); çözülemeyen dosyalar
+      // (HEIC...) dokunulmadan gider.
+      taban.duzenlenebilir = !!taban.bitmap && !AYNEN_GIDER.includes(tip);
     } else if (tur === "video") {
       const v = await videoAc(url);
       const meta = metaOku(v);

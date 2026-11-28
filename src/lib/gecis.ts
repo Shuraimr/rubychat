@@ -16,13 +16,28 @@ export function cikisiAtla() {
  * Run a compositor-only WAAPI animation and promote `will-change` strictly for its lifetime so idle elements hold no GPU layers.
  * Yalnızca birleştiricide çalışan bir WAAPI animasyonu oynatır; `will-change` yalnızca animasyon süresince tutulur, boşta GPU katmanı bırakmaz.
  */
+/**
+ * The last animation started on each element. When a closing page is reopened mid-way (fast open/close clicks), Svelte keeps the same node
+ * and plays the intro on it; the old outro is `fill: forwards`, so once the intro ended it took over again and left the page stuck
+ * half off-screen. Every new animation therefore cancels the previous one on that node.
+ * Her öğede başlatılan son animasyon. Kapanan bir sayfa yarı yolda yeniden açılınca (hızlı aç/kapa tıklamaları) Svelte aynı düğümü tutup
+ * girişi onun üzerinde oynatır; eski çıkış `fill: forwards` olduğu için giriş bitince yeniden geçerli oluyor ve sayfayı ekranın yarı
+ * dışında takılı bırakıyordu. Bu yüzden her yeni animasyon o düğümdeki öncekini iptal eder.
+ */
+const sonAnimasyon = new WeakMap<Element, Animation>();
+
 function oynat(node: Element, kareler: Keyframe[], secenek: KeyframeAnimationOptions, ipucu: string) {
   const el = node as HTMLElement;
+  sonAnimasyon.get(node)?.cancel();
   el.style.willChange = ipucu;
+  // Only the latest animation may drop the hint: a cancelled one's event arrives after the new one has started.
+  // İpucunu yalnızca en son animasyon kaldırabilir: iptal edilenin olayı yenisi başladıktan sonra gelir.
   const temizle = () => {
+    if (sonAnimasyon.get(node) !== a) return;
     if (el.style.willChange === ipucu) el.style.removeProperty("will-change");
   };
   const a = node.animate(kareler, secenek);
+  sonAnimasyon.set(node, a);
   a.onfinish = temizle;
   a.oncancel = temizle;
 }

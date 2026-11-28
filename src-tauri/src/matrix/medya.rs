@@ -66,6 +66,31 @@ fn kaynak_id(k: &MediaSource) -> String {
     format!("{:016x}", h.finish())
 }
 
+/// Picture types the webview draws everywhere (HEIC / TIFF are left out: most webviews cannot, they stay files).
+/// Webview'in her yerde çizdiği resim türleri (HEIC / TIFF dışarıda: çoğu webview çizemez, dosya olarak kalır).
+fn gosterilebilir_resim(m: &str) -> bool {
+    matches!(m, "image/png" | "image/jpeg" | "image/gif" | "image/webp" | "image/avif" | "image/bmp" | "image/svg+xml" | "image/x-icon" | "image/vnd.microsoft.icon")
+}
+
+/// Mimetype from the file name extension (only for media the UI can show) · Dosya adı uzantısından mimetype (yalnızca arayüzün gösterebildiği medya için)
+fn uzantidan_tur(ad: &str) -> Option<&'static str> {
+    let (_, u) = ad.rsplit_once('.')?;
+    Some(match u.to_ascii_lowercase().as_str() {
+        "png" => "image/png",
+        "jpg" | "jpeg" | "jfif" => "image/jpeg",
+        "gif" => "image/gif",
+        "webp" => "image/webp",
+        "avif" => "image/avif",
+        "bmp" => "image/bmp",
+        "svg" => "image/svg+xml",
+        "ico" => "image/x-icon",
+        "mp4" | "m4v" => "video/mp4",
+        "webm" => "video/webm",
+        "mov" => "video/quicktime",
+        _ => return None,
+    })
+}
+
 fn kaydet(app: &AppHandle, kaynak: MediaSource, mime: Option<&str>, ad: &str) -> String {
     let id = kaynak_id(&kaynak);
     if let Ok(mut k) = app.state::<AppState>().medya_kaynaklari.lock() {
@@ -145,6 +170,16 @@ pub fn esle(app: &AppHandle, tur: &MessageType, ilerleme: Option<MedyaIlerleme>)
             )
         }
         _ => return None,
+    };
+    // Other clients often leave the mimetype out, or send pictures (SVG above all) as plain files: guess it from the name, and
+    // show image / video files as what they are instead of a download card.
+    // Başka istemciler mimetype'ı çoğu zaman yazmaz ya da resimleri (özellikle SVG) düz dosya olarak gönderir: adından tahmin et
+    // ve resim / video dosyalarını indirme kartı yerine oldukları gibi göster.
+    let mime = mime.filter(|m| !m.is_empty() && m != "application/octet-stream").or_else(|| uzantidan_tur(&ad).map(str::to_owned));
+    let (zt, mt) = match (mt, mime.as_deref()) {
+        (MedyaTuru::Dosya, Some(m)) if gosterilebilir_resim(m) && !matches!(tur, MessageType::Audio(_)) => (ZamanTuru::Resim, MedyaTuru::Resim),
+        (MedyaTuru::Dosya, Some(m)) if m.starts_with("video/") && !matches!(tur, MessageType::Audio(_)) => (ZamanTuru::Video, MedyaTuru::Video),
+        _ => (zt, mt),
     };
     let bilgi = MedyaBilgisi {
         tur: mt,

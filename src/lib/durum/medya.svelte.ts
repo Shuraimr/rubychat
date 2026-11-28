@@ -19,6 +19,8 @@ import {
   type Duzenleme,
   type HazirResim,
   type ResimKalitesi,
+  uzantidanTur,
+  AYNEN_GIDER,
 } from "../medya/isleme";
 import { t } from "../i18n";
 import { m } from "../medya/metin";
@@ -153,7 +155,8 @@ class MedyaDurumu {
       let kucuk: HazirResim | null = null;
 
       if (o.tur === "resim") {
-        const aynen = !o.bitmap || o.dosya.type === "image/gif" || (o.kalite === "orijinal" && !duzenlendiMi(o.duz));
+        if (!o.dosya.type) mime = uzantidanTur(ad) || mime;
+        const aynen = !o.bitmap || AYNEN_GIDER.includes(mime) || (o.kalite === "orijinal" && !duzenlendiMi(o.duz));
         if (aynen) {
           // Untouched bytes ("Orijinal", GIF, or an image the WebView cannot decode). · Dokunulmamış baytlar ("Orijinal", GIF ya da WebView'in çözemediği resim).
           kimlik = await dosyaYukle(o.dosya, uzantiBul(ad, mime), (r) => (b.yuzde = Math.round(r * 100)));

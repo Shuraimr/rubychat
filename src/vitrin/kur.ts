@@ -5,10 +5,15 @@ import { emit } from "@tauri-apps/api/event";
 import { mockIPC, mockWindows } from "@tauri-apps/api/mocks";
 import type {
   DogrulamaDurumu,
+  GaleriOgesi,
+  GaleriSayfasi,
   MesajAramaSonucu,
   MesajGonderIstegi,
   MesajParcasi,
+  OdaBildirimModAdi,
+  OdaBildirimModu,
   OnizlemeMesaji,
+  SabitMesaj,
   SifrelemeDurumu,
   ZamanGuncelleme,
   ZamanOgesi,
@@ -34,6 +39,77 @@ const DOGRULAMA_YOK: DogrulamaDurumu = {
 };
 
 const veri = vitrinVerisiOlustur();
+
+/** Ensure a showcase room exposes at least two pinned messages backed by timeline events when possible. */
+/** Vitrin odasının mümkün olduğunda zaman çizelgesi olaylarına dayanan en az iki sabit mesaj döndürmesini sağlar. */
+function vitrinSabitleriniDoldur(odaId: string): SabitMesaj[] {
+  const liste = (veri.sabitler[odaId] ??= []);
+  if (liste.length >= 2) return liste;
+  const mevcut = new Set(liste.map((s) => s.olayId));
+  for (const o of veri.zamanlar[odaId] ?? []) {
+    if (liste.length >= 2) break;
+    if (!o.olayId || !o.metin || mevcut.has(o.olayId)) continue;
+    mevcut.add(o.olayId);
+    liste.push({ olayId: o.olayId, gonderenAd: o.gonderenAd, metin: o.metin });
+    o.sabit = true;
+  }
+  // Fallback samples if a room has fewer than two text events in showcase data.
+  // Vitrin verisinde odanın ikiden az metin olayı varsa yedek örnekler ekle.
+  while (liste.length < 2) {
+    const n = liste.length + 1;
+    liste.push({
+      olayId: `$vitrin-sabit-${n}`,
+      gonderenAd: veri.ben.gorunenAd ?? "Ece",
+      metin: n === 1 ? "Haftalık toplantı bağlantısı burada sabitli." : "Sürüm kontrol listesi güncellendi.",
+    });
+  }
+  return liste;
+}
+
+for (const odaId of Object.keys(veri.zamanlar)) {
+  vitrinSabitleriniDoldur(odaId);
+}
+
+// Per-room notification mode kept in memory for showcase: "Kitap kulübü" starts on mentions, others default to all.
+// Vitrin için bellekte tutulan oda başına bildirim modu: "Kitap kulübü" başta bahsetme, diğerleri varsayılan tümü.
+const bildirimModlari: Record<string, OdaBildirimModu> = {};
+for (const o of veri.odalar) {
+  const ad = o.ad.toLowerCase();
+  if (ad === "kitap kulübü" || ad === "book club") {
+    bildirimModlari[o.id] = { mod: "bahsetme", varsayilan: false, sessizBitis: null };
+  }
+}
+
+// ?medya: sample pictures of awkward shapes in the first room (tall phone shot without a size, 21:9, 16:10 with a wrong size,
+// a tiny icon, an SVG drawing sent as a plain file), to check the bubble and the viewer.
+// ?medya: ilk odaya zor biçimli örnek resimler (boyutsuz uzun telefon çekimi, 21:9, yanlış boyutlu 16:10, minik simge, düz dosya
+// olarak gönderilmiş SVG çizim); balonu ve görüntüleyiciyi denemek için.
+if (new URLSearchParams(location.search).has("medya")) {
+  const [odaId] = Object.keys(veri.zamanlar);
+  const liste = veri.zamanlar[odaId];
+  const ornek = liste[liste.length - 1];
+  const resimler: [string, string, number | null, number | null][] = [
+    ["uzun.png", "image/png", null, null],
+    ["genis.png", "image/png", 2560, 1080],
+    ["onaltion.png", "image/png", 1000, 1000],
+    ["kucuk.png", "image/png", 64, 64],
+    ["cizim.svg", "image/svg+xml", null, null],
+  ];
+  resimler.forEach(([ad, mime, g, y], i) =>
+    liste.push({
+      ...ornek,
+      id: `$medya-${i}`,
+      olayId: `$medya-${i}`,
+      tur: "resim",
+      metin: "",
+      html: null,
+      zaman: ornek.zaman + (i + 1) * 60000,
+      tepkiler: [],
+      yanit: null,
+      medya: { tur: "resim", kaynakId: ad, kucukId: null, genislik: g, yukseklik: y, sureMs: null, boyut: 12000, dosyaAdi: ad, mime, ilerleme: null },
+    }),
+  );
+}
 let yerelSira = 1;
 
 type VitrinAramaKipi = "izgara" | "izleme" | "paylasim" | "koptu";
@@ -182,6 +258,174 @@ function odalariYayinla() {
 
 function odaBul(odaId: string) {
   return veri.odalar.find((o) => o.id === odaId);
+}
+
+/** Builds showcase data for Room Info › Media, files and links (`oda_galerisi`). */
+/** Oda bilgisi › Medya, dosyalar ve bağlantılar (`oda_galerisi`) için vitrin verisini kurar. */
+function vitrinGaleri(tur: string, sonraki: string | null): GaleriSayfasi {
+  const simdi = new Date();
+  // Anchor to the current calendar month and the previous month so two month headers always appear.
+  // İki farklı ay başlığının her zaman görünmesi için geçerli takvim ayına ve önceki aya sabitle.
+  const buAy = new Date(simdi.getFullYear(), simdi.getMonth(), Math.max(1, simdi.getDate()), 14, 0).getTime();
+  const gecenAy = new Date(simdi.getFullYear(), simdi.getMonth() - 1, 18, 16, 30).getTime();
+  const saat = 3_600_000;
+
+  if (tur === "medya") {
+    const resim = (
+      sira: number,
+      dosya: string,
+      mime: string,
+      g: number | null,
+      y: number | null,
+      zaman: number,
+      gonderenAd: string,
+    ): GaleriOgesi => ({
+      olayId: `$vitrin-galeri-m-${sira}`,
+      zaman,
+      gonderenAd,
+      medya: {
+        tur: "resim",
+        kaynakId: dosya,
+        kucukId: dosya,
+        genislik: g,
+        yukseklik: y,
+        sureMs: null,
+        boyut: 185_000,
+        dosyaAdi: dosya,
+        mime,
+        ilerleme: null,
+      },
+      baglanti: null,
+      metin: null,
+    });
+
+    const video = (sira: number, ad: string, sureMs: number, zaman: number, gonderenAd: string): GaleriOgesi => ({
+      olayId: `$vitrin-galeri-v-${sira}`,
+      zaman,
+      gonderenAd,
+      medya: {
+        tur: "video",
+        kaynakId: "onaltion.png",
+        kucukId: "onaltion.png",
+        genislik: 1280,
+        yukseklik: 720,
+        sureMs,
+        boyut: 4_820_000,
+        dosyaAdi: ad,
+        mime: "video/mp4",
+        ilerleme: null,
+      },
+      baglanti: null,
+      metin: null,
+    });
+
+    const tumu: GaleriOgesi[] = [
+      resim(1, "uzun.png", "image/png", 900, 1950, buAy - 1 * saat, "Ece"),
+      resim(2, "genis.png", "image/png", 2560, 1080, buAy - 2 * saat, "Mert"),
+      video(3, "demo-akis.mp4", 42_000, buAy - 3 * saat, "Deniz"),
+      resim(4, "onaltion.png", "image/png", 1600, 1000, buAy - 5 * saat, "Ece"),
+      resim(5, "kucuk.png", "image/png", 64, 64, buAy - 7 * saat, "Ayşe"),
+      resim(6, "cizim.svg", "image/svg+xml", null, null, buAy - 9 * saat, "Mert"),
+      resim(7, "genis.png", "image/png", 2560, 1080, buAy - 11 * saat, "Deniz"),
+      resim(8, "onaltion.png", "image/png", 1600, 1000, gecenAy - 1 * saat, "Ece"),
+      resim(9, "uzun.png", "image/png", 900, 1950, gecenAy - 2 * saat, "Ayşe"),
+      resim(10, "cizim.svg", "image/svg+xml", null, null, gecenAy - 4 * saat, "Mert"),
+      resim(11, "kucuk.png", "image/png", 64, 64, gecenAy - 6 * saat, "Deniz"),
+      video(12, "ekran-kaydi.mp4", 125_000, gecenAy - 8 * saat, "Ece"),
+      resim(13, "genis.png", "image/png", 2560, 1080, gecenAy - 10 * saat, "Mert"),
+    ];
+
+    if (!sonraki) return { ogeler: tumu.slice(0, 9), sonraki: "2" };
+    if (sonraki === "2") return { ogeler: tumu.slice(9), sonraki: null };
+    return { ogeler: [], sonraki: null };
+  }
+
+  if (tur === "dosya") {
+    return {
+      ogeler: [
+        {
+          olayId: "$vitrin-galeri-d-1",
+          zaman: buAy - 2 * saat,
+          gonderenAd: "Ece",
+          medya: {
+            tur: "dosya",
+            kaynakId: "surum-notlari.pdf",
+            kucukId: null,
+            genislik: null,
+            yukseklik: null,
+            sureMs: null,
+            boyut: 1_450_000,
+            dosyaAdi: "surum-notlari.pdf",
+            mime: "application/pdf",
+            ilerleme: null,
+          },
+          baglanti: null,
+          metin: null,
+        },
+        {
+          olayId: "$vitrin-galeri-d-2",
+          zaman: buAy - 8 * saat,
+          gonderenAd: "Mert",
+          medya: {
+            tur: "dosya",
+            kaynakId: "tasarim-varliklari.zip",
+            kucukId: null,
+            genislik: null,
+            yukseklik: null,
+            sureMs: null,
+            boyut: 8_920_000,
+            dosyaAdi: "tasarim-varliklari.zip",
+            mime: "application/zip",
+            ilerleme: null,
+          },
+          baglanti: null,
+          metin: null,
+        },
+        {
+          olayId: "$vitrin-galeri-d-3",
+          zaman: gecenAy - 3 * saat,
+          gonderenAd: "Deniz",
+          medya: {
+            tur: "dosya",
+            kaynakId: "toplanti-kaydi.mp3",
+            kucukId: null,
+            genislik: null,
+            yukseklik: null,
+            sureMs: 185_000,
+            boyut: 3_120_000,
+            dosyaAdi: "toplanti-kaydi.mp3",
+            mime: "audio/mpeg",
+            ilerleme: null,
+          },
+          baglanti: null,
+          metin: null,
+        },
+      ],
+      sonraki: null,
+    };
+  }
+
+  return {
+    ogeler: [
+      {
+        olayId: "$vitrin-galeri-b-1",
+        zaman: buAy - 4 * saat,
+        gonderenAd: "Ece",
+        medya: null,
+        baglanti: "https://github.com/rubyyard/rubychat",
+        metin: "Yeni sürüm notları ve kaynak kodu burada: https://github.com/rubyyard/rubychat",
+      },
+      {
+        olayId: "$vitrin-galeri-b-2",
+        zaman: gecenAy - 5 * saat,
+        gonderenAd: "Mert",
+        medya: null,
+        baglanti: "https://matrix.org/docs/chat_basics/matrix-for-im/",
+        metin: "Matrix protokolü özeti için https://matrix.org/docs/chat_basics/matrix-for-im/",
+      },
+    ],
+    sonraki: null,
+  };
 }
 
 function metinAra(sorgu: string, odaId: string | null, sinir: number): MesajAramaSonucu[] {
@@ -454,7 +698,7 @@ function isleyici(komut: string, payload?: InvokeArgs): unknown {
       return null;
     }
     case "sabit_mesajlar":
-      return [...(veri.sabitler[String(arg.odaId ?? "")] ?? [])];
+      return [...vitrinSabitleriniDoldur(String(arg.odaId ?? ""))];
 
     // ---- Search · Arama ----
     case "mesaj_ara":
@@ -513,25 +757,54 @@ function isleyici(komut: string, payload?: InvokeArgs): unknown {
     }
     case "oda_ayarlari": {
       const odaId = String(arg.odaId ?? "");
-      return veri.ayarlar[odaId] ?? {
-        ad: odaBul(odaId)?.ad ?? odaId,
+      const mevcut = veri.ayarlar[odaId];
+      // Showcase always grants name/avatar edit permissions so room-info editing works without a backend.
+      // Vitrin kipi, oda bilgisindeki ad/avatar düzenlemesinin arka uçsuz denenmesi için her zaman izin verir.
+      if (mevcut) return { ...mevcut, avatarDegistirebilir: true, adDegistirebilir: true };
+      const ozet = odaBul(odaId);
+      return {
+        ad: ozet?.ad ?? odaId,
         konu: "",
-        avatarMxc: null,
-        adres: null,
+        avatarMxc: ozet?.avatarMxc ?? null,
+        adres: ozet?.takmaAd ?? null,
         katilim: "davet",
         katilimAlani: null,
         dizinde: false,
         duyuru: false,
-        sifreli: false,
-        alan: false,
-        adDegistirebilir: false,
-        konuDegistirebilir: false,
-        avatarDegistirebilir: false,
+        sifreli: ozet?.sifreli ?? false,
+        alan: ozet?.alan ?? false,
+        adDegistirebilir: true,
+        konuDegistirebilir: true,
+        avatarDegistirebilir: true,
         katilimDegistirebilir: false,
         gucDegistirebilir: false,
       };
     }
-    case "oda_ayarlarini_yaz":
+    case "oda_ayarlarini_yaz": {
+      const odaId = String(arg.odaId ?? "");
+      const ad = typeof arg.ad === "string" ? arg.ad.trim() : null;
+      const konu = typeof arg.konu === "string" ? arg.konu : null;
+      const ayar = veri.ayarlar[odaId];
+      if (ayar) {
+        if (ad) ayar.ad = ad;
+        if (konu !== null) ayar.konu = konu;
+      }
+      if (ad) {
+        const harf = ad.charAt(0).toUpperCase() || "#";
+        const bilgi = veri.bilgiler[odaId];
+        if (bilgi) {
+          bilgi.ad = ad;
+          bilgi.avatarHarf = harf;
+        }
+        const ozet = odaBul(odaId);
+        if (ozet) {
+          ozet.ad = ad;
+          ozet.avatarHarf = harf;
+          odalariYayinla();
+        }
+      }
+      return null;
+    }
     case "oda_avatar_kaldir":
       return null;
     case "oda_avatar_ayarla":
@@ -702,9 +975,37 @@ function isleyici(komut: string, payload?: InvokeArgs): unknown {
       return { kimlik: "vitrin-video", boyut: 0, genislik: 0, yukseklik: 0, sureMs: 0 };
     case "medya_kaydet":
       return "";
+    case "oda_galerisi":
+      return vitrinGaleri(
+        String(arg.tur ?? "medya"),
+        typeof arg.sonraki === "string" && arg.sonraki ? arg.sonraki : null,
+      );
     case "bildirim_izni_durumu":
     case "bildirim_izni_iste":
       return "verildi";
+    case "oda_bildirim_modu": {
+      const odaId = String(arg.odaId ?? "");
+      const mevcut = bildirimModlari[odaId];
+      if (!mevcut) return { mod: "tum", varsayilan: true, sessizBitis: null } satisfies OdaBildirimModu;
+      if (mevcut.mod === "sessiz" && mevcut.sessizBitis !== null && mevcut.sessizBitis <= Date.now()) {
+        delete bildirimModlari[odaId];
+        return { mod: "tum", varsayilan: true, sessizBitis: null } satisfies OdaBildirimModu;
+      }
+      return { ...mevcut };
+    }
+    case "oda_bildirim_modu_yaz": {
+      const odaId = String(arg.odaId ?? "");
+      const ham = String(arg.kip ?? arg.mod ?? "tum");
+      const mod: OdaBildirimModAdi = ham === "bahsetme" || ham === "sessiz" ? ham : "tum";
+      const sureDk = typeof arg.sureDk === "number" && arg.sureDk > 0 ? arg.sureDk : null;
+      const yeni: OdaBildirimModu = {
+        mod,
+        varsayilan: false,
+        sessizBitis: mod === "sessiz" && sureDk !== null ? Date.now() + sureDk * 60_000 : null,
+      };
+      bildirimModlari[odaId] = yeni;
+      return { ...yeni };
+    }
     case "bildirim_bekleyen_oda":
     case "bildirim_ayarlarini_ac":
     case "uygulama_arka_planda":

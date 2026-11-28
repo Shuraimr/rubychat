@@ -834,3 +834,43 @@ pub struct OnizlemeMesaji {
     /// "metin" | "medya" | "sifreli" · "metin" | "medya" | "sifreli"
     pub tur: String,
 }
+
+/// Per-room notification mode (`matrix/bildirim_modu.rs`). Mirrors `OdaBildirimModu` in `src/lib/api/tipler.ts`.
+/// Oda başına bildirim modu (`matrix/bildirim_modu.rs`). `src/lib/api/tipler.ts` içindeki `OdaBildirimModu`nun karşılığı.
+#[derive(Serialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct OdaBildirimModu {
+    /// "tum" | "bahsetme" | "sessiz" (`mod` is a Rust keyword, so renamed for JSON)
+    /// "tum" | "bahsetme" | "sessiz" (`mod` Rust anahtar sözcüğü olduğu için JSON'da yeniden adlandırılır)
+    #[serde(rename = "mod")]
+    pub kip: String,
+    /// True when no user-defined rule exists and the room default applies · Kullanıcı ayarı yoksa ve oda varsayılanı geçerliyse true
+    pub varsayilan: bool,
+    /// Expiry timestamp (ms since Unix epoch) for a timed mute; None for "until I turn it on"
+    /// Süreli sessizde bitiş zamanı (Unix epoch'tan beri ms); "ben açana dek" ise None
+    pub sessiz_bitis: Option<i64>,
+}
+
+/// One item in Room Info › Media and files (`matrix/galeri.rs`). Mirrors `GaleriOgesi` in `src/lib/api/tipler.ts`.
+/// Oda bilgisi › Medya ve dosyalar galerisindeki tek öğe (`matrix/galeri.rs`). `src/lib/api/tipler.ts` içindeki `GaleriOgesi`nin karşılığı.
+#[derive(Serialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct GaleriOgesi {
+    pub olay_id: String,
+    /// Milliseconds since the Unix epoch · Unix epoch'tan beri milisaniye
+    pub zaman: u64,
+    pub gonderen_ad: String,
+    pub medya: Option<MedyaBilgisi>,
+    pub baglanti: Option<String>,
+    /// Caption for media or first 120 chars of the message containing a link · Medya açıklaması ya da bağlantının geçtiği mesajın ilk 120 karakteri
+    pub metin: Option<String>,
+}
+
+/// One paginated response of `oda_galerisi` (`sonraki: None` means history is exhausted).
+/// `oda_galerisi`nin tek sayfalanmış yanıtı (`sonraki: None` geçmişin bittiğini gösterir).
+#[derive(Serialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct GaleriSayfasi {
+    pub ogeler: Vec<GaleriOgesi>,
+    pub sonraki: Option<String>,
+}

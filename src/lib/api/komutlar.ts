@@ -25,9 +25,13 @@ import type {
   GirisIstegi,
   BenimYetkilerim,
   BildirimIzni,
+  OdaBildirimModAdi,
+  OdaBildirimModu,
   Hata,
   MedyaGonderIstegi,
   MedyaYetenekleri,
+  GaleriSayfasi,
+  GaleriTuru,
   OdaBilgisi,
   OdaOzeti,
   OnizlemeMesaji,
@@ -182,12 +186,20 @@ export const videoSikistir = (istek: VideoSikistirIstegi) => cagir<VideoSonucu>(
 export const videoSikistirmayiIptal = () => cagir<void>("video_sikistirmayi_iptal");
 /** Saves received media to the gallery / downloads; returns a file name (Android) or a path (desktop). · Alınan medyayı galeriye / indirilenlere kaydeder; dosya adı (Android) ya da yol (masaüstü) döner. */
 export const medyaKaydet = (kaynakId: string) => cagir<string>("medya_kaydet", { kaynakId });
+/** Paginated media, files or links from room history (`matrix/galeri.rs`). · Oda geçmişinden sayfalanmış medya, dosya ya da bağlantılar (`matrix/galeri.rs`). */
+export const odaGalerisi = (odaId: string, tur: GaleriTuru, sonraki: string | null = null) =>
+  cagir<GaleriSayfasi>("oda_galerisi", { odaId, tur, sonraki });
 
 // ---- Notifications · Bildirimler ----
 export const bildirimIzniDurumu = () => cagir<BildirimIzni>("bildirim_izni_durumu");
 /** Shows the system dialog and answers when the user has chosen. · Sistem penceresini gösterir, kullanıcı seçince cevap verir. */
 export const bildirimIzniIste = () => cagir<BildirimIzni>("bildirim_izni_iste");
 export const bildirimAyarlariniAc = () => cagir<void>("bildirim_ayarlarini_ac");
+/** Per-room notification mode (Matrix push rules + local timed mute) · Oda başına bildirim modu (Matrix push kuralları + yerel süreli sessiz) */
+export const odaBildirimModu = (odaId: string) => cagir<OdaBildirimModu>("oda_bildirim_modu", { odaId });
+/** Writes the room's notification mode; `sureDk` (60/480/1440) sets a local mute timer · Odanın bildirim modunu yazar; `sureDk` (60/480/1440) yerel sessiz zamanlayıcısı kurar */
+export const odaBildirimModuYaz = (odaId: string, mod: OdaBildirimModAdi, sureDk: number | null = null) =>
+  cagir<OdaBildirimModu>("oda_bildirim_modu_yaz", { odaId, kip: mod, sureDk });
 /** The room a tapped notification wants opened at cold start (consumed once). · Dokunulan bildirimin soğuk açılışta açılmasını istediği oda (bir kez tüketilir). */
 export const bildirimBekleyenOda = () => cagir<string | null>("bildirim_bekleyen_oda");
 export const uygulamaArkaPlanda = (arkaPlanda: boolean) => cagir<void>("uygulama_arka_planda", { arkaPlanda });

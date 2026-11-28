@@ -11,6 +11,7 @@ import { enAlan } from "./en-alan";
 import { enBaslik } from "./en-baslik";
 import { enBaglanti } from "./en-baglanti";
 import { enDuzen } from "./en-duzen";
+import { enOdabilgi } from "./en-odabilgi";
 import type { Anahtar } from "./tr";
 
 export const en: Record<Anahtar, string> = {
@@ -206,6 +207,7 @@ export const en: Record<Anahtar, string> = {
   "ayar.acTarayici": "Browser",
   "ayar.acSor": "Ask",
   "ek.galeri": "Gallery",
+  "ek.buSohbet": "This chat",
   "ek.kamera": "Camera",
   "ek.dosya": "File",
   "emoji.baslik": "Emoji",
@@ -878,4 +880,5 @@ export const en: Record<Anahtar, string> = {
   ...enBaslik,
   ...enBaglanti,
   ...enDuzen,
+  ...enOdabilgi,
 };
