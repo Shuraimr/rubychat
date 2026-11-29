@@ -8,9 +8,13 @@
   import { acilisCik } from "../gecis";
   import { t } from "../i18n";
   import Maskot from "./Maskot.svelte";
+
+  // index.html already painted this splash (and played its entrance) before the bundle ran: take over silently, no replay.
+  // index.html bu açılışı paket çalışmadan önce zaten çizdi (girişini de oynattı): sessizce devral, tekrar oynatma.
+  const devam = typeof document !== "undefined" && !!document.getElementById("on-acilis");
 </script>
 
-<div class="acilis" role="status" aria-label={t("uygulama.yukleniyor")} out:acilisCik>
+<div class="acilis" class:devam role="status" aria-label={t("uygulama.yukleniyor")} out:acilisCik>
   <span class="yuz"><Maskot poz="sarilan" boyut={152} /></span>
   <span class="ad">rubychat</span>
   <span class="cizgi"><span></span></span>
@@ -24,6 +28,7 @@
   .cizgi span { display: block; width: 40%; height: 100%; border-radius: 2px; background: var(--vurgu); animation: git calc(1200ms * var(--hareket)) ease-in-out infinite; }
   @media (prefers-reduced-motion: reduce) { .cizgi span { animation: none; width: 100%; opacity: .5; } }
   :global([data-az-animasyon]) .cizgi span { animation: none; width: 100%; opacity: .5; }
+  .devam .yuz, .devam .ad { animation: none; }
   @keyframes otur { from { transform: scale(.86); opacity: 0; } }
   @keyframes yuksel { from { transform: translate3d(0, 8px, 0); opacity: 0; } }
   @keyframes git { from { transform: translate3d(-100%, 0, 0); } to { transform: translate3d(250%, 0, 0); } }

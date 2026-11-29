@@ -5,8 +5,37 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
     <meta name="color-scheme" content="dark light" />
     <title>rubychat</title>
+    <link rel="preload" href="/maskot/sarilan.webp" as="image" />
+    <link rel="preload" href="/fonts/space-grotesk/space-grotesk-latin-400-700.woff2" as="font" type="font/woff2" crossorigin />
+    <!--
+      Instant splash, painted from this file before any script runs (the app bundle and WebKit's start-up took 1–2 s of empty window).
+      It is a pixel copy of Acilis.svelte: when the app mounts, Acilis takes over without replaying its entrance and main.ts removes this
+      copy. Plain CSS only (the CSP allows inline styles, not inline scripts); colours follow the system theme because the saved theme is
+      only known once the script runs.
+      Anında açılış ekranı: hiçbir betik çalışmadan bu dosyadan çizilir (uygulama paketi ve WebKit'in açılışı 1–2 sn boş pencere
+      gösteriyordu). Acilis.svelte'nin birebir kopyasıdır: uygulama kurulunca Acilis girişini tekrar oynatmadan devralır ve main.ts bu
+      kopyayı kaldırır. Yalnızca düz CSS (CSP satır içi stile izin verir, satır içi betiğe vermez); renkler sistem temasını izler, çünkü
+      kayıtlı tema ancak betik çalışınca bilinir.
+    -->
+    <style>
+      @font-face { font-family: "Space Grotesk"; font-weight: 400 700; font-display: block; src: url(/fonts/space-grotesk/space-grotesk-latin-400-700.woff2) format("woff2"); }
+      html { background: var(--zemin, #121212); }
+      #on-acilis { position: fixed; inset: 0; z-index: 61; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; background: #121212; color: #EDEDED; font-family: "Space Grotesk", "Inter", system-ui, sans-serif; }
+      #on-acilis img { width: 152px; height: 152px; object-fit: contain; animation: oa-otur 320ms cubic-bezier(.05, .7, .1, 1) backwards; }
+      #on-acilis b { font-size: 1.75rem; font-weight: 600; letter-spacing: -.01em; animation: oa-yuksel 280ms 90ms cubic-bezier(.05, .7, .1, 1) backwards; }
+      /* Keeps the gap of Acilis's progress line so nothing shifts at the hand-over. · Devirde hiçbir şey kaymasın diye Acilis'in ilerleme çizgisinin yerini tutar. */
+      #on-acilis i { width: 96px; height: 3px; }
+      @media (prefers-color-scheme: light) {
+        html { background: var(--zemin, #E9EEF5); }
+        #on-acilis { background: #E9EEF5; color: #0B1220; }
+      }
+      @media (prefers-reduced-motion: reduce) { #on-acilis * { animation: none; } }
+      @keyframes oa-otur { from { transform: scale(.86); opacity: 0; } }
+      @keyframes oa-yuksel { from { transform: translate3d(0, 8px, 0); opacity: 0; } }
+    </style>
   </head>
   <body>
+    <div id="on-acilis" aria-hidden="true"><img src="/maskot/sarilan.webp" alt="" width="152" height="152" draggable="false" /><b>rubychat</b><i></i></div>
     <div id="uygulama"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>

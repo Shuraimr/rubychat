@@ -808,7 +808,7 @@
   }
 </script>
 
-<div class="oda" class:itildi={bilgiAcik || uyelerAcik} style="{gorunumStili(gorunum)};--tepe-yer:{tepeYuk}px;--yazma-yer:{aramaAcik ? 0 : altYuk}px">
+<div class="oda" data-oda-zemin={gorunum.zemin} class:itildi={bilgiAcik || uyelerAcik} style="{gorunumStili(gorunum)};--tepe-yer:{tepeYuk}px;--yazma-yer:{aramaAcik ? 0 : altYuk}px">
 <svelte:boundary onerror={(e) => console.error("oda çizimi başarısız", e)}>
   <div class="oda-govde">
   <!-- Floating header: wide screens = single two-storey polished card (C); phone = three separated capsules over messages (B). -->

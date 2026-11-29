@@ -4,6 +4,8 @@
 // Yerel ayarlar (cihaza özel), localStorage'da saklanır. Depolama engellenmiş olabilir; her erişim try/catch içindedir.
 // Görünüm seçeneklerini (tema, AMOLED, vurgu, yazı tipi, yazı boyutu, azaltılmış hareket) de içerir: <html> üzerinde öznitelik olarak
 // uygulanır (styles/tokens.css bunlara tepki verir); `uygula()` main.ts'nin en üstünde çalışır, böylece ilk çizimde hazır olur.
+import { masaustuLinux } from "../pano";
+
 const ANAHTAR = "rubychat.gurultuEngelleme";
 const GORUNUM_ANAHTARI = "rubychat.gorunum";
 
@@ -12,6 +14,8 @@ export type VurguAdi = "safir" | "zumrut" | "kehribar" | "ametist" | "yakut" | "
 export type YaziTipi = "inter" | "sistem" | "atkinson" | "maple";
 export type YaziBoyutu = "kucuk" | "normal" | "buyuk";
 export type AzAnimasyon = "sistem" | "acik";
+/** Base opacity over the wallpaper in percent; 0 = off. · Duvar kâğıdı üstündeki taban opaklığı (yüzde); 0 = kapalı. */
+export type Saydamlik = 0 | 95 | 90 | 85;
 export type Yogunluk = "rahat" | "varsayilan" | "kompakt";
 
 export const SOHBET_OLCEK_MIN = 0.8;
@@ -21,6 +25,8 @@ export const SOHBET_OLCEK_ADIM = 0.05;
 interface Gorunum {
   tema: Tema;
   amoled: boolean;
+  /** Experimental: the app's base lets the wallpaper through (Android home screen, Linux desktop). · Deneysel: uygulamanın tabanı duvar kâğıdını gösterir (Android ana ekranı, Linux masaüstü). */
+  saydamlik: Saydamlik;
   vurgu: VurguAdi;
   ozelRenk: string;
   yaziTipi: YaziTipi;
@@ -34,6 +40,7 @@ interface Gorunum {
 const VARSAYILAN: Gorunum = {
   tema: "sistem",
   amoled: false,
+  saydamlik: 0,
   vurgu: "safir",
   ozelRenk: "#9DB4FF",
   yaziTipi: "inter",
@@ -64,6 +71,7 @@ function gorunumOku(): Gorunum {
     const ham = JSON.parse(localStorage.getItem(GORUNUM_ANAHTARI) ?? "{}") as Partial<Gorunum>;
     if (ham.tema === "sistem" || ham.tema === "koyu" || ham.tema === "acik") g.tema = ham.tema;
     if (typeof ham.amoled === "boolean") g.amoled = ham.amoled;
+    if ([0, 95, 90, 85].includes(ham.saydamlik as number)) g.saydamlik = ham.saydamlik as Saydamlik;
     if (["safir", "zumrut", "kehribar", "ametist", "yakut", "ozel"].includes(ham.vurgu as string)) g.vurgu = ham.vurgu as VurguAdi;
     if (typeof ham.ozelRenk === "string" && /^#[0-9a-f]{6}$/i.test(ham.ozelRenk)) g.ozelRenk = ham.ozelRenk;
     if (["inter", "sistem", "atkinson", "maple"].includes(ham.yaziTipi as string)) g.yaziTipi = ham.yaziTipi as YaziTipi;
@@ -93,6 +101,7 @@ class Ayarlar {
 
   tema = $state<Tema>(VARSAYILAN.tema);
   amoled = $state(VARSAYILAN.amoled);
+  saydamlik = $state<Saydamlik>(VARSAYILAN.saydamlik);
   vurgu = $state<VurguAdi>(VARSAYILAN.vurgu);
   ozelRenk = $state(VARSAYILAN.ozelRenk);
   yaziTipi = $state<YaziTipi>(VARSAYILAN.yaziTipi);
@@ -105,6 +114,10 @@ class Ayarlar {
     const g = gorunumOku();
     this.tema = g.tema;
     this.amoled = g.amoled;
+    // In the desktop app the level the window was really built with wins (lib.rs sets it before any script; see arka_plan.rs).
+    // Masaüstü uygulamasında pencerenin gerçekte kurulduğu seviye geçerlidir (lib.rs her betikten önce yazar; bkz. arka_plan.rs).
+    const pencere = (window as unknown as { __rubySaydam?: number }).__rubySaydam;
+    this.saydamlik = typeof pencere === "number" && [0, 95, 90, 85].includes(pencere) ? (pencere as Saydamlik) : g.saydamlik;
     this.vurgu = g.vurgu;
     this.ozelRenk = g.ozelRenk;
     this.yaziTipi = g.yaziTipi;
@@ -130,6 +143,7 @@ class Ayarlar {
       const g: Gorunum = {
         tema: this.tema,
         amoled: this.amoled,
+        saydamlik: this.saydamlik,
         vurgu: this.vurgu,
         ozelRenk: this.ozelRenk,
         yaziTipi: this.yaziTipi,
@@ -160,6 +174,19 @@ class Ayarlar {
     this.gorunumYaz("sohbetOlcek", 1);
   }
 
+  /**
+   * Save a new transparency level and restart: the window can only change its transparency when it is created (arka_plan.rs). Outside
+   * the desktop app (vitrin, browser) it just applies the CSS.
+   * Yeni saydamlık seviyesini kaydet ve yeniden başlat: pencere saydamlığını ancak oluşturulurken değiştirebilir (arka_plan.rs).
+   * Masaüstü uygulaması dışında (vitrin, tarayıcı) yalnızca CSS'i uygular.
+   */
+  async saydamlikUygula(seviye: Saydamlik) {
+    this.gorunumYaz("saydamlik", seviye);
+    if (!("__TAURI_INTERNALS__" in window)) return;
+    const { invoke } = await import("@tauri-apps/api/core");
+    await invoke("pencere_saydam_uygula", { seviye });
+  }
+
   /** Write the options as attributes / variables on <html>; CSS does the rest. · Seçenekleri <html> üzerine öznitelik / değişken olarak yaz; gerisini CSS yapar. */
   uygula() {
     const kok = document.documentElement;
@@ -171,6 +198,9 @@ class Ayarlar {
     // Attributes that mean "default" are removed so the base CSS rules apply. · "Varsayılan" anlamındaki öznitelikler kaldırılır; temel CSS kuralları geçerli olur.
     const ayarla = (ad: string, deger: string | null) => (deger === null ? kok.removeAttribute(ad) : kok.setAttribute(ad, deger));
     ayarla("data-amoled", this.amoled ? "" : null);
+    // Experimental transparency is desktop-only (user decision 2026-11-29); a value left over on a phone is ignored.
+    // Deneysel saydamlık yalnızca masaüstünde (kullanıcı kararı 2026-11-29); telefonda kalmış bir değer yok sayılır.
+    ayarla("data-saydam", masaustuLinux && this.saydamlik ? String(this.saydamlik) : null);
     ayarla("data-vurgu", this.vurgu === "safir" ? null : this.vurgu);
     ayarla("data-font", this.yaziTipi === "inter" ? null : this.yaziTipi);
     ayarla("data-boyut", this.yaziBoyutu === "normal" ? null : this.yaziBoyutu);

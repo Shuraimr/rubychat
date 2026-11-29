@@ -1,0 +1,26 @@
+/*
+  Experimental see-through app (Settings › Appearance › Transparency; Linux desktop only, off by default). The window is created
+  transparent from the next start (lib.rs), so the desktop wallpaper shows behind it. The base colour is painted ONCE, on <body>, at
+  85–95 %; the main layers that used to repaint it ([data-taban]) become transparent, otherwise stacked layers would add up to opaque.
+  Layers that must hide what is under them (settings sheets, drawers, dialogs) keep their solid colour. A page fully covered by another (narrow window
+  = phone layout, [data-ortulur][inert]) is hidden once the slide-in has ended, so it never ghosts through; the swipe-back gesture shows it again
+  (geriKaydir.ts). Cost when off: none (no rule applies). When on: one full-window blend per frame in the compositor, no blur.
+  Deneysel saydam uygulama (Ayarlar › Görünüm › Saydamlık; yalnızca Linux masaüstü, varsayılan kapalı). Pencere sonraki açılıştan
+  itibaren saydam kurulur (lib.rs); arkasında masaüstü duvar kâğıdı görünür. Taban rengi YALNIZCA BİR KEZ, <body>'de %85–95 boyanır;
+  onu yeniden boyayan ana katmanlar ([data-taban]) saydamlaşır, yoksa üst üste katmanlar toplanıp opak olurdu. Altını örtmesi gereken
+  katmanlar (ayar sayfaları, çekmeceler, pencereler) düz rengini korur. Başka bir sayfanın tamamen örttüğü sayfa ([data-ortulur][inert])
+  kayma bitince gizlenir, böylece hayalet gibi görünmez; geri kaydırma hareketi onu yeniden gösterir (geriKaydir.ts). Kapalıyken maliyet
+  yok (hiçbir kural uygulanmaz). Açıkken birleştiricide karede bir tam pencere karıştırma; bulanıklık yok.
+*/
+:root[data-saydam="95"] { --saydam-oran: 95%; }
+:root[data-saydam="90"] { --saydam-oran: 90%; }
+:root[data-saydam="85"] { --saydam-oran: 85%; }
+:root[data-saydam] { background: transparent; }
+:root[data-saydam] body { background: color-mix(in srgb, var(--zemin) var(--saydam-oran), transparent); }
+:root[data-saydam] [data-taban]:not(.cekmece),
+:root[data-saydam] .ay-sayfa,
+:root[data-saydam] .oda[data-oda-zemin="varsayilan"] { background: transparent; }
+:root[data-saydam] [data-ortulur][inert] {
+  visibility: hidden;
+  transition: transform var(--sure-ekran) var(--egri-ac), visibility 0s linear var(--sure-ekran);
+}

@@ -152,6 +152,20 @@ pub fn run() {
             // Arayüz ilk iş oturumu geri yükler; o zamana dek öteki komutlar onu bekler (bkz. AppState::client).
             durum.geri_yukleniyor.store(true, std::sync::atomic::Ordering::SeqCst);
             app.manage(durum);
+            // Linux: the main window is built here (tauri.linux.conf.json has "create": false) so the experimental transparency can be
+            // chosen before GTK fixes the window's visual. Everything else comes from the config as before.
+            // Linux: ana pencere burada kurulur (tauri.linux.conf.json'da "create": false); deneysel saydamlık, GTK pencerenin görsel
+            // biçimini sabitlemeden seçilebilsin diye. Geri kalan her şey eskisi gibi yapılandırmadan gelir.
+            #[cfg(target_os = "linux")]
+            if let Some(ayar) = app.config().app.windows.iter().find(|w| w.label == "main").cloned() {
+                let seviye = arka_plan::saydam_seviyesi(app.handle());
+                tauri::WebviewWindowBuilder::from_config(app.handle(), &ayar)?
+                    .transparent(seviye > 0)
+                    // Tells the page the level the window was really built with (before any page script runs).
+                    // Sayfaya pencerenin gerçekte hangi seviyeyle kurulduğunu söyler (sayfa betiklerinden önce çalışır).
+                    .initialization_script(format!("window.__rubySaydam = {seviye};"))
+                    .build()?;
+            }
             // Started by the autostart entry: hide the window before the main loop ever draws it.
             // Otomatik başlatma kaydıyla açıldı: pencereyi ana döngü onu hiç çizmeden gizle.
             #[cfg(target_os = "linux")]
@@ -193,6 +207,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             arka_plan::masaustu_arka_plan,
             arka_plan::uygulamadan_cik,
+            arka_plan::pencere_saydam_uygula,
             komutlar::giris,
             komutlar::oturumu_geri_yukle,
             komutlar::cikis,

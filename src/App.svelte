@@ -295,6 +295,7 @@
         {#if duzen.kompakt ? kesfetAcik || duzen.cekmece || (!gezinme.acikOdaId && !gezinme.odaAyar) : !duzen.listeGizli || kesfetAcik}
           <section
             class="liste-sutunu"
+            data-taban
             class:cekmece={cekmeceAcik}
             class:sohbet-cekmece={cekmeceAcik && gezinme.sekme === "sohbetler"}
             class:dolu={duzen.kompakt && !kesfetAcik && !gezinme.acikOdaId && !gezinme.odaAyar}
@@ -322,7 +323,7 @@
             {/if}
           </section>
         {/if}
-        <section class="oda-sutunu" class:yok={duzen.kompakt && !kesfetAcik && !gezinme.acikOdaId && !gezinme.odaAyar}>
+        <section class="oda-sutunu" data-taban class:yok={duzen.kompakt && !kesfetAcik && !gezinme.acikOdaId && !gezinme.odaAyar}>
           {#if kesfetAcik && kesfetSecili}
             {#key kesfetSecili.oda.odaId}
               <OdaOnizlemeSayfasi
@@ -351,7 +352,7 @@
       <!-- Yatay telefon: etiketli kompakt ray + ~300px liste + oda yan yana; oda açılınca liste gizlenmez, sağa kaydırma ve geri tuşu odayı kapatır. -->
       <div class="telefon yatay">
         <Ray kompakt />
-        <section class="liste-sutunu yatay-liste">
+        <section class="liste-sutunu yatay-liste" data-taban>
           {#if gezinme.sekme === "sohbetler"}
             <Sohbetler />
           {:else if gezinme.sekme === "alanlar"}
@@ -362,10 +363,10 @@
             <Ben />
           {/if}
         </section>
-        <section class="oda-sutunu yatay-oda">
-          <div class="bos" aria-hidden={!!gezinme.acikOdaId || undefined} inert={!!gezinme.acikOdaId}><p>{t("oda.sec")}</p></div>
+        <section class="oda-sutunu yatay-oda" data-taban>
+          <div class="bos" data-ortulur aria-hidden={!!gezinme.acikOdaId || undefined} inert={!!gezinme.acikOdaId}><p>{t("oda.sec")}</p></div>
           {#if gezinme.acikOdaId}
-            <div class="yatay-oda-katman" in:kayGir out:kayCik use:geriKaydir={{ etkin: () => gezinme.ustKatmanMi("oda"), geri: () => gezinme.odaKapat() }}>
+            <div class="yatay-oda-katman" data-taban in:kayGir out:kayCik use:geriKaydir={{ etkin: () => gezinme.ustKatmanMi("oda"), geri: () => gezinme.odaKapat() }}>
               {#key gezinme.acikOdaId}<Oda odaId={gezinme.acikOdaId} />{/key}
             </div>
           {/if}
@@ -379,7 +380,7 @@
       <!-- Portrait phone: the list stays underneath (moves 25% left); the room slides in over it from the right and a swipe to the right closes it. -->
       <!-- Dikey telefon: liste altta kalır (%25 sola kayar); oda üstüne sağdan girer, sağa kaydırınca kapanır. -->
       <div class="telefon">
-        <div class="ekran dikey" class:itildi={!!gezinme.acikOdaId || !!gezinme.odaAyar} bind:this={ekran} inert={!!gezinme.acikOdaId || !!gezinme.odaAyar}>
+        <div class="ekran dikey" data-ortulur class:itildi={!!gezinme.acikOdaId || !!gezinme.odaAyar} bind:this={ekran} inert={!!gezinme.acikOdaId || !!gezinme.odaAyar}>
           <!-- Portrait phone: the three main pages side by side; swipe or use the dock. · Dikey telefon: üç ana sayfa yan yana; kaydır ya da dock'u kullan. -->
           <Sayfalayici sayfalar={ANA} secili={gezinme.sekme} sec={(id) => { gezinme.sekmeSec(id as Sekme); kabuk.altGizli = false; titret(6); }} ilerle={(f) => (kabuk.ilerleme = f)} kilitli={!!gezinme.benAlt || !!gezinme.odaAyar || kabuk.aramaOdakta || (gezinme.sekme === "alanlar" && alanlar.yigin.length > 0)}>
             {#snippet sayfa(id)}
@@ -390,7 +391,7 @@
           <AltDock gizli={!dockGorunur} />
         </div>
         {#if gezinme.acikOdaId}
-          <div class="oda-katman" in:kayGir out:kayCik use:geriKaydir={{ etkin: () => gezinme.ustKatmanMi("oda"), geri: () => gezinme.odaKapat(), altta: () => ekran }}>
+          <div class="oda-katman" data-taban in:kayGir out:kayCik use:geriKaydir={{ etkin: () => gezinme.ustKatmanMi("oda"), geri: () => gezinme.odaKapat(), altta: () => ekran }}>
             {#key gezinme.acikOdaId}<Oda odaId={gezinme.acikOdaId} />{/key}
           </div>
         {/if}

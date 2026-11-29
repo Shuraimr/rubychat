@@ -10,6 +10,7 @@
   import Ikon from "../bilesenler/Ikon.svelte";
   import OzellestirSayfasi from "../bilesenler/OzellestirSayfasi.svelte";
   import Secici from "../bilesenler/Secici.svelte";
+  import { masaustuLinux } from "../pano";
   import { tercihler, type Kompakt } from "../durum/tercihler.svelte";
   import {
     ayarlar,
@@ -17,6 +18,7 @@
     SOHBET_OLCEK_MAKS,
     SOHBET_OLCEK_MIN,
     type AzAnimasyon,
+    type Saydamlik,
     type Tema,
     type VurguAdi,
     type YaziBoyutu,
@@ -33,6 +35,25 @@
     { id: "12", ad: t("ayar.saat12") },
   ]);
 
+  // Transparency is chosen here and applied only on "confirm and restart". · Saydamlık burada seçilir, yalnızca "onayla ve yeniden başlat" ile uygulanır.
+  let bekleyenSaydam = $state(String(ayarlar.saydamlik));
+  let baslatiliyor = $state(false);
+  async function saydamOnayla() {
+    baslatiliyor = true;
+    try {
+      await ayarlar.saydamlikUygula(Number(bekleyenSaydam) as Saydamlik);
+    } finally {
+      // Still here = no restart (browser preview, or the new copy could not be started). · Hâlâ buradaysak yeniden başlamadı (tarayıcı önizlemesi ya da yeni kopya başlatılamadı).
+      baslatiliyor = false;
+    }
+  }
+  // Base opacity over the wallpaper; "0" = off. · Duvar kâğıdı üstündeki taban opaklığı; "0" = kapalı.
+  const saydamliklar = $derived([
+    { id: "0", ad: t("gorunum.saydamKapali") },
+    { id: "95", ad: "%95" },
+    { id: "90", ad: "%90" },
+    { id: "85", ad: "%85" },
+  ]);
   const temalar = $derived<{ id: Tema; ad: string }[]>([
     { id: "sistem", ad: t("gorunum.sistem") },
     { id: "koyu", ad: t("gorunum.koyu") },
@@ -104,6 +125,27 @@
         <Anahtar acik={ayarlar.amoled} degis={(v) => ayarlar.gorunumYaz("amoled", v)} etiket={t("gorunum.amoled")} />
       </div></div>
     </section>
+
+    {#if masaustuLinux}
+    <section class="ay-bolum">
+      <h2>{t("gorunum.deneysel")}</h2>
+      <div class="ay-kart">
+        <div class="ay-satir"><div class="ay-metin"><strong>{t("gorunum.saydam")}</strong><span>{t("gorunum.saydamAlt")}</span></div></div>
+        <div class="ay-secici"><Secici secenekler={saydamliklar} deger={bekleyenSaydam} sec={(id) => (bekleyenSaydam = id)} etiket={t("gorunum.saydam")} /></div>
+        {#if bekleyenSaydam !== String(ayarlar.saydamlik)}
+          <!-- The window can only change its transparency when it is created, so the choice waits for an explicit restart. -->
+          <!-- Pencere saydamlığını ancak oluşturulurken değiştirebilir; bu yüzden seçim açık bir yeniden başlatmayı bekler. -->
+          <div class="onay" role="status">
+            <p>{t("gorunum.saydamOnayAlt")}</p>
+            <div class="onay-eylem">
+              <button type="button" class="buton metin" disabled={baslatiliyor} onclick={() => (bekleyenSaydam = String(ayarlar.saydamlik))}>{t("gorunum.saydamVazgec")}</button>
+              <button type="button" class="buton birincil" disabled={baslatiliyor} onclick={saydamOnayla}>{baslatiliyor ? t("gorunum.saydamBaslatiliyor") : t("gorunum.saydamOnay")}</button>
+            </div>
+          </div>
+        {/if}
+      </div>
+    </section>
+    {/if}
 
     <section class="ay-bolum">
       <h2>{t("gorunum.vurgu")}</h2>
@@ -272,4 +314,8 @@
   [data-f="sistem"] { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
   [data-f="atkinson"] { font-family: "Atkinson Hyperlegible", system-ui, sans-serif; }
   [data-f="maple"] { font-family: "Maple Mono", ui-monospace, monospace; }
+  .onay { display: grid; gap: .75rem; padding: .75rem 1rem 1rem; }
+  .onay p { margin: 0; font-size: .875rem; line-height: 1.45; color: var(--yazi-2); }
+  .onay-eylem { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; }
+  .onay-eylem .buton { width: auto; }
 </style>

@@ -13,6 +13,7 @@ import "./styles/fontlar.css";
 import "./styles/tokens.css";
 import "./styles/temel.css";
 import "./styles/kristal.css";
+import "./styles/saydam.css";
 import { dil, dilSecimi } from "./lib/i18n";
 import { dilAyarla } from "./lib/api/komutlar";
 import { mount } from "svelte";
@@ -30,4 +31,19 @@ try {
 }
 void dilAyarla(dil === "en").catch(() => {});
 
-export default mount(App, { target: hedef });
+const uygulama = mount(App, { target: hedef });
+
+// The app (or its Acilis splash, identical to the static one) is drawn: retire the instant splash from index.html with a short fade.
+// Uygulama (ya da statik olanın aynısı Acilis) çizildi: index.html'deki anında açılış ekranını kısa bir solmayla kaldır.
+const onAcilis = document.getElementById("on-acilis");
+if (onAcilis) {
+  const kaldir = () => onAcilis.remove();
+  // Backstop: a throttled or paused animation must never leave the splash over the app. · Yedek: kısılan ya da duran bir animasyon açılış ekranını uygulamanın üstünde bırakmasın.
+  setTimeout(kaldir, 800);
+  requestAnimationFrame(() => {
+    if (ayarlar.azAnimasyon === "acik" || matchMedia("(prefers-reduced-motion: reduce)").matches) kaldir();
+    else onAcilis.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: "ease-out" }).onfinish = kaldir;
+  });
+}
+
+export default uygulama;
