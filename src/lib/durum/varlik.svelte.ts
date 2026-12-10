@@ -13,7 +13,9 @@ interface Kayit {
 const TTL_MS = 60_000;
 
 class VarlikDeposu {
-  harita = $state<Record<string, Kayit>>({});
+  // Raw: presence cache grows across many users and each entry is replaced immutably.
+  // Ham: varlık önbelleği birçok kullanıcıyla büyür ve her kayıt değiştirilmeden yenilenir.
+  harita = $state.raw<Record<string, Kayit>>({});
   /** null = unknown yet, true = server answered at least once, false = server switched presence off · null = henüz bilinmiyor, true = sunucu en az bir kez yanıtladı, false = sunucu varlığı kapatmış */
   destekli = $state<boolean | null>(null);
 
@@ -34,7 +36,7 @@ class VarlikDeposu {
       const veri = await varlikDurumu(kullaniciId);
       this.destekli = true;
       this.#hataSayaci = 0;
-      this.harita[kullaniciId] = { veri, zaman: Date.now() };
+      this.harita = { ...this.harita, [kullaniciId]: { veri, zaman: Date.now() } };
       return veri;
     } catch {
       if (this.destekli === null) {

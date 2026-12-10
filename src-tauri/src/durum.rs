@@ -132,6 +132,9 @@ pub struct AppState {
     /// Full-text message index of the logged-in account (None before login or if it failed to open).
     /// Girişli hesabın tam metin mesaj dizini (giriş öncesi ya da açılamadıysa None).
     pub dizin: std::sync::Mutex<Option<Arc<crate::matrix::dizin::Dizin>>>,
+    /// Serializes background search-index open against logout directory wipe so startup never waits on Tantivy disk I/O.
+    /// Arka plandaki arama dizini açılışını çıkış klasör silmesiyle sıraya dizer; açılış Tantivy disk G/Ç'sini beklemez.
+    pub dizin_kilit: Arc<Mutex<()>>,
     pub zamanlar: Mutex<HashMap<OwnedRoomId, AcikZaman>>,
     /// matrix-sdk-ui's space graph, created on first use after login and dropped at logout.
     /// matrix-sdk-ui'nin alan grafiği; girişten sonra ilk kullanımda kurulur, çıkışta bırakılır.

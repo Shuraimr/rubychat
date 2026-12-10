@@ -14,14 +14,35 @@
   import Avatar from "./Avatar.svelte";
   import Ikon from "./Ikon.svelte";
 
-  let { oda, secili = false, taslak = "", sec, uzun }: { oda: OdaOzeti; secili?: boolean; taslak?: string; sec: () => void; sira?: number; uzun?: (x: number, y: number) => void } = $props();
+  let {
+    oda,
+    secili = false,
+    taslak = "",
+    sec,
+    uzun,
+  }: {
+    oda: OdaOzeti;
+    secili?: boolean;
+    taslak?: string;
+    sec: (odaId: string) => void;
+    sira?: number;
+    uzun?: (odaId: string, x: number, y: number) => void;
+  } = $props();
 
   const okunmamisMi = $derived(oda.okunmamis > 0 || oda.bahsedilme > 0);
   const onizleme = $derived(oda.davet ? t("sohbetler.davetli") : taslak || (oda.sonMesaj ?? t("sohbetler.mesajYok")));
   const sayi = $derived(oda.okunmamis > 99 ? "99+" : String(oda.okunmamis));
 </script>
 
-<button class="satir" data-dalga class:secili class:okunmamis={okunmamisMi} onclick={sec} use:uzunBasma={{ ac: (x, y) => uzun?.(x, y), sure: 400 }}>
+<button
+  class="satir"
+  data-dalga
+  data-oda-id={oda.id}
+  class:secili
+  class:okunmamis={okunmamisMi}
+  onclick={() => sec(oda.id)}
+  use:uzunBasma={{ ac: (x, y) => uzun?.(oda.id, x, y), sure: 400 }}
+>
   <Avatar harf={oda.avatarHarf} mxc={oda.avatarMxc} boyut={52} anahtar={oda.id} />
   <span class="orta">
     <span class="ust">

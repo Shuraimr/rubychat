@@ -68,7 +68,9 @@ function oku(): BildirimOgesi[] {
 }
 
 class BildirimMerkezi {
-  ogeler = $state<BildirimOgesi[]>(oku());
+  // Raw: always replaced as a whole array, avoiding deep proxies over up to 50 notification entries.
+  // Ham: her zaman bütün dizi olarak değiştirilir; 50 bildirime kadar derin vekil maliyeti önlenir.
+  ogeler = $state.raw<BildirimOgesi[]>(oku());
   /** Panel open state (phone AltSayfa / desktop popover) · Panelin açık olma durumu (telefonda AltSayfa / masaüstünde açılır panel) */
   acik = $state(false);
   /** Trigger element that opened the panel (used to anchor desktop popover and restore focus) · Paneli açan düğme (masaüstü konumlandırma ve odağı geri vermek için) */
@@ -79,7 +81,7 @@ class BildirimMerkezi {
 
   #sakla() {
     try {
-      localStorage.setItem(ANAHTAR, JSON.stringify($state.snapshot(this.ogeler)));
+      localStorage.setItem(ANAHTAR, JSON.stringify(this.ogeler));
     } catch {
       /* blocked or full storage: keep working in memory · depo engelli ya da dolu: bellekte çalışmayı sürdür */
     }

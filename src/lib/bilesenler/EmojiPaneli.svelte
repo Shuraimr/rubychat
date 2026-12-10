@@ -41,7 +41,7 @@
   import { tercihler } from "../durum/tercihler.svelte";
   import { masaustuLinux } from "../pano";
   import type { PaketGorseli } from "../api/tipler";
-  import { EMOJI_GRUPLARI, TEN_TONLARI, emojiAra, tenli } from "../emoji/veri";
+  import { EMOJI_GRUPLARI, TEN_TONLARI, TUM_EMOJILER, emojiAra, tenli } from "../emoji/veri";
   import { paketler } from "../emoji/paketler.svelte";
   import { sonEmojiEkle, sonEmojiler, tenSecimiYaz, tenSecimleri } from "../emoji/son";
   import { t, type Anahtar } from "../i18n";
@@ -60,6 +60,7 @@
     odakGeri,
     odaId,
     tepki = false,
+    benim,
     ozelEkle,
     cikartmaGonder,
     gifGonder,
@@ -77,6 +78,8 @@
     odaId?: string;
     /** Reaction mode: standard emoji only · Tepki kipi: yalnızca standart emoji */
     tepki?: boolean;
+    /** Reactions already given by me (highlighted in reaction mode) · Benim zaten verdiğim tepkiler (tepki kipinde vurgulanır) */
+    benim?: Set<string>;
     /** A custom emoji was picked · Özel bir emoji seçildi */
     ozelEkle?: (g: PaketGorseli) => void;
     /** A sticker was picked · Bir çıkartma seçildi */
@@ -130,9 +133,12 @@
     let z: ReturnType<typeof setTimeout>;
     const ileri = () => {
       kurulan++;
-      if (kurulan < EMOJI_GRUPLARI.length) z = setTimeout(ileri, 24);
+      if (kurulan < EMOJI_GRUPLARI.length) z = setTimeout(ileri, 20);
     };
-    z = setTimeout(ileri, 350);
+    z = setTimeout(ileri, 16);
+    if (tepki && masaustuMu) {
+      void tick().then(() => araKutu?.focus({ preventScroll: true }));
+    }
     return () => clearTimeout(z);
   });
   /** Real column count, for the height estimate of sections not painted yet · Henüz boyanmamış bölümlerin boy tahmini için gerçek sütun sayısı */
@@ -178,7 +184,26 @@
   }
 
   const aranan = $derived(sorgu.trim());
-  const sonuc = $derived(aranan ? emojiAra(aranan) : []);
+  // Match both keyword search and direct emoji input (e.g. from OS emoji keyboard or paste).
+  // Hem anahtar kelime araması hem de doğrudan emoji girişiyle eşleştir (ör. sistem emoji klavyesi ya da yapıştırma).
+  const sonuc = $derived.by(() => {
+    if (!aranan) return [];
+    const anahtarSonuc = emojiAra(aranan);
+    const dogrudan = TUM_EMOJILER.filter((e) => e.emoji.includes(aranan));
+    if (dogrudan.length === 0) return anahtarSonuc;
+    const goruldu = new Set(dogrudan.map((e) => e.emoji));
+    return [...dogrudan, ...anahtarSonuc.filter((e) => !goruldu.has(e.emoji))];
+  });
+  // If the user typed/pasted an emoji missing from the built-in table (e.g. newer Unicode), still allow picking it directly.
+  // Kullanıcı yerleşik tabloda olmayan bir emoji yazdıysa/yapıştırdıysa (ör. yeni Unicode), doğrudan seçmesine yine izin ver.
+  const dogrudanEmoji = $derived.by(() => {
+    if (!aranan || sonuc.length > 0 || aranan.length > 16 || /\s/.test(aranan)) return null;
+    try {
+      return /\p{Extended_Pictographic}/u.test(aranan) ? aranan : null;
+    } catch {
+      return null;
+    }
+  });
   // Custom emoji whose shortcode matches the search · Kısa kodu aramayla eşleşen özel emojiler
   const ozelSonuc = $derived.by(() => {
     const q = aranan.toLocaleLowerCase("tr");
@@ -269,10 +294,21 @@
 
   // ---- One long list; the strip follows it · Tek uzun liste; şerit onu izler ----
   let git = 0;
-  function bolumeGit(id: string) {
+  async function bolumeGit(id: string) {
+    // Clearing search when a category tab is tapped lets the user switch seamlessly back to browsing.
+    // Bir kategori sekmesine dokunulunca aramayı temizle; kullanıcı kesintisiz gezinmeye dönsün.
+    if (sorgu) sorgu = "";
+    const idx = EMOJI_GRUPLARI.findIndex((g) => g.id === id);
+    if (idx >= kurulan) {
+      kurulan = idx + 1;
+      await tick();
+    } else if (sorgu === "") {
+      await tick();
+    }
     const b = kap?.querySelector<HTMLElement>(`[data-bolum="${id}"]`);
     if (!kap || !b) return;
     grup = id;
+    yerler = null;
     // Ignore the scroll events of this jump. · Bu atlamanın kaydırma olaylarını yok say.
     git = performance.now() + 250;
     kap.scrollTop = b.offsetTop;
@@ -320,6 +356,7 @@
   // The keyboard can be closed with the system back button without any blur event: give the panel its full size back.
   // Klavye, blur olayı olmadan sistem geri tuşuyla kapanabilir: panele tam boyunu geri ver.
   onMount(() => {
+    if (tepki) return;
     const vv = window.visualViewport;
     let acikti = false;
     const bak = () => {
@@ -342,11 +379,21 @@
   }
 
   function araTus(e: KeyboardEvent) {
-    if (!masaustuMu || !tercihler.d.enterGonder || e.isComposing || e.repeat) return;
+    if (e.key === "Escape" && sorgu) {
+      e.preventDefault();
+      e.stopPropagation();
+      sorgu = "";
+      return;
+    }
+    if (e.isComposing || e.repeat) return;
+    if (!tepki && (!masaustuMu || !tercihler.d.enterGonder)) return;
     if (e.key === "Enter" && !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey) {
       if (sonuc.length > 0) {
         e.preventDefault();
         sec(null, sonuc[0].ten ? gorunen(sonuc[0].emoji) : sonuc[0].emoji);
+      } else if (dogrudanEmoji) {
+        e.preventDefault();
+        sec(null, dogrudanEmoji);
       } else if (ozelSonuc.length > 0) {
         e.preventDefault();
         ozelEkle?.(ozelSonuc[0]);
@@ -396,38 +443,66 @@
 
 <!-- mousedown is cancelled so a tap never takes the focus (and the caret) away from the composer. · mousedown iptal edilir; dokunuş odağı (ve imleci) yazma alanından almaz. -->
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class="panel" class:tepki bind:this={kok} onmousedown={(e) => { if (!(e.target as HTMLElement).closest("input, label")) e.preventDefault(); }}>
+<div class="panel" class:tepki bind:this={kok} onmousedown={(e) => { if (!(e.target as HTMLElement).closest("input, label, .ara")) e.preventDefault(); }}>
   {#if sekme === "emoji"}
-    <div class="tepe">
-      {#if araAcik}
-        <label class="ara"><Ikon ad="ara" boyut={18} /><input bind:this={araKutu} bind:value={sorgu} onkeydown={araTus} placeholder={t("emoji.ara")} aria-label={t("emoji.ara")} enterkeyhint="search" autocomplete="off" /></label>
-        <button type="button" class="duz" aria-label={t("emoji.araKapat")} onclick={araKapat}><Ikon ad="kapat" boyut={20} /></button>
-      {:else}
-        {#if tepki}<button class="duz" aria-label={t("emoji.ara")} onclick={araAc}><Ikon ad="ara" boyut={20} /></button>{/if}
-        <div class="serit" role="tablist" aria-label={t("emoji.kategoriler")} bind:this={serit}>
-          {#if son.length > 0}<button role="tab" aria-selected={grup === "son"} aria-label={t("emoji.son")} class:secili={grup === "son"} onclick={() => bolumeGit("son")}><Ikon ad="saat" boyut={20} /></button>{/if}
-          {#each gruplar as g (g.id)}
-            <button role="tab" aria-selected={grup === g.id} aria-label={t(`emoji.kategori.${g.id}` as Anahtar)} class:secili={grup === g.id} onclick={() => bolumeGit(g.id)}>{g.simge}</button>
-          {/each}
-          {#if !tepki}
-            {#each emojiPaketleri as { p, i } (i)}
-              {@const url = paketSimgesi(p)}
-              <button role="tab" aria-selected={grup === `paket:${i}`} aria-label={p.ad} class:secili={grup === `paket:${i}`} onclick={() => bolumeGit(`paket:${i}`)}>{#if url}<img src={url} alt="" width="24" height="24" />{:else}<Ikon ad="galeri" boyut={20} />{/if}</button>
-            {/each}
+    {#if tepki}
+      <!-- Reaction mode: always-visible search box above the category strip so finding any emoji takes one step. -->
+      <!-- Tepki kipi: kategori şeridinin üstünde hep görünür arama kutusu; herhangi bir emojiyi bulmak tek adım. -->
+      <div class="tepki-ara-satir">
+        <div class="ara">
+          <Ikon ad="ara" boyut={18} />
+          <input bind:this={araKutu} bind:value={sorgu} onkeydown={araTus} placeholder={t("emoji.ara")} aria-label={t("emoji.ara")} enterkeyhint="search" autocomplete="off" />
+          {#if sorgu}
+            <button type="button" class="ara-temizle" aria-label={t("tepki.araTemizle")} onclick={() => { sorgu = ""; araKutu?.focus(); }}><Ikon ad="kapat" boyut={16} /></button>
           {/if}
         </div>
-      {/if}
-    </div>
+      </div>
+      <div class="tepe">
+        <div class="serit" role="tablist" aria-label={t("emoji.kategoriler")} bind:this={serit}>
+          {#if son.length > 0}<button type="button" role="tab" aria-selected={!aranan && grup === "son"} aria-label={t("emoji.son")} class:secili={!aranan && grup === "son"} onclick={() => void bolumeGit("son")}><Ikon ad="saat" boyut={20} /></button>{/if}
+          {#each gruplar as g (g.id)}
+            <button type="button" role="tab" aria-selected={!aranan && grup === g.id} aria-label={t(`emoji.kategori.${g.id}` as Anahtar)} class:secili={!aranan && grup === g.id} onclick={() => void bolumeGit(g.id)}>{g.simge}</button>
+          {/each}
+        </div>
+      </div>
+    {:else}
+      <div class="tepe">
+        {#if araAcik}
+          <label class="ara"><Ikon ad="ara" boyut={18} /><input bind:this={araKutu} bind:value={sorgu} onkeydown={araTus} placeholder={t("emoji.ara")} aria-label={t("emoji.ara")} enterkeyhint="search" autocomplete="off" /></label>
+          <button type="button" class="duz" aria-label={t("emoji.araKapat")} onclick={araKapat}><Ikon ad="kapat" boyut={20} /></button>
+        {:else}
+          <div class="serit" role="tablist" aria-label={t("emoji.kategoriler")} bind:this={serit}>
+            {#if son.length > 0}<button type="button" role="tab" aria-selected={grup === "son"} aria-label={t("emoji.son")} class:secili={grup === "son"} onclick={() => void bolumeGit("son")}><Ikon ad="saat" boyut={20} /></button>{/if}
+            {#each gruplar as g (g.id)}
+              <button type="button" role="tab" aria-selected={grup === g.id} aria-label={t(`emoji.kategori.${g.id}` as Anahtar)} class:secili={grup === g.id} onclick={() => void bolumeGit(g.id)}>{g.simge}</button>
+            {/each}
+            {#each emojiPaketleri as { p, i } (i)}
+              {@const url = paketSimgesi(p)}
+              <button type="button" role="tab" aria-selected={grup === `paket:${i}`} aria-label={p.ad} class:secili={grup === `paket:${i}`} onclick={() => void bolumeGit(`paket:${i}`)}>{#if url}<img src={url} alt="" width="24" height="24" />{:else}<Ikon ad="galeri" boyut={20} />{/if}</button>
+            {/each}
+          </div>
+        {/if}
+      </div>
+    {/if}
 
     <!-- svelte-ignore a11y_click_events_have_key_events -->
     <div class="kap" bind:this={kap} onscroll={kaydi} onclick={tiklandi} onpointerdown={basildi} onpointermove={oynadi} onpointerup={birakildi} onpointercancel={birakildi} oncontextmenu={sagTik}>
       {#if aranan}
         {#if sonuc.length + ozelSonuc.length === 0}
-          <p class="bos">{t("emoji.sonucYok")}</p>
+          {#if dogrudanEmoji}
+            <div class="dogrudan-kap">
+              <button type="button" class="dogrudan-dugme" onclick={() => sec(null, dogrudanEmoji)}>
+                <span class="dogrudan-simge">{dogrudanEmoji}</span>
+                <span>{t("tepki.dogrudanKullan", { emoji: dogrudanEmoji })}</span>
+              </button>
+            </div>
+          {:else}
+            <p class="bos">{t("emoji.sonucYok")}</p>
+          {/if}
         {:else}
           <div class="izgara">
             {#each sonuc as e (e.emoji)}{@render emojiDugmesi(e.emoji, e.ten)}{/each}
-            {#each ozelSonuc as g (g.mxc + g.kisaKod)}<button onclick={(o) => ozelSec(o, g)} aria-label={g.kisaKod}><img src={gorselUrl(g.mxc, 32) ?? ""} alt={g.kisaKod} width="32" height="32" /></button>{/each}
+            {#each ozelSonuc as g (g.mxc + g.kisaKod)}<button type="button" onclick={(o) => ozelSec(o, g)} aria-label={g.kisaKod}><img src={gorselUrl(g.mxc, 32) ?? ""} alt={g.kisaKod} width="32" height="32" /></button>{/each}
           </div>
         {/if}
       {:else}
@@ -506,12 +581,19 @@
   {/if}
 </div>
 
-{#snippet emojiDugmesi(e: string, tenVar: boolean)}{@const g = tenVar ? gorunen(e) : e}<button data-e={g} data-t={tenVar ? e : undefined} class:tenli={tenVar} aria-label={g}><span>{g}</span></button>{/snippet}
+{#snippet emojiDugmesi(e: string, tenVar: boolean)}{@const g = tenVar ? gorunen(e) : e}<button type="button" data-e={g} data-t={tenVar ? e : undefined} class:tenli={tenVar} class:benim={benim?.has(g)} aria-pressed={benim ? benim.has(g) : undefined} aria-label={g}><span>{g}</span></button>{/snippet}
 
 {#if yapDosya}<KareKirp dosya={yapDosya} cikti={512} cikartmaKipi onbitti={yapBitti} onkapat={() => (yapDosya = null)} />{/if}
 
 <style>
   .panel { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; user-select: none; -webkit-user-select: none; }
+  .tepki-ara-satir { flex: none; padding: 2px 12px 2px; display: flex; align-items: center; }
+  .ara-temizle { flex: none; width: 32px; height: 32px; margin-right: -4px; border-radius: 16px; display: inline-flex; align-items: center; justify-content: center; color: var(--yazi-2); }
+  .ara-temizle:active { background: var(--yuzey-3); }
+  .dogrudan-kap { padding: 16px 8px; display: flex; justify-content: center; }
+  .dogrudan-dugme { min-height: 44px; padding: 6px 16px; border-radius: 22px; display: inline-flex; align-items: center; gap: 8px; background: var(--ton); color: var(--ton-ustu); font-size: .875rem; font-weight: 600; }
+  .dogrudan-simge { font-size: 1.375rem; line-height: 1; }
+  .izgara :global(button.benim) { background: var(--ton); }
   .tepe { flex: none; display: flex; align-items: center; gap: 4px; padding: 4px 8px; }
   .duz { flex: none; width: 44px; height: 44px; border-radius: 22px; display: inline-flex; align-items: center; justify-content: center; color: var(--yazi-2); }
   .duz:active { background: var(--yuzey-2); }

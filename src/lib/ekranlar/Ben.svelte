@@ -1,17 +1,18 @@
 <!--
-  "Me": account card, a settings list (Görünüm, noise suppression, Güvenlik with a status chip, logout) and the account details.
-  Görünüm and Güvenlik are sub-pages that slide over this screen (they are history layers: the Android back button closes them).
+  "Me": account card, grouped settings list (Account & security, App preferences, Info & support, Session), and the About rubychat card.
+  Sub-pages slide over this screen as history layers (Android back / Escape closes them).
   Where a side rail exists (tablet, landscape phone) the rail already has a Görünüm shortcut, so the list does not repeat it.
-  "Ben": hesap kartı, bir ayar listesi (Görünüm, gürültü engelleme, durum çipli Güvenlik, çıkış) ve hesap ayrıntıları.
-  Görünüm ve Güvenlik bu ekranın üstüne kayan alt sayfalardır (history katmanıdır: Android geri tuşu kapatır).
+  "Ben": hesap kartı, gruplu ayar listesi (Hesap ve güvenlik, Uygulama tercihleri, Bilgi ve destek, Oturum) ve rubychat hakkında kartı.
+  Alt sayfalar bu ekranın üstüne history katmanı olarak kayar (Android geri tuşu / Escape kapatır).
   Yan ray olan yerde (tablet, yatay telefon) rayda zaten Görünüm kısayolu var; liste onu tekrar etmez.
 -->
 <script lang="ts">
-  import { onMount } from "svelte";
+  import { onDestroy, onMount } from "svelte";
   import { alanaKatil, uygulamaSurumu } from "../api/komutlar";
   import Anahtar from "../bilesenler/Anahtar.svelte";
   import Avatar from "../bilesenler/Avatar.svelte";
   import Baslik from "../bilesenler/Baslik.svelte";
+  import { hataCoz } from "../bilesenler/BosDurum.svelte";
   import HesapListesi from "../bilesenler/HesapListesi.svelte";
   import Ikon from "../bilesenler/Ikon.svelte";
   import Maskot from "../bilesenler/Maskot.svelte";
@@ -19,9 +20,10 @@
   import { arama } from "../durum/arama.svelte";
   import { ayarlar } from "../durum/ayarlar.svelte";
   import { baglantiAc } from "../durum/baglantiOnay.svelte";
-  import { duzen } from "../durum/duzen.svelte";
+  import { bildirim } from "../durum/bildirim.svelte";
   import { gezinme } from "../durum/gezinme.svelte";
   import { guncelleme } from "../durum/guncelleme.svelte";
+  import { altKaydirma } from "../durum/kabuk.svelte";
   import { kurulum, kurulumRaporuAc } from "../durum/kurulum.svelte";
   import { oturum } from "../durum/oturum.svelte";
   import { RUBYCHAT_ALAN_AD, RUBYCHAT_ALAN_ID, rubychatUyeMi, rubychatVia } from "../durum/rubychatAlan";
@@ -32,7 +34,6 @@
   import { geriKaydir } from "../geriKaydir";
   import { kayCik, kayGir } from "../gecis";
   import { t } from "../i18n";
-  import { hataBildir } from "../mesaj/eylemler";
   import BildirimAyarlari from "./BildirimAyarlari.svelte";
   import Gorunum from "./Gorunum.svelte";
   import Guncellemeler from "./Guncellemeler.svelte";
@@ -42,7 +43,6 @@
   import KlavyeAyarlari from "./KlavyeAyarlari.svelte";
   import ProfilDuzenle from "./ProfilDuzenle.svelte";
   import SohbetAyarlari from "./SohbetAyarlari.svelte";
-  import { altKaydirma } from "../durum/kabuk.svelte";
 
   const gorunenAd = $derived(oturum.profil?.ad ?? null);
   let kenar = $state(false);
@@ -60,6 +60,9 @@
       gezinme.benAltAc(ad);
     }, 90);
   }
+  onDestroy(() => {
+    clearTimeout(bekleyen);
+  });
 
   // Display name needs the network, so it is fetched separately and may arrive late.
   // Görünen ad ağ ister; ayrıca alınır ve geç gelebilir.
@@ -121,7 +124,7 @@
       gezinme.sekmeSec("alanlar");
       alanlar.ac(id, RUBYCHAT_ALAN_AD);
     } catch (e) {
-      hataBildir(e);
+      bildirim.goster(hataCoz(e).metin, 4500, { tur: "hata" });
     } finally {
       alanKatiliyor = false;
     }
@@ -130,119 +133,144 @@
 
 <div class="ben">
   <div class="ana" class:itildi={!!gezinme.benAlt} inert={!!gezinme.benAlt} bind:this={ana}>
-  <Baslik baslik={raySiz ? t("profil.baslik") : t("ben.baslik")} {kenar} />
-  <div class="icerik" use:altKaydirma onscroll={(e) => (kenar = e.currentTarget.scrollTop > 0)}>
-    <div class="ay-kart">
-      <button class="ay-satir dugme kimlik" data-dalga onclick={() => altAc("profil")} aria-label={t("profil.baslik")}>
-        <Avatar harf={ad.replace(/^@/, "").charAt(0).toUpperCase() || "#"} boyut={56} mxc={oturum.profil?.avatarMxc ?? null} />
-        <span class="ay-metin"><strong class="ad">{gorunenAd ?? oturum.ben?.kullaniciId}</strong>{#if gorunenAd}<span>{oturum.ben?.kullaniciId}</span>{/if}</span>
-        <Ikon ad="kalem" boyut={20} />
-      </button>
-    </div>
-
-    <HesapListesi />
-
-    <div class="ay-kart">
-      <button class="ay-satir dugme" data-dalga onclick={() => altAc("hesap")}>
-        <span class="ay-simge" style:--r="var(--tas-ametist)"><Ikon ad="anahtar" boyut={20} /></span>
-        <span class="ay-metin"><strong>{t("hesap.baslik")}</strong><span>{t("ben.hesapAlt")}</span></span>
-      </button>
-      <button class="ay-satir dugme" data-dalga onclick={() => altAc("guvenlik")}>
-        <span class="ay-simge" style:--r="var(--tas-ametist)"><Ikon ad="kalkan" boyut={20} /></span>
-        <span class="ay-metin"><strong>{t("guvenlik.baslikAnahtarlar")}</strong><span class="durum {guvenlikCipi.ton}">{guvenlikCipi.ad}</span></span>
-      </button>
-    </div>
-
-    <div class="ay-kart">
-      {#if gorunumBurada}
-        <button class="ay-satir dugme" data-dalga onclick={() => altAc("gorunum")}>
-          <span class="ay-simge" style:--r="var(--tas-safir)"><Ikon ad="palet" boyut={20} /></span>
-          <span class="ay-metin"><strong>{t("gorunum.baslik")}</strong><span>{t("ben.gorunumAlt", { tema: temaAdi })}</span></span>
-        </button>
-      {/if}
-      <button class="ay-satir dugme" data-dalga onclick={() => altAc("sohbet")}>
-        <span class="ay-simge" style:--r="var(--tas-safir)"><Ikon ad="sohbet" boyut={20} /></span>
-        <span class="ay-metin"><strong>{t("ayar.sohbet")}</strong><span>{t("ben.sohbetAlt")}</span></span>
-      </button>
-      <button class="ay-satir dugme" data-dalga onclick={() => altAc("bildirimler")}>
-        <span class="ay-simge" style:--r="var(--tas-safir)"><Ikon ad="zil" boyut={20} /></span>
-        <span class="ay-metin"><strong>{t("ayar.bildirimler")}</strong><span>{t("ben.bildirimAlt")}</span></span>
-      </button>
-      {#if masaustu}
-        <button class="ay-satir dugme" data-dalga onclick={() => altAc("klavye")}>
-          <span class="ay-simge" style:--r="var(--tas-safir)"><Ikon ad="klavye" boyut={20} /></span>
-          <span class="ay-metin"><strong>{t("klavye.kisayollar")}</strong><span>{tercihler.d.ctrlKisayol ? t("klavye.acik") : t("klavye.kapali")}</span></span>
-        </button>
-      {/if}
-      <div class="ay-satir">
-        <span class="ay-simge" style:--r="var(--tas-safir)"><Ikon ad="mikrofon" boyut={20} /></span>
-        <span class="ay-metin"><strong>{t("ben.gurultu")}</strong><span>{t("ben.gurultuAlt")}</span></span>
-        <Anahtar acik={arama.gurultuAcik} degis={(v) => arama.gurultuAyarla(v)} etiket={t("ben.gurultu")} />
-      </div>
-      {#if matrisLinkVar}
-        <button class="ay-satir dugme" data-dalga onclick={() => { titret("tik"); matrisLinkAyariAc(); }}>
-          <span class="ay-simge" style:--r="var(--tas-safir)"><Ikon ad="baglanti" boyut={20} /></span>
-          <span class="ay-metin">
-            <strong>{t("matrisBaglanti.ayarBaslik")}</strong>
-            <span class="durum {matrisLinkAcik ? 'tamam' : 'notr'}">{matrisLinkAcik ? t("durum.acik") : t("durum.kapali")}</span>
-          </span>
-          <Ikon ad="sagOk" boyut={20} />
-        </button>
-      {/if}
-    </div>
-
-    <div class="ay-kart">
-      <button class="ay-satir dugme" data-dalga onclick={() => altAc("guncellemeler")}>
-        <span class="ay-simge" style:--r="var(--tas-zumrut)"><Ikon ad="indir" boyut={20} /></span>
-        <span class="ay-metin">
-          <strong>{t("ayar.guncellemeler")}</strong>
-          <span class:durum={!!guncelleme.bilgi?.yeni} class:vurgu={!!guncelleme.bilgi?.yeni}>
-            {guncelleme.bilgi?.yeni ? t("guncelleme.yeniVarKisa", { surum: guncelleme.bilgi.yeni.surum }) : (guncelleme.mevcutSurum || t("ben.guncellemelerAlt"))}
-          </span>
-        </span>
-      </button>
-      <button class="ay-satir dugme" data-dalga onclick={() => { titret("tik"); kurulumRaporuAc(); }}>
-        <span class="ay-simge" style:--r="var(--tas-zumrut)"><Ikon ad="kalkanOnay" boyut={20} /></span>
-        <span class="ay-metin"><strong>{t("kurulumRaporu.baslik")}</strong><span>{t("kurulumRaporu.benAlt")}</span></span>
-      </button>
-      <button class="ay-satir dugme" data-dalga onclick={() => altAc("hakkinda")}>
-        <span class="ay-simge" style:--r="var(--tas-zumrut)"><Ikon ad="bilgi" boyut={20} /></span>
-        <span class="ay-metin"><strong>{t("ayar.hakkinda")}</strong><span>{t("ben.hakkindaAlt")}</span></span>
-      </button>
-      <button class="ay-satir dugme tehlike" data-dalga onclick={cikisIste} disabled={oturum.mesgul}>
-        <span class="ay-simge" style:--r="var(--hata)"><Ikon ad="cikis" boyut={20} /></span>
-        <span class="ay-metin"><strong>{oturum.mesgul ? t("ben.cikisYapiliyor") : t("ben.cikis")}</strong><span>{oturum.ben?.sunucu}</span></span>
-      </button>
-    </div>
-
-    <section class="hakkinda-bolum" aria-label={t("benHakkinda.bolum")}>
-      <h2>{t("benHakkinda.bolum")}</h2>
-      <div class="ay-kart govde hakkinda-kart">
-        <div class="hakkinda-ust">
-          <div class="hakkinda-maskot">
-            <Maskot poz="selam" boyut={40} />
-          </div>
-          <div class="hakkinda-kimlik">
-            <strong>{surum ? `rubychat ${surum}` : "rubychat"}</strong>
-            <span>{t("benHakkinda.alt")}</span>
-          </div>
-        </div>
-        <p class="hakkinda-metin">{t("benHakkinda.aciklama")}</p>
-        <div class="hakkinda-dugmeler">
-          <button class="buton tonlu" type="button" disabled={alanKatiliyor} onclick={() => void rubychatAlanAc()}>
-            {#if alanKatiliyor}<span class="yuklenme"></span>{/if}
-            {rubychatUye ? t("rubychatAlan.ac") : t("rubychatAlan.katil")}
-          </button>
-          <button class="buton cizgili" type="button" onclick={() => baglantiAc("https://github.com/Shuraimr/rubychat")}>
-            {t("benHakkinda.github")}
+    <Baslik baslik={raySiz ? t("profil.baslik") : t("ben.baslik")} {kenar} />
+    <div class="ay-icerik ay-iki ben-icerik" use:altKaydirma onscroll={(e) => (kenar = e.currentTarget.scrollTop > 0)}>
+      <section class="ay-bolum ay-tam">
+        <div class="ay-kart">
+          <button type="button" class="ay-satir dugme kimlik" data-dalga onclick={() => altAc("profil")} aria-label={t("profil.baslik")}>
+            <Avatar harf={ad.replace(/^@/, "").charAt(0).toUpperCase() || "#"} boyut={56} mxc={oturum.profil?.avatarMxc ?? null} />
+            <span class="ay-metin"><strong class="ad">{gorunenAd ?? oturum.ben?.kullaniciId}</strong>{#if gorunenAd}<span>{oturum.ben?.kullaniciId}</span>{/if}</span>
+            <Ikon ad="kalem" boyut={20} />
           </button>
         </div>
-        <button class="buton metin tur-tekrar" type="button" onclick={() => { titret("tik"); kurulum.turAc(); }}>
-          {t("benHakkinda.turuIzle")}
-        </button>
-      </div>
-    </section>
-  </div>
+        <HesapListesi />
+      </section>
+
+      <section class="ay-bolum">
+        <h2>{t("ayarlar.bolumHesap")}</h2>
+        <div class="ay-kart">
+          <button type="button" class="ay-satir dugme" data-dalga onclick={() => altAc("hesap")}>
+            <span class="ay-simge" style:--r="var(--tas-ametist)"><Ikon ad="anahtar" boyut={20} /></span>
+            <span class="ay-metin"><strong>{t("hesap.baslik")}</strong><span>{t("ben.hesapAlt")}</span></span>
+            <Ikon ad="sagOk" boyut={20} />
+          </button>
+          <button type="button" class="ay-satir dugme" data-dalga onclick={() => altAc("guvenlik")}>
+            <span class="ay-simge" style:--r="var(--tas-ametist)"><Ikon ad="kalkan" boyut={20} /></span>
+            <span class="ay-metin"><strong>{t("guvenlik.baslikAnahtarlar")}</strong><span class="durum {guvenlikCipi.ton}">{guvenlikCipi.ad}</span></span>
+            <Ikon ad="sagOk" boyut={20} />
+          </button>
+        </div>
+      </section>
+
+      <section class="ay-bolum">
+        <h2>{t("ayarlar.bolumTercihler")}</h2>
+        <div class="ay-kart">
+          {#if gorunumBurada}
+            <button type="button" class="ay-satir dugme" data-dalga onclick={() => altAc("gorunum")}>
+              <span class="ay-simge" style:--r="var(--tas-safir)"><Ikon ad="palet" boyut={20} /></span>
+              <span class="ay-metin"><strong>{t("gorunum.baslik")}</strong><span>{t("ben.gorunumAlt", { tema: temaAdi })}</span></span>
+              <Ikon ad="sagOk" boyut={20} />
+            </button>
+          {/if}
+          <button type="button" class="ay-satir dugme" data-dalga onclick={() => altAc("sohbet")}>
+            <span class="ay-simge" style:--r="var(--tas-safir)"><Ikon ad="sohbet" boyut={20} /></span>
+            <span class="ay-metin"><strong>{t("ayar.sohbet")}</strong><span>{t("ben.sohbetAlt")}</span></span>
+            <Ikon ad="sagOk" boyut={20} />
+          </button>
+          <button type="button" class="ay-satir dugme" data-dalga onclick={() => altAc("bildirimler")}>
+            <span class="ay-simge" style:--r="var(--tas-safir)"><Ikon ad="zil" boyut={20} /></span>
+            <span class="ay-metin"><strong>{t("ayar.bildirimler")}</strong><span>{t("ben.bildirimAlt")}</span></span>
+            <Ikon ad="sagOk" boyut={20} />
+          </button>
+          {#if masaustu}
+            <button type="button" class="ay-satir dugme" data-dalga onclick={() => altAc("klavye")}>
+              <span class="ay-simge" style:--r="var(--tas-safir)"><Ikon ad="klavye" boyut={20} /></span>
+              <span class="ay-metin"><strong>{t("klavye.kisayollar")}</strong><span>{tercihler.d.ctrlKisayol ? t("klavye.acik") : t("klavye.kapali")}</span></span>
+              <Ikon ad="sagOk" boyut={20} />
+            </button>
+          {/if}
+          <div class="ay-satir">
+            <span class="ay-simge" style:--r="var(--tas-safir)"><Ikon ad="mikrofon" boyut={20} /></span>
+            <span class="ay-metin"><strong>{t("ben.gurultu")}</strong><span>{t("ben.gurultuAlt")}</span></span>
+            <Anahtar acik={arama.gurultuAcik} degis={(v) => arama.gurultuAyarla(v)} etiket={t("ben.gurultu")} />
+          </div>
+          {#if matrisLinkVar}
+            <button type="button" class="ay-satir dugme" data-dalga onclick={() => { titret("tik"); matrisLinkAyariAc(); }}>
+              <span class="ay-simge" style:--r="var(--tas-safir)"><Ikon ad="baglanti" boyut={20} /></span>
+              <span class="ay-metin">
+                <strong>{t("matrisBaglanti.ayarBaslik")}</strong>
+                <span class="durum {matrisLinkAcik ? 'tamam' : 'notr'}">{matrisLinkAcik ? t("durum.acik") : t("durum.kapali")}</span>
+              </span>
+              <Ikon ad="sagOk" boyut={20} />
+            </button>
+          {/if}
+        </div>
+      </section>
+
+      <section class="ay-bolum">
+        <h2>{t("ayarlar.bolumSistem")}</h2>
+        <div class="ay-kart">
+          <button type="button" class="ay-satir dugme" data-dalga onclick={() => altAc("guncellemeler")}>
+            <span class="ay-simge" style:--r="var(--tas-zumrut)"><Ikon ad="indir" boyut={20} /></span>
+            <span class="ay-metin">
+              <strong>{t("ayar.guncellemeler")}</strong>
+              <span class:durum={!!guncelleme.bilgi?.yeni} class:vurgu={!!guncelleme.bilgi?.yeni}>
+                {guncelleme.bilgi?.yeni ? t("guncelleme.yeniVarKisa", { surum: guncelleme.bilgi.yeni.surum }) : (guncelleme.mevcutSurum || t("ben.guncellemelerAlt"))}
+              </span>
+            </span>
+            <Ikon ad="sagOk" boyut={20} />
+          </button>
+          <button type="button" class="ay-satir dugme" data-dalga onclick={() => { titret("tik"); kurulumRaporuAc(); }}>
+            <span class="ay-simge" style:--r="var(--tas-zumrut)"><Ikon ad="kalkanOnay" boyut={20} /></span>
+            <span class="ay-metin"><strong>{t("kurulumRaporu.baslik")}</strong><span>{t("kurulumRaporu.benAlt")}</span></span>
+            <Ikon ad="sagOk" boyut={20} />
+          </button>
+          <button type="button" class="ay-satir dugme" data-dalga onclick={() => altAc("hakkinda")}>
+            <span class="ay-simge" style:--r="var(--tas-zumrut)"><Ikon ad="bilgi" boyut={20} /></span>
+            <span class="ay-metin"><strong>{t("ayar.hakkinda")}</strong><span>{t("ben.hakkindaAlt")}</span></span>
+            <Ikon ad="sagOk" boyut={20} />
+          </button>
+        </div>
+      </section>
+
+      <section class="ay-bolum" aria-label={t("benHakkinda.bolum")}>
+        <h2>{t("benHakkinda.bolum")}</h2>
+        <div class="ay-kart govde hakkinda-kart">
+          <div class="hakkinda-ust">
+            <div class="hakkinda-maskot">
+              <Maskot poz="selam" boyut={40} />
+            </div>
+            <div class="hakkinda-kimlik">
+              <strong>{surum ? `rubychat ${surum}` : "rubychat"}</strong>
+              <span>{t("benHakkinda.alt")}</span>
+            </div>
+          </div>
+          <p class="hakkinda-metin">{t("benHakkinda.aciklama")}</p>
+          <div class="hakkinda-dugmeler">
+            <button class="buton tonlu" type="button" disabled={alanKatiliyor} onclick={() => void rubychatAlanAc()}>
+              {#if alanKatiliyor}<span class="yuklenme"></span>{/if}
+              {rubychatUye ? t("rubychatAlan.ac") : t("rubychatAlan.katil")}
+            </button>
+            <button class="buton cizgili" type="button" onclick={() => baglantiAc("https://github.com/Shuraimr/rubychat")}>
+              {t("benHakkinda.github")}
+            </button>
+          </div>
+          <button class="buton metin tur-tekrar" type="button" onclick={() => { titret("tik"); kurulum.turAc(); }}>
+            {t("benHakkinda.turuIzle")}
+          </button>
+        </div>
+      </section>
+
+      <section class="ay-bolum ay-tam">
+        <h2>{t("ayarlar.bolumOturum")}</h2>
+        <div class="ay-kart">
+          <button type="button" class="ay-satir dugme tehlike" data-dalga onclick={cikisIste} disabled={oturum.mesgul}>
+            <span class="ay-simge" style:--r="var(--hata)"><Ikon ad="cikis" boyut={20} /></span>
+            <span class="ay-metin"><strong>{oturum.mesgul ? t("ben.cikisYapiliyor") : t("ben.cikis")}</strong><span>{oturum.ben?.sunucu}</span></span>
+          </button>
+        </div>
+      </section>
+    </div>
   </div>
 
   <!-- Sub-pages slide in over this screen; they take no taps until they have arrived. · Alt sayfalar bu ekranın üstüne kayar; yerine oturana kadar dokunuş almaz. -->
@@ -254,83 +282,30 @@
 </div>
 
 <style>
-  .ben { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+  .ben { container-type: inline-size; position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
   .ana { flex: 1; min-height: 0; display: flex; flex-direction: column; transition: transform var(--sure-ekran) var(--egri-ac), opacity var(--sure-ekran) var(--egri-ac); }
   .ana.itildi { transform: translate3d(-25%, 0, 0); opacity: .4; }
   .alt-sayfa { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; background: var(--zemin); touch-action: pan-y; box-shadow: -8px 0 24px rgb(0 0 0 / .25); }
   .alt-sayfa.yolda { pointer-events: none; }
-  .icerik { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: .5rem 1rem calc(1rem + var(--dock-yer, env(safe-area-inset-bottom))); display: grid; grid-auto-rows: max-content; gap: .625rem; align-content: start; }
+  .ben-icerik { padding-bottom: calc(1rem + var(--dock-yer, env(safe-area-inset-bottom))); }
   .kimlik { min-height: 5.5rem; }
   .ad { font-size: 1.125rem !important; font-weight: 600 !important; }
   .durum.tamam { color: var(--cozum) !important; }
   .durum.bekliyor { color: var(--bekliyor) !important; }
   .durum.vurgu { color: var(--vurgu) !important; }
   .ay-metin > :global(*) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .tehlike strong { color: var(--hata); }
 
-  .hakkinda-bolum {
-    margin-top: .5rem;
-    display: grid;
-    gap: .5rem;
-  }
-  .hakkinda-bolum > h2 {
-    font-family: var(--yazi-tipi);
-    font-size: .75rem;
-    font-weight: 700;
-    letter-spacing: .06em;
-    color: var(--yazi-2);
-    padding: 0 .75rem;
-  }
-  .hakkinda-kart {
-    gap: .75rem;
-  }
-  .hakkinda-ust {
-    display: flex;
-    align-items: center;
-    gap: .75rem;
-  }
+  .hakkinda-kart { gap: .75rem; }
+  .hakkinda-ust { display: flex; align-items: center; gap: .75rem; }
   .hakkinda-maskot {
-    flex: none;
-    width: 48px;
-    height: 48px;
-    border-radius: 12px;
-    background: var(--yuzey-1);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
+    flex: none; width: 48px; height: 48px; border-radius: 12px; background: var(--yuzey-1);
+    display: inline-flex; align-items: center; justify-content: center;
   }
-  .hakkinda-kimlik {
-    flex: 1;
-    min-width: 0;
-    display: grid;
-    gap: 2px;
-  }
-  .hakkinda-kimlik strong {
-    font-family: var(--baslik-tipi);
-    font-size: 1rem;
-    font-weight: 600;
-    color: var(--yazi);
-  }
-  .hakkinda-kimlik span {
-    font-size: .8125rem;
-    color: var(--yazi-2);
-  }
-  .hakkinda-metin {
-    font-size: .875rem;
-    line-height: 1.45;
-    color: var(--yazi-2);
-  }
-  .hakkinda-dugmeler {
-    display: flex;
-    flex-wrap: wrap;
-    gap: .5rem;
-  }
-  .hakkinda-dugmeler > .buton {
-    flex: 1 1 7.5rem;
-    width: auto;
-    min-height: 44px;
-  }
-  .tur-tekrar {
-    min-height: 44px;
-  }
+  .hakkinda-kimlik { flex: 1; min-width: 0; display: grid; gap: 2px; }
+  .hakkinda-kimlik strong { font-family: var(--baslik-tipi); font-size: 1rem; font-weight: 600; color: var(--yazi); }
+  .hakkinda-kimlik span { font-size: .8125rem; color: var(--yazi-2); }
+  .hakkinda-metin { font-size: .875rem; line-height: 1.45; color: var(--yazi-2); }
+  .hakkinda-dugmeler { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .hakkinda-dugmeler > .buton { flex: 1 1 7.5rem; width: auto; min-height: 44px; }
+  .tur-tekrar { min-height: 44px; }
 </style>

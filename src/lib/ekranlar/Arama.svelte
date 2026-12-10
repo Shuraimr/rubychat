@@ -7,6 +7,7 @@
   (gelen arama: iki büyük düğme, solda reddet, sağda aç). Küçültme (ok) onu sohbet ekranındaki yeşil çubuğa gönderir.
 -->
 <script lang="ts">
+  import { asagiKaydir } from "../asagiKaydir";
   import Avatar from "../bilesenler/Avatar.svelte";
   import Ikon from "../bilesenler/Ikon.svelte";
   import { arama } from "../durum/arama.svelte";
@@ -36,7 +37,18 @@
   const sifreli = $derived(!!odalar.liste.find((o) => o.id === arama.odaId)?.sifreli);
 </script>
 
-<div class="kapsam" class:genis={gezinme.genis} role="dialog" aria-modal="true" aria-label={arama.ad}>
+<div
+  class="kapsam"
+  class:genis={gezinme.genis}
+  role="dialog"
+  aria-modal="true"
+  aria-label={arama.ad}
+  use:asagiKaydir={{
+    etkin: () => !gezinme.genis && !bitti,
+    kapat: () => arama.ekranKapat(),
+    tutamakSecici: ".ust",
+  }}
+>
   <div class="kart">
     <div class="ust">
       {#if !bitti}

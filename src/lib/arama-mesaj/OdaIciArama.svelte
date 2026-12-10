@@ -182,6 +182,9 @@
   <div class="satir">
     <button class="ikon" aria-label={t("aramaOda.kapat")} onclick={() => gezinme.katmanKapat(katman)}><Ikon ad="geri" boyut={20} /></button>
     <input bind:this={alan} bind:value={sorgu} type="search" enterkeyhint="search" placeholder={t("aramaOda.yer")} aria-label={t("aramaOda.yer")} autocomplete="off" autocapitalize="off" spellcheck="false" onkeydown={tus} />
+    {#if sorgu}
+      <button type="button" class="ikon" aria-label={t("eylem.temizle")} onmousedown={(e) => e.preventDefault()} onclick={() => { sorgu = ""; alan?.focus(); }}><Ikon ad="kapat" boyut={18} /></button>
+    {/if}
     {#if gecerli || medyaKipi}<span class="sayac" aria-live="polite">{toplam ? `${sira + 1}/${toplam}` : "0/0"}</span>{/if}
     <button class="ok" aria-label={t("aramaOda.onceki")} disabled={!toplam} onclick={() => adim(-1)}><Ikon ad="yukari" boyut={20} /></button>
     <button class="ok" aria-label={t("aramaOda.sonraki")} disabled={!toplam} onclick={() => adim(1)}><Ikon ad="asagi" boyut={20} /></button>

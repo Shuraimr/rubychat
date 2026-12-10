@@ -1,7 +1,7 @@
 <!--
-  Ben › Güncellemeler: installed version, manual check, automatic-check toggle, locked beta switch (while on prerelease),
+  Ben › Güncellemeler: installed version, manual check, automatic-check toggle, beta channel status chip (read-only on prerelease),
   skipped version management, and link to GitHub Releases.
-  Ben › Güncellemeler: yüklü sürüm, elle denetim, otomatik denetim anahtarı, kilitli beta anahtarı (ön sürümdeyken),
+  Ben › Güncellemeler: yüklü sürüm, elle denetim, otomatik denetim anahtarı, beta kanalı durum çipi (ön sürümde salt okunur),
   atlanan sürüm yönetimi ve GitHub Releases bağlantısı.
 -->
 <script lang="ts">
@@ -42,15 +42,21 @@
 
 <div class="ay-sayfa">
   <Baslik baslik={t("ayar.guncellemeler")} geri={() => gezinme.benAltKapat()} {kenar} />
-  <div class="ay-icerik" onscroll={(e) => (kenar = e.currentTarget.scrollTop > 0)}>
-    <section class="ay-bolum">
+  <div class="ay-icerik ay-iki" onscroll={(e) => (kenar = e.currentTarget.scrollTop > 0)}>
+    <section class="ay-bolum ay-tam">
+      <h2>{t("ayarlar.bolumSurum")}</h2>
       <div class="ay-kart govde surum-kart">
         <span class="etiket">{t("guncelleme.yukluSurum")}</span>
         <strong class="surum-deger t-l mono">{guncelleme.mevcutSurum || "—"}</strong>
         {#if yeni}
           <p class="durum-satir vurgu">{t("guncelleme.yeniVar", { surum: yeni.surum })}</p>
         {:else if guncelleme.durum === "hata" && guncelleme.hata}
-          <p class="durum-satir hata" role="alert">{guncelleme.hata}</p>
+          <div class="alan-hata-kutu" role="alert">
+            <span class="alan-hata-metin"><Ikon ad="uyari" boyut={16} /><span>{guncelleme.hata}</span></span>
+            <div class="alan-hata-eylem">
+              <button type="button" class="buton metin" disabled={denetleniyor} onclick={() => void guncelleme.denetle(true)}>{t("eylem.yenidenDene")}</button>
+            </div>
+          </div>
         {:else if guncelleme.sonDenetim}
           <p class="durum-satir tamam">{t("guncelleme.sonDenetimGuncel", { zaman: denetimZamani(guncelleme.sonDenetim) })}</p>
         {:else}
@@ -61,6 +67,7 @@
             <button class="buton birincil" type="button" onclick={() => guncelleme.sayfaAc()}>{t("guncelleme.guncelle")}</button>
           {/if}
           <button class="buton tonlu" type="button" disabled={denetleniyor} onclick={() => void guncelleme.denetle(true)}>
+            {#if denetleniyor}<span class="yuklenme"></span>{/if}
             {denetleniyor ? t("guncelleme.denetleniyor") : t("guncelleme.simdiDenetle")}
           </button>
         </div>
@@ -68,8 +75,10 @@
     </section>
 
     <section class="ay-bolum">
+      <h2>{t("ayarlar.bolumKanallar")}</h2>
       <div class="ay-kart">
         <div class="ay-satir">
+          <span class="ay-simge" style:--r="var(--tas-zumrut)"><Ikon ad="yenile" boyut={20} /></span>
           <span class="ay-metin">
             <strong>{t("guncelleme.otomatik")}</strong>
             <span>{t("guncelleme.otomatikAlt")}</span>
@@ -80,27 +89,24 @@
             etiket={t("guncelleme.otomatik")}
           />
         </div>
+        <!-- Beta channel is always active on prerelease builds; shown as an honest status chip instead of a no-op switch. -->
+        <!-- Beta kanalı ön sürümlerde her zaman açıktır; işlevsiz bir anahtar yerine dürüst bir durum çipi olarak gösterilir. -->
         <div class="ay-satir">
+          <span class="ay-simge" style:--r="var(--tas-kehribar)"><Ikon ad="kilit" boyut={20} /></span>
           <span class="ay-metin">
-            <strong class="kilitli-baslik">
-              <span>{t("guncelleme.beta")}</span>
-              {#if guncelleme.betaZorunlu}<span class="kilit-simge" aria-hidden="true"><Ikon ad="kilit" boyut={14} /></span>{/if}
-            </strong>
+            <strong>{t("guncelleme.beta")}</strong>
             <span>{t("guncelleme.betaAlt")}</span>
           </span>
-          <Anahtar
-            acik={true}
-            kilitli={guncelleme.betaZorunlu}
-            degis={() => {}}
-            etiket={t("guncelleme.beta")}
-          />
+          <span class="cip ton sade">{t("ayarlar.betaKilitli")}</span>
         </div>
       </div>
     </section>
 
     <section class="ay-bolum">
+      <h2>{t("ayarlar.bolumBilgi")}</h2>
       <div class="ay-kart">
         <div class="ay-satir">
+          <span class="ay-simge" style:--r="var(--tas-safir)"><Ikon ad="saat" boyut={20} /></span>
           <span class="ay-metin">
             <strong>{t("guncelleme.atlanan")}</strong>
             {#if tercihler.d.guncellemeAtlanan}
@@ -110,17 +116,13 @@
             {/if}
           </span>
           {#if tercihler.d.guncellemeAtlanan}
-            <button class="buton metin geri-al" type="button" onclick={() => guncelleme.atlananGeriAl()}>
+            <button class="buton metin kucuk" type="button" onclick={() => guncelleme.atlananGeriAl()}>
               {t("guncelleme.geriAl")}
             </button>
           {/if}
         </div>
-      </div>
-    </section>
-
-    <section class="ay-bolum">
-      <div class="ay-kart">
         <button class="ay-satir dugme" type="button" data-dalga onclick={() => baglantiSayfasi(KAYNAK_URL)}>
+          <span class="ay-simge" style:--r="var(--tas-zumrut)"><Ikon ad="baglanti" boyut={20} /></span>
           <span class="ay-metin">
             <strong>{t("guncelleme.kaynak")}</strong>
             <span>github.com/Shuraimr/rubychat/releases</span>
@@ -133,54 +135,12 @@
 </div>
 
 <style>
-  .surum-kart {
-    gap: 6px;
-  }
-  .etiket {
-    font-size: .8125rem;
-    font-weight: 500;
-    color: var(--yazi-2);
-  }
-  .surum-deger {
-    font-size: 1.5rem;
-    line-height: 1.25;
-    color: var(--yazi);
-  }
-  .durum-satir {
-    font-size: .875rem;
-    color: var(--yazi-2);
-  }
-  .durum-satir.tamam {
-    color: var(--cozum);
-  }
-  .durum-satir.vurgu {
-    color: var(--vurgu);
-    font-weight: 600;
-  }
-  .durum-satir.hata {
-    color: var(--hata);
-  }
-  .kart-eylemler {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 8px;
-  }
-  .kart-eylemler > * {
-    flex: 1 1 9rem;
-  }
-  .kilitli-baslik {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-  }
-  .kilit-simge {
-    display: inline-flex;
-    color: var(--yazi-2);
-  }
-  .geri-al {
-    width: auto;
-    min-height: 44px;
-    padding: 0 12px;
-  }
+  .surum-kart { gap: 8px; }
+  .etiket { font-size: .8125rem; font-weight: 500; color: var(--yazi-2); }
+  .surum-deger { font-size: 1.5rem; line-height: 1.25; color: var(--yazi); }
+  .durum-satir { font-size: .875rem; color: var(--yazi-2); }
+  .durum-satir.tamam { color: var(--cozum); }
+  .durum-satir.vurgu { color: var(--vurgu); font-weight: 600; }
+  .kart-eylemler { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+  .kart-eylemler > * { flex: 1 1 9rem; }
 </style>

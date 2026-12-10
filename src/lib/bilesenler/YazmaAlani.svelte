@@ -61,6 +61,7 @@
     yukseklik = $bindable(0),
     sohbetteAra,
     odaAyarlari,
+    kisiBilgisi,
   }: {
     odaId: string;
     sifreli: boolean;
@@ -78,8 +79,10 @@
     yukseklik?: number;
     /** Phone "+" › This chat: open search in chat · Telefon "+" › Bu sohbet: sohbette aramayı aç */
     sohbetteAra?: () => void;
-    /** Phone "+" › This chat: open the room settings · Telefon "+" › Bu sohbet: oda ayarlarını aç */
+    /** Phone "+" › This chat: open the room settings (group rooms only) · Telefon "+" › Bu sohbet: oda ayarlarını aç (yalnızca grup odaları) */
     odaAyarlari?: () => void;
+    /** Phone "+" › This chat: open contact card (DM only) · Telefon "+" › Bu sohbet: kişi bilgisini aç (yalnızca DM) */
+    kisiBilgisi?: () => void;
   } = $props();
 
   // The component is re-created per room ({#key}), so reading the room id once is intended. · Bileşen her odada yeniden kurulur ({#key}); oda kimliğini bir kez okumak bilerek yapılır.
@@ -634,13 +637,16 @@
          top bar, so they are not repeated here.
          Yalnızca telefon (tasarım 10): sohbetin kendi araçları üst çubuk yerine başparmağın altında. Geniş ekranlarda üst çubukta
          durdukları için burada tekrarlanmaz. -->
-    {#if !gezinme.genis && (sohbetteAra || odaAyarlari)}
+    {#if !gezinme.genis && (sohbetteAra || odaAyarlari || kisiBilgisi)}
       <span class="ek-bolum" role="presentation">{t("ek.buSohbet")}</span>
       {#if sohbetteAra}
         <button class="ek-satir kisa" role="menuitem" data-dalga style:--r="var(--yazi-2)" onmousedown={(o) => o.preventDefault()} onclick={() => { ekKapat(); sohbetteAra?.(); }}><span class="ek-simge"><Ikon ad="ara" boyut={20} /></span><span class="ek-metin"><strong>{t("mesajAra.odadaAra")}</strong></span></button>
       {/if}
       {#if odaAyarlari}
         <button class="ek-satir kisa" role="menuitem" data-dalga style:--r="var(--yazi-2)" onmousedown={(o) => o.preventDefault()} onclick={() => { ekKapat(); odaAyarlari?.(); }}><span class="ek-simge"><Ikon ad="disli" boyut={20} /></span><span class="ek-metin"><strong>{t("alanYonet.odaAyarlari")}</strong></span></button>
+      {/if}
+      {#if kisiBilgisi}
+        <button class="ek-satir kisa" role="menuitem" data-dalga style:--r="var(--yazi-2)" onmousedown={(o) => o.preventDefault()} onclick={() => { ekKapat(); kisiBilgisi?.(); }}><span class="ek-simge"><Ikon ad="kisi" boyut={20} /></span><span class="ek-metin"><strong>{t("ek.kisiBilgisi")}</strong></span></button>
       {/if}
     {/if}
     {#each ekler as e (e.id)}

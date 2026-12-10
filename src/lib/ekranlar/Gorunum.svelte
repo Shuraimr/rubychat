@@ -1,7 +1,9 @@
 <!--
-  Görünüm (appearance) page: live preview, theme, AMOLED black, accent (rubyyard gems + a custom colour), font, text size, reduced motion.
+  Görünüm (appearance) page: live preview, theme, AMOLED black, accent (rubyyard gems + a custom colour), font, text size, density,
+  chat zoom (desktop), language, time format, haptics, and reduced motion.
   Every choice is saved on the device and applied at once (ayarlar.svelte.ts writes attributes on <html>; styles/tokens.css reacts).
-  Görünüm sayfası: canlı önizleme, tema, AMOLED siyah, vurgu (rubyyard taşları + özel renk), yazı tipi, yazı boyutu, azaltılmış hareket.
+  Görünüm sayfası: canlı önizleme, tema, AMOLED siyah, vurgu (rubyyard taşları + özel renk), yazı tipi, yazı boyutu, yoğunluk,
+  sohbet boyutu (masaüstü), dil, saat biçimi, titreşim ve azaltılmış hareket.
   Her seçim cihazda saklanır ve hemen uygulanır (ayarlar.svelte.ts <html> üzerine öznitelik yazar; styles/tokens.css bunlara tepki verir).
 -->
 <script lang="ts">
@@ -38,10 +40,15 @@
   // Transparency is chosen here and applied only on "confirm and restart". · Saydamlık burada seçilir, yalnızca "onayla ve yeniden başlat" ile uygulanır.
   let bekleyenSaydam = $state(String(ayarlar.saydamlik));
   let baslatiliyor = $state(false);
+  let saydamHata = $state<string | null>(null);
   async function saydamOnayla() {
+    if (baslatiliyor) return;
     baslatiliyor = true;
+    saydamHata = null;
     try {
       await ayarlar.saydamlikUygula(Number(bekleyenSaydam) as Saydamlik);
+    } catch {
+      saydamHata = t("ayarlar.saydamHata");
     } finally {
       // Still here = no restart (browser preview, or the new copy could not be started). · Hâlâ buradaysak yeniden başlamadı (tarayıcı önizlemesi ya da yeni kopya başlatılamadı).
       baslatiliyor = false;
@@ -50,33 +57,33 @@
   // Base opacity over the wallpaper; "0" = off. · Duvar kâğıdı üstündeki taban opaklığı; "0" = kapalı.
   const saydamliklar = $derived([
     { id: "0", ad: t("gorunum.saydamKapali") },
-    { id: "95", ad: "%95" },
-    { id: "90", ad: "%90" },
-    { id: "85", ad: "%85" },
+    { id: "95", ad: dil === "en" ? "95%" : "%95" },
+    { id: "90", ad: dil === "en" ? "90%" : "%90" },
+    { id: "85", ad: dil === "en" ? "85%" : "%85" },
   ]);
   const temalar = $derived<{ id: Tema; ad: string }[]>([
     { id: "sistem", ad: t("gorunum.sistem") },
     { id: "koyu", ad: t("gorunum.koyu") },
     { id: "acik", ad: t("gorunum.acik") },
   ]);
-  const taslar: { id: Exclude<VurguAdi, "ozel">; ad: string }[] = [
-    { id: "safir", ad: dil === "en" ? "Sapphire" : "Safir" },
-    { id: "zumrut", ad: dil === "en" ? "Emerald" : "Zümrüt" },
-    { id: "kehribar", ad: dil === "en" ? "Amber" : "Kehribar" },
-    { id: "ametist", ad: dil === "en" ? "Amethyst" : "Ametist" },
-    { id: "yakut", ad: dil === "en" ? "Ruby" : "Yakut" },
-  ];
+  const taslar = $derived<{ id: Exclude<VurguAdi, "ozel">; ad: string }[]>([
+    { id: "safir", ad: t("ayarlar.tasSafir") },
+    { id: "zumrut", ad: t("ayarlar.tasZumrut") },
+    { id: "kehribar", ad: t("ayarlar.tasKehribar") },
+    { id: "ametist", ad: t("ayarlar.tasAmetist") },
+    { id: "yakut", ad: t("ayarlar.tasYakut") },
+  ]);
   const fontlar = $derived<{ id: YaziTipi; ad: string; not: string }[]>([
     { id: "inter", ad: "Inter", not: t("gorunum.fontVarsayilan") },
     { id: "sistem", ad: t("gorunum.fontSistem"), not: t("gorunum.fontSistemNot") },
     { id: "atkinson", ad: "Atkinson Hyperlegible", not: t("gorunum.fontOkunakli") },
     { id: "maple", ad: "Maple Mono", not: t("gorunum.fontMono") },
   ]);
-  const diller: { id: "sistem" | "tr" | "en"; ad: string }[] = [
+  const diller = $derived<{ id: "sistem" | "tr" | "en"; ad: string }[]>([
     { id: "sistem", ad: t("gorunum.sistem") },
     { id: "tr", ad: "Türkçe" },
     { id: "en", ad: "English" },
-  ];
+  ]);
   const boyutlar = $derived<{ id: YaziBoyutu; ad: string }[]>([
     { id: "kucuk", ad: t("gorunum.kucuk") },
     { id: "normal", ad: t("gorunum.normal") },
@@ -109,59 +116,43 @@
 
 <div class="ay-sayfa">
   <Baslik baslik={t("gorunum.baslik")} geri={() => gezinme.benAltKapat()} {kenar} />
-  <div class="ay-icerik" onscroll={(e) => (kenar = e.currentTarget.scrollTop > 0)}>
+  <div class="ay-icerik ay-iki" onscroll={(e) => (kenar = e.currentTarget.scrollTop > 0)}>
     <!-- Live preview: an incoming and an outgoing bubble in the chosen theme, accent, font and size -->
     <!-- Canlı önizleme: seçilen tema, vurgu, yazı tipi ve boyutta bir gelen ve bir giden balon -->
-    <div class="onizleme" aria-label={t("gorunum.onizleme")}>
+    <div class="onizleme ay-tam" aria-label={t("gorunum.onizleme")}>
       <div class="gelen">{t("gorunum.onizlemeGelen")}</div>
       <div class="giden">{t("gorunum.onizlemeGiden")}</div>
     </div>
 
     <section class="ay-bolum">
       <h2>{t("gorunum.tema")}</h2>
-      <div class="ay-kart"><div class="ay-secici"><Secici secenekler={temalar} deger={ayarlar.tema} sec={(id) => ayarlar.gorunumYaz("tema", id)} etiket={t("gorunum.tema")} /></div>
-      <div class="ay-satir">
-        <div class="ay-metin"><strong>{t("gorunum.amoled")}</strong><span>{t("gorunum.amoledAlt")}</span></div>
-        <Anahtar acik={ayarlar.amoled} degis={(v) => ayarlar.gorunumYaz("amoled", v)} etiket={t("gorunum.amoled")} />
-      </div></div>
-    </section>
-
-    {#if masaustuLinux}
-    <section class="ay-bolum">
-      <h2>{t("gorunum.deneysel")}</h2>
       <div class="ay-kart">
-        <div class="ay-satir"><div class="ay-metin"><strong>{t("gorunum.saydam")}</strong><span>{t("gorunum.saydamAlt")}</span></div></div>
-        <div class="ay-secici"><Secici secenekler={saydamliklar} deger={bekleyenSaydam} sec={(id) => (bekleyenSaydam = id)} etiket={t("gorunum.saydam")} /></div>
-        {#if bekleyenSaydam !== String(ayarlar.saydamlik)}
-          <!-- The window can only change its transparency when it is created, so the choice waits for an explicit restart. -->
-          <!-- Pencere saydamlığını ancak oluşturulurken değiştirebilir; bu yüzden seçim açık bir yeniden başlatmayı bekler. -->
-          <div class="onay" role="status">
-            <p>{t("gorunum.saydamOnayAlt")}</p>
-            <div class="onay-eylem">
-              <button type="button" class="buton metin" disabled={baslatiliyor} onclick={() => (bekleyenSaydam = String(ayarlar.saydamlik))}>{t("gorunum.saydamVazgec")}</button>
-              <button type="button" class="buton birincil" disabled={baslatiliyor} onclick={saydamOnayla}>{baslatiliyor ? t("gorunum.saydamBaslatiliyor") : t("gorunum.saydamOnay")}</button>
-            </div>
-          </div>
-        {/if}
+        <div class="ay-secici"><Secici secenekler={temalar} deger={ayarlar.tema} sec={(id) => ayarlar.gorunumYaz("tema", id)} etiket={t("gorunum.tema")} /></div>
+        <div class="ay-satir">
+          <span class="ay-simge" style:--r="var(--tas-ametist)"><Ikon ad="gunes" boyut={20} /></span>
+          <div class="ay-metin"><strong>{t("gorunum.amoled")}</strong><span>{t("gorunum.amoledAlt")}</span></div>
+          <Anahtar acik={ayarlar.amoled} degis={(v) => ayarlar.gorunumYaz("amoled", v)} etiket={t("gorunum.amoled")} />
+        </div>
       </div>
     </section>
-    {/if}
 
     <section class="ay-bolum">
       <h2>{t("gorunum.vurgu")}</h2>
-      <div class="ay-kart govde"><div class="taslar" role="radiogroup" aria-label={t("gorunum.vurgu")}>
-        {#each taslar as tas (tas.id)}
-          <button class="tas" role="radio" aria-checked={ayarlar.vurgu === tas.id} aria-label={tas.ad} style:background="var(--tas-{tas.id})" onclick={() => ayarlar.gorunumYaz("vurgu", tas.id)}>
-            {#if ayarlar.vurgu === tas.id}<span class="isaret"><Ikon ad="onay" boyut={22} /></span>{/if}
-          </button>
-        {/each}
-        <!-- Custom colour: a native colour picker; --vurgu is the chosen colour, the tones are derived from it -->
-        <!-- Özel renk: yerel renk seçici; --vurgu seçilen renktir, tonlar ondan türetilir -->
-        <label class="tas ozel" class:secili={ayarlar.vurgu === "ozel"} style:background={ayarlar.ozelRenk}>
-          <input type="color" value={ayarlar.ozelRenk} oninput={ozelRenkSec} aria-label={t("gorunum.ozelRenk")} />
-          {#if ayarlar.vurgu === "ozel"}<span class="isaret"><Ikon ad="onay" boyut={22} /></span>{:else}<span class="isaret"><Ikon ad="palet" boyut={22} /></span>{/if}
-        </label>
-      </div></div>
+      <div class="ay-kart govde">
+        <div class="taslar" role="radiogroup" aria-label={t("gorunum.vurgu")}>
+          {#each taslar as tas (tas.id)}
+            <button type="button" class="tas" role="radio" aria-checked={ayarlar.vurgu === tas.id} aria-label={tas.ad} style:background="var(--tas-{tas.id})" onclick={() => ayarlar.gorunumYaz("vurgu", tas.id)}>
+              {#if ayarlar.vurgu === tas.id}<span class="isaret"><Ikon ad="onay" boyut={22} /></span>{/if}
+            </button>
+          {/each}
+          <!-- Custom colour: a native colour picker; --vurgu is the chosen colour, the tones are derived from it -->
+          <!-- Özel renk: yerel renk seçici; --vurgu seçilen renktir, tonlar ondan türetilir -->
+          <label class="tas ozel" class:secili={ayarlar.vurgu === "ozel"} style:background={ayarlar.ozelRenk}>
+            <input type="color" value={ayarlar.ozelRenk} oninput={ozelRenkSec} aria-label={t("gorunum.ozelRenk")} />
+            {#if ayarlar.vurgu === "ozel"}<span class="isaret"><Ikon ad="onay" boyut={22} /></span>{:else}<span class="isaret"><Ikon ad="palet" boyut={22} /></span>{/if}
+          </label>
+        </div>
+      </div>
       <p class="ay-not">{taslar.find((x) => x.id === ayarlar.vurgu)?.ad ?? t("gorunum.ozelRenk")}</p>
     </section>
 
@@ -169,7 +160,7 @@
       <h2>{t("gorunum.yaziTipi")}</h2>
       <div class="ay-kart" role="radiogroup" aria-label={t("gorunum.yaziTipi")}>
         {#each fontlar as f (f.id)}
-          <button class="ay-satir dugme" role="radio" aria-checked={ayarlar.yaziTipi === f.id} onclick={() => ayarlar.gorunumYaz("yaziTipi", f.id)}>
+          <button type="button" class="ay-satir dugme" role="radio" aria-checked={ayarlar.yaziTipi === f.id} onclick={() => ayarlar.gorunumYaz("yaziTipi", f.id)}>
             <span class="ay-metin" data-f={f.id}><strong>{f.ad}</strong><span>{f.not}</span></span>
             {#if ayarlar.yaziTipi === f.id}<span class="secili-ikon"><Ikon ad="onay" boyut={20} /></span>{/if}
           </button>
@@ -179,11 +170,9 @@
 
     <section class="ay-bolum">
       <h2>{t("gorunum.yaziBoyutu")}</h2>
-      <div class="ay-kart"><div class="ay-secici"><Secici secenekler={boyutlar} deger={ayarlar.yaziBoyutu} sec={(id) => ayarlar.gorunumYaz("yaziBoyutu", id)} etiket={t("gorunum.yaziBoyutu")} /></div></div>
-    </section>
-
-    <section class="ay-bolum">
-      <h2>{t("gorunum.yogunluk")}</h2>
+      <div class="ay-kart">
+        <div class="ay-secici"><Secici secenekler={boyutlar} deger={ayarlar.yaziBoyutu} sec={(id) => ayarlar.gorunumYaz("yaziBoyutu", id)} etiket={t("gorunum.yaziBoyutu")} /></div>
+      </div>
       <div class="ay-kart">
         <div class="ay-secici"><Secici secenekler={yogunluklar} deger={ayarlar.yogunluk} sec={(id) => ayarlar.gorunumYaz("yogunluk", id)} etiket={t("gorunum.yogunluk")} /></div>
       </div>
@@ -191,18 +180,52 @@
     </section>
 
     <section class="ay-bolum">
-      <div class="ay-kart"><button class="ay-satir dugme" data-dalga onclick={() => (sohbetGorunumuAcik = true)}>
-        <span class="ay-simge"><Ikon ad="galeri" boyut={20} /></span>
-        <div class="ay-metin"><strong>{t("ayar.sohbetGorunumu")}</strong><span>{t("ayar.sohbetGorunumuAlt")}</span></div>
-        <Ikon ad="sagOk" boyut={20} />
-      </button></div>
+      <h2>{t("ayarlar.bolumSohbet")}</h2>
+      <div class="ay-kart">
+        <button type="button" class="ay-satir dugme" data-dalga onclick={() => (sohbetGorunumuAcik = true)}>
+          <span class="ay-simge" style:--r="var(--tas-safir)"><Ikon ad="galeri" boyut={20} /></span>
+          <div class="ay-metin"><strong>{t("ayar.sohbetGorunumu")}</strong><span>{t("ayar.sohbetGorunumuAlt")}</span></div>
+          <Ikon ad="sagOk" boyut={20} />
+        </button>
+      </div>
     </section>
 
-    {#if masaustu}
+    {#if masaustuLinux}
       <section class="ay-bolum">
+        <h2>{t("gorunum.deneysel")}</h2>
+        <div class="ay-kart">
+          <div class="ay-satir">
+            <span class="ay-simge" style:--r="var(--tas-kehribar)"><Ikon ad="pencere" boyut={20} /></span>
+            <div class="ay-metin"><strong>{t("gorunum.saydam")}</strong><span>{t("gorunum.saydamAlt")}</span></div>
+          </div>
+          <div class="ay-secici"><Secici secenekler={saydamliklar} deger={bekleyenSaydam} sec={(id) => { bekleyenSaydam = id; saydamHata = null; }} etiket={t("gorunum.saydam")} /></div>
+          {#if bekleyenSaydam !== String(ayarlar.saydamlik)}
+            <!-- The window can only change its transparency when it is created, so the choice waits for an explicit restart. -->
+            <!-- Pencere saydamlığını ancak oluşturulurken değiştirebilir; bu yüzden seçim açık bir yeniden başlatmayı bekler. -->
+            <div class="onay" role="status">
+              <p>{t("gorunum.saydamOnayAlt")}</p>
+              {#if saydamHata}
+                <p class="alan-hata" role="alert"><Ikon ad="uyari" boyut={16} /><span>{saydamHata}</span></p>
+              {/if}
+              <div class="onay-eylem">
+                <button type="button" class="buton metin" disabled={baslatiliyor} onclick={() => { bekleyenSaydam = String(ayarlar.saydamlik); saydamHata = null; }}>{t("gorunum.saydamVazgec")}</button>
+                <button type="button" class="buton birincil" disabled={baslatiliyor} onclick={() => void saydamOnayla()}>
+                  {#if baslatiliyor}<span class="yuklenme"></span>{/if}
+                  {baslatiliyor ? t("gorunum.saydamBaslatiliyor") : t("gorunum.saydamOnay")}
+                </button>
+              </div>
+            </div>
+          {/if}
+        </div>
+      </section>
+    {/if}
+
+    {#if masaustu}
+      <section class="ay-bolum ay-tam">
         <h2>{t("gorunum.sohbetBoyutu")}</h2>
         <div class="ay-kart">
           <div class="ay-satir olcek-ust">
+            <span class="ay-simge" style:--r="var(--tas-safir)"><Ikon ad="yazi" boyut={20} /></span>
             <div class="ay-metin"><strong>{t("gorunum.sohbetBoyutu")}</strong><span>{t("gorunum.sohbetBoyutuAlt")}</span></div>
             <span class="olcek-deger mono">{dil === "en" ? `${sohbetYuzde}%` : `%${sohbetYuzde}`}</span>
           </div>
@@ -248,7 +271,10 @@
       <section class="ay-bolum">
         <h2>{t("klavye.masaustu")}</h2>
         <div class="ay-kart">
-          <div class="ay-satir"><div class="ay-metin"><strong>{t("klavye.kompakt")}</strong><span>{t("klavye.kompaktAlt")}</span></div></div>
+          <div class="ay-satir">
+            <span class="ay-simge" style:--r="var(--tas-zumrut)"><Ikon ad="yanPanel" boyut={20} /></span>
+            <div class="ay-metin"><strong>{t("klavye.kompakt")}</strong><span>{t("klavye.kompaktAlt")}</span></div>
+          </div>
           <div class="ay-secici"><Secici secenekler={kompaktlar} deger={tercihler.d.kompakt} sec={(id) => tercihler.yaz("kompakt", id)} etiket={t("klavye.kompakt")} /></div>
         </div>
       </section>
@@ -265,10 +291,14 @@
     </section>
 
     <section class="ay-bolum">
-      <div class="ay-kart"><div class="ay-satir">
-        <div class="ay-metin"><strong>{t("ayar.titresim")}</strong><span>{t("ayar.titresimAlt")}</span></div>
-        <Anahtar acik={tercihler.d.titresim} degis={(v) => tercihler.yaz("titresim", v)} etiket={t("ayar.titresim")} />
-      </div></div>
+      <h2>{t("ayarlar.bolumGeriBildirim")}</h2>
+      <div class="ay-kart">
+        <div class="ay-satir">
+          <span class="ay-simge" style:--r="var(--tas-kehribar)"><Ikon ad="telefonCihaz" boyut={20} /></span>
+          <div class="ay-metin"><strong>{t("ayar.titresim")}</strong><span>{t("ayar.titresimAlt")}</span></div>
+          <Anahtar acik={tercihler.d.titresim} degis={(v) => tercihler.yaz("titresim", v)} etiket={t("ayar.titresim")} />
+        </div>
+      </div>
     </section>
 
     <section class="ay-bolum">
@@ -282,7 +312,7 @@
 {#if sohbetGorunumuAcik}<OzellestirSayfasi onkapat={() => (sohbetGorunumuAcik = false)} />{/if}
 
 <style>
-  .onizleme { display: grid; gap: var(--grup-aralik, .5rem); padding: 1rem; border-radius: 1.5rem; background: var(--yuzey-1); }
+  .onizleme { display: grid; gap: var(--grup-aralik, .5rem); padding: 1rem; border-radius: 1.5rem; background: var(--yuzey-1); border: 1px solid var(--kenar-ince); }
   .gelen, .giden { max-width: 78%; padding: var(--balon-dolgu, .5em .75em); border-radius: var(--balon-r, 1.25em); font-size: .9375em; line-height: var(--sohbet-satir-yukseklik, 1.45); }
   .gelen { background: var(--gelen-dolgu); border-bottom-left-radius: .375em; justify-self: start; }
   .giden { background: var(--giden-dolgu); border-bottom-right-radius: .375em; justify-self: end; }
@@ -300,8 +330,8 @@
   .sifirla { justify-self: end; width: auto; min-height: 2.75rem; padding: 0 .875rem; }
   .secili-ikon { color: var(--vurgu); display: inline-flex; }
   .taslar { display: grid; grid-template-columns: repeat(auto-fit, minmax(2.75rem, 1fr)); gap: .5rem; justify-items: center; }
-  /* 48px round accent swatches · 48px yuvarlak vurgu örnekleri */
-  .tas { position: relative; width: 2.5rem; height: 2.5rem; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: var(--zemin); outline: 2px solid transparent; outline-offset: 3px; transition: transform var(--sure-hizli) var(--egri-cikis); }
+  /* 44px touch-safe round accent swatches · 44px dokunma güvenli yuvarlak vurgu örnekleri */
+  .tas { position: relative; width: 2.75rem; height: 2.75rem; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: var(--zemin); outline: 2px solid transparent; outline-offset: 3px; transition: transform var(--sure-hizli) var(--egri-cikis); }
   .tas[aria-checked="true"], .tas.secili { outline-color: var(--yazi); }
   .isaret { display: inline-flex; }
   .ozel { cursor: pointer; }

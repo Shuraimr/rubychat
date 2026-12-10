@@ -69,7 +69,7 @@
               {#if odaAdiGoster}<Avatar harf={o?.avatarHarf ?? "#"} mxc={o?.avatarMxc ?? null} boyut={40} />{/if}
               <span class="orta">
                 <span class="ust">
-                  <span class="ad">{#if odaAdiGoster}{o?.ad ?? s.odaId} · {/if}{ad(s)}</span>
+                  <span class="ad">{#if odaAdiGoster && !(o?.dm && o.ad === ad(s))}{o?.ad ?? s.odaId} · {/if}{ad(s)}</span>
                   <span class="zaman">{goreliZaman(s.zaman)}</span>
                 </span>
                 <span class="ozet">{#each s.parcalar as p, i (i)}{#if p.vurgu}<mark>{p.metin}</mark>{:else}{p.metin}{/if}{/each}</span>

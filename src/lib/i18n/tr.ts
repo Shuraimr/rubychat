@@ -13,6 +13,11 @@ import { trBaslik } from "./tr-baslik";
 import { trBaglanti } from "./tr-baglanti";
 import { trDuzen } from "./tr-duzen";
 import { trOdabilgi } from "./tr-odabilgi";
+import { trHiz } from "./tr-hiz";
+import { trAyarlar } from "./tr-ayarlar";
+import { trMedya } from "./tr-medya";
+import { trGezinti } from "./tr-gezinti";
+import { trMesajbilgi } from "./tr-mesajbilgi";
 
 export const tr = {
   // Login · Giriş
@@ -749,6 +754,11 @@ export const tr = {
   ...trBaglanti,
   ...trDuzen,
   ...trOdabilgi,
+  ...trHiz,
+  ...trAyarlar,
+  ...trMedya,
+  ...trGezinti,
+  ...trMesajbilgi,
 } as const;
 
 export type Anahtar = keyof typeof tr;

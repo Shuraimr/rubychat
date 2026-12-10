@@ -350,6 +350,7 @@ pub fn run() {
             guncelleme::guncelleme_kur,
             kurulum_raporu::kurulum_raporu,
             kurulum_raporu::kurulum_duzelt,
+            matrix::olay_bilgisi::olay_bilgisi,
         ])
         .run(tauri::generate_context!())
         .expect("rubychat başlatılamadı");

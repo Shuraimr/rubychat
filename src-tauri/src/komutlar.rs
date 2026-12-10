@@ -49,6 +49,17 @@ async fn hesabi_kaydet_async(app: &AppHandle, ben: Ben) {
     let _ = tokio::task::spawn_blocking(move || hesabi_kaydet(&app, &ben)).await;
 }
 
+/// Aborts child background tasks when the owning supervisor task is aborted (logout / account wipe).
+/// Sahip görev durdurulduğunda (çıkış / hesap temizleme) alt arka plan görevlerini de durdurur.
+struct GorevBekcisi(Vec<tokio::task::JoinHandle<()>>);
+impl Drop for GorevBekcisi {
+    fn drop(&mut self) {
+        for g in &self.0 {
+            g.abort();
+        }
+    }
+}
+
 /// Stores the client, starts syncing and the token watcher. Called after login, after restore and (with `parkli`) on return to an account.
 /// İstemciyi saklar, eşitlemeyi ve belirteç izleyiciyi başlatır. Girişten, geri yüklemeden ve (`parkli` ile) hesaba dönüşte çağrılır.
 async fn oturumu_baslat(app: &AppHandle, durum: &AppState, client: matrix_sdk::Client, parkli: &mut Option<ParkliOturum>) -> Sonuc<()> {
@@ -63,26 +74,60 @@ async fn oturumu_baslat(app: &AppHandle, durum: &AppState, client: matrix_sdk::C
     let (servis, mut gorevler) = esitleme::baslat(app.clone(), client.clone()).await?;
     gorevler.extend(sifreleme::baslat(app.clone(), client.clone(), !donus));
     // Taken only now: had syncing failed, the parked account would stay whole. · Ancak şimdi alınır: eşitleme başlamasaydı park edilmiş hesap bütün kalırdı.
-    let (dizin, kalici) = match parkli.take() {
-        Some(p) => (p.dizin, p.kalici),
+    let (dizin, kalici, dizin_ac) = match parkli.take() {
+        Some(p) => (p.dizin, p.kalici, false),
         None => {
-            let mut kalici = vec![oturum::token_izle(app.clone(), veri.clone(), client.clone()), crate::matrix::kuyruk::izle(client.clone())];
-            // The search index is optional: a failure must not stop the login. · Arama dizini isteğe bağlıdır: hata girişi durdurmamalı.
-            let d = match dizin::baslat(&client, &veri).await {
-                Ok((d, g)) => {
-                    kalici.extend(g);
-                    Some(d)
-                }
-                Err(e) => {
-                    warn!("mesaj arama dizini başlatılamadı: {e}");
-                    None
-                }
-            };
-            (d, kalici)
+            let kalici = vec![oturum::token_izle(app.clone(), veri.clone(), client.clone()), crate::matrix::kuyruk::izle(client.clone())];
+            (None, kalici, true)
         }
     };
     *durum.dizin.lock().unwrap_or_else(|e| e.into_inner()) = dizin;
-    *durum.oturum.write().await = Some(AktifOturum { client, esitleme: servis, gorevler, kalici });
+    // Publish `AktifOturum` BEFORE opening the search index on disk so room list / room open commands never block on Tantivy I/O,
+    // and the spawned task sees the installed session immediately.
+    // Arama dizinini diskte açmadan ÖNCE `AktifOturum`'u yayınla ki oda listesi / oda açma komutları Tantivy G/Ç'sini beklemesin
+    // ve başlatılan görev yerleşmiş oturumu hemen görsün.
+    *durum.oturum.write().await = Some(AktifOturum { client: client.clone(), esitleme: servis, gorevler, kalici });
+    if dizin_ac {
+        let (app2, c2, veri2, dk) = (app.clone(), client, veri, durum.dizin_kilit.clone());
+        let dizin_gorev = tokio::spawn(async move {
+            let acilan = {
+                let _kilit = dk.lock().await;
+                let ayni = app2.state::<AppState>().oturum.read().await.as_ref().is_some_and(|o| o.client.user_id() == c2.user_id());
+                if !ayni {
+                    return;
+                }
+                match dizin::baslat(&c2, &veri2).await {
+                    Ok((d, g)) => {
+                        let hala_ayni = app2.state::<AppState>().oturum.read().await.as_ref().is_some_and(|o| o.client.user_id() == c2.user_id());
+                        if hala_ayni {
+                            *app2.state::<AppState>().dizin.lock().unwrap_or_else(|e| e.into_inner()) = Some(d);
+                            Some(GorevBekcisi(g))
+                        } else {
+                            for h in g {
+                                h.abort();
+                            }
+                            d.durdur().await;
+                            None
+                        }
+                    }
+                    Err(e) => {
+                        warn!("mesaj arama dizini başlatılamadı: {e}");
+                        None
+                    }
+                }
+            };
+            if let Some(_bekci) = acilan {
+                // Keep backfill tasks alive until this supervisor handle is aborted on logout.
+                // Çıkışta bu yönetici görev durdurulana dek doldurma görevlerini canlı tut.
+                std::future::pending::<()>().await;
+            }
+        });
+        if let Some(o) = durum.oturum.write().await.as_mut() {
+            o.kalici.push(dizin_gorev);
+        } else {
+            dizin_gorev.abort();
+        }
+    }
     Ok(())
 }
 
@@ -280,8 +325,10 @@ pub async fn cikis(app: AppHandle, durum: State<'_, AppState>) -> Sonuc<()> {
     };
     if let Some(p) = p {
         let client = p.client.clone();
-        // The writer must release the index files before `oturum::cikis` deletes the folder. · Yazıcı, `oturum::cikis` klasörü silmeden önce dizin dosyalarını bırakmalı.
+        // The writer must release the index files (and any in-flight background open must settle) before `oturum::cikis` deletes the folder.
+        // `oturum::cikis` klasörü silmeden önce yazıcı dizin dosyalarını bırakmalı ve arka plandaki olası açılış bitmeli.
         parki_kapat(p).await;
+        let _dk = durum.dizin_kilit.lock().await;
         oturum::cikis(&veri, &client).await;
     } else {
         warn!("çıkış istendi ama açık oturum yok");
@@ -320,6 +367,11 @@ pub async fn ben(app: AppHandle, durum: State<'_, AppState>) -> Sonuc<Ben> {
 #[tauri::command]
 pub async fn odalari_al(durum: State<'_, AppState>) -> Sonuc<Vec<OdaOzeti>> {
     let client = durum.client().await?;
+    // Reuse the publisher's already-built in-memory list when available so startup never runs two full SQLite scans at once.
+    // Yayıncının bellekte hazır tuttuğu liste varsa onu döndür; açılışta aynı anda iki tam SQLite taraması yapılmasın.
+    if let Some(hazir) = esitleme::onbellekteki_liste(&client) {
+        return Ok(hazir);
+    }
     Ok(odalar::liste(&client).await)
 }
 
@@ -338,7 +390,7 @@ pub async fn oda_sabitle(app: AppHandle, durum: State<'_, AppState>, oda_id: Str
     if let Some(oda) = client.get_room(&id) {
         oda.set_is_favourite(sabit, None).await?;
     }
-    esitleme::odalari_yayinla(&app, &client).await;
+    esitleme::odayi_yayinla(&app, &client, &id).await;
     Ok(())
 }
 

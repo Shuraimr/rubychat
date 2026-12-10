@@ -66,7 +66,7 @@
 </script>
 
 <div class="sekmeler" role="tablist" aria-label={t("sohbetler.suzgec")} bind:this={serit}>
-  <span class="gosterge" class:hazir={gosterge.hazir} style:transform="translateX({gosterge.x}px)" style:width="{gosterge.w}px" aria-hidden="true"></span>
+  <span class="gosterge" class:hazir={gosterge.hazir} style:transform="translate3d({gosterge.x}px, 0, 0)" style:width="{gosterge.w}px" aria-hidden="true"></span>
   {#each sekmeler as s (s.id)}
     <button class="sekme" class:aktif={secili === s.id} role="tab" aria-selected={secili === s.id} bind:this={dugmeler[s.id]} onclick={() => sec(s.id)}>
       <span class="ad">{s.ad}</span>

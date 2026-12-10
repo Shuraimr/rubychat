@@ -186,9 +186,9 @@ pub struct ZamanOgesi {
     pub tepkiler: Vec<Tepki>,
     /// The message this one replies to · Bu mesajın yanıtladığı mesaj
     pub yanit: Option<YanitBilgisi>,
-    /// People whose latest read receipt is on this message (small rooms only; never me)
-    /// Son okundu bilgisi bu mesajda olan kişiler (yalnızca küçük odalar; ben asla)
-    pub okuyanlar: Vec<KisiBilgisi>,
+    /// People whose latest read receipt is on this message, with optional read timestamps (never me or the sender)
+    /// Son okundu bilgisi bu mesajda olan kişiler, isteğe bağlı okuma zaman damgalarıyla (ben ve gönderen asla)
+    pub okuyanlar: Vec<OkuyanKisi>,
     /// Set when `tur == Anket` · `tur == Anket` iken dolu
     pub anket: Option<AnketBilgisi>,
     /// I may delete it (own message, or others' when my power level allows) · Silebilirim (kendi mesajım, ya da yetkim varsa başkalarınınki)
@@ -873,4 +873,77 @@ pub struct GaleriOgesi {
 pub struct GaleriSayfasi {
     pub ogeler: Vec<GaleriOgesi>,
     pub sonraki: Option<String>,
+}
+
+/// Incremental room-list update (event `odalar-fark`): only rooms whose summary changed and ids that left/disappeared.
+/// Artımlı oda listesi güncellemesi (`odalar-fark` olayı): yalnızca özeti değişen odalar ve ayrılan/kaybolan kimlikler.
+#[derive(Serialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct OdaListeFarki {
+    pub guncellenen: Vec<OdaOzeti>,
+    pub silinen: Vec<String>,
+}
+
+/// Incremental timeline update (event `zaman-fark`): complete ordered unique id list plus only new/changed items.
+/// Artımlı zaman çizelgesi güncellemesi (`zaman-fark` olayı): sıralı tam tekil kimlik listesi ve yalnızca yeni/değişen öğeler.
+#[derive(Serialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct ZamanFark {
+    pub oda_id: String,
+    pub sira: Vec<String>,
+    pub degisen: Vec<ZamanOgesi>,
+    pub basa_ulasildi: bool,
+    pub sabitler: Vec<String>,
+    pub sabitleyebilir: bool,
+}
+
+/// One person who read an event, with optional receipt timestamp (`matrix/olay_bilgisi.rs`).
+/// Bir olayı okuyan tek kişi, isteğe bağlı okundu zaman damgasıyla (`matrix/olay_bilgisi.rs`).
+#[derive(Serialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct OkuyanKisi {
+    pub id: String,
+    pub ad: String,
+    pub avatar_mxc: Option<String>,
+    /// Milliseconds since Unix epoch when the receipt was recorded · Okuma zamanı (Unix epoch'tan beri ms)
+    pub zaman: Option<u64>,
+}
+
+/// Sender device verification state for an encrypted message (`matrix/olay_bilgisi.rs`).
+/// Şifreli bir mesaj için gönderen cihaz doğrulama durumu (`matrix/olay_bilgisi.rs`).
+#[derive(Serialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum CihazDogrulama {
+    Dogrulandi,
+    Dogrulanmadi,
+    Bilinmiyor,
+    Sifresiz,
+}
+
+/// Detailed metadata for one message (`olay_bilgisi` command). Mirrors `OlayBilgisi` in `src/lib/api/tipler.ts`.
+/// Tek bir mesajın ayrıntılı üstverisi (`olay_bilgisi` komutu). `src/lib/api/tipler.ts` içindeki `OlayBilgisi`nin karşılığı.
+#[derive(Serialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct OlayBilgisi {
+    pub olay_id: String,
+    pub gonderen: String,
+    pub gonderen_ad: String,
+    pub gonderen_avatar_mxc: Option<String>,
+    pub zaman: u64,
+    pub duzenlendi: bool,
+    pub son_duzenleme_zamani: Option<u64>,
+    pub sifreli: bool,
+    pub cihaz_dogrulama: CihazDogrulama,
+    pub cihaz_id: Option<String>,
+    pub algoritma: Option<String>,
+    pub mesaj_turu: String,
+    pub matrix_turu: Option<String>,
+    pub dosya_adi: Option<String>,
+    pub boyut: Option<u64>,
+    pub genislik: Option<u32>,
+    pub yukseklik: Option<u32>,
+    pub sure_ms: Option<u64>,
+    pub mime: Option<String>,
+    pub yanit: Option<YanitBilgisi>,
+    pub okuyanlar: Vec<OkuyanKisi>,
 }

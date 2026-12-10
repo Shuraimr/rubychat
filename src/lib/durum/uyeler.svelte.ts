@@ -13,7 +13,9 @@ interface OdaUyeleri {
 }
 
 class Uyeler {
-  odalar = $state<Record<string, OdaUyeleri>>({});
+  // Raw: big rooms hold hundreds/thousands of members and entries are replaced whole per room, so deep proxies are pure cost.
+  // Ham: büyük odalar yüzlerce/binlerce üye taşır ve kayıtlar oda başına bütün olarak değişir; derin vekil saf maliyettir.
+  odalar = $state.raw<Record<string, OdaUyeleri>>({});
 
   al(odaId: string): OdaUyeleri {
     return this.odalar[odaId] ?? { liste: [], yetki: null, yukleniyor: false, hata: false };
@@ -21,13 +23,13 @@ class Uyeler {
 
   async yukle(odaId: string) {
     const eski = this.odalar[odaId] ?? { liste: [], yetki: null, yukleniyor: false, hata: false };
-    this.odalar[odaId] = { ...eski, yukleniyor: true, hata: false };
+    this.odalar = { ...this.odalar, [odaId]: { ...eski, yukleniyor: true, hata: false } };
     try {
       const [liste, yetki] = await Promise.all([uyeleriListele(odaId), benimYetkilerim(odaId)]);
-      this.odalar[odaId] = { liste, yetki, yukleniyor: false, hata: false };
+      this.odalar = { ...this.odalar, [odaId]: { liste, yetki, yukleniyor: false, hata: false } };
     } catch (e) {
       console.error(e);
-      this.odalar[odaId] = { ...eski, yukleniyor: false, hata: true };
+      this.odalar = { ...this.odalar, [odaId]: { ...eski, yukleniyor: false, hata: true } };
     }
   }
 

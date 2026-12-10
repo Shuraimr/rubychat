@@ -7,10 +7,12 @@ import type {
   EsitlemeDurumu,
   GuncellemeIlerleme,
   MedyaIlerlemeOlayi,
+  OdaListeFarki,
   OdaOzeti,
   SifrelemeDurumu,
   UygulamaIciBildirim,
   YaziyorGuncelleme,
+  ZamanFark,
   ZamanGuncelleme,
   ZamanHazir,
 } from "./tipler";
@@ -18,6 +20,10 @@ import type { EcAramaDurumu, YerelDurum, EcBitti, EcGelen } from "../arama-ec/ti
 
 export const odalarGuncellendi = (isle: (odalar: OdaOzeti[]) => void): Promise<UnlistenFn> =>
   listen<OdaOzeti[]>("odalar-guncellendi", (e) => isle(e.payload));
+
+/** Incremental room-list updates: only changed/removed rooms · Artımlı oda listesi güncellemeleri: yalnızca değişen/silinen odalar */
+export const odalarFark = (isle: (fark: OdaListeFarki) => void): Promise<UnlistenFn> =>
+  listen<OdaListeFarki>("odalar-fark", (e) => isle(e.payload));
 
 /** The server no longer knows this device's session (signed out elsewhere). · Sunucu bu cihazın oturumunu artık tanımıyor (başka yerden çıkış yapıldı). */
 export const oturumGecersiz = (isle: () => void): Promise<UnlistenFn> => listen("oturum-gecersiz", () => isle());
@@ -27,6 +33,10 @@ export const esitlemeDurumu = (isle: (d: EsitlemeDurumu) => void): Promise<Unlis
 
 export const zamanGuncellendi = (isle: (g: ZamanGuncelleme) => void): Promise<UnlistenFn> =>
   listen<ZamanGuncelleme>("zaman-guncellendi", (e) => isle(e.payload));
+
+/** Incremental timeline updates: ordered id list plus only new/changed items · Artımlı zaman çizelgesi güncellemeleri: sıralı kimlik listesi ve yalnızca yeni/değişen öğeler */
+export const zamanFark = (isle: (fark: ZamanFark) => void): Promise<UnlistenFn> =>
+  listen<ZamanFark>("zaman-fark", (e) => isle(e.payload));
 
 export const zamanHazir = (isle: (g: ZamanHazir) => void): Promise<UnlistenFn> =>
   listen<ZamanHazir>("zaman-hazir", (e) => isle(e.payload));

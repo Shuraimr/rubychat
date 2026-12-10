@@ -36,8 +36,9 @@
   });
   onDestroy(() => gezinme.katmanBirak(katmanId));
 
+  const gorunenH = $derived(typeof window !== "undefined" ? (window.visualViewport?.height ?? window.innerHeight) : 800);
   const sol = $derived(Math.max(16, Math.min(x - 24, window.innerWidth - w - 16)));
-  const ust = $derived(y + 12 + h > window.innerHeight - 8 ? Math.max(8, y - h - 12) : y + 12);
+  const ust = $derived(y + 12 + h > gorunenH - 8 ? Math.max(8, y - h - 12) : y + 12);
 
   function kapat() {
     gezinme.katmanKapat(katmanId);
@@ -77,15 +78,20 @@
   <TepkiCubugu
     {benim}
     sec={(e) => { sec(e); kapat(); }}
-    dahaFazla={() => { kapat(); dahaFazla(); }}
+    dahaFazla={() => {
+      // Hand over first: the parent reads this menu's target, which closing clears (closing first threw and the picker never opened).
+      // Önce devret: üst bileşen bu menünün hedefini okur, kapatmak onu siler (önce kapatmak hata fırlatıyor, seçici açılmıyordu).
+      dahaFazla();
+      kapat();
+    }}
   />
 </div>
 
 <style>
-  .perde { position: fixed; inset: 0; z-index: 30; background: color-mix(in srgb, var(--zemin) 55%, transparent); }
+  .perde { position: fixed; inset: 0; z-index: 28; background: color-mix(in srgb, var(--zemin) 55%, transparent); }
   .pencere {
     position: fixed;
-    z-index: 33;
+    z-index: 29;
     width: min(20rem, calc(100vw - 2rem));
     padding: .25rem .5rem;
     border-radius: 1.75rem;

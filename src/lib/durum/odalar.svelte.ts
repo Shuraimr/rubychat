@@ -1,8 +1,8 @@
-// Room list state: filled by the "odalar-guncellendi" event, filtered locally (all filtering uses fields the backend already sends).
-// Oda listesi durumu: "odalar-guncellendi" olayıyla dolar, yerelde süzülür (bütün süzme arka ucun zaten yolladığı alanları kullanır).
+// Room list state: initial snapshot from "odalar-guncellendi" / odalariAl, then incremental deltas from "odalar-fark", filtered locally.
+// Oda listesi durumu: ilk anlık görüntü "odalar-guncellendi" / odalariAl ile, ardından "odalar-fark" artımlı farklarıyla güncellenir, yerelde süzülür.
 import { esitlemeDurumuAl, odalariAl } from "../api/komutlar";
-import { esitlemeDurumu, odalarGuncellendi } from "../api/olaylar";
-import type { EsitlemeDurumu, OdaOzeti } from "../api/tipler";
+import { esitlemeDurumu, odalarFark, odalarGuncellendi } from "../api/olaylar";
+import type { EsitlemeDurumu, OdaListeFarki, OdaOzeti } from "../api/tipler";
 import type { BahisKaydi } from "../bicim/bahis";
 import type { UnlistenFn } from "@tauri-apps/api/event";
 import { ODA_ONBELLEK_ANAHTARI } from "./oturum.svelte";
@@ -30,6 +30,32 @@ function onbellekYaz(kullaniciId: string, liste: OdaOzeti[]) {
   }
 }
 
+/** Matches Rust's `odalar::sirala`: newest activity first, invites without timestamp on top. · Rust `odalar::sirala` ile aynı: en yeni önce, zaman damgasız davetler üstte. */
+function odaSirala(a: OdaOzeti, b: OdaOzeti): number {
+  const x = a.sonZaman ?? Number.MAX_SAFE_INTEGER;
+  const y = b.sonZaman ?? Number.MAX_SAFE_INTEGER;
+  return y - x;
+}
+
+function ayniOzet(a: OdaOzeti, b: OdaOzeti): boolean {
+  return (
+    a.id === b.id &&
+    (a.takmaAd ?? null) === (b.takmaAd ?? null) &&
+    a.ad === b.ad &&
+    a.avatarHarf === b.avatarHarf &&
+    a.avatarMxc === b.avatarMxc &&
+    a.sonMesaj === b.sonMesaj &&
+    a.sonZaman === b.sonZaman &&
+    a.okunmamis === b.okunmamis &&
+    a.bahsedilme === b.bahsedilme &&
+    a.sifreli === b.sifreli &&
+    a.dm === b.dm &&
+    a.davet === b.davet &&
+    a.alan === b.alan &&
+    a.sabit === b.sabit
+  );
+}
+
 export type Suzgec = "tumu" | "okunmamis" | "kisiler" | "gruplar" | "davetler";
 
 class Odalar {
@@ -48,21 +74,55 @@ class Odalar {
   #abonelikler: UnlistenFn[] = [];
   #kullanici = "";
   #yazZamanlayici: ReturnType<typeof setTimeout> | null = null;
+  #tamListeGeldi = false;
+  /** Deltas received while the initial `odalariAl()` call is still in flight, replayed right after it resolves. · İlk `odalariAl()` sürerken gelen farklar; yanıt dönünce üstüne uygulanır. */
+  #bekleyenFarklar: OdaListeFarki[] = [];
+  /** Per-filter memoization keyed by the current `liste` reference so multiple callers (header + pager tabs) filter once. · `liste` referansına göre süzgeç önbelleği; başlık ve sekmeler aynı süzgeci tek kez hesaplar. */
+  #suzKaynak: readonly OdaOzeti[] | null = null;
+  #suzOnbellek: Partial<Record<Suzgec, OdaOzeti[]>> = {};
   /** Shown from the snapshot, the backend has not sent a list yet · Anlık görüntüden gösteriliyor, arka uç henüz liste yollamadı */
   onbellekten = $state(false);
 
-  /** Writes the snapshot at most every few seconds: the list changes with every message. · Görüntüyü en çok birkaç saniyede bir yazar: liste her mesajla değişir. */
+  #onbellekPlanla() {
+    if (!this.#kullanici || this.#yazZamanlayici || this.onbellekten) return;
+    const k = this.#kullanici;
+    this.#yazZamanlayici = setTimeout(() => {
+      this.#yazZamanlayici = null;
+      if (k === this.#kullanici) onbellekYaz(k, this.liste);
+    }, 3000);
+  }
+
+  /** Full snapshot from backend (initial emit or showcase mode). · Arka uçtan tam anlık görüntü (ilk yayın ya da vitrin kipi). */
   #gelenListe(odalar: OdaOzeti[]) {
     // Unchanged rooms keep their objects: only the rows that really changed re-render. · Değişmeyen odalar nesnelerini korur: yalnızca gerçekten değişen satırlar yeniden çizilir.
     this.liste = paylas(this.liste, odalar, (o) => o.id);
     this.ilkListeGeldi = true;
     this.onbellekten = false;
-    if (!this.#kullanici || this.#yazZamanlayici) return;
-    const k = this.#kullanici;
-    this.#yazZamanlayici = setTimeout(() => {
-      this.#yazZamanlayici = null;
-      if (k === this.#kullanici) onbellekYaz(k, $state.snapshot(this.liste) as OdaOzeti[]);
-    }, 3000);
+    this.#tamListeGeldi = true;
+    this.#onbellekPlanla();
+  }
+
+  /** Incremental delta from backend ("odalar-fark"): keeps exact object identity for all untouched rooms with zero JSON.stringify. · Arka uçtan artımlı fark ("odalar-fark"): değişmeyen tüm odaların nesne kimliğini JSON.stringify olmadan korur. */
+  #farkUygula(fark: OdaListeFarki, tamponla = true) {
+    if (fark.guncellenen.length === 0 && fark.silinen.length === 0) return;
+    if (tamponla && !this.#tamListeGeldi) this.#bekleyenFarklar.push(fark);
+    const harita = new Map<string, OdaOzeti>();
+    for (const o of this.liste) harita.set(o.id, o);
+    let degisti = false;
+    for (const id of fark.silinen) {
+      if (harita.delete(id)) degisti = true;
+    }
+    for (const o of fark.guncellenen) {
+      const eski = harita.get(o.id);
+      if (eski && ayniOzet(eski, o)) continue;
+      harita.set(o.id, o);
+      degisti = true;
+    }
+    if (!degisti) return;
+    const yeni = Array.from(harita.values()).sort(odaSirala);
+    this.liste = yeni;
+    this.ilkListeGeldi = true;
+    this.#onbellekPlanla();
   }
 
   davetler = $derived(this.liste.filter((o) => o.davet));
@@ -80,16 +140,31 @@ class Odalar {
 
   /** Invites are shown in their own card (and under the "Davetler" filter), so the other lists exclude them. · Davetler kendi kartında (ve "Davetler" süzgecinde) gösterilir; diğer listeler onları içermez. */
   suz(suzgec: Suzgec): OdaOzeti[] {
-    const l = this.liste.filter((o) => {
-      if (suzgec === "davetler") return o.davet;
-      if (o.davet || o.alan) return false;
-      if (suzgec === "okunmamis") return o.okunmamis > 0 || o.bahsedilme > 0;
-      if (suzgec === "kisiler") return o.dm;
-      if (suzgec === "gruplar") return !o.dm;
-      return true;
-    });
+    const kaynak = this.liste;
+    if (this.#suzKaynak !== kaynak) {
+      this.#suzKaynak = kaynak;
+      this.#suzOnbellek = {};
+    }
+    const hazir = this.#suzOnbellek[suzgec];
+    if (hazir) return hazir;
+    const sabitler: OdaOzeti[] = [];
+    const digerleri: OdaOzeti[] = [];
+    for (const o of kaynak) {
+      if (suzgec === "davetler") {
+        if (!o.davet) continue;
+      } else {
+        if (o.davet || o.alan) continue;
+        if (suzgec === "okunmamis" && !(o.okunmamis > 0 || o.bahsedilme > 0)) continue;
+        if (suzgec === "kisiler" && !o.dm) continue;
+        if (suzgec === "gruplar" && o.dm) continue;
+      }
+      if (o.sabit) sabitler.push(o);
+      else digerleri.push(o);
+    }
     // Pinned rooms stay on top, each half keeps its newest-first order. · Sabitliler üstte; iki yarı da en yeni önce sırasını korur.
-    return [...l.filter((o) => o.sabit), ...l.filter((o) => !o.sabit)];
+    const sonuc = sabitler.length > 0 ? [...sabitler, ...digerleri] : digerleri;
+    this.#suzOnbellek[suzgec] = sonuc;
+    return sonuc;
   }
 
   taslakYaz(odaId: string, metin: string, bahisler?: BahisKaydi[]) {
@@ -125,15 +200,24 @@ class Odalar {
       this.ilkListeGeldi = true;
       this.onbellekten = true;
     }
-    this.#abonelikler = [
-      await odalarGuncellendi((odalar) => this.#gelenListe(odalar)),
-      await esitlemeDurumu((d) => (this.esitleme = d)),
-    ];
+    this.#abonelikler = await Promise.all([
+      odalarGuncellendi((odalar) => {
+        this.#bekleyenFarklar = [];
+        this.#gelenListe(odalar);
+      }),
+      odalarFark((fark) => this.#farkUygula(fark)),
+      esitlemeDurumu((d) => (this.esitleme = d)),
+    ]);
     // The event may have fired before we subscribed, so ask once too. · Olay biz abone olmadan önce gelmiş olabilir; bir kez de isteriz.
     void esitlemeDurumuAl().then((d) => d && (this.esitleme = d)).catch(() => {});
     try {
       const mevcut = await odalariAl();
-      if (mevcut.length > 0) this.#gelenListe(mevcut);
+      if (!this.#tamListeGeldi && mevcut.length > 0) {
+        const bekleyen = this.#bekleyenFarklar;
+        this.#bekleyenFarklar = [];
+        this.#gelenListe(mevcut);
+        for (const f of bekleyen) this.#farkUygula(f, false);
+      }
     } catch (e) {
       console.error(e);
     }
@@ -143,6 +227,10 @@ class Odalar {
     if (this.#yazZamanlayici) clearTimeout(this.#yazZamanlayici);
     this.#yazZamanlayici = null;
     this.#kullanici = "";
+    this.#tamListeGeldi = false;
+    this.#bekleyenFarklar = [];
+    this.#suzKaynak = null;
+    this.#suzOnbellek = {};
     this.onbellekten = false;
     for (const kapat of this.#abonelikler) kapat();
     this.#abonelikler = [];

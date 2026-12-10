@@ -48,7 +48,7 @@
     surukle = false;
   }
   function oyna(e: PointerEvent) {
-    if (!dugme || baslangic === null) return;
+    if (!dugme) return;
     const dx = e.clientX - baslangic;
     const dy = e.clientY - sapma;
     if (!surukle && Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.5 && e.buttons !== 0) {
@@ -83,14 +83,14 @@
 <div class="kap">
   {#if dugme}
     <div class="eylemler" style:width="{genislik}px">
-      {#if cikarabilir}<button class="e cikar" onclick={() => { x = 0; acik = false; cikar?.(); }}>{t("uyeler.cikar")}</button>{/if}
-      {#if yasaklayabilir}<button class="e yasakla" onclick={() => { x = 0; acik = false; yasakla?.(); }}>{t("uyeler.yasakla")}</button>{/if}
+      {#if cikarabilir}<button type="button" class="e cikar" onclick={() => { x = 0; acik = false; cikar?.(); }}>{t("uyeler.cikar")}</button>{/if}
+      {#if yasaklayabilir}<button type="button" class="e yasakla" onclick={() => { x = 0; acik = false; yasakla?.(); }}>{t("uyeler.yasakla")}</button>{/if}
     </div>
   {/if}
   <div class="on" class:suruk={surukle} style:transform="translate3d({x}px, 0, 0)" onpointerdown={asagi} onpointermove={oyna} onpointerup={birak} onpointercancel={birak} role="presentation">
-    <button class="satir" data-dalga onclick={tikla}>
-      <Avatar harf={uye.ad.charAt(0).toUpperCase() || "#"} mxc={uye.avatarMxc} boyut={48} anahtar={uye.kullaniciId} />
-      <span class="orta"><strong>{uye.ad}</strong><small>{uye.kullaniciId}</small></span>
+    <button type="button" class="satir" data-dalga onclick={tikla}>
+      <Avatar harf={uye.ad.charAt(0).toUpperCase() || "#"} mxc={uye.avatarMxc} boyut={44} anahtar={uye.kullaniciId} />
+      <span class="orta"><strong>{uye.ad}</strong><small class="mono">{uye.kullaniciId}</small></span>
       {#if sag}{@render sag()}
       {:else if rolAdi(uye.guc) === "yonetici"}<span class="rol yonetici">{t("uyeler.yoneticiRol")}</span>
       {:else if rolAdi(uye.guc) === "moderator"}<span class="rol">{t("uyeler.moderatorRol")}</span>
@@ -100,17 +100,22 @@
 </div>
 
 <style>
-  .kap { content-visibility: auto; contain-intrinsic-size: auto 4rem; contain: layout style paint; position: relative; overflow: hidden; }
+  .kap { content-visibility: auto; contain-intrinsic-size: auto 4.25rem; contain: layout style paint; position: relative; overflow: hidden; }
   .eylemler { position: absolute; right: 0; top: 0; bottom: 0; display: flex; }
-  .e { flex: 1; font-weight: 600; font-size: .9375rem; }
+  .e { flex: 1; min-height: 44px; font-weight: 600; font-size: .875rem; white-space: nowrap; }
   .cikar { background: var(--yuzey-3); color: var(--yazi); }
   .yasakla { background: var(--hata); color: var(--zemin); }
-  .on { position: relative; background: var(--zemin); touch-action: pan-y; transition: transform var(--sure-orta) var(--egri-ac); }
+  .on { position: relative; background: var(--yuzey-2); touch-action: pan-y; transition: transform var(--sure-orta) var(--egri-ac); }
   .on.suruk { transition: none; }
-  .satir { width: 100%; min-height: 64px; padding: 8px 16px; display: flex; align-items: center; gap: 12px; text-align: left; }
-  .orta { flex: 1; min-width: 0; display: grid; }
-  strong { font-size: 1rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .satir {
+    width: 100%; min-height: 4.25rem; padding: .5rem 1rem; display: flex; align-items: center; gap: .875rem; text-align: left;
+    transition: background-color var(--sure-hizli) var(--egri-cikis);
+  }
+  @media (hover: hover) { .satir:hover { background: var(--yuzey-3); } }
+  .satir:active { background: var(--yuzey-3); }
+  .orta { flex: 1; min-width: 0; display: grid; gap: 2px; }
+  strong { font-size: 1rem; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   small { font-size: .8125rem; color: var(--yazi-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .rol { flex: none; min-height: 28px; display: inline-flex; align-items: center; padding: 0 12px; border-radius: 14px; background: var(--yuzey-3); color: var(--yazi-2); font-size: .8125rem; font-weight: 600; }
+  .rol { flex: none; min-height: 28px; display: inline-flex; align-items: center; padding: 0 12px; border-radius: 14px; background: var(--yuzey-3); color: var(--yazi-2); font-size: .75rem; font-weight: 600; white-space: nowrap; }
   .rol.yonetici { background: color-mix(in srgb, var(--vurgu) 18%, var(--zemin)); color: var(--vurgu); }
 </style>

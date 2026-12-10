@@ -7,8 +7,8 @@
   Telefonda sabit alt çubuk sayılır (`data-alt-cubuk`); bildirimler üstünde durur, hiçbir şey üst üste binmez.
 -->
 <script lang="ts">
-  import { sureMs } from "../hareket";
   import { onDestroy, onMount, untrack, type Snippet } from "svelte";
+  import { asagiKaydir } from "../asagiKaydir";
   import { acilirCik, acilirGir, capaKonumla, sonCapaAyrinti, type CapaAyrinti } from "../capa";
   import { perdeCik, perdeGir, sayfaCik, sayfaGir } from "../gecis";
   import { gezinme } from "../durum/gezinme.svelte";
@@ -41,6 +41,7 @@
   } = $props();
 
   let kutu: HTMLDivElement | undefined = $state();
+  let perdeEl: HTMLDivElement | undefined = $state();
   let katmanId = 0;
   let gizli = $state(false);
   let ekranW = $state(typeof window !== "undefined" ? window.innerWidth : 1280);
@@ -76,83 +77,42 @@
 
   const kapat = () => kapatilabilir && gezinme.katmanKapat(katmanId);
 
-  // ---- Drag the handle down to close · Tutamacı aşağı sürükleyerek kapat ----
-  let dy = $state(0);
-  let surukleniyor = $state(false);
-  let baslangicY = 0;
-  // Release speed (px/ms): a fast flick closes the sheet even below 30% (> 0.5 px/ms) · Bırakma hızı (px/ms): hızlı fırlatma %30'un altında bile kapatır (> 0.5 px/ms)
-  let sonY = 0;
-  let sonT = 0;
-  let hiz = 0;
-
-  function basla(e: PointerEvent) {
-    if (!kapatilabilir || gezinme.genis) return;
-    // The ✕ button inside the header must stay a normal click. · Başlıktaki ✕ düğmesi normal tıklama kalmalı.
-    if ((e.target as HTMLElement).closest("button")) return;
-    surukleniyor = true;
-    baslangicY = e.clientY;
-    sonY = e.clientY;
-    sonT = performance.now();
-    hiz = 0;
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-  }
-  function surukle(e: PointerEvent) {
-    if (!surukleniyor) return;
-    const simdi = performance.now();
-    if (simdi > sonT) hiz = (e.clientY - sonY) / (simdi - sonT);
-    sonY = e.clientY;
-    sonT = simdi;
-    dy = Math.max(0, e.clientY - baslangicY);
-  }
-  function birak() {
-    if (!surukleniyor) return;
-    surukleniyor = false;
-    const yukseklik = kutu?.offsetHeight ?? 1;
-    if ((dy >= yukseklik * 0.3 || (hiz > 0.5 && dy > 24)) && kutu) {
-      // >=30%: finish the motion from where the finger left it, then close (hidden so the exit transition is not seen).
-      // >=%30: hareketi parmağın bıraktığı yerden bitir, sonra kapat (çıkış geçişi görünmesin diye gizlenir).
-      const sure = sureMs("--sure-hizli");
-      const bitir = () => {
-        gizli = true;
-        kapat();
-      };
-      if (sure > 0) kutu.animate([{ transform: `translateY(${dy}px)` }, { transform: "translateY(100%)" }], { duration: sure, easing: "linear", fill: "both" }).onfinish = bitir;
-      else bitir();
-    } else {
-      // Less than 30%: spring back (the CSS transition below uses the sheet curve). · %30'dan az: geri yaylan (aşağıdaki CSS geçişi sayfa eğrisini kullanır).
-      dy = 0;
-    }
-  }
-
   const giris = (n: Element) => (acilirMi ? acilirGir(n) : gezinme.genis ? perdeGir(n) : sayfaGir(n));
-  const cikis = (n: Element) => (acilirMi ? acilirCik(n) : gezinme.genis ? perdeCik(n) : sayfaCik(n));
+  const cikis = (n: Element) => (gizli ? { duration: 0 } : acilirMi ? acilirCik(n) : gezinme.genis ? perdeCik(n) : sayfaCik(n));
+  const perdeCikis = (n: Element) => (gizli ? { duration: 0 } : perdeCik(n));
 </script>
 
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-<div class="perde" class:saydam={acilirMi} onclick={kapat} in:perdeGir|global out:perdeCik|global></div>
+<div class="perde" class:saydam={acilirMi} bind:this={perdeEl} style:visibility={gizli ? "hidden" : undefined} onclick={kapat} in:perdeGir|global out:perdeCikis|global></div>
 <div class="kap" class:dialog={gezinme.genis && !acilirMi}>
   <div
     class="sayfa"
     class:acilir-kart={acilirMi}
-    class:suruklenen={surukleniyor}
     role="dialog"
     aria-modal="true"
     aria-label={baslik}
     tabindex="-1"
     bind:this={kutu}
+    use:asagiKaydir={{
+      etkin: () => !gezinme.genis && kapatilabilir,
+      kapat: () => {
+        gizli = true;
+        kapat();
+      },
+      perde: () => perdeEl,
+      tutamakSecici: ".tutamak-alani",
+    }}
     data-alt-cubuk={gezinme.genis ? undefined : ""}
     style:left={konum ? `${konum.sol}px` : undefined}
     style:top={konum?.ust !== undefined ? `${konum.ust}px` : undefined}
     style:bottom={konum?.alt !== undefined ? `${konum.alt}px` : undefined}
     style:max-height={konum ? `${konum.maxYukseklik}px` : undefined}
     style:transform-origin={konum?.kok}
-    style:transform={dy > 0 ? `translateY(${dy}px)` : undefined}
     style:visibility={gizli ? "hidden" : undefined}
     in:giris|global
     out:cikis|global
   >
-    <!-- svelte-ignore a11y_no_static_element_interactions -->
-    <div class="tutamak-alani" onpointerdown={basla} onpointermove={surukle} onpointerup={birak} onpointercancel={birak}>
+    <div class="tutamak-alani">
       {#if !gezinme.genis && kapatilabilir}<span class="tutamak"></span>{/if}
       <header>
         <h2>{baslik}</h2>
@@ -183,10 +143,7 @@
     max-height: min(88%, calc(var(--gorunen-yukseklik, 100vh) - 24px));
     border-radius: 1.75rem 1.75rem 0 0;
     padding-bottom: env(safe-area-inset-bottom);
-    /* Dragging follows the finger with no transition; releasing springs back with one. · Sürüklerken geçiş yok, parmağı izler; bırakınca geçişle geri yaylanır. */
-    transition: transform var(--sure-sayfa) var(--egri-sayfa);
   }
-  .sayfa.suruklenen { transition: none; }
   .dialog .sayfa { width: min(480px, calc(100% - 32px)); max-height: min(85%, 720px); border-radius: 1.75rem; padding-bottom: 0; }
   /* Anchored popover card on desktop: fixed beside its trigger button. · Masaüstünde açılır kart: tetikleyici düğmenin yanında sabitlenir. */
   .sayfa.acilir-kart {

@@ -1,16 +1,18 @@
-// Open-room timeline state. Backend sends the FULL item list on every change (simple and robust); `paylas` keeps unchanged items.
-// Açık odanın zaman çizelgesi durumu. Arka uç her değişiklikte TÜM öğe listesini yollar (basit ve sağlam); `paylas` değişmeyenleri korur.
+// Open-room timeline state. Shows cached items synchronously on room open, keeps persistent event listeners (zero subscribe/unsubscribe
+// round-trips per room switch), and applies incremental `zaman-fark` deltas without JSON.stringify while keeping full-list compatibility.
+// Açık odanın zaman çizelgesi durumu. Oda açılışında önbellekteki öğeleri eşzamanlı gösterir, kalıcı olay dinleyicileri tutar (oda
+// değişiminde sıfır abone/çıkış gidiş-dönüşü) ve tam liste uyumluluğunu koruyarak `zaman-fark` artımlı farklarını JSON.stringify olmadan uygular.
 import { geriSayfala, mesajGonder, medyaGonderimiIptal, mesajYenidenDene, odayiAc, odayiKapat, okunduIsaretle } from "../api/komutlar";
 import { acilisOlc, onYukle } from "./onYukle.svelte";
-import { yaziyorGuncellendi, zamanGuncellendi } from "../api/olaylar";
-import type { Hata, KisiBilgisi, OdaBilgisi, ZamanHazir, ZamanOgesi } from "../api/tipler";
-import type { UnlistenFn } from "@tauri-apps/api/event";
+import { odalar } from "./odalar.svelte";
+import { yaziyorGuncellendi, zamanFark, zamanGuncellendi } from "../api/olaylar";
+import type { Hata, KisiBilgisi, OdaBilgisi, ZamanFark, ZamanGuncelleme, ZamanHazir, ZamanOgesi } from "../api/tipler";
 import { paylas } from "../paylas";
 
 /** The last state of the rooms opened recently: going back to one draws it in the first frame · Son açılan odaların son hâli; birine dönünce ilk karede çizilir */
 interface Kayit { bilgi: OdaBilgisi | null; ogeler: ZamanOgesi[]; sabitler: string[]; sabitleyebilir: boolean }
 const bellek = new Map<string, Kayit>();
-const EN_COK_ODA = 12;
+const EN_COK_ODA = 24;
 const EN_COK_OGE = 60;
 
 /** Newest last; the oldest falls out · En yeni sonda; en eski düşer */
@@ -32,52 +34,139 @@ class Zaman {
   eskiYukleniyor = $state(false);
   hata = $state<Hata | null>(null);
   /** Event ids pinned in this room, and whether I may change them · Bu odada sabitli olay kimlikleri ve değiştirmeye yetkim olup olmadığı */
-  sabitler = $state<string[]>([]);
+  sabitler = $state.raw<string[]>([]);
   sabitleyebilir = $state(false);
   /** The OTHER people typing right now · Şu an yazan DİĞER kişiler */
-  yazanlar = $state<KisiBilgisi[]>([]);
+  yazanlar = $state.raw<KisiBilgisi[]>([]);
 
   #aktifId: string | null = null;
   #sayfaSira = 0;
-  #abone: UnlistenFn | null = null;
-  #yaziyorAbone: UnlistenFn | null = null;
+  #olc: (() => void) | null = null;
+  #dinleyiciler: Promise<void> | null = null;
+
+  /** Registers Tauri listeners once and keeps them alive, avoiding 2 sequential IPC round-trips on every room switch. · Tauri dinleyicilerini bir kez kurar ve canlı tutar; her oda değişiminde 2 sıralı IPC gidiş-dönüşünü kaldırır. */
+  #dinleyicileriKur(): Promise<void> {
+    if (!this.#dinleyiciler) {
+      this.#dinleyiciler = Promise.all([
+        zamanGuncellendi((g) => this.#tamGuncelleme(g)),
+        zamanFark((f) => this.#farkGuncelleme(f)),
+        yaziyorGuncellendi((g) => {
+          if (g.odaId === this.#aktifId) this.yazanlar = g.kisiler;
+        }),
+      ])
+        .then(() => {})
+        .catch((e) => {
+          this.#dinleyiciler = null;
+          throw e;
+        });
+    }
+    return this.#dinleyiciler;
+  }
+
+  #tamGuncelleme(g: ZamanGuncelleme) {
+    if (g.odaId !== this.#aktifId) return;
+    this.onbellekten = false;
+    // Full emit (initial open, pin/power-level change, showcase): unchanged messages still keep their objects.
+    // Tam yayın (ilk açılış, sabit/yetki değişimi, vitrin): değişmeyen mesajlar yine nesnelerini korur.
+    this.ogeler = paylas(this.ogeler, g.ogeler, (o) => o.id);
+    this.#olc?.();
+    this.basaUlasildi = g.basaUlasildi;
+    this.sabitler = g.sabitler;
+    this.sabitleyebilir = g.sabitleyebilir;
+    this.eskiYukleniyor = false;
+    this.yukleniyor = false;
+  }
+
+  #farkGuncelleme(f: ZamanFark) {
+    if (f.odaId !== this.#aktifId) return;
+    const harita = new Map<string, ZamanOgesi>();
+    for (const o of this.ogeler) harita.set(o.id, o);
+    for (const o of f.degisen) harita.set(o.id, o);
+    const yeni: ZamanOgesi[] = [];
+    for (const id of f.sira) {
+      const o = harita.get(id);
+      if (!o) {
+        // Missing base item (rare race if a delta arrived before initial full emit): wait for full emit.
+        // Eksik taban öğesi (nadir yarış): tam yayını bekle.
+        console.warn("zaman-fark eksik öğe:", id);
+        return;
+      }
+      yeni.push(o);
+    }
+    this.onbellekten = false;
+    this.ogeler = yeni;
+    this.#olc?.();
+    this.basaUlasildi = f.basaUlasildi;
+    this.sabitler = f.sabitler;
+    this.sabitleyebilir = f.sabitleyebilir;
+    this.eskiYukleniyor = false;
+    this.yukleniyor = false;
+  }
+
+  /** Saves the outgoing room's snapshot and clears live fields synchronously; returns the old room id to close in Rust. · Çıkılan odanın görüntüsünü saklar ve canlı alanları eşzamanlı temizler; Rust'ta kapatılacak eski oda kimliğini döndürür. */
+  #temizle(): string | null {
+    const eski = this.#aktifId;
+    if (eski && this.ogeler.length > 0) {
+      // Upload progress and unsent echoes belong to the live list. · Yükleme ilerlemesi ve gitmemiş yankılar canlı listenindir.
+      bellekYaz(eski, { bilgi: this.bilgi, ogeler: this.ogeler, sabitler: this.sabitler, sabitleyebilir: this.sabitleyebilir });
+    }
+    this.onbellekten = false;
+    if (eski) onYukle.odaKapandi(eski);
+    this.#aktifId = null;
+    this.#olc = null;
+    this.bilgi = null;
+    this.ogeler = [];
+    this.sabitler = [];
+    this.sabitleyebilir = false;
+    this.yazanlar = [];
+    this.basaUlasildi = false;
+    this.yukleniyor = false;
+    this.eskiYukleniyor = false;
+    this.hata = null;
+    return eski;
+  }
 
   async ac(odaId: string) {
     if (this.#aktifId === odaId) return;
-    await this.kapat();
-    // Set the id BEFORE invoking so early events are not dropped. · Erken gelen olaylar kaçmasın diye kimliği çağrıdan ÖNCE yazarız.
+    // Close the previous room in the background so switching chats shows cached messages on frame 0 without awaiting an IPC close first.
+    // Önceki odayı arka planda kapat; sohbet değiştirirken IPC kapanışını beklemeden önbellekteki mesajlar 0. karede çizilsin.
+    const onceki = this.#temizle();
+    if (onceki) void odayiKapat(onceki).catch((e) => console.error(e));
+
+    // Set the id and hydrate from cache BEFORE any await so the UI paints cached messages immediately and never drops early events.
+    // Herhangi bir await'ten ÖNCE kimliği yaz ve önbellekten doldur ki arayüz önbellekteki mesajları hemen çizsin ve erken olayları kaçırmasın.
     this.#aktifId = odaId;
     const eski = bellek.get(odaId);
     if (eski) {
-      Object.assign(this, eski);
+      this.bilgi = eski.bilgi;
+      this.ogeler = eski.ogeler;
+      this.sabitler = eski.sabitler;
+      this.sabitleyebilir = eski.sabitleyebilir;
       this.onbellekten = eski.ogeler.length > 0;
+    } else {
+      // For DMs we already know the exact header (including 2-member count) from the room list; show it on frame 0 without a skeleton flash.
+      // DM'lerde tam başlığı (2 üye dahil) oda listesinden zaten biliyoruz; iskelet yanıp sönmeden 0. karede göster.
+      const ozet = odalar.liste.find((o) => o.id === odaId);
+      if (ozet && ozet.dm) {
+        this.bilgi = {
+          id: ozet.id,
+          ad: ozet.ad,
+          avatarHarf: ozet.avatarHarf,
+          sifreli: ozet.sifreli,
+          uyeSayisi: 2,
+          avatarMxc: ozet.avatarMxc,
+          karsiKullanici: null,
+        };
+      }
     }
     this.yukleniyor = !this.onbellekten;
     this.hata = null;
-    const olc = acilisOlc(this.onbellekten);
+    this.#olc = acilisOlc(this.onbellekten);
     onYukle.odaAcildi(odaId);
-    // Another room may be opened while we wait for a listener: then this one is dropped at once, not left running.
-    // Dinleyici beklenirken başka oda açılabilir: o zaman bu hemen bırakılır, çalışır hâlde unutulmaz.
-    const abone = await zamanGuncellendi((g) => {
-      if (g.odaId !== this.#aktifId) return;
-      this.onbellekten = false;
-      // The backend sends the whole list on every change: unchanged messages keep their objects, so only changed bubbles re-render.
-      // Arka uç her değişiklikte bütün listeyi yollar: değişmeyen mesajlar nesnelerini korur, yalnızca değişen balonlar yeniden çizilir.
-      this.ogeler = paylas(this.ogeler, g.ogeler, (o) => o.id);
-      olc();
-      this.basaUlasildi = g.basaUlasildi;
-      this.sabitler = g.sabitler;
-      this.sabitleyebilir = g.sabitleyebilir;
-      this.eskiYukleniyor = false;
-      this.yukleniyor = false;
-    });
-    if (this.#aktifId !== odaId) return abone();
-    this.#abone = abone;
-    const yaziyor = await yaziyorGuncellendi((g) => {
-      if (g.odaId === this.#aktifId) this.yazanlar = g.kisiler;
-    });
-    if (this.#aktifId !== odaId) return yaziyor();
-    this.#yaziyorAbone = yaziyor;
+
+    await this.#dinleyicileriKur();
+    if (this.#aktifId !== odaId) return;
+
     try {
       const bilgi = await odayiAc(odaId);
       if (this.#aktifId === odaId) this.bilgi = bilgi;
@@ -96,27 +185,7 @@ class Zaman {
    * animasyonundan sonra) bir oda ekranı bu arada açılan odayı kapatmamalı. */
   async kapat(beklenen?: string) {
     if (beklenen !== undefined && this.#aktifId !== beklenen) return;
-    const eski = this.#aktifId;
-    if (eski && this.ogeler.length > 0) {
-      // Upload progress and unsent echoes belong to the live list. · Yükleme ilerlemesi ve gitmemiş yankılar canlı listenindir.
-      bellekYaz(eski, { bilgi: this.bilgi, ogeler: this.ogeler, sabitler: this.sabitler, sabitleyebilir: this.sabitleyebilir });
-    }
-    this.onbellekten = false;
-    if (eski) onYukle.odaKapandi(eski);
-    this.#aktifId = null;
-    this.#abone?.();
-    this.#abone = null;
-    this.#yaziyorAbone?.();
-    this.#yaziyorAbone = null;
-    this.bilgi = null;
-    this.ogeler = [];
-    this.sabitler = [];
-    this.sabitleyebilir = false;
-    this.yazanlar = [];
-    this.basaUlasildi = false;
-    this.yukleniyor = false;
-    this.eskiYukleniyor = false;
-    this.hata = null;
+    const eski = this.#temizle();
     if (eski) {
       try {
         await odayiKapat(eski);

@@ -2,22 +2,23 @@
   Ben › Hesap. What you can do depends on the server:
    - OIDC server (matrix.org + MAS): password, e-mail, sessions and deactivation exist ONLY on the provider's account page. The rows below open it
      with the right `action=` in a browser tab over the app (disAc.ts).
-   - Legacy server (password + UIA): the same things are done natively (change password, e-mail addresses, deactivate with a strong confirmation).
+   - Legacy server (password + UIA): the same things are done natively (change password, e-mail addresses with confirmation, deactivate with strong confirmation).
   Plus a "Sunucu bilgisi" card (name, spec versions, sliding sync, OIDC). Rust side: src-tauri/src/matrix/profil.rs (`hesap_bilgisi` ...).
   Ben › Hesap. Yapabileceklerin sunucuya göre değişir:
    - OIDC sunucusu (matrix.org + MAS): şifre, e-posta, oturumlar ve hesap kapatma YALNIZCA sağlayıcının hesap sayfasındadır. Aşağıdaki satırlar onu
      doğru `action=` ile uygulamanın üstünde tarayıcı sekmesinde açar (disAc.ts).
-   - Eski sunucu (şifre + UIA): aynı şeyler yerel yapılır (şifre değiştir, e-posta adresleri, güçlü onayla hesap kapat).
+   - Eski sunucu (şifre + UIA): aynı şeyler yerel yapılır (şifre değiştir, onaylı e-posta kaldırma, güçlü onayla hesap kapat).
   Ayrıca "Sunucu bilgisi" kartı (ad, spec sürümleri, sliding sync, OIDC). Rust tarafı: src-tauri/src/matrix/profil.rs (`hesap_bilgisi` ...).
 -->
 <script lang="ts">
-  import { onMount } from "svelte";
+  import { onDestroy, onMount } from "svelte";
   import { epostaSil, epostalarListele, hesapBilgisi, hesapKapat, sifreDegistir } from "../api/komutlar";
   import type { EpostaAdresi, HesapBilgisi } from "../api/tipler";
   import AltSayfa from "../bilesenler/AltSayfa.svelte";
   import Baslik from "../bilesenler/Baslik.svelte";
+  import BosDurum, { hataCoz, zamanAsimli, type FormHata } from "../bilesenler/BosDurum.svelte";
   import Ikon, { type IkonAdi } from "../bilesenler/Ikon.svelte";
-  import Maskot from "../bilesenler/Maskot.svelte";
+  import SilOnay from "../bilesenler/SilOnay.svelte";
   import { disariAc } from "../disAc";
   import { bildirim } from "../durum/bildirim.svelte";
   import { gezinme } from "../durum/gezinme.svelte";
@@ -25,19 +26,43 @@
   import { t, type Anahtar } from "../i18n";
 
   let bilgi = $state<HesapBilgisi | null>(null);
-  let yuklemeHata = $state(false);
+  let yukleniyor = $state(true);
+  let iskeletGoster = $state(false);
+  let yuklemeHata = $state<FormHata | null>(null);
   let kenar = $state(false);
+  let kapandi = false;
+  let iskeletTimer: ReturnType<typeof setTimeout> | undefined;
 
   async function yukle() {
-    yuklemeHata = false;
+    yukleniyor = true;
+    iskeletGoster = false;
+    yuklemeHata = null;
+    clearTimeout(iskeletTimer);
+    iskeletTimer = setTimeout(() => {
+      if (yukleniyor && !kapandi) iskeletGoster = true;
+    }, 400);
     try {
-      bilgi = await hesapBilgisi();
-      if (!bilgi.oidc) epostalar = await epostalarListele().catch(() => []);
-    } catch {
-      yuklemeHata = true;
+      const sonuc = await zamanAsimli(hesapBilgisi());
+      if (kapandi) return;
+      bilgi = sonuc;
+      if (!sonuc.oidc) {
+        epostalar = await epostalarListele().catch(() => []);
+      }
+    } catch (e) {
+      if (!kapandi) yuklemeHata = hataCoz(e);
+    } finally {
+      clearTimeout(iskeletTimer);
+      if (!kapandi) {
+        yukleniyor = false;
+        iskeletGoster = false;
+      }
     }
   }
   onMount(() => void yukle());
+  onDestroy(() => {
+    kapandi = true;
+    clearTimeout(iskeletTimer);
+  });
 
   /** `base?action=…` (keeps an existing query string) · `base?action=…` (var olan sorgu dizesini korur) */
   function eylemAdresi(eylem: string | null): string | null {
@@ -65,49 +90,86 @@
   let yeni = $state("");
   let yeni2 = $state("");
   let mesgul = $state(false);
-  let hata = $state<string | null>(null);
+  let sifreHata = $state<FormHata | null>(null);
   let epostalar = $state<EpostaAdresi[]>([]);
+  let silinenEposta = $state<string | null>(null);
+  let epostaOnay = $state<string | null>(null);
   let kapatAcik = $state(false);
   let kapatParola = $state("");
   let kapatOnay = $state("");
   let kapatSil = $state(false);
-  const hataMetni = (e: unknown) => t(`hata.${(e as { tur?: string })?.tur ?? "diger"}` as Anahtar);
+  let kapatHata = $state<FormHata | null>(null);
+
   const kullanici = $derived((oturum.ben?.kullaniciId ?? "").replace(/^@/, "").split(":")[0]);
 
   async function sifreKaydet() {
-    hata = null;
-    if (yeni.length < 8) return void (hata = t("hesap.sifreKisa"));
-    if (yeni !== yeni2) return void (hata = t("hesap.sifreFarkli"));
+    if (mesgul) return;
+    sifreHata = null;
+    if (!eski || !yeni) {
+      sifreHata = { metin: t("ayarlar.hataSifreBos"), tekrarlanabilir: false };
+      return;
+    }
+    if (yeni.length < 8) {
+      sifreHata = { metin: t("hesap.sifreKisa"), tekrarlanabilir: false };
+      return;
+    }
+    if (yeni === eski) {
+      sifreHata = { metin: t("ayarlar.hataSifreAyni"), tekrarlanabilir: false };
+      return;
+    }
+    if (yeni !== yeni2) {
+      sifreHata = { metin: t("hesap.sifreFarkli"), tekrarlanabilir: false };
+      return;
+    }
     mesgul = true;
     try {
-      await sifreDegistir(eski, yeni);
+      await zamanAsimli(sifreDegistir(eski, yeni));
+      if (kapandi) return;
       sifreAcik = false;
       eski = yeni = yeni2 = "";
       bildirim.goster(t("hesap.sifreDegisti"), 3500, { tur: "tamam" });
     } catch (e) {
-      hata = hataMetni(e);
+      if (!kapandi) sifreHata = hataCoz(e);
     } finally {
       mesgul = false;
     }
   }
+
   async function epostaKaldir(a: string) {
+    if (silinenEposta) return;
+    silinenEposta = a;
     try {
-      await epostaSil(a);
-      epostalar = await epostalarListele();
+      await zamanAsimli(epostaSil(a));
+      if (kapandi) return;
+      epostalar = await epostalarListele().catch(() => epostalar.filter((x) => x.adres !== a));
+      bildirim.goster(t("ayarlar.epostaSilindi"), 3000, { tur: "tamam" });
     } catch (e) {
-      bildirim.goster(hataMetni(e), 4500, { tur: "hata" });
+      if (!kapandi) bildirim.goster(hataCoz(e).metin, 4500, { tur: "hata" });
+    } finally {
+      silinenEposta = null;
     }
   }
+
   async function hesabiKapat() {
-    hata = null;
+    if (mesgul) return;
+    kapatHata = null;
+    if (kapatOnay.trim() !== kullanici) {
+      kapatHata = { metin: t("ayarlar.hataOnayEslesmiyor", { ad: kullanici }), tekrarlanabilir: false };
+      return;
+    }
+    if (!kapatParola) {
+      kapatHata = { metin: t("ayarlar.hataSifreBos"), tekrarlanabilir: false };
+      return;
+    }
     mesgul = true;
     try {
-      await hesapKapat(kapatParola, kapatSil);
+      await zamanAsimli(hesapKapat(kapatParola, kapatSil));
+      if (kapandi) return;
       kapatAcik = false;
       // The account is gone: the local session is no use any more. · Hesap gitti: yerel oturumun artık işi yok.
       await oturum.cikis();
     } catch (e) {
-      hata = hataMetni(e);
+      if (!kapandi) kapatHata = hataCoz(e);
     } finally {
       mesgul = false;
     }
@@ -116,11 +178,25 @@
 
 <div class="ay-sayfa">
   <Baslik baslik={t("hesap.baslik")} geri={() => gezinme.benAltKapat()} {kenar} />
-  <div class="ay-icerik" onscroll={(e) => (kenar = e.currentTarget.scrollTop > 0)}>
+  <div class="ay-icerik ay-iki" onscroll={(e) => (kenar = e.currentTarget.scrollTop > 0)}>
     {#if yuklemeHata}
-      <div class="bos"><Maskot poz="hata" boyut={96} /><p>{t("hesap.yuklenemedi")}</p><button class="buton cizgili" onclick={yukle}>{t("eylem.tekrarDene")}</button></div>
-    {:else if !bilgi}
-      <div class="bos"><Maskot poz="yukleniyor" boyut={96} /></div>
+      <BosDurum maskot="hata" baslik={t("hesap.yuklenemedi")} metin={yuklemeHata.metin} eylem={t("eylem.tekrarDene")} onEylem={() => void yukle()} />
+    {:else if yukleniyor || !bilgi}
+      {#if iskeletGoster}
+        <section class="ay-bolum ay-tam" aria-busy="true" aria-label={t("ayarlar.yukleniyor")}>
+          <div class="ay-kart">
+            {#each [0, 1, 2] as i (i)}
+              <div class="ay-iskelet">
+                <span class="ay-iskelet-daire parilti"></span>
+                <span class="ay-iskelet-metin">
+                  <span class="ay-iskelet-satir parilti" style:width="{50 + i * 15}%"></span>
+                  <span class="ay-iskelet-satir kisa parilti"></span>
+                </span>
+              </div>
+            {/each}
+          </div>
+        </section>
+      {/if}
     {:else}
       <section class="ay-bolum">
         <h2>{bilgi.oidc ? t("hesap.webHesap") : t("hesap.hesabin")}</h2>
@@ -130,7 +206,7 @@
               <p class="ay-not">{t("hesap.webYok")}</p>
             {:else}
               {#each oidcSatirlari as s (s.ad)}
-                <button class="ay-satir dugme" class:tehlike={s.tehlike} data-dalga onclick={() => webAc(s.eylem)}>
+                <button type="button" class="ay-satir dugme" class:tehlike={s.tehlike} data-dalga onclick={() => webAc(s.eylem)}>
                   <span class="ay-simge" style:--r={s.tehlike ? "var(--hata)" : "var(--tas-ametist)"}><Ikon ad={s.ikon} boyut={20} /></span>
                   <span class="ay-metin"><strong>{t(s.ad)}</strong><span>{t(s.alt)}</span></span>
                   <Ikon ad="sagOk" boyut={20} />
@@ -138,13 +214,10 @@
               {/each}
             {/if}
           {:else}
-            <button class="ay-satir dugme" data-dalga onclick={() => { hata = null; sifreAcik = true; }}>
+            <button type="button" class="ay-satir dugme" data-dalga onclick={() => { sifreHata = null; sifreAcik = true; }}>
               <span class="ay-simge" style:--r="var(--tas-ametist)"><Ikon ad="anahtar" boyut={20} /></span>
-              <span class="ay-metin"><strong>{t("hesap.sifre")}</strong><span>{t("hesap.sifreAlt")}</span></span><Ikon ad="sagOk" boyut={20} />
-            </button>
-            <button class="ay-satir dugme tehlike" data-dalga onclick={() => { hata = null; kapatAcik = true; }}>
-              <span class="ay-simge" style:--r="var(--hata)"><Ikon ad="cop" boyut={20} /></span>
-              <span class="ay-metin"><strong>{t("hesap.kapat")}</strong><span>{t("hesap.kapatAlt")}</span></span><Ikon ad="sagOk" boyut={20} />
+              <span class="ay-metin"><strong>{t("hesap.sifre")}</strong><span>{t("hesap.sifreAlt")}</span></span>
+              <Ikon ad="sagOk" boyut={20} />
             </button>
           {/if}
         </div>
@@ -156,7 +229,19 @@
           <h2>{t("hesap.eposta")}</h2>
           <div class="ay-kart">
             {#each epostalar as e (e.adres)}
-              <div class="ay-satir"><span class="ay-metin"><strong class="mono">{e.adres}</strong></span><button class="simge-dugme" aria-label={t("hesap.epostaKaldir")} onclick={() => void epostaKaldir(e.adres)}><Ikon ad="cop" boyut={20} /></button></div>
+              <div class="ay-satir">
+                <span class="ay-simge" style:--r="var(--tas-safir)"><Ikon ad="kisi" boyut={20} /></span>
+                <span class="ay-metin"><strong class="mono">{e.adres}</strong></span>
+                <button
+                  type="button"
+                  class="simge-dugme kirmizi"
+                  disabled={silinenEposta === e.adres}
+                  aria-label={t("hesap.epostaKaldir")}
+                  onclick={() => (epostaOnay = e.adres)}
+                >
+                  {#if silinenEposta === e.adres}<span class="yuklenme"></span>{:else}<Ikon ad="cop" boyut={20} />{/if}
+                </button>
+              </div>
             {:else}
               <p class="ay-not">{t("hesap.epostaYok")}</p>
             {/each}
@@ -167,46 +252,128 @@
 
       <section class="ay-bolum">
         <h2>{t("hesap.sunucuBilgisi")}</h2>
-        <dl class="ay-kart bilgi">
-          <div><dt>{t("ben.sunucu")}</dt><dd class="mono">{bilgi.sunucu}</dd></div>
-          <div><dt>{t("hesap.girisTuru")}</dt><dd>{bilgi.oidc ? t("hesap.oidc") : t("hesap.klasikGiris")}</dd></div>
-          <div><dt>{t("hesap.slidingSync")}</dt><dd>{bilgi.slidingSync ? t("hesap.var") : t("hesap.yok")}</dd></div>
-          {#if bilgi.surumler.length > 0}<div><dt>{t("hesap.surumler")}</dt><dd class="mono">{bilgi.surumler.slice(-3).join(", ")}</dd></div>{/if}
-        </dl>
+        <div class="ay-kart">
+          <div class="ay-satir">
+            <span class="ay-simge" style:--r="var(--tas-zumrut)"><Ikon ad="bulut" boyut={20} /></span>
+            <span class="ay-metin"><strong>{t("ben.sunucu")}</strong><span class="mono">{bilgi.sunucu}</span></span>
+          </div>
+          <div class="ay-satir">
+            <span class="ay-simge" style:--r="var(--tas-zumrut)"><Ikon ad="kilit" boyut={20} /></span>
+            <span class="ay-metin"><strong>{t("hesap.girisTuru")}</strong><span>{bilgi.oidc ? t("hesap.oidc") : t("hesap.klasikGiris")}</span></span>
+          </div>
+          <div class="ay-satir">
+            <span class="ay-simge" style:--r="var(--tas-zumrut)"><Ikon ad="yenile" boyut={20} /></span>
+            <span class="ay-metin"><strong>{t("hesap.slidingSync")}</strong><span>{bilgi.slidingSync ? t("hesap.var") : t("hesap.yok")}</span></span>
+          </div>
+          {#if bilgi.surumler.length > 0}
+            <div class="ay-satir">
+              <span class="ay-simge" style:--r="var(--tas-zumrut)"><Ikon ad="bilgi" boyut={20} /></span>
+              <span class="ay-metin"><strong>{t("hesap.surumler")}</strong><span class="mono">{bilgi.surumler.slice(-3).join(", ")}</span></span>
+            </div>
+          {/if}
+        </div>
       </section>
+
+      {#if !bilgi.oidc}
+        <section class="ay-bolum ay-tam">
+          <h2>{t("ayarlar.bolumTehlike")}</h2>
+          <div class="ay-kart">
+            <button type="button" class="ay-satir dugme tehlike" data-dalga onclick={() => { kapatHata = null; kapatAcik = true; }}>
+              <span class="ay-simge" style:--r="var(--hata)"><Ikon ad="cop" boyut={20} /></span>
+              <span class="ay-metin"><strong>{t("hesap.kapat")}</strong><span>{t("hesap.kapatAlt")}</span></span>
+              <Ikon ad="sagOk" boyut={20} />
+            </button>
+          </div>
+        </section>
+      {/if}
     {/if}
   </div>
 </div>
 
 {#if sifreAcik}
-  <AltSayfa baslik={t("hesap.sifre")} onkapat={() => (sifreAcik = false)}>
-    <div class="alan-kutu"><input type="password" bind:value={eski} autocomplete="current-password" placeholder={t("hesap.eskiSifre")} aria-label={t("hesap.eskiSifre")} /></div>
-    <div class="alan-kutu"><input type="password" bind:value={yeni} autocomplete="new-password" placeholder={t("hesap.yeniSifre")} aria-label={t("hesap.yeniSifre")} /></div>
-    <div class="alan-kutu"><input type="password" bind:value={yeni2} autocomplete="new-password" placeholder={t("hesap.yeniSifre2")} aria-label={t("hesap.yeniSifre2")} /></div>
-    {#if hata}<p class="alan-hata">{hata}</p>{/if}
-    <button class="buton birincil" onclick={sifreKaydet} disabled={mesgul || !eski || !yeni}>{t("eylem.kaydet")}</button>
+  <AltSayfa baslik={t("hesap.sifre")} onkapat={() => !mesgul && (sifreAcik = false)}>
+    <form class="form" onsubmit={(e) => { e.preventDefault(); void sifreKaydet(); }} novalidate>
+      <label class="alan">
+        <span class="etiket">{t("hesap.eskiSifre")}</span>
+        <span class="alan-kutu"><input type="password" bind:value={eski} disabled={mesgul} autocomplete="current-password" oninput={() => (sifreHata = null)} /></span>
+      </label>
+      <label class="alan">
+        <span class="etiket">{t("hesap.yeniSifre")}</span>
+        <span class="alan-kutu"><input type="password" bind:value={yeni} disabled={mesgul} autocomplete="new-password" oninput={() => (sifreHata = null)} /></span>
+      </label>
+      <label class="alan">
+        <span class="etiket">{t("hesap.yeniSifre2")}</span>
+        <span class="alan-kutu"><input type="password" bind:value={yeni2} disabled={mesgul} autocomplete="new-password" oninput={() => (sifreHata = null)} /></span>
+      </label>
+      {#if sifreHata}
+        <div class="alan-hata-kutu" role="alert">
+          <span class="alan-hata-metin"><Ikon ad="uyari" boyut={16} /><span>{sifreHata.metin}</span></span>
+          {#if sifreHata.tekrarlanabilir}
+            <div class="alan-hata-eylem">
+              <button type="button" class="buton metin" disabled={mesgul} onclick={() => void sifreKaydet()}>{t("eylem.yenidenDene")}</button>
+            </div>
+          {/if}
+        </div>
+      {/if}
+      <div class="form-eylem">
+        <button type="button" class="buton cizgili" disabled={mesgul} onclick={() => (sifreAcik = false)}>{t("eylem.iptal")}</button>
+        <button type="submit" class="buton birincil" disabled={mesgul}>
+          {#if mesgul}<span class="yuklenme"></span>{/if}{t("eylem.kaydet")}
+        </button>
+      </div>
+    </form>
   </AltSayfa>
 {/if}
 
 {#if kapatAcik}
-  <AltSayfa baslik={t("hesap.kapat")} onkapat={() => (kapatAcik = false)}>
-    <p class="uyari-metin">{t("hesap.kapatUyari")}</p>
-    <label class="onay-satir"><input type="checkbox" bind:checked={kapatSil} /><span>{t("hesap.veriyiSil")}</span></label>
-    <div class="alan-kutu"><input type="text" bind:value={kapatOnay} autocomplete="off" autocapitalize="off" placeholder={t("hesap.kapatOnayYer", { ad: kullanici })} aria-label={t("hesap.kapatOnayYer", { ad: kullanici })} /></div>
-    <div class="alan-kutu"><input type="password" bind:value={kapatParola} autocomplete="current-password" placeholder={t("giris.sifre")} aria-label={t("giris.sifre")} /></div>
-    {#if hata}<p class="alan-hata">{hata}</p>{/if}
-    <button class="buton tehlike" onclick={hesabiKapat} disabled={mesgul || kapatOnay.trim() !== kullanici || !kapatParola}>{t("hesap.kapatDugme")}</button>
+  <AltSayfa baslik={t("hesap.kapat")} onkapat={() => !mesgul && (kapatAcik = false)}>
+    <form class="form" onsubmit={(e) => { e.preventDefault(); void hesabiKapat(); }} novalidate>
+      <p class="uyari-metin">{t("hesap.kapatUyari")}</p>
+      <label class="onay-satir"><input type="checkbox" bind:checked={kapatSil} disabled={mesgul} /><span>{t("hesap.veriyiSil")}</span></label>
+      <label class="alan">
+        <span class="etiket">{t("hesap.kapatOnayYer", { ad: kullanici })}</span>
+        <span class="alan-kutu"><input type="text" bind:value={kapatOnay} disabled={mesgul} autocomplete="off" autocapitalize="off" oninput={() => (kapatHata = null)} /></span>
+      </label>
+      <label class="alan">
+        <span class="etiket">{t("giris.sifre")}</span>
+        <span class="alan-kutu"><input type="password" bind:value={kapatParola} disabled={mesgul} autocomplete="current-password" oninput={() => (kapatHata = null)} /></span>
+      </label>
+      {#if kapatHata}
+        <div class="alan-hata-kutu" role="alert">
+          <span class="alan-hata-metin"><Ikon ad="uyari" boyut={16} /><span>{kapatHata.metin}</span></span>
+          {#if kapatHata.tekrarlanabilir}
+            <div class="alan-hata-eylem">
+              <button type="button" class="buton metin" disabled={mesgul} onclick={() => void hesabiKapat()}>{t("eylem.yenidenDene")}</button>
+            </div>
+          {/if}
+        </div>
+      {/if}
+      <div class="form-eylem">
+        <button type="button" class="buton cizgili" disabled={mesgul} onclick={() => (kapatAcik = false)}>{t("eylem.iptal")}</button>
+        <button type="submit" class="buton tehlike" disabled={mesgul || kapatOnay.trim() !== kullanici || !kapatParola}>
+          {#if mesgul}<span class="yuklenme"></span>{/if}{t("hesap.kapatDugme")}
+        </button>
+      </div>
+    </form>
   </AltSayfa>
 {/if}
 
+{#if epostaOnay}
+  {@const adres = epostaOnay}
+  <SilOnay
+    baslik={t("ayarlar.epostaSilBaslik")}
+    metin={t("ayarlar.epostaSilOnay", { adres })}
+    eylem={t("hesap.epostaKaldir")}
+    onay={() => void epostaKaldir(adres)}
+    onkapat={() => (epostaOnay = null)}
+  />
+{/if}
+
 <style>
-  .bos { display: grid; justify-items: center; gap: .75rem; padding: 2rem 1rem; text-align: center; color: var(--yazi-2); }
-  .tehlike strong { color: var(--hata); }
   .mono { font-family: var(--mono-tipi); overflow-wrap: anywhere; }
-  .bilgi { margin: 0; }
-  .bilgi > div { padding: .75rem 1rem; }
-  dt { font-size: .8125rem; color: var(--yazi-2); }
-  dd { margin: 2px 0 0; font-size: .9375rem; overflow-wrap: anywhere; }
+  .kirmizi { color: var(--hata); }
+  .form { display: grid; gap: 12px; }
+  .form-eylem { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr)); gap: 8px; margin-top: 4px; }
   .uyari-metin { color: var(--hata); font-size: .9375rem; line-height: 1.5; }
   .onay-satir { display: flex; align-items: center; gap: .75rem; min-height: 2.75rem; font-size: .9375rem; }
   .onay-satir input { width: 1.5rem; height: 1.5rem; flex: none; accent-color: var(--vurgu); }

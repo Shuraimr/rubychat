@@ -20,6 +20,8 @@ import type {
 } from "../lib/api/tipler";
 import type { YerelDurum } from "../lib/arama-ec/tipler";
 import { vitrinVerisiOlustur } from "./veri";
+import { ekMesajOlayBilgisi, ekMesajVeriHazirla } from "./ek-mesaj";
+import { vitrinAyarlarEklenebilirOdalar, vitrinAyarlarHataDenetle } from "./ek-ayarlar";
 
 const SURUM = "0.1.0-beta.10";
 
@@ -39,6 +41,8 @@ const DOGRULAMA_YOK: DogrulamaDurumu = {
 };
 
 const veri = vitrinVerisiOlustur();
+// Extra sample data for the message-info screen. · Mesaj bilgisi ekranı için ek örnek veri.
+ekMesajVeriHazirla(veri);
 
 /** Ensure a showcase room exposes at least two pinned messages backed by timeline events when possible. */
 /** Vitrin odasının mümkün olduğunda zaman çizelgesi olaylarına dayanan en az iki sabit mesaj döndürmesini sağlar. */
@@ -109,6 +113,19 @@ if (new URLSearchParams(location.search).has("medya")) {
       medya: { tur: "resim", kaynakId: ad, kucukId: null, genislik: g, yukseklik: y, sureMs: null, boyut: 12000, dosyaAdi: ad, mime, ilerleme: null },
     }),
   );
+  // An 8 s test pattern with sound, to try the built-in video player. · Yerleşik video oynatıcıyı denemek için 8 sn sesli deneme deseni.
+  liste.push({
+    ...ornek,
+    id: "$medya-video",
+    olayId: "$medya-video",
+    tur: "video",
+    metin: "",
+    html: null,
+    zaman: ornek.zaman + (resimler.length + 1) * 60000,
+    tepkiler: [],
+    yanit: null,
+    medya: { tur: "video", kaynakId: "ornek.webm", kucukId: null, genislik: 640, yukseklik: 360, sureMs: 8000, boyut: 261_424, dosyaAdi: "ornek.webm", mime: "video/webm", ilerleme: null },
+  });
 }
 let yerelSira = 1;
 
@@ -235,7 +252,9 @@ function argNesne(payload?: InvokeArgs): Record<string, unknown> {
 function zamanYuk(odaId: string): ZamanGuncelleme {
   return {
     odaId,
-    ogeler: [...(veri.zamanlar[odaId] ?? [])],
+    // A deep copy, like the real IPC: the mock edits its items in place, and `paylas` would take a mutated object for an unchanged one.
+    // Gerçek IPC gibi derin kopya: sahte veri öğelerini yerinde değiştirir, `paylas` da değişmiş nesneyi değişmemiş sanırdı.
+    ogeler: structuredClone(veri.zamanlar[odaId] ?? []),
     basaUlasildi: true,
     sabitler: (veri.sabitler[odaId] ?? []).map((s) => s.olayId),
     sabitleyebilir: true,
@@ -458,8 +477,13 @@ function metinAra(sorgu: string, odaId: string | null, sinir: number): MesajAram
 
 function isleyici(komut: string, payload?: InvokeArgs): unknown {
   const arg = argNesne(payload);
+  // Form error paths (e.g. a room name containing "hata" fails) so error states can be tried here. · Form hata yolları (ör. adında "hata" geçen oda başarısız olur); hata hâlleri burada denenebilsin.
+  const ayarHata = vitrinAyarlarHataDenetle(komut, arg);
+  if (ayarHata) throw ayarHata;
 
   switch (komut) {
+    case "olay_bilgisi":
+      return ekMesajOlayBilgisi(veri, String(arg.odaId ?? ""), String(arg.olayId ?? ""));
     // ---- Session & account · Oturum ve hesap ----
     case "oturumu_geri_yukle":
     case "ben":

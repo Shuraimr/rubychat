@@ -99,16 +99,60 @@ pub async fn karsi_kullanici(room: &Room) -> Option<String> {
     uyeler.into_iter().map(|m| m.user_id().to_owned()).find(|u| u != ben).map(|u| u.to_string())
 }
 
-pub async fn ozetle(room: &Room) -> OdaOzeti {
+/// Field-by-field comparison so the sync publisher emits only rooms that actually changed.
+/// Eşitleme yayıncısının yalnızca gerçekten değişen odaları yollaması için alan bazlı karşılaştırma.
+pub(crate) fn ayni_ozet(a: &OdaOzeti, b: &OdaOzeti) -> bool {
+    a.id == b.id
+        && a.takma_ad == b.takma_ad
+        && a.ad == b.ad
+        && a.avatar_harf == b.avatar_harf
+        && a.avatar_mxc == b.avatar_mxc
+        && a.son_mesaj == b.son_mesaj
+        && a.son_zaman == b.son_zaman
+        && a.okunmamis == b.okunmamis
+        && a.bahsedilme == b.bahsedilme
+        && a.sifreli == b.sifreli
+        && a.dm == b.dm
+        && a.davet == b.davet
+        && a.alan == b.alan
+        && a.sabit == b.sabit
+}
+
+/// Sorts room summaries newest activity first (invites without a timestamp stay on top).
+/// Oda özetlerini en yeni etkinlik önce olacak şekilde sıralar (zaman damgasız davetler üstte kalır).
+pub(crate) fn sirala(sonuc: &mut [OdaOzeti]) {
+    sonuc.sort_by(|a, b| {
+        let (x, y) = (a.son_zaman.unwrap_or(u64::MAX), b.son_zaman.unwrap_or(u64::MAX));
+        y.cmp(&x)
+    });
+}
+
+/// Top non-space rooms whose event cache is inspected right away on startup so the first screen shows previews immediately.
+/// İlk ekranın önizlemeleri hemen göstermesi için açılışta olay önbelleğine doğrudan bakılan en üstteki alan dışı oda sayısı.
+const ILK_ONBELLEK_ODA: usize = 20;
+
+pub(crate) async fn ozetle_ic(room: &Room, onbellek_bak: bool) -> OdaOzeti {
     let ad = oda_adi(room);
     let davet = room.state() == RoomState::Invited;
     let mut son: Option<MilliSecondsSinceUnixEpoch> = room.latest_event_timestamp();
     let mut son_mesaj = onizleme(&room.latest_event());
-    if son_mesaj.is_none() && !davet && !room.is_space() {
-        if let Some((metin, zaman)) = onbellekten(room).await {
-            son_mesaj = Some(metin);
-            son = son.or(Some(zaman));
+    let alan = room.is_space();
+    let onbellek_gerekli = onbellek_bak && son_mesaj.is_none() && !davet && !alan;
+    // Run `is_direct` and the optional event-cache walk concurrently instead of waiting on two sequential store reads.
+    // İki sıralı depo okuması beklemek yerine `is_direct` ile isteğe bağlı olay önbelleği yürüyüşünü eşzamanlı çalıştır.
+    let (dm, onbellek_sonuc) = tokio::join!(
+        async { room.is_direct().await.unwrap_or(false) },
+        async {
+            if onbellek_gerekli {
+                onbellekten(room).await
+            } else {
+                None
+            }
         }
+    );
+    if let Some((metin, zaman)) = onbellek_sonuc {
+        son_mesaj = Some(metin);
+        son = son.or(Some(zaman));
     }
     let bahsedilme = room.num_unread_mentions();
     let mut okunmamis = room.num_unread_notifications().max(bahsedilme);
@@ -118,7 +162,6 @@ pub async fn ozetle(room: &Room) -> OdaOzeti {
     if okunmamis == 0 && room.is_marked_unread() {
         okunmamis = 1;
     }
-    let dm = room.is_direct().await.unwrap_or(false);
     OdaOzeti {
         id: room.room_id().to_string(),
         takma_ad: room.canonical_alias().map(|a| a.to_string()),
@@ -132,24 +175,38 @@ pub async fn ozetle(room: &Room) -> OdaOzeti {
         sifreli: room.encryption_state().is_encrypted(),
         dm,
         davet,
-        alan: room.is_space(),
+        alan,
         sabit: room.is_favourite(),
     }
+}
+
+pub async fn ozetle(room: &Room) -> OdaOzeti {
+    ozetle_ic(room, true).await
 }
 
 /// All joined + invited rooms, newest activity first (invites without a timestamp go on top).
 /// Katıldığımız + davetli bütün odalar, en yeni etkinlik önce (zaman damgasız davetler üstte).
 pub async fn liste(client: &Client) -> Vec<OdaOzeti> {
     use futures_util::StreamExt;
-    // Several rooms at once: the first summary of each room reads the store (event cache, heroes), and one after the other
-    // that was ~2.3 s for 38 rooms at startup. A small bound keeps the store from being flooded.
-    // Aynı anda birkaç oda: her odanın ilk özeti depoyu okur (olay önbelleği, kahramanlar); art arda bu, açılışta 38 oda için
-    // ~2,3 sn idi. Küçük bir sınır depoyu boğmamak için.
-    let odalar: Vec<Room> = client.rooms().into_iter().filter(|r| matches!(r.state(), RoomState::Joined | RoomState::Invited)).collect();
-    let mut sonuc: Vec<OdaOzeti> = futures_util::stream::iter(odalar).map(|r| async move { ozetle(&r).await }).buffer_unordered(8).collect().await;
-    sonuc.sort_by(|a, b| {
-        let (x, y) = (a.son_zaman.unwrap_or(u64::MAX), b.son_zaman.unwrap_or(u64::MAX));
-        y.cmp(&x)
+    #[cfg(debug_assertions)]
+    let bas = std::time::Instant::now();
+    // Pre-sort cheaply in memory (pinned chats first, then newest activity, spaces last) so the visible top rooms get
+    // event-cache fallback previews immediately while deeper rooms avoid blocking startup on SQLite cache scans; background
+    // `listen_to_room` fills the rest via incremental deltas.
+    // Bellekte ucuzca ön sırala (önce sabitli sohbetler, sonra en yeni etkinlik, alanlar en sonda) ki görünür üst odalar olay
+    // önbelleği önizlemelerini hemen alsın, alttaki odalar açılışı SQLite taramasına bekletmesin; kalanı arka planda artımlı gelir.
+    let mut odalar: Vec<Room> = client.rooms().into_iter().filter(|r| matches!(r.state(), RoomState::Joined | RoomState::Invited)).collect();
+    odalar.sort_by_key(|r| {
+        let ts = r.latest_event_timestamp().map(|t| u64::from(t.0)).unwrap_or(u64::MAX);
+        (r.is_space(), !r.is_favourite(), std::cmp::Reverse(ts))
     });
+    let mut sonuc: Vec<OdaOzeti> = futures_util::stream::iter(odalar.into_iter().enumerate())
+        .map(|(i, r)| async move { ozetle_ic(&r, i < ILK_ONBELLEK_ODA).await })
+        .buffer_unordered(8)
+        .collect()
+        .await;
+    sirala(&mut sonuc);
+    #[cfg(debug_assertions)]
+    tracing::debug!("hız: oda listesi ({} oda) {} ms'de kuruldu", sonuc.len(), bas.elapsed().as_millis());
     sonuc
 }

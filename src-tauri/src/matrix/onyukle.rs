@@ -22,7 +22,7 @@ use crate::{durum::AppState, hata::Sonuc};
 
 pub const OLAY_HAZIR: &str = "zaman-hazir";
 /// Warm timelines kept in memory · Bellekte tutulan sıcak çizelge sayısı
-const EN_COK: usize = 8;
+const EN_COK: usize = 12;
 /// A long scrolled-back timeline is cheaper to rebuild than to send whole · Uzun geri kaydırılmış çizelgeyi yeniden kurmak bütününü yollamaktan ucuz
 const EN_COK_OGE: usize = 240;
 const SAYFA: u16 = 50;
@@ -122,14 +122,28 @@ pub async fn odalari_hazirla(app: AppHandle, durum: State<'_, AppState>, idler: 
                     return;
                 }
             };
-            if gecerli() && zaman.items().await.len() < YETER {
-                match tokio::time::timeout(Duration::from_secs(20), zaman.paginate_backwards(SAYFA)).await {
-                    Ok(Ok(_)) => {}
-                    // The network or the server is in trouble: leave the rest of this list alone. · Ağ ya da sunucu sıkıntıda: listenin kalanına dokunma.
-                    _ => {
-                        let _ = NESIL.compare_exchange(nesil, nesil + 1, Ordering::SeqCst, Ordering::SeqCst);
-                        return;
-                    }
+            let ilk_gorunur = zaman::gorunur_sayisi(&zaman.items().await);
+            // Hand cached items to the UI right away (before any network pagination) so tapping this room renders on frame 0.
+            // Önbellekteki öğeleri ağ sayfalamasından önce arayüze hemen ver ki bu odaya dokununca 0. karede çizilsin.
+            if ilk_gorunur > 0
+                && !SICAK_KAPALI.load(Ordering::SeqCst)
+                && ayni_hesap(&app, &room).await
+                && !app.state::<AppState>().zamanlar.lock().await.contains_key(&id)
+            {
+                let hazir = zaman::hazir_kur(&app, &room, &zaman).await;
+                if !SICAK_KAPALI.load(Ordering::SeqCst)
+                    && ayni_hesap(&app, &room).await
+                    && !app.state::<AppState>().zamanlar.lock().await.contains_key(&id)
+                {
+                    let _ = app.emit(OLAY_HAZIR, hazir);
+                }
+            }
+            let mut sayfaladi = false;
+            if gecerli() && ilk_gorunur < YETER {
+                // One slow/federated room timing out must not cancel preloading for all other rooms in the list.
+                // Tek bir yavaş/federasyon odasının zaman aşımına uğraması listedeki diğer odaların ön yüklemesini iptal etmemeli.
+                if let Ok(Ok(_)) = tokio::time::timeout(Duration::from_secs(12), zaman.paginate_backwards(SAYFA)).await {
+                    sayfaladi = true;
                 }
             }
             // Logged out, switched account or opened meanwhile. After an account switch the pool is open again for the NEW
@@ -139,13 +153,18 @@ pub async fn odalari_hazirla(app: AppHandle, durum: State<'_, AppState>, idler: 
             if SICAK_KAPALI.load(Ordering::SeqCst) || !ayni_hesap(&app, &room).await || app.state::<AppState>().zamanlar.lock().await.contains_key(&id) {
                 return;
             }
-            let hazir = zaman::hazir_kur(&app, &room, &zaman).await;
-            if SICAK_KAPALI.load(Ordering::SeqCst) || !ayni_hesap(&app, &room).await {
-                return;
+            let son_gorunur = zaman::gorunur_sayisi(&zaman.items().await);
+            if ilk_gorunur == 0 || (sayfaladi && son_gorunur > ilk_gorunur) {
+                let hazir = zaman::hazir_kur(&app, &room, &zaman).await;
+                if SICAK_KAPALI.load(Ordering::SeqCst) || !ayni_hesap(&app, &room).await {
+                    return;
+                }
+                koy(id, zaman);
+                let _ = app.emit(OLAY_HAZIR, hazir);
+            } else {
+                koy(id, zaman);
             }
-            koy(id, zaman);
-            let _ = app.emit(OLAY_HAZIR, hazir);
-            info!("ön yükleme: oda {} ms'de hazır", bas.elapsed().as_millis());
+            info!("ön yükleme: oda {} ms'de hazır ({} görünür öğe)", bas.elapsed().as_millis(), son_gorunur);
         });
     }
     Ok(())

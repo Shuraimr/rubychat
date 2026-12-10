@@ -5,7 +5,9 @@
   ok simgesi onu yeşil çubuğa (EcCubuk) KÜÇÜLTÜR; iframe takılı kalır, arama sürer. Kapatmak EC'nin kendi kırmızı düğmesidir.
 -->
 <script lang="ts">
+  import { asagiKaydir } from "../asagiKaydir";
   import Ikon from "../bilesenler/Ikon.svelte";
+  import { gezinme } from "../durum/gezinme.svelte";
   import { t } from "../i18n";
   import { sureYaz } from "../zaman-bicim";
   import YerelArama from "./YerelArama.svelte";
@@ -22,7 +24,19 @@
 {#if ec.yerel}
   <YerelArama />
 {:else if ec.gorunur}
-  <div class="kapsam" class:gizli={!ec.ekranAcik} inert={!ec.ekranAcik} role="dialog" aria-modal="true" aria-label={ec.ad}>
+  <div
+    class="kapsam"
+    class:gizli={!ec.ekranAcik}
+    inert={!ec.ekranAcik}
+    role="dialog"
+    aria-modal="true"
+    aria-label={ec.ad}
+    use:asagiKaydir={{
+      etkin: !gezinme.genis && ec.ekranAcik,
+      kapat: () => (ec.asama === "hata" ? ec.hataKapat() : ec.kucult()),
+      tutamakSecici: "header",
+    }}
+  >
     <header>
       <button class="simge-dugme" onclick={() => (ec.asama === "hata" ? ec.hataKapat() : ec.kucult())} aria-label={ec.asama === "hata" ? t("arama.kapat") : t("arama.ekraniKapat")}>
         <Ikon ad={ec.asama === "hata" ? "kapat" : "asagiOk"} />

@@ -12,6 +12,11 @@ import { enBaslik } from "./en-baslik";
 import { enBaglanti } from "./en-baglanti";
 import { enDuzen } from "./en-duzen";
 import { enOdabilgi } from "./en-odabilgi";
+import { enHiz } from "./en-hiz";
+import { enAyarlar } from "./en-ayarlar";
+import { enMedya } from "./en-medya";
+import { enGezinti } from "./en-gezinti";
+import { enMesajbilgi } from "./en-mesajbilgi";
 import type { Anahtar } from "./tr";
 
 export const en: Record<Anahtar, string> = {
@@ -889,4 +894,9 @@ export const en: Record<Anahtar, string> = {
   ...enBaglanti,
   ...enDuzen,
   ...enOdabilgi,
+  ...enHiz,
+  ...enAyarlar,
+  ...enMedya,
+  ...enGezinti,
+  ...enMesajbilgi,
 };

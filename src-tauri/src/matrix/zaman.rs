@@ -52,22 +52,32 @@ use crate::{
     matrix::odalar::{bas_harf, oda_adi},
     tipler::{
         AnketBilgisi, AnketSecenegi, AramaSatiri, AramaSonucu, GonderimDurumu, KisiBilgisi, MedyaIlerleme, MesajGonderIstegi,
-        OdaBilgisi, Tepki, YanitBilgisi, YaziyorGuncelleme, ZamanGuncelleme, ZamanHazir, ZamanOgesi, ZamanTuru,
+        OdaBilgisi, OkuyanKisi, Tepki, YanitBilgisi, YaziyorGuncelleme, ZamanFark, ZamanGuncelleme, ZamanHazir, ZamanOgesi,
+        ZamanTuru,
     },
 };
 
 pub const OLAY_ZAMAN: &str = "zaman-guncellendi";
+pub const OLAY_ZAMAN_FARK: &str = "zaman-fark";
 pub const OLAY_YAZIYOR: &str = "yaziyor-guncellendi";
 
 /// Events requested per backward pagination call (large enough to stay ahead of fast scrolling without stalling).
 /// Her geri sayfalama çağrısında istenen olay sayısı (hızlı kaydırmanın önünde kalacak kadar büyük, takılmayacak kadar ölçülü).
-const SAYFA_BOYU: u16 = 60;
+const SAYFA_BOYU: u16 = 80;
 /// Minimum items targeted right after opening a room so the viewport and top buffer start full.
 /// Oda açıldıktan hemen sonra hedeflenen en az öğe sayısı; görünüm ve üst tampon dolu başlasın.
 const ILK_HEDEF: usize = 40;
 /// Extra backward pages `geri_sayfala` may fetch in one call when a page holds only filtered/aggregated events.
 /// Bir sayfa yalnızca süzülen/toplanan olayları içerdiğinde `geri_sayfala`'nın tek çağrıda deneyebileceği en fazla sayfa.
 const BOS_SAYFA_DENEME: usize = 3;
+/// Rooms up to this member count include live read receipts on all loaded messages (DMs and small groups).
+/// Larger groups still include live read receipts on the newest messages without scanning old history.
+/// Bu üye sayısına kadar olan odalar yüklü tüm mesajlarda canlı okundu bilgisi taşır (DM ve küçük gruplar).
+/// Daha büyük gruplar eski geçmişi taramadan yalnızca en yeni mesajlarda canlı okundu bilgisi taşır.
+const OKUNDU_TUM_UYE_SINIRI: u64 = 20;
+/// Number of newest visible messages that carry live read receipts in larger groups.
+/// Daha büyük gruplarda canlı okundu bilgisi taşıyan en yeni görünür mesaj sayısı.
+const OKUNDU_SON_MESAJ: usize = 20;
 
 /// Pauses intermediate diff publishes while `geri_sayfala` or `olaya_git` paginates, always restoring on drop.
 /// `geri_sayfala` ya da `olaya_git` sayfalarken ara fark yayınlarını duraklatır; drop'ta her zaman geri açar.
@@ -98,8 +108,9 @@ struct Baglam {
     baskasini_silebilir: bool,
     sabitleyebilir: bool,
     sabitler: HashSet<String>,
-    /// Read receipts are shown only in small rooms (a 500-person room would be noise) · Okundu bilgisi yalnızca küçük odalarda gösterilir (500 kişilik odada gürültü olurdu)
-    okuyucu_goster: bool,
+    /// Index in `ogeler` from which live read receipts are attached (0 in small rooms; last `OKUNDU_SON_MESAJ` visible items in larger groups).
+    /// Canlı okundu bilgisinin ekleneceği başlangıç `ogeler` dizini (küçük odalarda 0; büyük gruplarda son `OKUNDU_SON_MESAJ` görünür öğe).
+    okuyucu_baslangic: usize,
 }
 
 /// Name + avatar of a member from the local store (no network): display name → localpart.
@@ -114,30 +125,123 @@ pub async fn kisi_bilgisi(room: &Room, id: &UserId) -> KisiBilgisi {
     KisiBilgisi { id: id.to_string(), ad, avatar_mxc: uye.as_ref().and_then(|m| m.avatar_url().map(|a| a.to_string())) }
 }
 
+/// Cached room power-level booleans so rapid timeline diffs skip repeated state-store reads.
+/// Hızlı zaman çizelgesi farklarında yinelenen durum deposu okumalarını atlamak için önbellekli yetki bayrakları.
+struct YetkiOnbellek {
+    kendini_silebilir: bool,
+    baskasini_silebilir: bool,
+    sabitleyebilir: bool,
+    zaman: Instant,
+}
+
+const YETKI_ONBELLEK_SURESI: Duration = Duration::from_secs(15);
+
+/// Everything outside `TimelineItem` that affects `esle`: when this matches the previous emit, unchanged `Arc<TimelineItem>`
+/// pointers are guaranteed to map to the exact same `ZamanOgesi`.
+/// `TimelineItem` dışında `esle`'yi etkileyen her şey: önceki yayınla aynıysa değişmeyen `Arc<TimelineItem>` işaretçileri
+/// birebir aynı `ZamanOgesi`'ni üretir.
+#[derive(PartialEq, Eq)]
+struct BaglamAnahtar {
+    kendini_silebilir: bool,
+    baskasini_silebilir: bool,
+    sabitleyebilir: bool,
+    sabitler: Vec<String>,
+    arama_surum: u64,
+}
+
+#[derive(Default)]
+struct YayinDurumu {
+    profiller: HashMap<OwnedUserId, KisiBilgisi>,
+    yetki: Option<YetkiOnbellek>,
+    /// unique_id -> (Arc<TimelineItem>, readers_included, mapped Option<ZamanOgesi>) for zero-clone reuse across emits.
+    /// unique_id -> (Arc<TimelineItem>, okuyucu_dahil, eşlenmiş Option<ZamanOgesi>); yayınlar arası kopyasız yeniden kullanım için.
+    ogeler: HashMap<String, (Arc<TimelineItem>, bool, Option<ZamanOgesi>)>,
+    onceki_sira: Vec<String>,
+    onceki_baglam: Option<BaglamAnahtar>,
+    onceki_basa: bool,
+    arama_surum: u64,
+    yayin_sayaci: u64,
+}
+
+/// First index in `ogeler` whose items should carry live read receipts.
+/// Small rooms (<= `OKUNDU_TUM_UYE_SINIRI`) keep receipts across the whole loaded timeline so DM read ticks stay accurate;
+/// larger rooms restrict receipts to the newest `OKUNDU_SON_MESAJ` visible messages to keep member lookups and IPC payloads tiny.
+/// Canlı okundu bilgisi taşıyacak öğelerin `ogeler` içindeki ilk dizini.
+/// Küçük odalar (<= `OKUNDU_TUM_UYE_SINIRI`) DM çift tikinin doğru kalması için tüm yüklü çizelgede tutar;
+/// büyük odalar üye sorgularını ve IPC boyutunu küçük tutmak için son `OKUNDU_SON_MESAJ` görünür mesajla sınırlar.
+fn okuyucu_baslangic_bul(room: &Room, ogeler: &Vector<Arc<TimelineItem>>) -> usize {
+    if room.joined_members_count() <= OKUNDU_TUM_UYE_SINIRI {
+        return 0;
+    }
+    let mut kalan = OKUNDU_SON_MESAJ;
+    for i in (0..ogeler.len()).rev() {
+        let Some(o) = ogeler.get(i) else { continue };
+        let gorunur = o
+            .as_event()
+            .is_some_and(|e| matches!(e.content(), TimelineItemContent::CallInvite | TimelineItemContent::MsgLike(_)));
+        if gorunur {
+            kalan -= 1;
+            if kalan == 0 {
+                return i;
+            }
+        }
+    }
+    0
+}
+
 async fn baglam_kur(
     room: &Room,
     ogeler: &Vector<Arc<TimelineItem>>,
     mut onbellek: Option<&mut HashMap<OwnedUserId, KisiBilgisi>>,
+    mut yetki_onbellek: Option<&mut Option<YetkiOnbellek>>,
 ) -> Baglam {
     let ben = room.own_user_id().to_owned();
     // Power levels decide which "Sil" / "Sabitle" actions are offered; the server stays the real judge.
     // Yetki düzeyleri hangi "Sil" / "Sabitle" eylemlerinin sunulacağını belirler; gerçek hakem yine sunucudur.
-    let (baskasini, kendini, sabitle) = match room.power_levels().await {
-        Ok(pl) => (
-            pl.user_can_redact_event_of_other(&ben),
-            pl.user_can_redact_own_event(&ben),
-            pl.user_can_send_state(&ben, StateEventType::RoomPinnedEvents),
-        ),
-        Err(_) => (false, true, false),
+    let (baskasini, kendini, sabitle) = if let Some(Some(y)) = yetki_onbellek.as_deref() {
+        if y.zaman.elapsed() < YETKI_ONBELLEK_SURESI {
+            (y.baskasini_silebilir, y.kendini_silebilir, y.sabitleyebilir)
+        } else {
+            let v = match room.power_levels().await {
+                Ok(pl) => (
+                    pl.user_can_redact_event_of_other(&ben),
+                    pl.user_can_redact_own_event(&ben),
+                    pl.user_can_send_state(&ben, StateEventType::RoomPinnedEvents),
+                ),
+                Err(_) => (false, true, false),
+            };
+            if let Some(slot) = yetki_onbellek.as_deref_mut() {
+                *slot = Some(YetkiOnbellek { baskasini_silebilir: v.0, kendini_silebilir: v.1, sabitleyebilir: v.2, zaman: Instant::now() });
+            }
+            v
+        }
+    } else {
+        let v = match room.power_levels().await {
+            Ok(pl) => (
+                pl.user_can_redact_event_of_other(&ben),
+                pl.user_can_redact_own_event(&ben),
+                pl.user_can_send_state(&ben, StateEventType::RoomPinnedEvents),
+            ),
+            Err(_) => (false, true, false),
+        };
+        if let Some(slot) = yetki_onbellek.as_deref_mut() {
+            *slot = Some(YetkiOnbellek { baskasini_silebilir: v.0, kendini_silebilir: v.1, sabitleyebilir: v.2, zaman: Instant::now() });
+        }
+        v
     };
     let sabitler = room.pinned_event_ids().unwrap_or_default().into_iter().map(|e| e.to_string()).collect();
-    let okuyucu_goster = room.joined_members_count() <= 12;
+    let okuyucu_baslangic = okuyucu_baslangic_bul(room, ogeler);
 
     let mut idler: HashSet<OwnedUserId> = HashSet::new();
-    for o in ogeler.iter() {
+    for (idx, o) in ogeler.iter().enumerate() {
         let Some(e) = o.as_event() else { continue };
-        if okuyucu_goster {
-            idler.extend(e.read_receipts().keys().filter(|u| **u != ben).cloned());
+        if idx >= okuyucu_baslangic {
+            let gonderen = e.sender();
+            for u in e.read_receipts().keys() {
+                if u.as_str() != ben.as_str() && u.as_str() != gonderen.as_str() {
+                    idler.insert(u.clone());
+                }
+            }
         }
         if let Some(m) = e.content().as_msglike() {
             for (_, kimler) in m.reactions.iter() {
@@ -145,19 +249,34 @@ async fn baglam_kur(
             }
         }
     }
-    let mut profiller = HashMap::new();
+    let mut profiller = HashMap::with_capacity(idler.len());
+    let mut eksikler: Vec<OwnedUserId> = Vec::new();
     for id in idler {
         if let Some(k) = onbellek.as_deref().and_then(|m| m.get(&id)).cloned() {
             profiller.insert(id, k);
         } else {
-            let k = kisi_bilgisi(room, &id).await;
+            eksikler.push(id);
+        }
+    }
+    // Resolve uncached member profiles concurrently instead of awaiting store reads one by one.
+    // Önbellekte olmayan üye profillerini depo okumalarını tek tek beklemek yerine eşzamanlı çöz.
+    if !eksikler.is_empty() {
+        let yeniler: Vec<(OwnedUserId, KisiBilgisi)> = futures_util::stream::iter(eksikler)
+            .map(|id| async move {
+                let k = kisi_bilgisi(room, &id).await;
+                (id, k)
+            })
+            .buffer_unordered(8)
+            .collect()
+            .await;
+        for (id, k) in yeniler {
             if let Some(m) = onbellek.as_deref_mut() {
                 m.insert(id.clone(), k.clone());
             }
             profiller.insert(id, k);
         }
     }
-    Baglam { ben, profiller, kendini_silebilir: kendini, baskasini_silebilir: baskasini, sabitleyebilir: sabitle, sabitler, okuyucu_goster }
+    Baglam { ben, profiller, kendini_silebilir: kendini, baskasini_silebilir: baskasini, sabitleyebilir: sabitle, sabitler, okuyucu_baslangic }
 }
 
 fn gonderen_adi(o: &EventTimelineItem) -> String {
@@ -312,7 +431,7 @@ fn html_govde(t: &MessageType) -> Option<String> {
     matches!(f.format, MessageFormat::Html).then(|| f.body.clone())
 }
 
-fn esle(app: &AppHandle, oge: &TimelineItem, b: &Baglam) -> Option<ZamanOgesi> {
+fn esle(app: &AppHandle, oge: &TimelineItem, b: &Baglam, okuyucu_al: bool) -> Option<ZamanOgesi> {
     let id = oge.unique_id().0.clone();
     if let Some(sanal) = oge.as_virtual() {
         return match sanal {
@@ -394,8 +513,24 @@ fn esle(app: &AppHandle, oge: &TimelineItem, b: &Baglam) -> Option<ZamanOgesi> {
     let silinebilir = olay_id.is_some()
         && !matches!(tur, ZamanTuru::Silindi | ZamanTuru::Arama | ZamanTuru::SifreCozulemedi)
         && if o.is_own() { b.kendini_silebilir } else { b.baskasini_silebilir };
-    let okuyanlar = if b.okuyucu_goster {
-        o.read_receipts().keys().filter(|u| **u != b.ben).map(|u| kisi_yedek(b, u)).collect()
+    let okuyanlar = if okuyucu_al {
+        let gonderen = o.sender();
+        let mut liste: Vec<OkuyanKisi> = Vec::new();
+        for (uid, makbuz) in o.read_receipts() {
+            if uid.as_str() == b.ben.as_str() || uid.as_str() == gonderen.as_str() {
+                continue;
+            }
+            let k = kisi_yedek(b, uid);
+            liste.push(OkuyanKisi {
+                id: k.id,
+                ad: k.ad,
+                avatar_mxc: k.avatar_mxc,
+                zaman: makbuz.ts.map(|t| u64::from(t.0)),
+            });
+        }
+        // Newest read receipts first, then alphabetical by display name. · En son okuyanlar önce, sonra ada göre alfabetik.
+        liste.sort_by(|a, b| b.zaman.cmp(&a.zaman).then_with(|| a.ad.cmp(&b.ad)));
+        liste
     } else {
         Vec::new()
     };
@@ -427,8 +562,8 @@ fn esle(app: &AppHandle, oge: &TimelineItem, b: &Baglam) -> Option<ZamanOgesi> {
     })
 }
 
-/// Maps the whole item list and emits it. Async because the context (power levels, member names) comes from the store.
-/// Bütün öğe listesini eşler ve yayınlar. Async: bağlam (yetki düzeyleri, üye adları) depodan gelir.
+/// Maps the whole item list and emits it. Used only by fallback paths outside the main timeline task.
+/// Bütün öğe listesini eşler ve yayınlar. Yalnızca ana çizelge görevi dışındaki yedek yollarda kullanılır.
 async fn yayinla(
     app: &AppHandle,
     room: &Room,
@@ -438,6 +573,124 @@ async fn yayinla(
 ) {
     let g = guncelleme_kur(app, room, ogeler, ek_basa_ulasildi, onbellek).await;
     let _ = app.emit(OLAY_ZAMAN, g);
+}
+
+/// Maps only new/changed `Arc<TimelineItem>` entries and emits either a tiny `zaman-fark` delta or a full `zaman-guncellendi`
+/// (first emit, context change such as pins/power-levels/calls, or when >50% of items changed). Skips emitting when nothing visible changed.
+/// Yalnızca yeni/değişen `Arc<TimelineItem>` girdilerini eşler ve ya küçük bir `zaman-fark` farkı ya da tam `zaman-guncellendi`
+/// yayınlar (ilk yayın, sabit/yetki/arama bağlam değişimi ya da öğelerin >%50'si değiştiğinde). Görünür değişiklik yoksa yayın atlanır.
+async fn yayinla_durumlu(
+    app: &AppHandle,
+    room: &Room,
+    ogeler: &Vector<Arc<TimelineItem>>,
+    ek_basa_ulasildi: bool,
+    durum: &mut YayinDurumu,
+    tam_zorla: bool,
+) {
+    #[cfg(debug_assertions)]
+    let bas = Instant::now();
+    let basa = ek_basa_ulasildi || ogeler.iter().any(|o| matches!(o.as_virtual(), Some(VirtualTimelineItem::TimelineStart)));
+    let baglam = baglam_kur(room, ogeler, Some(&mut durum.profiller), Some(&mut durum.yetki)).await;
+    let mut sabitler: Vec<String> = baglam.sabitler.iter().cloned().collect();
+    sabitler.sort();
+    let anahtar = BaglamAnahtar {
+        kendini_silebilir: baglam.kendini_silebilir,
+        baskasini_silebilir: baglam.baskasini_silebilir,
+        sabitleyebilir: baglam.sabitleyebilir,
+        sabitler: sabitler.clone(),
+        arama_surum: durum.arama_surum,
+    };
+    let baglam_ayni = durum.onceki_baglam.as_ref() == Some(&anahtar);
+    let mut yeni_onbellek: HashMap<String, (Arc<TimelineItem>, bool, Option<ZamanOgesi>)> = HashMap::with_capacity(ogeler.len());
+    let mut sira: Vec<String> = Vec::with_capacity(ogeler.len());
+    let mut degisen: Vec<ZamanOgesi> = Vec::new();
+
+    for (idx, o) in ogeler.iter().enumerate() {
+        let uid = o.unique_id().0.clone();
+        let okuyucu_al = idx >= baglam.okuyucu_baslangic;
+        if baglam_ayni {
+            if let Some((eski_arc, eski_okuyucu, eski_oge)) = durum.ogeler.remove(&uid) {
+                let okuyucu_gecerli = eski_okuyucu == okuyucu_al
+                    || (!okuyucu_al && eski_oge.as_ref().map_or(true, |z| z.okuyanlar.is_empty()));
+                if Arc::ptr_eq(&eski_arc, o) && okuyucu_gecerli {
+                    if eski_oge.is_some() {
+                        sira.push(uid.clone());
+                    }
+                    yeni_onbellek.insert(uid, (eski_arc, okuyucu_al, eski_oge));
+                    continue;
+                }
+            }
+        }
+        let eslenmis = esle(app, o, &baglam, okuyucu_al);
+        if let Some(z) = eslenmis.clone() {
+            sira.push(uid.clone());
+            degisen.push(z);
+        }
+        yeni_onbellek.insert(uid, (o.clone(), okuyucu_al, eslenmis));
+    }
+
+    let sira_degisti = sira != durum.onceki_sira;
+    let basa_degisti = basa != durum.onceki_basa;
+    durum.ogeler = yeni_onbellek;
+
+    if durum.yayin_sayaci > 0 && !tam_zorla && baglam_ayni && degisen.is_empty() && !sira_degisti && !basa_degisti {
+        return;
+    }
+
+    let tam_yolla = durum.yayin_sayaci == 0 || tam_zorla || !baglam_ayni || degisen.len() * 2 >= sira.len();
+    if tam_yolla {
+        let liste: Vec<ZamanOgesi> = sira
+            .iter()
+            .filter_map(|id| durum.ogeler.get(id).and_then(|(_, _, z)| z.clone()))
+            .collect();
+        #[cfg(debug_assertions)]
+        tracing::debug!(
+            "hız: zaman-guncellendi ({} öğe, {} yeni/değişen) {} ms",
+            liste.len(),
+            degisen.len(),
+            bas.elapsed().as_millis()
+        );
+        let g = ZamanGuncelleme {
+            oda_id: room.room_id().to_string(),
+            ogeler: liste,
+            basa_ulasildi: basa,
+            sabitler,
+            sabitleyebilir: baglam.sabitleyebilir,
+        };
+        let _ = app.emit(OLAY_ZAMAN, g);
+    } else {
+        #[cfg(debug_assertions)]
+        tracing::debug!(
+            "hız: zaman-fark ({} toplam, {} değişen) {} ms",
+            sira.len(),
+            degisen.len(),
+            bas.elapsed().as_millis()
+        );
+        let f = ZamanFark {
+            oda_id: room.room_id().to_string(),
+            sira: sira.clone(),
+            degisen,
+            basa_ulasildi: basa,
+            sabitler,
+            sabitleyebilir: baglam.sabitleyebilir,
+        };
+        let _ = app.emit(OLAY_ZAMAN_FARK, f);
+    }
+    durum.onceki_sira = sira;
+    durum.onceki_baglam = Some(anahtar);
+    durum.onceki_basa = basa;
+    durum.yayin_sayaci += 1;
+}
+
+/// Whether a diff batch contains our own in-flight local echo (must flush with 0 ms delay for snappy send feedback).
+/// Bir fark grubu kendi gönderilmekte olan yerel yankımızı içeriyor mu (anlık gönderim hissi için 0 ms gecikmeyle yayınlanır).
+fn yerel_yanki_var_mi(farklar: &[VectorDiff<Arc<TimelineItem>>]) -> bool {
+    let kontrol = |o: &Arc<TimelineItem>| o.as_event().is_some_and(|e| e.is_own() && e.send_state().is_some());
+    farklar.iter().any(|f| match f {
+        VectorDiff::PushBack { value } | VectorDiff::PushFront { value } | VectorDiff::Insert { value, .. } | VectorDiff::Set { value, .. } => kontrol(value),
+        VectorDiff::Append { values } | VectorDiff::Reset { values } => values.iter().any(kontrol),
+        _ => false,
+    })
 }
 
 /// A preloaded room for the UI's memory: its header and its newest items. · Arayüz belleği için ön yüklenmiş oda: başlığı ve en yeni öğeleri.
@@ -457,8 +710,12 @@ async fn guncelleme_kur(
     onbellek: Option<&mut HashMap<OwnedUserId, KisiBilgisi>>,
 ) -> ZamanGuncelleme {
     let basa = ek_basa_ulasildi || ogeler.iter().any(|o| matches!(o.as_virtual(), Some(VirtualTimelineItem::TimelineStart)));
-    let baglam = baglam_kur(room, ogeler, onbellek).await;
-    let liste = ogeler.iter().filter_map(|o| esle(app, o, &baglam)).collect();
+    let baglam = baglam_kur(room, ogeler, onbellek, None).await;
+    let liste = ogeler
+        .iter()
+        .enumerate()
+        .filter_map(|(i, o)| esle(app, o, &baglam, i >= baglam.okuyucu_baslangic))
+        .collect();
     let mut sabitler: Vec<String> = baglam.sabitler.iter().cloned().collect();
     sabitler.sort();
     ZamanGuncelleme { oda_id: room.room_id().to_string(), ogeler: liste, basa_ulasildi: basa, sabitler, sabitleyebilir: baglam.sabitleyebilir }
@@ -466,7 +723,7 @@ async fn guncelleme_kur(
 
 /// Counts timeline items that `esle` will render (messages, stickers, polls, calls, undecryptable, redacted).
 /// `esle`nin çizeceği zaman çizelgesi öğelerini sayar (mesaj, çıkartma, anket, arama, çözülemeyen, silinmiş).
-fn gorunur_sayisi(ogeler: &Vector<Arc<TimelineItem>>) -> usize {
+pub(crate) fn gorunur_sayisi(ogeler: &Vector<Arc<TimelineItem>>) -> usize {
     ogeler
         .iter()
         .filter(|o| {
@@ -478,14 +735,21 @@ fn gorunur_sayisi(ogeler: &Vector<Arc<TimelineItem>>) -> usize {
 
 async fn bilgi_kur(room: &Room) -> OdaBilgisi {
     let ad = oda_adi(room);
+    // Run `is_direct` and 1:1 partner lookup concurrently so opening a room never waits sequentially on both store reads.
+    // Oda açılışında iki depo okumasını art arda beklememek için `is_direct` ile 1:1 karşı üye sorgusunu eşzamanlı çalıştır.
+    let (dm, karsi_kullanici) = tokio::join!(
+        async { room.is_direct().await.unwrap_or(false) },
+        crate::matrix::odalar::karsi_kullanici(room),
+    );
+    let avatar_mxc = crate::matrix::odalar::avatar_mxc(room, dm).await;
     OdaBilgisi {
         id: room.room_id().to_string(),
         avatar_harf: bas_harf(&ad),
         ad,
         sifreli: room.encryption_state().is_encrypted(),
         uye_sayisi: room.joined_members_count(),
-        avatar_mxc: crate::matrix::odalar::avatar_mxc(room, room.is_direct().await.unwrap_or(false)).await,
-        karsi_kullanici: crate::matrix::odalar::karsi_kullanici(room).await,
+        avatar_mxc,
+        karsi_kullanici,
     }
 }
 
@@ -513,6 +777,8 @@ fn olay_var_mi(ogeler: &Vector<Arc<TimelineItem>>, aranan: &EventId) -> bool {
 /// Opens (or re-uses) the room's timeline and starts forwarding updates.
 /// Odanın zaman çizelgesini açar (ya da var olanı kullanır) ve güncellemeleri iletmeye başlar.
 pub async fn ac(app: AppHandle, durum: &AppState, client: &Client, oda_id: &str) -> Sonuc<OdaBilgisi> {
+    #[cfg(debug_assertions)]
+    let acilis_bas = Instant::now();
     let id = RoomId::parse(oda_id)?;
     let room = client.get_room(&id).ok_or(Hata::OdaBulunamadi)?;
     // A space has no message timeline (only state events): opening it as a chat used to leave an empty dark screen.
@@ -533,7 +799,6 @@ pub async fn ac(app: AppHandle, durum: &AppState, client: &Client, oda_id: &str)
             servis.room_list_service().set_room_subscriptions(&[&*id_abone]).await;
         });
     }
-    let bilgi = bilgi_kur(&room).await;
 
     // The lock is not held while a cold timeline is built: another room must be able to open meanwhile.
     // Soğuk çizelge kurulurken kilit tutulmaz: bu arada başka bir oda açılabilmeli.
@@ -545,11 +810,27 @@ pub async fn ac(app: AppHandle, durum: &AppState, client: &Client, oda_id: &str)
         }
         None => crate::matrix::onyukle::al(&id),
     };
-    let zaman = match hazir {
-        Some(z) => z,
-        None => Arc::new(room.timeline().await?),
+    #[cfg(debug_assertions)]
+    let sicakti = hazir.is_some();
+    // Build header info and cold timeline in parallel instead of waiting on header store reads before starting the timeline.
+    // Çizelgeyi başlatmadan önce başlık depo okumalarını beklemek yerine başlık bilgisi ile soğuk çizelgeyi eşzamanlı kur.
+    let (bilgi, zaman_sonuc) = match hazir {
+        Some(z) => (bilgi_kur(&room).await, Ok(z)),
+        None => {
+            let (b, z) = tokio::join!(bilgi_kur(&room), async { room.timeline().await.map(Arc::new) });
+            (b, z)
+        }
     };
+    let zaman = zaman_sonuc?;
     let (baslangic, mut akis) = zaman.subscribe().await;
+    #[cfg(debug_assertions)]
+    tracing::debug!(
+        "hız: oda {} çizelge hazır (sıcak: {}, {} ham öğe) {} ms",
+        oda_id,
+        sicakti,
+        baslangic.len(),
+        acilis_bas.elapsed().as_millis()
+    );
     // Typing notices of the OTHER people arrive on this channel; the guard keeps the event handler alive while the task runs.
     // BAŞKALARININ yazıyor bildirimleri bu kanaldan gelir; koruma, görev çalıştığı sürece olay işleyicisini canlı tutar.
     let (yazan_koruma, mut yazan_rx) = room.subscribe_to_typing_notifications();
@@ -570,13 +851,15 @@ pub async fn ac(app: AppHandle, durum: &AppState, client: &Client, oda_id: &str)
         let mut yazan_kapali = false;
         let mut yayin_kapali = false;
         let mut istenen_yanitlar: HashSet<String> = HashSet::new();
-        let mut profil_onbellek: HashMap<OwnedUserId, KisiBilgisi> = HashMap::new();
+        let mut yayin_durumu = YayinDurumu::default();
         let mut liste = baslangic;
-        yayinla(&app2, &room2, &liste, false, Some(&mut profil_onbellek)).await;
+        yayinla_durumlu(&app2, &room2, &liste, false, &mut yayin_durumu, true).await;
         eksik_yanitlari_iste(&zaman2, &liste, &mut istenen_yanitlar);
-        // Load one deeper page of history up front so a fresh room opens with a comfortable scroll-up buffer.
-        // Yeni açılan oda rahat bir yukarı kaydırma tamponuyla başlasın diye en baştan bir sayfa geçmiş yükle.
-        if liste.len() < ILK_HEDEF {
+        // Load one deeper page of history up front based on VISIBLE items (not raw membership/state noise) so a fresh room
+        // opens with a comfortable scroll-up buffer.
+        // Yeni açılan oda rahat bir yukarı kaydırma tamponuyla başlasın diye GÖRÜNÜR öğe sayısına göre (ham üyelik/durum
+        // gürültüsü değil) en baştan bir sayfa geçmiş yükle.
+        if gorunur_sayisi(&liste) < ILK_HEDEF {
             let _kilit = kilit2.lock().await;
             let ilk_len = liste.len();
             match zaman2.paginate_backwards(SAYFA_BOYU).await {
@@ -587,7 +870,7 @@ pub async fn ac(app: AppHandle, durum: &AppState, client: &Client, oda_id: &str)
                         }
                     }
                     if basa || liste.len() != ilk_len {
-                        yayinla(&app2, &room2, &liste, basa, Some(&mut profil_onbellek)).await;
+                        yayinla_durumlu(&app2, &room2, &liste, basa, &mut yayin_durumu, false).await;
                         eksik_yanitlari_iste(&zaman2, &liste, &mut istenen_yanitlar);
                     }
                 }
@@ -611,8 +894,36 @@ pub async fn ac(app: AppHandle, durum: &AppState, client: &Client, oda_id: &str)
                             }
                         }
                     }
+                    // Coalesce rapid decryption / sync bursts (e.g. 25 room keys arriving back-to-back) over 25 ms into one emit,
+                    // but never delay our own sent message local echo.
+                    // Hızlı şifre çözme / eşitleme dalgalarını (ör. art arda çözülen 25 mesaj) 25 ms içinde tek yayında birleştir,
+                    // ama kendi gönderdiğimiz mesajın yerel yankısını hiç geciktirme.
+                    if !duraklat2.load(Ordering::SeqCst) && !akis_kapandi && !yerel_yanki_var_mi(&tum_farklar) {
+                        let bitis = tokio::time::Instant::now() + Duration::from_millis(25);
+                        loop {
+                            let kalan = bitis.saturating_duration_since(tokio::time::Instant::now());
+                            if kalan.is_zero() {
+                                break;
+                            }
+                            match tokio::time::timeout(kalan, akis.next()).await {
+                                Ok(Some(ek)) => {
+                                    let acil = yerel_yanki_var_mi(&ek);
+                                    tum_farklar.extend(ek);
+                                    if acil {
+                                        break;
+                                    }
+                                }
+                                Ok(None) => {
+                                    akis_kapandi = true;
+                                    break;
+                                }
+                                Err(_) => break,
+                            }
+                        }
+                    }
                     let sifirlandi = tum_farklar.iter().any(|f| matches!(f, VectorDiff::Clear | VectorDiff::Reset { .. }));
                     let (eski_idler, en_eski) = if sifirlandi {
+                        yayin_durumu.yetki = None;
                         let mut idler: HashSet<OwnedEventId> = HashSet::new();
                         let mut ilk: Option<OwnedEventId> = None;
                         for o in liste.iter() {
@@ -680,7 +991,7 @@ pub async fn ac(app: AppHandle, durum: &AppState, client: &Client, oda_id: &str)
                                     if akis_bitti {
                                         break;
                                     }
-                                    yayinla(&app2, &room2, &liste, basa_ulasildi, Some(&mut profil_onbellek)).await;
+                                    yayinla_durumlu(&app2, &room2, &liste, basa_ulasildi, &mut yayin_durumu, false).await;
                                     eksik_yanitlari_iste(&zaman2, &liste, &mut istenen_yanitlar);
                                     continue;
                                 }
@@ -714,7 +1025,8 @@ pub async fn ac(app: AppHandle, durum: &AppState, client: &Client, oda_id: &str)
                                     }
                                 }
                             }
-                            yayinla(&app2, &room2, &liste, basa, Some(&mut profil_onbellek)).await;
+                            yayin_durumu.yetki = None;
+                            yayinla_durumlu(&app2, &room2, &liste, basa, &mut yayin_durumu, false).await;
                             eksik_yanitlari_iste(&zaman2, &liste, &mut istenen_yanitlar);
                             let _ = bitti.send(());
                             if akis_kapandi {
@@ -726,14 +1038,22 @@ pub async fn ac(app: AppHandle, durum: &AppState, client: &Client, oda_id: &str)
                     continue;
                 }
                 // A call outcome arrived: re-map so the call line updates. · Arama sonucu geldi: satır güncellensin diye yeniden eşle.
-                _ = uyandir.notified() => {}
+                _ = uyandir.notified() => {
+                    yayin_durumu.arama_surum += 1;
+                }
                 // Somebody started / stopped typing: tell the UI and leave the timeline alone. · Biri yazmaya başladı / bıraktı: arayüze söyle, çizelgeye dokunma.
                 yazanlar = yazan_rx.recv(), if !yazan_kapali => {
                     match yazanlar {
                         Ok(idler) => {
                             let mut kisiler = Vec::with_capacity(idler.len());
                             for k in idler {
-                                kisiler.push(kisi_bilgisi(&room2, &k).await);
+                                if let Some(b) = yayin_durumu.profiller.get(&k) {
+                                    kisiler.push(b.clone());
+                                } else {
+                                    let b = kisi_bilgisi(&room2, &k).await;
+                                    yayin_durumu.profiller.insert(k, b.clone());
+                                    kisiler.push(b);
+                                }
                             }
                             let _ = app2.emit(OLAY_YAZIYOR, YaziyorGuncelleme { oda_id: oda_id2.clone(), kisiler });
                         }
@@ -744,7 +1064,7 @@ pub async fn ac(app: AppHandle, durum: &AppState, client: &Client, oda_id: &str)
                     continue;
                 }
             }
-            yayinla(&app2, &room2, &liste, false, Some(&mut profil_onbellek)).await;
+            yayinla_durumlu(&app2, &room2, &liste, false, &mut yayin_durumu, false).await;
             eksik_yanitlari_iste(&zaman2, &liste, &mut istenen_yanitlar);
             if akis_kapandi {
                 break;

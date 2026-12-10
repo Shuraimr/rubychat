@@ -28,6 +28,7 @@
   import OdaOnizlemeSayfasi from "./lib/bilesenler/OdaOnizlemeSayfasi.svelte";
   import { matrisBaglanti, matrisBaglantiBaslat } from "./lib/durum/matrisBaglanti.svelte";
   import { kabuk } from "./lib/durum/kabuk.svelte";
+  import { sohbetChipleri } from "./lib/durum/sohbetChipleri.svelte";
   import { paketler } from "./lib/emoji/paketler.svelte";
   import { tercihler } from "./lib/durum/tercihler.svelte";
   import AramaCubugu from "./lib/bilesenler/AramaCubugu.svelte";
@@ -82,6 +83,7 @@
 
   const ANA: Sekme[] = ["sohbetler", "alanlar", "ben"];
   let ekran: HTMLDivElement | undefined = $state();
+  let dockYuk = $state(0);
   const dockGorunur = $derived(gezinme.sekil === "telefon" && !gezinme.acikOdaId && !gezinme.benAlt && !gezinme.odaAyar && !kabuk.aramaOdakta);
   // Selected directory room preview shown in the desktop room column while on the Explore tab.
   // Keşfet sekmesindeyken masaüstü oda sütununda gösterilen seçili dizin odası önizlemesi.
@@ -380,15 +382,16 @@
       <!-- Portrait phone: the list stays underneath (moves 25% left); the room slides in over it from the right and a swipe to the right closes it. -->
       <!-- Dikey telefon: liste altta kalır (%25 sola kayar); oda üstüne sağdan girer, sağa kaydırınca kapanır. -->
       <div class="telefon">
-        <div class="ekran dikey" data-ortulur class:itildi={!!gezinme.acikOdaId || !!gezinme.odaAyar} bind:this={ekran} inert={!!gezinme.acikOdaId || !!gezinme.odaAyar}>
-          <!-- Portrait phone: the three main pages side by side; swipe or use the dock. · Dikey telefon: üç ana sayfa yan yana; kaydır ya da dock'u kullan. -->
-          <Sayfalayici sayfalar={ANA} secili={gezinme.sekme} sec={(id) => { gezinme.sekmeSec(id as Sekme); kabuk.altGizli = false; titret(6); }} ilerle={(f) => (kabuk.ilerleme = f)} kilitli={!!gezinme.benAlt || !!gezinme.odaAyar || kabuk.aramaOdakta || (gezinme.sekme === "alanlar" && alanlar.yigin.length > 0)}>
+        <div class="ekran dikey" data-ortulur class:itildi={!!gezinme.acikOdaId || !!gezinme.odaAyar} style:--dock-yer={dockYuk > 0 ? `${dockYuk + 12}px` : undefined} bind:this={ekran} inert={!!gezinme.acikOdaId || !!gezinme.odaAyar}>
+          <!-- Portrait phone: when folder swiping is on (default), horizontal swipe belongs to folders and the dock switches main pages; when off, swiping switches main pages. -->
+          <!-- Dikey telefon: klasör kaydırması açıkken (varsayılan) yatay kaydırma klasörlerindir ve ana sayfalar dock'tan geçilir; kapalıyken kaydırma ana sayfaları değiştirir. -->
+          <Sayfalayici sayfalar={ANA} secili={gezinme.sekme} sec={(id) => { gezinme.sekmeSec(id as Sekme); kabuk.altGizli = false; titret(6); }} ilerle={(f) => (kabuk.ilerleme = f)} kilitli={sohbetChipleri.klasorKaydir || !!gezinme.benAlt || !!gezinme.odaAyar || kabuk.aramaOdakta || (gezinme.sekme === "alanlar" && alanlar.yigin.length > 0)}>
             {#snippet sayfa(id)}
               {#if id === "sohbetler"}<Sohbetler />{:else if id === "alanlar"}<Alanlar />{:else}<Ben />{/if}
             {/snippet}
           </Sayfalayici>
           <SohbetAramasi dock />
-          <AltDock gizli={!dockGorunur} />
+          <AltDock gizli={!dockGorunur} onboyut={(h) => (dockYuk = h)} />
         </div>
         {#if gezinme.acikOdaId}
           <div class="oda-katman" data-taban in:kayGir out:kayCik use:geriKaydir={{ etkin: () => gezinme.ustKatmanMi("oda"), geri: () => gezinme.odaKapat(), altta: () => ekran }}>
@@ -465,6 +468,6 @@
   .ekran { position: relative; flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; transition: transform var(--sure-ekran) var(--egri-ac); }
   .ekran[inert] :global(*) { animation-play-state: paused !important; }
   .ekran.itildi { transform: translate3d(-25%, 0, 0); }
-  .ekran.dikey { --dock-yer: calc(92px + env(safe-area-inset-bottom)); }
+  .ekran.dikey { --dock-yer: calc(96px + env(safe-area-inset-bottom)); }
   .bos { flex: 1; display: flex; align-items: center; justify-content: center; color: var(--yazi-2); padding: 24px; text-align: center; }
 </style>

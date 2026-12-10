@@ -42,9 +42,9 @@ function alanOku(): boolean {
 
 function klasorOku(): boolean {
   try {
-    return localStorage.getItem("rubychat.klasorKaydir") === "1"; // default OFF · varsayılan KAPALI
+    return localStorage.getItem("rubychat.klasorKaydir") !== "0"; // default ON · varsayılan AÇIK
   } catch {
-    return false;
+    return true;
   }
 }
 

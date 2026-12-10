@@ -50,7 +50,7 @@
 </script>
 
 <div class="satir" class:acilabilir class:menulu={!!uzun && menuDugmesi} use:uzunBasma={{ ac: (x, y) => uzun?.(x, y), sure: 350, etkin: !!uzun }}>
-  <button class="govde" data-dalga onclick={ac} disabled={!acilabilir} aria-label={oge.ad}>
+  <button type="button" class="govde" data-dalga onclick={ac} disabled={!acilabilir} aria-label={oge.ad}>
     <Avatar harf={oge.avatarHarf} mxc={oge.avatarMxc} boyut={48} anahtar={oge.id} />
     <span class="orta">
       <span class="ust">
@@ -64,7 +64,10 @@
     {#if acilabilir}<Ikon ad="sagOk" boyut={20} />{/if}
   </button>
   {#if !oge.katildi && katil}
-    <button class="buton tonlu katil" onclick={katil} disabled={katiliyor}>{katiliyor ? t("alanlar.katiliyor") : t("alanlar.katil")}</button>
+    <button type="button" class="buton tonlu kucuk katil" onclick={katil} disabled={katiliyor}>
+      {#if katiliyor}<span class="yuklenme"></span>{/if}
+      {katiliyor ? t("alanlar.katiliyor") : t("alanlar.katil")}
+    </button>
   {/if}
   {#if uzun && menuDugmesi}
     <button type="button" class="simge-dugme menu-dugme" aria-label={t("alanYonet.dahaFazla")} title={t("alanYonet.dahaFazla")} onclick={menuDugmesindenAc}>
@@ -74,21 +77,23 @@
 </div>
 
 <style>
-  .satir { content-visibility: auto; contain-intrinsic-size: auto var(--liste-satir-boy, 4.5rem); contain: layout style; display: flex; align-items: center; gap: 4px; padding-right: 16px; }
+  .satir { content-visibility: auto; contain-intrinsic-size: auto var(--liste-satir-boy, 4.5rem); contain: layout style; display: flex; align-items: center; gap: 4px; padding-right: 12px; }
   .satir.menulu { padding-right: 6px; }
   .govde {
     flex: 1; min-width: 0; min-height: var(--liste-satir-boy, 4.5rem); padding: var(--liste-satir-py, .5rem) .5rem var(--liste-satir-py, .5rem) var(--liste-satir-px, 1rem); display: flex; align-items: center; gap: var(--liste-satir-ara, .75rem); text-align: left;
+    transition: background-color var(--sure-hizli) var(--egri-cikis);
   }
   .govde:disabled { cursor: default; }
-  .acilabilir .govde:active { background: var(--yuzey-2); }
+  @media (hover: hover) { .acilabilir .govde:hover { background: var(--yuzey-3); } }
+  .acilabilir .govde:active { background: var(--yuzey-3); }
   .govde :global(svg) { color: var(--yazi-2); flex: none; }
   .orta { flex: 1; min-width: 0; display: grid; gap: 2px; }
   .ust { display: flex; align-items: center; gap: 6px; min-width: 0; }
   .ad { font-weight: 600; font-size: 1rem; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-  .etiket { flex: none; display: inline-flex; align-items: center; gap: 3px; padding: 1px 6px; border-radius: 6px; font-size: .6875rem; font-weight: 600; background: var(--ton); color: var(--ton-ustu); }
+  .etiket { flex: none; display: inline-flex; align-items: center; gap: 3px; padding: 1px 6px; border-radius: 6px; font-size: .6875rem; font-weight: 600; background: var(--ton); color: var(--ton-ustu); white-space: nowrap; }
   .etiket.oneri { background: var(--yuzey-3); color: var(--yazi-2); }
   .konu { font-size: .8125rem; line-height: 1.35; color: var(--yazi-2); display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .bilgi { font-size: .75rem; color: var(--yazi-2); }
-  .katil { flex: none; width: auto; min-width: 72px; padding: 0 16px; }
+  .katil { flex: none; min-width: 72px; }
   .menu-dugme { color: var(--yazi-2); }
 </style>

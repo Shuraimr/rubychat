@@ -147,6 +147,13 @@
   const yanitlanabilir = $derived(!!oge.olayId && oge.durum === "gonderildi" && !["silindi", "sifre_cozulemedi", "arama", "tarih_ayirici", "okunmamis_ayirici"].includes(oge.tur));
   const cikartma = $derived(oge.tur === "cikartma");
   const yanitAlintisiVar = $derived(!!oge.yanit && !["silindi", "sifre_cozulemedi"].includes(oge.tur));
+  // Show read receipts in both group rooms and DMs; never list the message sender as a reader of their own message.
+  // Hem grup odalarında hem kişisel sohbetlerde okuyanları göster; göndereni asla kendi mesajının okuyanında gösterme.
+  const okuyanlar = $derived(
+    oge.okuyanlar.some((k) => k.id === oge.gonderen)
+      ? oge.okuyanlar.filter((k) => k.id !== oge.gonderen)
+      : oge.okuyanlar,
+  );
 
   // Double tap = ❤️ (adds only; taking it back is a tap on the reaction chip, so an accidental third tap removes nothing).
   // Çift dokunma = ❤️ (yalnızca ekler; geri almak tepki çipine dokunmaktır, yanlışlıkla üçüncü dokunuş bir şey silmez).
@@ -260,8 +267,8 @@
       {#if oge.tepkiler.length > 0}
         <TepkiSatiri tepkiler={oge.tepkiler} tikla={(k) => void tepkiVer(oge, k)} uzun={(r) => tepkiKimleri(oge, r)} />
       {/if}
-      {#if !dm && oge.okuyanlar.length > 0}
-        <OkuyanAvatarlar kisiler={oge.okuyanlar} ac={() => okuyanlarAc(oge)} />
+      {#if okuyanlar.length > 0}
+        <OkuyanAvatarlar kisiler={okuyanlar} kendi={oge.kendi} ac={() => okuyanlarAc(oge)} />
       {/if}
     </div>
   </div>

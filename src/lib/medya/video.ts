@@ -87,3 +87,5 @@ export function tahminiVideoBoyutu(sure: number, toplamSure: number, dosyaBoyutu
   if (kalite === "orijinal") return Math.round(dosyaBoyutu * (sure / Math.max(0.001, toplamSure)));
   return Math.round(((VIDEO_BITRATE[kalite] + (sessiz ? 0 : SES_BITRATE)) * sure) / 8);
 }
+
+export { medyaBellegiBirak as videoBellegiBirak } from "./oynatici";

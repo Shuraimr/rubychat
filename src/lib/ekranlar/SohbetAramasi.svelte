@@ -5,6 +5,7 @@
   büyür; geniş masaüstünde ve yatay telefonda yuvarlak "+" Yeni menüsü düğmesinin yanındaki her zaman görünen haptır.
 -->
 <script lang="ts">
+  import { asagiKaydir } from "../asagiKaydir";
   import { hareketVar } from "../hareket";
   import { flushSync, onDestroy, tick } from "svelte";
   import MesajAramaSonuclari from "../arama-mesaj/MesajAramaSonuclari.svelte";
@@ -164,11 +165,17 @@
   }
   const hatirla = () => (sonlar = sonAramaEkle(ham));
 
+  function aramaOdaSec(odaId: string) {
+    hatirla();
+    const o = odalar.liste.find((x) => x.id === odaId);
+    if (o?.alan) alanaGit();
+    else gezinme.odaAc(odaId);
+  }
 </script>
 
 <!-- Smart search results cover the list while the search field is focused · Arama alanı odaktayken akıllı arama sonuçları listeyi örter -->
 {#if aramaModu}
-  <div class="arama-paneli" role="region" aria-label={t("sohbetler.ara")}>
+  <div class="arama-paneli" role="region" aria-label={t("sohbetler.ara")} use:asagiKaydir={{ etkin: () => dock && aramaModu, kapat: aramaKapat }}>
     <div class="panel-kayan">
       {#if ayri.kimden}
         <div class="op-cipleri"><button class="hap aktif" onclick={() => (ham = ayri.sorgu)}>{t("sohbetler.kimdenCip", { ad: ayri.kimden })}<Ikon ad="kapat" boyut={16} /></button></div>
@@ -197,7 +204,7 @@
         {#if odaEslesmeleri.length > 0}
           <div class="bolum-baslik"><span>{t("sohbetler.bolumSohbetler")}</span></div>
           {#each odaEslesmeleri as oda (oda.id)}
-            <SohbetSatiri {oda} sec={() => { hatirla(); if (oda.alan) alanaGit(); else gezinme.odaAc(oda.id); }} />
+            <SohbetSatiri {oda} sec={aramaOdaSec} />
           {/each}
         {:else if kapsam !== "hepsi" && kapsam !== "mesajlar"}
           <BosDurum maskot="arama" boyut={96} baslik={t("sohbetler.sonucYok")} />
@@ -233,12 +240,12 @@
     <button class="ara-simge" type="button" aria-label={aramaModu ? t("sohbetler.aramaKapat") : t("sohbetler.ara")} onclick={aramaModu ? aramaKapat : () => alan?.focus()}>
       <Ikon ad={aramaModu ? "geri" : "ara"} boyut={20} />
     </button>
-    <input bind:this={alan} bind:value={ham} type="search" enterkeyhint="search" placeholder={t("sohbetler.aramaYer")} aria-label={t("sohbetler.ara")} onfocus={aramaAc} autocomplete="off" autocapitalize="off" spellcheck="false" />
+    <input bind:this={alan} bind:value={ham} class:dolu={!!ham} type="search" enterkeyhint="search" placeholder={t("sohbetler.aramaYer")} aria-label={t("sohbetler.ara")} onfocus={aramaAc} autocomplete="off" autocapitalize="off" spellcheck="false" />
     {#if ham}
-      <button class="temizle" type="button" aria-label={t("eylem.temizle")} onclick={() => { ham = ""; alan?.focus(); }}><Ikon ad="kapat" boyut={18} /></button>
+      <button class="temizle" type="button" aria-label={t("gezinti.yaziTemizle")} onmousedown={(e) => e.preventDefault()} onclick={() => { ham = ""; alan?.focus(); }}><Ikon ad="kapat" boyut={18} /></button>
     {/if}
   </form>
-  {#if !dock}<span class="fab-yer" class:gizli-fab={aramaModu}>
+  {#if !dock}<span class="fab-yer" class:gizli-fab={aramaModu} inert={aramaModu}>
     <button
       bind:this={yeniDugme}
       class="fab"
@@ -291,15 +298,34 @@
   .fab.acik .cevir { transform: rotate(135deg); }
   .arama-hapi { background: var(--yuzey-3); box-shadow: var(--kat-2); pointer-events: auto; flex: 1; min-width: 0; min-height: 3rem; display: flex; align-items: center; border-radius: 1.5rem; overflow: hidden; view-transition-name: arama-hapi; }
   .ara-simge { flex: none; width: 3rem; min-height: 3rem; display: inline-flex; align-items: center; justify-content: center; color: var(--yazi-2); }
-  .arama-hapi input { flex: 1; min-width: 0; min-height: 3rem; background: none; border: 0; outline: none; color: var(--yazi); font-size: 1rem; text-overflow: ellipsis; }
+  .arama-hapi input { flex: 1; min-width: 0; min-height: 3rem; padding-right: .875rem; background: none; border: 0; outline: none; color: var(--yazi); font-size: 1rem; text-overflow: ellipsis; }
+  .arama-hapi input.dolu { padding-right: 0; }
   .arama-hapi input::placeholder { color: var(--yazi-2); }
   .temizle { flex: none; width: 2.75rem; height: 2.75rem; display: inline-flex; align-items: center; justify-content: center; color: var(--yazi-2); }
   /* The FAB scales away via transform + opacity only (no per-frame margin animation). · Arama sırasında FAB yalnızca transform + opacity ile kaybolur (kare başına margin animasyonu yok). */
   .fab-yer { pointer-events: auto; flex: none; display: inline-flex; transition: transform var(--sure-orta) var(--egri-ac), opacity var(--sure-cikis) linear; }
   .fab-yer.gizli-fab { transform: scale(.3); opacity: 0; margin-left: -3.75rem; pointer-events: none; }
-  /* Phone: the field grows out of the dock (same place, same corners) · Telefon: alan dock'un içinden büyür (aynı yer, aynı köşeler) */
+  /* Phone: the field grows out of the dock (same floating translucent capsule style, no blur) · Telefon: alan dock'un içinden büyür (aynı yüzen yarı saydam kapsül, bulanıklık yok) */
   .alt-cubuk.dockta.gizli { transform: scale(.94, 1.15); opacity: 0; transform-origin: 50% 100%; }
-  .alt-cubuk.dockta .arama-hapi { min-height: 3.5rem; border-radius: 2rem; }
+  .alt-cubuk.dockta .arama-hapi {
+    --yuzen-parlak: color-mix(in srgb, var(--yazi) 12%, transparent);
+    --yuzen-ic: color-mix(in srgb, var(--yazi) 5%, transparent);
+    min-height: 3.5rem;
+    border-radius: 1.75rem;
+    background: color-mix(in srgb, var(--yuzey-3) 90%, transparent);
+    border: 1px solid color-mix(in srgb, var(--kenar) 65%, transparent);
+    box-shadow: inset 0 1px 0 var(--yuzen-parlak), inset 0 0 0 1px var(--yuzen-ic), var(--kat-1), var(--kat-2);
+  }
+  @media (prefers-color-scheme: light) {
+    :global(:root:not([data-tema="koyu"])) .alt-cubuk.dockta .arama-hapi {
+      --yuzen-parlak: color-mix(in srgb, var(--yuzey-3) 90%, transparent);
+      --yuzen-ic: color-mix(in srgb, var(--yuzey-3) 60%, transparent);
+    }
+  }
+  :global(:root[data-tema="acik"]) .alt-cubuk.dockta .arama-hapi {
+    --yuzen-parlak: color-mix(in srgb, var(--yuzey-3) 90%, transparent);
+    --yuzen-ic: color-mix(in srgb, var(--yuzey-3) 60%, transparent);
+  }
   .alt-cubuk.dockta .ara-simge, .alt-cubuk.dockta .arama-hapi input { min-height: 3.5rem; }
   .aramada { background: linear-gradient(to top, var(--zemin) 60%, transparent); }
 

@@ -1,68 +1,91 @@
 <!--
-  Full-screen media viewer (design 10-medya, part 4). Photos: pinch to zoom, double tap = 2x, drag to pan when zoomed, swipe left / right
-  for the neighbour, swipe down to close; one tap fades the tools. Videos use the native controls. "Kaydet" writes the (decrypted) file to
-  the gallery. The thumbnail shows at once and the full image fades in over it.
-  Layer rule: opening pushes a history entry ({rubychatKatman: "medya"}) and the Android back button / swipe-back pops it, which closes the
-  viewer; closing by hand calls history.back() so the stack stays balanced.
-  The viewer is always dark (a photo viewer should not turn white in the light theme), so it carries its own two colour constants.
-  Tam ekran medya görüntüleyici (10-medya tasarımı, 4. bölüm). Fotoğraf: iki parmakla yakınlaştır, çift dokunma = 2x, yakınken sürükleyerek
-  gez, komşuya sola / sağa kaydır, kapatmak için aşağı kaydır; tek dokunma araçları soldurur. Videolar yerel denetimleri kullanır. "Kaydet"
-  (şifresi çözülmüş) dosyayı galeriye yazar. Küçük resim hemen görünür, tam resim üstüne belirir.
-  Katman kuralı: açılış bir history girdisi ekler ({rubychatKatman: "medya"}); Android geri tuşu / geri kaydırma onu çıkarır ve görüntüleyici kapanır;
-  elle kapatma history.back() çağırır, böylece yığın dengede kalır.
-  Görüntüleyici hep koyudur (fotoğraf görüntüleyicisi açık temada beyaza dönmemeli), bu yüzden iki renk sabiti taşır.
+  Full-screen media viewer (photos and videos).
+  - Photos: thumbnail first then full resolution, two-finger pinch zoom around focal point, double-tap zoom (2.5× / reset),
+    pan while zoomed (clamped to image bounds), horizontal swipe between items with velocity, vertical swipe down to close
+    (follows finger and dismisses or snaps back based on velocity/distance), mouse wheel zoom, error + retry.
+  - Videos: renders our unified <Oynatici kip="tam"> component, syncing viewer chrome visibility with its 3s auto-hide.
+  - Top bar: back, sender name + time (+ index when multiple), share (Web Share files or in-app forward when available), download.
+  - Layer rule: integrates with the app's single layer stack (katman.ts) for Android back / Escape; instant under reduced motion.
+  Tam ekran medya görüntüleyici (fotoğraf ve videolar).
+  - Fotoğraflar: önce küçük önizleme sonra tam çözünürlük, odak noktasında iki parmakla yakınlaştırma, çift dokunuşla 2.5× / sıfırlama,
+    yakınken görsel sınırları içinde kaydırma, hız duyarlı yatay öğe geçişi, parmağı izleyen ve hıza/mesafeye göre kapatan ya da geri
+    dönen aşağı kaydırma, fare tekeriyle yakınlaştırma, hata + tekrar dene.
+  - Videolar: ortak <Oynatici kip="tam"> bileşenini kullanır; araç çubuğu görünürlüğünü 3 sn gizleme ile eşler.
+  - Üst çubuk: geri, gönderen + zaman (+ çoklu öğede sıra), paylaş (destekleniyorsa dosya paylaşımı ya da uygulama içi ilet), indir.
+  - Katman kuralı: Android geri / Escape için tek katman yığınına (katman.ts) bağlanır; azaltılmış harekette anında geçiş yapar.
 -->
 <script lang="ts">
-  import { yerel } from "../i18n";
-  import { sureMs as jetonMs } from "../hareket";
   import { onMount, tick, untrack } from "svelte";
   import { medyaKaydet } from "../api/komutlar";
   import type { ZamanOgesi } from "../api/tipler";
   import Ikon from "../bilesenler/Ikon.svelte";
+  import IletSayfasi from "../bilesenler/IletSayfasi.svelte";
   import { bildirim } from "../durum/bildirim.svelte";
   import { zaman } from "../durum/zaman.svelte";
+  import { hareketVar, sureMs as jetonMs } from "../hareket";
+  import { t, yerel } from "../i18n";
   import { katmanAc } from "./katman";
   import { m } from "./metin";
+  import Oynatici from "./Oynatici.svelte";
+  import { dosyaPaylasilabilirMi, medyaDosyasiPaylas } from "./oynatici";
   import { medyaUrl } from "./url";
 
-  let { baslangicId, onkapat, liste: ozelListe }: { baslangicId: string; onkapat: () => void; liste?: ZamanOgesi[] } = $props();
+  let {
+    baslangicId,
+    onkapat,
+    liste: ozelListe,
+    baslangicZamani = 0,
+  }: {
+    baslangicId: string;
+    onkapat: () => void;
+    liste?: ZamanOgesi[];
+    baslangicZamani?: number;
+  } = $props();
 
-  // A snapshot of the pictures / videos at open time: the list must not shift under the viewer when new messages arrive.
-  // Açılış anındaki resim / videoların kopyası: yeni mesaj gelince liste görüntüleyicinin altında kaymamalı.
+  // Snapshot of images / videos at open time so incoming messages never shift the index underneath.
+  // Açılış anındaki resim / videoların kopyası: yeni mesaj gelince sıra görüntüleyicinin altında kaymaz.
   const liste: ZamanOgesi[] = untrack(() =>
     (ozelListe ?? zaman.ogeler).filter((o) => o.medya && (o.medya.tur === "resim" || o.medya.tur === "video")),
   );
-  let sira = $state(Math.max(0, liste.findIndex((o) => o.id === untrack(() => baslangicId))));
+  const ilkId = untrack(() => baslangicId);
+  let ilkVideoZaman = $state(untrack(() => baslangicZamani));
+
+  let sira = $state(Math.max(0, liste.findIndex((o) => o.id === ilkId)));
   const oge = $derived(liste[sira]);
   const md = $derived(oge?.medya ?? null);
+  const video = $derived(md?.tur === "video");
+  const vektor = $derived(md?.mime === "image/svg+xml");
 
   let kok: HTMLDivElement;
   let sahne = $state<HTMLDivElement>();
   let araclarGorunur = $state(true);
   let kapaniyor = $state(false);
   let tamYuklendi = $state(false);
+  let resimHatali = $state(false);
+  let resimDeneme = $state(0);
+  let yuklemeGoster = $state(false);
+  let paylasiliyor = $state(false);
+  let iletAcik = $state(false);
 
-  // ---- Gesture state · Hareket durumu ----
+  // ---- Gesture & velocity state · Hareket ve hız durumu ----
   let olcek = $state(1);
   let x = $state(0);
   let y = $state(0);
   let suruklemeY = $state(0);
   let yatayKayma = $state(0);
   let anim = $state(false);
+
   const isaretciler = new Map<number, { x: number; y: number }>();
-  let baslangic = { mesafe: 0, olcek: 1, x: 0, y: 0, ox: 0, oy: 0, tx: 0, ty: 0 };
-  let hareket = 0; // how far the finger travelled (to tell a tap from a drag) · parmağın aldığı yol (dokunma ile sürüklemeyi ayırmak için)
+  let yonKilit: "yatay" | "dikey" | null = null;
+  let yakalandi = false;
+  let baslangic = { mesafe: 0, olcek: 1, x: 0, y: 0, ox: 0, oy: 0, tx: 0, ty: 0, mx: 0, my: 0 };
+  let ornekler: { x: number; y: number; t: number }[] = [];
+  let hareket = 0;
   let sonDokunma = { t: 0, x: 0, y: 0 };
   let tekZamanlayici: ReturnType<typeof setTimeout> | undefined;
-
-  const video = $derived(md?.tur === "video");
-  const vektor = $derived(md?.mime === "image/svg+xml");
+  let yukleZamanlayici: ReturnType<typeof setTimeout> | undefined;
 
   // ---- Fitting · Sığdırma ----
-  // The free area (between the tool bars, or the whole screen when they are hidden) and the picture's own size: the size the event
-  // carries first, the decoded image's once it loads (other clients often send none, or a wrong one).
-  // Boş alan (araç çubuklarının arası ya da gizliyken bütün ekran) ve resmin kendi boyutu: önce olayın taşıdığı, resim çözülünce
-  // onunki (başka istemciler çoğu zaman hiç göndermez ya da yanlış gönderir).
   let alanG = $state(0);
   let alanY = $state(0);
   let dogal = $state<{ g: number; y: number } | null>(null);
@@ -71,19 +94,42 @@
     const y = dogal?.y || md?.yukseklik || 0;
     if (!alanG || !alanY) return { g: 0, y: 0 };
     if (!g || !y) return { g: alanG, y: alanY };
-    // A drawing scales freely; a photo grows at most 2x past its own pixels (more would only show blur).
-    // Çizim serbestçe büyür; fotoğraf kendi pikselinin en çok 2 katına büyür (fazlası yalnızca bulanıklık gösterirdi).
+    // Drawings scale freely; photos grow at most 2× beyond their native pixels. · Çizimler serbestçe, fotoğraflar en çok 2× büyür.
     const s = Math.min(alanG / g, alanY / y, vektor ? Infinity : 2);
     return { g: Math.round(g * s), y: Math.round(y * s) };
   });
 
+  // 400 ms delay before showing a spinner for full images that have no thumbnail.
+  // Küçük resmi olmayan tam görsellerde dönen gösterge için 400 ms gecikme.
+  $effect(() => {
+    clearTimeout(yukleZamanlayici);
+    if (video || !md || tamYuklendi || resimHatali || md.kucukId) {
+      yuklemeGoster = false;
+      return;
+    }
+    yukleZamanlayici = setTimeout(() => {
+      yuklemeGoster = true;
+    }, 400);
+    return () => clearTimeout(yukleZamanlayici);
+  });
+
   function yuklendi(e: Event) {
     const i = e.currentTarget as HTMLImageElement;
-    // An SVG with only a viewBox reports no size in some webviews: keep the event's size, else a calm square.
-    // Yalnızca viewBox'ı olan SVG bazı webview'lerde boyut bildirmez: olayın boyutu kalsın, yoksa sakin bir kare.
     if (i.naturalWidth && i.naturalHeight) dogal = { g: i.naturalWidth, y: i.naturalHeight };
     else if (!md?.genislik) dogal = { g: 1, y: 1 };
     tamYuklendi = true;
+    resimHatali = false;
+  }
+
+  function resimHata() {
+    resimHatali = true;
+    tamYuklendi = false;
+  }
+
+  function resmiTekrarDene() {
+    resimHatali = false;
+    tamYuklendi = false;
+    resimDeneme++;
   }
 
   const sureMs = () => jetonMs("--sure-orta");
@@ -91,49 +137,77 @@
   // ---- History / back button · Geri tuşu ----
   let katman: ReturnType<typeof katmanAc> | undefined;
   onMount(() => {
-    // The layer's pop (back button or kapat()) fades the viewer out. · Katmanın çıkarılması (geri tuşu ya da kapat()) görüntüleyiciyi soldurur.
     katman = katmanAc("medya", bitir);
     window.addEventListener("keydown", tus);
-    // Move to <body>: a transformed ancestor (room slide transition) would break position: fixed.
-    // <body>'ye taşı: dönüşümlü bir üst öğe (oda kayma geçişi) position: fixed'i bozardı.
+    // Move to <body> so a transformed ancestor (room transition) never breaks position: fixed.
+    // Dönüşümlü üst öğe (oda geçişi) position: fixed'i bozmasın diye <body>'ye taşı.
     document.body.appendChild(kok);
     kok.focus();
     return () => {
       window.removeEventListener("keydown", tus);
       clearTimeout(tekZamanlayici);
+      clearTimeout(yukleZamanlayici);
       kok.remove();
       katman?.birak();
     };
   });
 
-  /** Fade out, then tell the parent. · Soldur, sonra üst bileşene haber ver. */
+  /** Fade out (instant under reduced motion), then notify parent. · Soldur (azaltılmış harekette anında), sonra üst bileşene bildir. */
   function bitir() {
+    if (kapaniyor) return;
     kapaniyor = true;
-    setTimeout(onkapat, sureMs());
+    const ms = sureMs();
+    if (ms <= 0) onkapat();
+    else setTimeout(onkapat, ms);
   }
+
   function kapat() {
     if (!kapaniyor) katman?.kapat();
   }
 
   function tus(e: KeyboardEvent) {
-    if (e.key === "Escape") kapat();
-    else if (e.key === "ArrowLeft") git(-1);
-    else if (e.key === "ArrowRight") git(1);
-    else if ((e.key === "+" || e.key === "=") && !video) olcek = Math.min(5, olcek * 1.25);
-    else if (e.key === "-" && !video) {
+    if (e.defaultPrevented || e.isComposing || iletAcik) return;
+    if (e.key === "Escape") {
+      if (document.fullscreenElement) return;
+      e.preventDefault();
+      kapat();
+      return;
+    }
+    // Videos handle ← / → / Space / M / F directly inside <Oynatici>.
+    // Videolar ← / → / Boşluk / M / F kısayollarını doğrudan <Oynatici> içinde işler.
+    if (video) return;
+    if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      void git(-1);
+    } else if (e.key === "ArrowRight") {
+      e.preventDefault();
+      void git(1);
+    } else if (e.key === "+" || e.key === "=") {
+      e.preventDefault();
+      anim = true;
+      olcek = Math.min(5, olcek * 1.25);
+    } else if (e.key === "-") {
+      e.preventDefault();
+      anim = true;
       olcek = Math.max(1, olcek / 1.25);
       const s = sinirla(olcek, x, y);
       x = s.x;
       y = s.y;
-    } else if (e.key === "0") sifirla(true);
+    } else if (e.key === "0") {
+      e.preventDefault();
+      sifirla(true);
+    }
   }
 
   async function git(yon: number) {
     const yeni = sira + yon;
     if (yeni < 0 || yeni >= liste.length) return;
+    ilkVideoZaman = 0;
     sira = yeni;
     sifirla(false);
     tamYuklendi = false;
+    resimHatali = false;
+    resimDeneme = 0;
     dogal = null;
     araclarGorunur = true;
     await tick();
@@ -149,31 +223,71 @@
   }
 
   function sinirla(o: number, px: number, py: number) {
-    // offsetWidth / offsetHeight ignore the CSS transform (getBoundingClientRect would already include the zoom).
-    // offsetWidth / offsetHeight CSS dönüşümünü yok sayar (getBoundingClientRect yakınlaştırmayı zaten içerirdi).
-    const g = sahne!.offsetWidth;
-    const h = sahne!.offsetHeight;
-    const mx = Math.max(0, (g * o - g) / 2);
-    const my = Math.max(0, (h * o - h) / 2);
+    // Clamp pan to the actual rendered image box so users never drag into empty space.
+    // Kaydırmayı gerçek çizilen görsel kutusuna sınırla; kullanıcı boş alana sürüklemesin.
+    const sahneG = sahne?.offsetWidth ?? alanG;
+    const sahneY = sahne?.offsetHeight ?? alanY;
+    const icerikG = kutu.g || sahneG;
+    const icerikY = kutu.y || sahneY;
+    const mx = Math.max(0, (icerikG * o - sahneG) / 2);
+    const my = Math.max(0, (icerikY * o - sahneY) / 2);
     return { x: Math.min(mx, Math.max(-mx, px)), y: Math.min(my, Math.max(-my, py)) };
   }
 
-  function mesafe(): number {
+  function ikiParmak() {
     const [a, b] = [...isaretciler.values()];
-    return Math.hypot(a.x - b.x, a.y - b.y);
+    return {
+      mesafe: Math.hypot(a.x - b.x, a.y - b.y),
+      mx: (a.x + b.x) / 2,
+      my: (a.y + b.y) / 2,
+    };
+  }
+
+  function ornekEkle(px: number, py: number) {
+    const tNow = performance.now();
+    ornekler.push({ x: px, y: py, t: tNow });
+    while (ornekler.length > 2 && tNow - ornekler[0].t > 100) ornekler.shift();
+  }
+
+  function hizHesapla(): { vx: number; vy: number } {
+    if (ornekler.length < 2) return { vx: 0, vy: 0 };
+    const ilk = ornekler[0];
+    const son = ornekler[ornekler.length - 1];
+    const dt = Math.max(1, son.t - ilk.t);
+    return { vx: (son.x - ilk.x) / dt, vy: (son.y - ilk.y) / dt };
   }
 
   function basildi(e: PointerEvent) {
-    if (video) return;
-    sahne!.setPointerCapture(e.pointerId);
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    // Never hijack clicks/drags on interactive controls (seekbar, buttons, speed menu).
+    // Etkileşimli denetimlerdeki (sarma çubuğu, düğme, hız menüsü) tıklama/sürüklemeleri alma.
+    if (e.target instanceof Element && e.target.closest("button, [role='slider'], [role='menu'], [role='menuitemradio'], input")) {
+      return;
+    }
+    if (video && e.pointerType === "mouse") return;
+    // On touch videos, wait until a downward swipe starts before capturing so taps reach <Oynatici>.
+    // Dokunmatik videolarda dokunuşlar <Oynatici>'ya ulaşsın diye yalnızca aşağı kaydırma başlayınca yakala.
+    if (!video) {
+      sahne?.setPointerCapture(e.pointerId);
+      yakalandi = true;
+    } else {
+      yakalandi = false;
+    }
     isaretciler.set(e.pointerId, { x: e.clientX, y: e.clientY });
     anim = false;
     if (isaretciler.size === 1) {
       hareket = 0;
+      yonKilit = null;
+      ornekler = [];
+      ornekEkle(e.clientX, e.clientY);
       baslangic = { ...baslangic, ox: e.clientX, oy: e.clientY, tx: x, ty: y };
-    } else if (isaretciler.size === 2) {
-      baslangic = { ...baslangic, mesafe: mesafe(), olcek, x, y };
+    } else if (isaretciler.size === 2 && !video) {
+      const p = ikiParmak();
+      baslangic = { ...baslangic, mesafe: p.mesafe, olcek, x, y, mx: p.mx, my: p.my };
       hareket = 99;
+      yonKilit = null;
+      suruklemeY = 0;
+      yatayKayma = 0;
     }
   }
 
@@ -182,26 +296,52 @@
     if (!p) return;
     p.x = e.clientX;
     p.y = e.clientY;
-    if (isaretciler.size >= 2) {
-      const yeniOlcek = Math.min(5, Math.max(1, baslangic.olcek * (mesafe() / Math.max(1, baslangic.mesafe))));
+    if (isaretciler.size >= 2 && !video && sahne) {
+      const ip = ikiParmak();
+      const yeniOlcek = Math.min(5, Math.max(1, baslangic.olcek * (ip.mesafe / Math.max(1, baslangic.mesafe))));
+      const r = sahne.getBoundingClientRect();
+      const cx = baslangic.mx - (r.left + r.width / 2);
+      const cy = baslangic.my - (r.top + r.height / 2);
+      const k = yeniOlcek / baslangic.olcek;
+      const nx = baslangic.x - cx * (k - 1) + (ip.mx - baslangic.mx);
+      const ny = baslangic.y - cy * (k - 1) + (ip.my - baslangic.my);
       olcek = yeniOlcek;
-      const s = sinirla(yeniOlcek, x, y);
+      const s = sinirla(yeniOlcek, nx, ny);
+      x = yeniOlcek === 1 ? 0 : s.x;
+      y = yeniOlcek === 1 ? 0 : s.y;
+      return;
+    }
+
+    const dx = e.clientX - baslangic.ox;
+    const dy = e.clientY - baslangic.oy;
+    hareket = Math.max(hareket, Math.hypot(dx, dy));
+    ornekEkle(e.clientX, e.clientY);
+
+    if (!video && olcek > 1.02) {
+      const s = sinirla(olcek, baslangic.tx + dx, baslangic.ty + dy);
       x = s.x;
       y = s.y;
       return;
     }
-    const dx = e.clientX - baslangic.ox;
-    const dy = e.clientY - baslangic.oy;
-    hareket = Math.max(hareket, Math.hypot(dx, dy));
-    if (olcek > 1.02) {
-      const s = sinirla(olcek, baslangic.tx + dx, baslangic.ty + dy);
-      x = s.x;
-      y = s.y;
-    } else if (Math.abs(dy) > Math.abs(dx) && dy > 0) {
-      suruklemeY = dy; // swipe down to close · kapatmak için aşağı kaydır
+
+    if (!yonKilit && Math.max(Math.abs(dx), Math.abs(dy)) > 10) {
+      yonKilit = Math.abs(dy) >= Math.abs(dx) ? "dikey" : "yatay";
+    }
+
+    if (yonKilit === "dikey" && dy > 0) {
+      if (video && !yakalandi) {
+        try {
+          sahne?.setPointerCapture(e.pointerId);
+          yakalandi = true;
+        } catch {
+          /* pointer already ended · işaretçi zaten bitti */
+        }
+      }
+      suruklemeY = dy;
       yatayKayma = 0;
-    } else if (Math.abs(dx) > 10) {
-      yatayKayma = dx; // swipe to the neighbour · komşuya kaydır
+    } else if (yonKilit === "yatay" && !video) {
+      const kenarda = (dx > 0 && sira === 0) || (dx < 0 && sira === liste.length - 1);
+      yatayKayma = kenarda ? dx * 0.32 : dx;
       suruklemeY = 0;
     }
   }
@@ -209,63 +349,87 @@
   function birakildi(e: PointerEvent) {
     if (!isaretciler.has(e.pointerId)) return;
     isaretciler.delete(e.pointerId);
-    if (isaretciler.size === 1) {
-      // Pinch ended but one finger remains: continue as a pan from here. · Kıstırma bitti ama bir parmak kaldı: buradan gezinmeye devam.
+    if (isaretciler.size === 1 && !video) {
       const [kalan] = [...isaretciler.values()];
       baslangic = { ...baslangic, ox: kalan.x, oy: kalan.y, tx: x, ty: y };
       return;
     }
     if (isaretciler.size > 0) return;
+
+    const { vx, vy } = hizHesapla();
+    const kilit = yonKilit;
+    yonKilit = null;
     anim = true;
     if (olcek < 1.05) olcek = 1;
-    if (suruklemeY > 110) {
+
+    // Swipe down to close: dismiss by distance OR downward flick velocity, else snap back.
+    // Aşağı kaydırarak kapatma: mesafeye YA DA aşağı atış hızına göre kapatır, yoksa geri döner.
+    if (kilit === "dikey" && (suruklemeY > 110 || (suruklemeY > 36 && vy > 0.45))) {
+      if (hareketVar()) {
+        suruklemeY = Math.max(suruklemeY + 140, window.innerHeight * 0.45);
+      }
       kapat();
       return;
     }
-    if (Math.abs(yatayKayma) > 70 && olcek === 1) {
-      git(yatayKayma < 0 ? 1 : -1);
-      return;
+
+    // Horizontal swipe to neighbour (distance or flick velocity). · Komşuya yatay kaydırma (mesafe ya da atış hızı).
+    if (!video && kilit === "yatay" && olcek === 1) {
+      const ileri = (yatayKayma < -70 || (yatayKayma < -24 && vx < -0.45)) && sira < liste.length - 1;
+      const geri = (yatayKayma > 70 || (yatayKayma > 24 && vx > 0.45)) && sira > 0;
+      if (ileri) {
+        void git(1);
+        return;
+      }
+      if (geri) {
+        void git(-1);
+        return;
+      }
     }
+
     suruklemeY = 0;
     yatayKayma = 0;
     if (olcek === 1) {
       x = 0;
       y = 0;
     }
-    if (hareket < 10) dokunma(e);
+    if (!video && hareket < 10) dokunma(e);
   }
 
-  /** A tap: a second one within 280 ms zooms; a lone one toggles the tools. · Dokunma: 280 ms içinde ikincisi yakınlaştırır; tek başınaysa araçları açıp kapatır. */
+  /** Double tap zooms 2.5× around the tapped spot (or resets); single tap toggles chrome. */
+  /** Çift dokunma dokunulan noktada 2.5× yakınlaştırır (ya da sıfırlar); tek dokunma araçları açıp kapatır. */
   function dokunma(e: PointerEvent) {
     const simdi = performance.now();
-    const cift = simdi - sonDokunma.t < 280 && Math.hypot(e.clientX - sonDokunma.x, e.clientY - sonDokunma.y) < 40;
+    const cift = simdi - sonDokunma.t < 280 && Math.hypot(e.clientX - sonDokunma.x, e.clientY - sonDokunma.y) < 44;
     sonDokunma = { t: simdi, x: e.clientX, y: e.clientY };
     clearTimeout(tekZamanlayici);
-    if (cift) {
+    if (cift && sahne) {
       sonDokunma.t = 0;
       if (olcek > 1.05) {
         sifirla(true);
       } else {
-        // Zoom 2x around the tapped point. · Dokunulan noktanın etrafında 2x yakınlaştır.
-        const r = sahne!.getBoundingClientRect();
-        const s = sinirla(2, r.left + r.width / 2 - e.clientX, r.top + r.height / 2 - e.clientY);
-        olcek = 2;
+        const hedefOlcek = 2.5;
+        const r = sahne.getBoundingClientRect();
+        const ox = e.clientX - (r.left + r.width / 2);
+        const oy = e.clientY - (r.top + r.height / 2);
+        const s = sinirla(hedefOlcek, -ox * (hedefOlcek - 1), -oy * (hedefOlcek - 1));
+        anim = true;
+        olcek = hedefOlcek;
         x = s.x;
         y = s.y;
       }
       return;
     }
-    tekZamanlayici = setTimeout(() => (araclarGorunur = !araclarGorunur), 260);
+    tekZamanlayici = setTimeout(() => {
+      araclarGorunur = !araclarGorunur;
+    }, 260);
   }
 
-  /** Mouse wheel / touchpad pinch: zoom around the pointer (desktop has no two-finger gesture). · Fare tekeri / dokunmatik yüzey kıstırması: imlecin etrafında yakınlaştır (masaüstünde iki parmak hareketi yok). */
+  /** Desktop wheel / trackpad pinch zoom around the cursor. · Masaüstü teker / dokunmatik yüzey yakınlaştırması. */
   function teker(e: WheelEvent) {
     if (video || !sahne) return;
     e.preventDefault();
     const yeni = Math.min(5, Math.max(1, olcek * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0025))));
     const r = sahne.getBoundingClientRect();
-    // Keep the point under the cursor where it is: shift by how far it sits from the centre, scaled by the zoom change.
-    // İmlecin altındaki nokta yerinde kalsın: merkezden uzaklığı kadar, yakınlaştırma değişimiyle ölçekleyerek kaydır.
     const ox = e.clientX - (r.left + r.width / 2);
     const oy = e.clientY - (r.top + r.height / 2);
     const k = yeni / olcek;
@@ -275,6 +439,12 @@
     x = yeni === 1 ? 0 : s.x;
     y = yeni === 1 ? 0 : s.y;
   }
+
+  // ---- Download & share · İndir ve paylaş ----
+
+  const osPaylasVar = $derived(md ? dosyaPaylasilabilirMi(md.mime) : false);
+  const iletVar = $derived(Boolean(oge?.olayId && zaman.bilgi?.id));
+  const paylasimTuru = $derived<"os" | "ilet" | null>(osPaylasVar ? "os" : iletVar ? "ilet" : null);
 
   async function kaydet() {
     if (!md) return;
@@ -286,18 +456,46 @@
     }
   }
 
+  async function paylas() {
+    if (!md || !oge || paylasiliyor) return;
+    if (paylasimTuru === "os") {
+      paylasiliyor = true;
+      try {
+        await medyaDosyasiPaylas(medyaUrl(md.kaynakId), md.dosyaAdi, md.mime);
+      } catch {
+        bildirim.goster(t("medya.paylasilamadi"), 3500, { tur: "hata" });
+      } finally {
+        paylasiliyor = false;
+      }
+    } else if (paylasimTuru === "ilet") {
+      iletAcik = true;
+    }
+  }
+
   const zamanYazi = $derived(
     oge ? new Date(oge.zaman).toLocaleString(yerel, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "",
   );
+  const kapatOlcek = $derived(suruklemeY > 0 ? 1 - Math.min(0.18, suruklemeY / 1400) : 1);
   const sahneStil = $derived(
-    `transform: translate(${x + yatayKayma}px, ${y + suruklemeY}px) scale(${olcek});`,
+    `transform: translate3d(${x + yatayKayma}px, ${y + suruklemeY}px, 0) scale(${olcek * kapatOlcek});`,
   );
-  const perdeOpaklik = $derived(kapaniyor ? 0 : 1 - Math.min(0.7, suruklemeY / 400));
+  const perdeOpaklik = $derived(kapaniyor ? 0 : 1 - Math.min(0.75, suruklemeY / 380));
+  const yanOkGoster = $derived(liste.length > 1 && araclarGorunur && olcek <= 1.05 && suruklemeY === 0);
 </script>
 
-<div bind:this={kok} class="gor" class:kapaniyor class:tam-ekran={!araclarGorunur && !video} role="dialog" aria-modal="true" aria-label={m("gorsel")} tabindex="-1" style:--perde={perdeOpaklik}>
+<div
+  bind:this={kok}
+  class="gor"
+  class:kapaniyor
+  class:tam-ekran={!araclarGorunur}
+  role="dialog"
+  aria-modal="true"
+  aria-label={t("medya.gorsel")}
+  tabindex="-1"
+  style:--perde={perdeOpaklik}
+>
   <div class="perde"></div>
-  <div class="alan" bind:clientWidth={alanG} bind:clientHeight={alanY}></div>
+  <div class="alan" class:aciklamali={!video && Boolean(oge?.metin)} bind:clientWidth={alanG} bind:clientHeight={alanY}></div>
 
   {#if oge && md}
     {#key oge.id}
@@ -315,54 +513,126 @@
         role="presentation"
       >
         {#if md.tur === "resim"}
-          {#if md.kucukId}<img class="alt" src={medyaUrl(md.kucukId)} alt="" draggable="false" style:width="{kutu.g}px" style:height="{kutu.y}px" />{/if}
-          <img
-            class="tam"
-            class:hazir={tamYuklendi}
-            class:vektor
-            src={medyaUrl(md.kaynakId)}
-            alt={md.dosyaAdi}
-            draggable="false"
-            style:width="{kutu.g}px"
-            style:height="{kutu.y}px"
-            onload={yuklendi}
-          />
+          {#if md.kucukId && !resimHatali}
+            <img
+              class="alt"
+              src={medyaUrl(md.kucukId)}
+              alt=""
+              draggable="false"
+              style:width="{kutu.g}px"
+              style:height="{kutu.y}px"
+            />
+          {/if}
+          {#if !resimHatali}
+            {#key resimDeneme}
+              <img
+                class="tam"
+                class:hazir={tamYuklendi}
+                class:vektor
+                src={medyaUrl(md.kaynakId)}
+                alt={md.dosyaAdi}
+                decoding="async"
+                draggable="false"
+                style:width="{kutu.g}px"
+                style:height="{kutu.y}px"
+                onload={yuklendi}
+                onerror={resimHata}
+              />
+            {/key}
+          {/if}
+          {#if yuklemeGoster}
+            <div class="yukle-kap" role="status" aria-label={t("medya.yukleniyor")}>
+              <span class="yuklenme"></span>
+            </div>
+          {/if}
+          {#if resimHatali}
+            <div class="hata-kart" role="alert">
+              <Ikon ad="uyari" boyut={28} />
+              <p>{t("medya.resimHata")}</p>
+              <button type="button" class="tekrar-dugme" onclick={resmiTekrarDene}>
+                <Ikon ad="yenile" boyut={18} />
+                <span>{t("medya.tekrarDene")}</span>
+              </button>
+            </div>
+          {/if}
         {:else}
-          <!-- svelte-ignore a11y_media_has_caption -->
-          <video src={medyaUrl(md.kaynakId)} poster={md.kucukId ? medyaUrl(md.kucukId) : undefined} controls playsinline autoplay preload="metadata"></video>
+          <div class="video-alan">
+            <Oynatici
+              tur="video"
+              kip="tam"
+              src={medyaUrl(md.kaynakId)}
+              poster={md.kucukId ? medyaUrl(md.kucukId) : null}
+              dosyaAdi={md.dosyaAdi}
+              sureBilgisi={md.sureMs ? md.sureMs / 1000 : null}
+              anahtar={md.kaynakId}
+              otoOynat={true}
+              baslangicZamani={oge.id === ilkId ? ilkVideoZaman : 0}
+              aciklama={oge.metin}
+              onDenetimDegis={(g) => (araclarGorunur = g)}
+            />
+          </div>
         {/if}
       </div>
     {/key}
   {/if}
 
-  <header class="ust arac" class:gizli={!araclarGorunur && !video}>
-    <button type="button" class="dugme" onclick={kapat} aria-label={m("geriDon")}><Ikon ad="geri" /></button>
+  <header class="ust arac" class:gizli={!araclarGorunur}>
+    <button type="button" class="dugme" onclick={kapat} aria-label={t("medya.geri")} title={t("medya.geri")}>
+      <Ikon ad="geri" />
+    </button>
     <div class="baslik">
       <strong>{oge?.gonderenAd ?? ""}</strong>
       <span>{zamanYazi}{liste.length > 1 ? ` · ${sira + 1}/${liste.length}` : ""}</span>
     </div>
-    {#if liste.length > 1}
-      <button type="button" class="dugme" onclick={() => git(-1)} disabled={sira === 0} aria-label={m("onceki")}><Ikon ad="geri" /></button>
-      <button type="button" class="dugme" onclick={() => git(1)} disabled={sira === liste.length - 1} aria-label={m("sonraki")}><Ikon ad="sagOk" /></button>
-    {/if}
+    <div class="eylemler">
+      {#if paylasimTuru}
+        <button
+          type="button"
+          class="dugme"
+          onclick={paylas}
+          disabled={paylasiliyor}
+          aria-label={paylasimTuru === "os" ? t("medya.paylas") : t("medya.ilet")}
+          title={paylasimTuru === "os" ? t("medya.paylas") : t("medya.ilet")}
+        >
+          <Ikon ad={paylasimTuru === "os" ? "paylas" : "ilet"} boyut={22} />
+        </button>
+      {/if}
+      <button type="button" class="dugme" onclick={kaydet} aria-label={t("medya.indir")} title={t("medya.indir")}>
+        <Ikon ad="indir" boyut={22} />
+      </button>
+    </div>
   </header>
 
-  <footer class="alt arac" class:gizli={!araclarGorunur && !video} data-alt-cubuk>
-    <p class="aciklama">{oge?.metin ?? ""}</p>
-    <div class="eylemler">
-      <button type="button" class="dugme yazili" onclick={kaydet}><Ikon ad="asagi" /><span>{m("kaydet")}</span></button>
-    </div>
-  </footer>
+  {#if yanOkGoster}
+    {#if sira > 0}
+      <button type="button" class="yan-ok sol" onclick={() => void git(-1)} aria-label={t("medya.onceki")} title={t("medya.onceki")}>
+        <Ikon ad="geri" boyut={24} />
+      </button>
+    {/if}
+    {#if sira < liste.length - 1}
+      <button type="button" class="yan-ok sag" onclick={() => void git(1)} aria-label={t("medya.sonraki")} title={t("medya.sonraki")}>
+        <Ikon ad="sagOk" boyut={24} />
+      </button>
+    {/if}
+  {/if}
+
+  {#if !video && oge?.metin}
+    <footer class="alt arac" class:gizli={!araclarGorunur} data-alt-cubuk>
+      <p class="aciklama">{oge.metin}</p>
+    </footer>
+  {/if}
+
+  {#if iletAcik && oge && zaman.bilgi?.id}
+    <IletSayfasi {oge} odaId={zaman.bilgi.id} onkapat={() => (iletAcik = false)} />
+  {/if}
 </div>
 
 <style>
   .gor {
-    --gor-yazi: #ededed; /* the viewer is always dark · görüntüleyici hep koyu */
-    --gor-zemin: #000;
     position: fixed;
     inset: 0;
     z-index: 200;
-    color: var(--gor-yazi);
+    color: var(--yazi);
     touch-action: none;
     outline: none;
     opacity: 1;
@@ -375,8 +645,9 @@
   .perde {
     position: absolute;
     inset: 0;
-    background: var(--gor-zemin);
+    background: var(--zemin);
     opacity: calc(0.96 * var(--perde, 1));
+    transition: opacity var(--sure-hizli) var(--egri-cikis);
   }
   .sahne {
     position: absolute;
@@ -384,24 +655,26 @@
     display: grid;
     place-items: center;
     touch-action: none;
-    will-change: transform;
   }
   .sahne.anim {
-    transition: transform var(--sure-orta) var(--egri-cikis);
+    transition: transform var(--sure-orta) var(--egri-ac);
   }
   .sahne.video {
-    touch-action: auto;
+    touch-action: pan-y;
   }
-  /* The picture's box is computed in JS (yerlesim): fitted into the free area with its own aspect ratio, whatever the screen's
-     (16:10, 21:9, a tall phone), never cropped, never overflowing. A grid cell with max-height: 100% could not do this (its height
-     was the picture's own, so tall pictures ran off the screen). Thumbnail and full image share the box, so they line up exactly.
-     Resmin kutusu JS'te hesaplanır (yerlesim): boş alana kendi oranıyla sığdırılır, ekranın oranı ne olursa olsun (16:10, 21:9, uzun
-     telefon); hiç kırpılmaz, hiç taşmaz. max-height: 100%'lü ızgara hücresi bunu yapamazdı (yüksekliği resmin kendisininkiydi, uzun
-     resimler ekrandan taşıyordu). Küçük resim ile tam resim aynı kutuyu paylaşır, tam üst üste gelir. */
+  .video-alan {
+    position: absolute;
+    inset: 0;
+  }
+  /* Free area between the top bar (and optional caption bar) so fitted photos never overlap the chrome.
+     Üst çubuk (ve varsa açıklama çubuğu) arasındaki boş alan; sığdırılan fotoğraflar araçlara hiç binmez. */
   .alan {
     position: absolute;
-    inset: calc(60px + env(safe-area-inset-top)) 0 calc(60px + env(safe-area-inset-bottom));
+    inset: calc(60px + env(safe-area-inset-top)) 0 env(safe-area-inset-bottom);
     pointer-events: none;
+  }
+  .alan.aciklamali {
+    bottom: calc(64px + env(safe-area-inset-bottom));
   }
   .gor.tam-ekran .alan {
     inset: 0;
@@ -419,17 +692,19 @@
       height var(--sure-orta) var(--egri-cikis),
       opacity var(--sure-orta) var(--egri-cikis);
   }
-  /* An SVG is usually a drawing made for a light page: black lines would vanish on the black viewer.
-     SVG çoğu zaman açık sayfa için yapılmış bir çizimdir: siyah çizgiler siyah görüntüleyicide kaybolurdu. */
+  /* Keep dark-ink SVG drawings readable in dark themes using only theme variables.
+     Koyu çizgili SVG çizimlerini yalnızca tema değişkenleriyle koyu temada okunur tut. */
   .tam.vektor {
-    background: #f4f4f4;
+    background: var(--yazi);
+    border-radius: 8px;
   }
-  video {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
+  :global([data-tema="acik"]) .tam.vektor {
+    background: var(--yuzey-2);
+  }
+  @media (prefers-color-scheme: light) {
+    :global(:root:not([data-tema="koyu"])) .tam.vektor {
+      background: var(--yuzey-2);
+    }
   }
   .tam {
     opacity: 0;
@@ -437,15 +712,61 @@
   .tam.hazir {
     opacity: 1;
   }
+  .yukle-kap {
+    position: relative;
+    z-index: 2;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: var(--yuzey-2);
+    border: 1px solid var(--kenar-ince);
+    display: grid;
+    place-items: center;
+    color: var(--yazi);
+  }
+  .hata-kart {
+    position: relative;
+    z-index: 2;
+    max-width: 280px;
+    padding: 20px;
+    border-radius: 16px;
+    background: var(--yuzey-2);
+    border: 1px solid var(--kenar);
+    color: var(--yazi);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    text-align: center;
+  }
+  .hata-kart p {
+    margin: 0;
+    color: var(--yazi-2);
+    font-size: 0.9375rem;
+  }
+  .tekrar-dugme {
+    min-height: 44px;
+    padding: 0 16px;
+    border-radius: 12px;
+    background: var(--vurgu);
+    color: var(--vurgu-ustu);
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+  }
+
   .arac {
     position: absolute;
     left: 0;
     right: 0;
+    z-index: 5;
     display: flex;
     align-items: center;
     gap: 4px;
-    padding: 8px 8px;
-    background: rgb(0 0 0 / 0.55);
+    padding: 8px;
+    background: color-mix(in srgb, var(--zemin) 82%, transparent);
     transition: opacity var(--sure-orta) var(--egri-cikis);
   }
   .arac.gizli {
@@ -455,12 +776,12 @@
   .ust {
     top: 0;
     padding-top: calc(8px + env(safe-area-inset-top));
+    border-bottom: 1px solid color-mix(in srgb, var(--kenar-ince) 60%, transparent);
   }
   .alt {
     bottom: 0;
-    padding-bottom: calc(8px + env(safe-area-inset-bottom));
-    justify-content: space-between;
-    gap: 12px;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+    border-top: 1px solid color-mix(in srgb, var(--kenar-ince) 60%, transparent);
   }
   .baslik {
     flex: 1;
@@ -476,40 +797,78 @@
     white-space: nowrap;
   }
   .baslik span {
-    font-size: 12px;
-    opacity: 0.75;
+    font-size: 0.75rem;
+    color: var(--yazi-2);
   }
   .aciklama {
     flex: 1;
     margin: 0;
-    padding-left: 8px;
     max-height: 4.5em;
     overflow: auto;
     overflow-wrap: anywhere;
+    font-size: 0.9375rem;
+    line-height: 1.4;
   }
   .eylemler {
     display: flex;
+    align-items: center;
     gap: 4px;
+    flex: none;
   }
   .dugme {
     min-width: 44px;
     height: 44px;
-    border: 0;
     border-radius: 12px;
-    background: transparent;
-    color: var(--gor-yazi);
+    color: var(--yazi);
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
+    gap: 6px;
     padding: 0 10px;
-    cursor: pointer;
+    white-space: nowrap;
+    flex: none;
+    transition: background-color var(--sure-hizli) var(--egri-cikis);
+  }
+  @media (hover: hover) {
+    .dugme:hover:not(:disabled) {
+      background: var(--yuzey-3);
+    }
   }
   .dugme:disabled {
-    opacity: 0.35;
+    opacity: 0.4;
     cursor: default;
   }
-  .dugme.yazili {
-    background: rgb(255 255 255 / 0.12);
+
+  /* Side prev/next buttons on desktop / wide screens (touch phones swipe horizontally).
+     Masaüstü / geniş ekranlarda yan ileri/geri okları (telefonlar yatay kaydırır). */
+  .yan-ok {
+    display: none;
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 5;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--yuzey-2) 88%, transparent);
+    border: 1px solid var(--kenar);
+    color: var(--yazi);
+    box-shadow: var(--kat-2);
+    place-items: center;
+    transition: opacity var(--sure-hizli) var(--egri-cikis), background-color var(--sure-hizli) var(--egri-cikis);
+  }
+  .yan-ok.sol {
+    left: 16px;
+  }
+  .yan-ok.sag {
+    right: 16px;
+  }
+  @media (min-width: 600px), (hover: hover) and (pointer: fine) {
+    .yan-ok {
+      display: grid;
+    }
+    .yan-ok:hover {
+      background: var(--yuzey-3);
+    }
   }
 </style>

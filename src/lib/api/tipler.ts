@@ -98,8 +98,8 @@ export interface ZamanOgesi {
   tepkiler: Tepki[];
   /** The quoted message when this one is a reply · Bu bir yanıtsa alıntılanan mesaj */
   yanit: YanitBilgisi | null;
-  /** People whose latest read receipt is on this message (small rooms; never me) · Son okundu bilgisi bu mesajda olan kişiler (küçük odalar; ben asla) */
-  okuyanlar: KisiBilgisi[];
+  /** People whose latest read receipt is on this message, with read timestamps (never me or the sender) · Son okundu bilgisi bu mesajda olan kişiler, okuma zaman damgalarıyla (ben ve gönderen asla) */
+  okuyanlar: OkuyanKisi[];
   anket: AnketBilgisi | null;
   /** I may delete it · Silebilirim */
   silinebilir: boolean;
@@ -712,4 +712,55 @@ export interface OdaAyarYazimi {
   dizinde?: boolean;
   duyuru?: boolean;
   sifrele?: boolean;
+}
+
+/** Incremental room-list diff (event "odalar-fark"): only changed rooms and removed room ids · Artımlı oda listesi farkı ("odalar-fark"): yalnızca değişen odalar ve silinen kimlikler */
+export interface OdaListeFarki {
+  guncellenen: OdaOzeti[];
+  silinen: string[];
+}
+
+/** Incremental timeline diff (event "zaman-fark"): full ordered unique id list plus only new/changed items · Artımlı zaman çizelgesi farkı ("zaman-fark"): sıralı tam kimlik listesi ve yalnızca yeni/değişen öğeler */
+export interface ZamanFark {
+  odaId: string;
+  sira: string[];
+  degisen: ZamanOgesi[];
+  basaUlasildi: boolean;
+  sabitler: string[];
+  sabitleyebilir: boolean;
+}
+
+// ---- Message info (`matrix/olay_bilgisi.rs`) · Mesaj bilgisi ----
+export interface OkuyanKisi {
+  id: string;
+  ad: string;
+  avatarMxc: string | null;
+  /** Milliseconds since Unix epoch when read, if known · Biliniyorsa okuma zamanı (Unix epoch'tan beri ms) */
+  zaman: number | null;
+}
+
+export type CihazDogrulama = "dogrulandi" | "dogrulanmadi" | "bilinmiyor" | "sifresiz";
+
+export interface OlayBilgisi {
+  olayId: string;
+  gonderen: string;
+  gonderenAd: string;
+  gonderenAvatarMxc: string | null;
+  zaman: number;
+  duzenlendi: boolean;
+  sonDuzenlemeZamani: number | null;
+  sifreli: boolean;
+  cihazDogrulama: CihazDogrulama;
+  cihazId: string | null;
+  algoritma: string | null;
+  mesajTuru: string;
+  matrixTuru: string | null;
+  dosyaAdi: string | null;
+  boyut: number | null;
+  genislik: number | null;
+  yukseklik: number | null;
+  sureMs: number | null;
+  mime: string | null;
+  yanit: YanitBilgisi | null;
+  okuyanlar: OkuyanKisi[];
 }

@@ -1,19 +1,20 @@
 <!--
-  Add existing rooms to a space (bottom sheet on phones, 480px dialog on wide screens via AltSayfa).
+  Add existing rooms to a space (bottom sheet on phones, anchored card on wide screens via AltSayfa).
   Lists joined rooms not already in the space (`eklenebilirOdalar`), filters by name, dims rooms where the user is not an admin,
-  and adds selected rooms in one batch (`alanaOdaEkle`).
-  Var olan odaları alana ekleme (telefonda AltSayfa, geniş ekranda 480px pencere).
-  Alanda henüz olmayan katılınmış odaları listeler (`eklenebilirOdalar`), ada göre süzer, yetkisiz odaları soluk gösterir ve seçilenleri tek seferde ekler (`alanaOdaEkle`).
+  and adds selected rooms in one batch (`alanaOdaEkle`), with delayed skeleton loading and inline retry.
+  Var olan odaları alana ekleme (telefonda AltSayfa, geniş ekranda açılır kart).
+  Alanda henüz olmayan katılınmış odaları listeler (`eklenebilirOdalar`), ada göre süzer, yetkisiz odaları soluk gösterir ve seçilenleri
+  tek seferde ekler (`alanaOdaEkle`); gecikmeli iskelet yükleme ve satır içi yeniden dene içerir.
 -->
 <script lang="ts">
-  import { onMount } from "svelte";
+  import { onDestroy, onMount } from "svelte";
   import { alanaOdaEkle, eklenebilirOdalar } from "../api/komutlar";
-  import type { EklenebilirOda, Hata } from "../api/tipler";
+  import type { EklenebilirOda } from "../api/tipler";
   import { bildirim } from "../durum/bildirim.svelte";
-  import { t, type Anahtar as I18nAnahtar } from "../i18n";
+  import { t } from "../i18n";
   import AltSayfa from "./AltSayfa.svelte";
   import Avatar from "./Avatar.svelte";
-  import BosDurum from "./BosDurum.svelte";
+  import BosDurum, { hataCoz, zamanAsimli, type FormHata } from "./BosDurum.svelte";
   import Ikon from "./Ikon.svelte";
 
   let {
@@ -29,26 +30,43 @@
 
   let liste = $state<EklenebilirOda[]>([]);
   let yukleniyor = $state(true);
-  let hata = $state<Hata | null>(null);
-  let islemHata = $state<string | null>(null);
+  let iskeletGoster = $state(false);
+  let hata = $state<FormHata | null>(null);
+  let islemHata = $state<FormHata | null>(null);
   let sorgu = $state("");
   let secili = $state<Record<string, true>>({});
   let mesgul = $state(false);
+  let kapandi = false;
+  let iskeletTimer: ReturnType<typeof setTimeout> | undefined;
 
   async function yukle() {
     yukleniyor = true;
+    iskeletGoster = false;
     hata = null;
+    clearTimeout(iskeletTimer);
+    iskeletTimer = setTimeout(() => {
+      if (yukleniyor && !kapandi) iskeletGoster = true;
+    }, 400);
     try {
-      liste = await eklenebilirOdalar(alanId);
+      const sonuc = await zamanAsimli(eklenebilirOdalar(alanId));
+      if (!kapandi) liste = sonuc;
     } catch (e) {
-      hata = e as Hata;
+      if (!kapandi) hata = hataCoz(e);
     } finally {
-      yukleniyor = false;
+      clearTimeout(iskeletTimer);
+      if (!kapandi) {
+        yukleniyor = false;
+        iskeletGoster = false;
+      }
     }
   }
 
   onMount(() => {
     void yukle();
+  });
+  onDestroy(() => {
+    kapandi = true;
+    clearTimeout(iskeletTimer);
   });
 
   const suzulen = $derived.by(() => {
@@ -60,6 +78,7 @@
 
   function degistir(o: EklenebilirOda) {
     if (!o.yetkili || mesgul) return;
+    islemHata = null;
     if (secili[o.id]) delete secili[o.id];
     else secili[o.id] = true;
   }
@@ -69,7 +88,8 @@
     mesgul = true;
     islemHata = null;
     try {
-      const eklenen = await alanaOdaEkle(alanId, seciliIdler);
+      const eklenen = await zamanAsimli(alanaOdaEkle(alanId, seciliIdler));
+      if (kapandi) return;
       bildirim.goster(
         eklenen === 1 ? t("alanYonet.birOdaEklendi") : t("alanYonet.nOdaEklendi", { n: eklenen }),
         3000,
@@ -78,8 +98,8 @@
       oneklendi?.();
       onkapat();
     } catch (e) {
-      const err = e as Hata | undefined;
-      islemHata = err?.tur && err.tur !== "diger" ? t(`hata.${err.tur}` as I18nAnahtar) : err?.mesaj || t("hata.diger");
+      if (kapandi) return;
+      islemHata = hataCoz(e);
     } finally {
       mesgul = false;
     }
@@ -94,7 +114,7 @@
       <Ikon ad="ara" boyut={20} />
       <input bind:value={sorgu} placeholder={t("alanYonet.odaAra")} aria-label={t("alanYonet.odaAra")} autocomplete="off" spellcheck="false" />
       {#if sorgu}
-        <button type="button" class="temizle" onclick={() => (sorgu = "")} aria-label={t("eylem.temizle")}>
+        <button type="button" class="simge-dugme temizle" onclick={() => (sorgu = "")} aria-label={t("eylem.temizle")}>
           <Ikon ad="kapat" boyut={16} />
         </button>
       {/if}
@@ -102,9 +122,21 @@
   {/if}
 
   {#if yukleniyor}
-    <p class="orta">{t("alanYonet.yukleniyor")}</p>
+    {#if iskeletGoster}
+      <div class="ay-kart" aria-busy="true" aria-label={t("alanYonet.yukleniyor")}>
+        {#each [0, 1, 2] as i (i)}
+          <div class="ay-iskelet">
+            <span class="ay-iskelet-daire parilti"></span>
+            <span class="ay-iskelet-metin">
+              <span class="ay-iskelet-satir parilti" style:width="{55 + i * 12}%"></span>
+              <span class="ay-iskelet-satir kisa parilti"></span>
+            </span>
+          </div>
+        {/each}
+      </div>
+    {/if}
   {:else if hata}
-    <BosDurum maskot="hata" boyut={84} baslik={t("alanYonet.yuklenemedi")} metin={t(`hata.${hata.tur}` as I18nAnahtar)} eylem={t("eylem.tekrarDene")} onEylem={() => void yukle()} />
+    <BosDurum maskot="hata" boyut={84} baslik={t("alanYonet.yuklenemedi")} metin={hata.metin} eylem={t("eylem.tekrarDene")} onEylem={() => void yukle()} />
   {:else if liste.length === 0}
     <BosDurum maskot="selam" boyut={84} baslik={t("alanYonet.eklenecekYok")} metin={t("alanYonet.eklenecekYokAlt")} />
   {:else if suzulen.length === 0}
@@ -148,7 +180,14 @@
   {/if}
 
   {#if islemHata}
-    <p class="alan-hata" role="alert"><Ikon ad="uyari" boyut={16} /><span>{islemHata}</span></p>
+    <div class="alan-hata-kutu" role="alert">
+      <span class="alan-hata-metin"><Ikon ad="uyari" boyut={16} /><span>{islemHata.metin}</span></span>
+      {#if islemHata.tekrarlanabilir}
+        <div class="alan-hata-eylem">
+          <button type="button" class="buton metin" disabled={mesgul} onclick={() => void ekle()}>{t("eylem.yenidenDene")}</button>
+        </div>
+      {/if}
+    </div>
   {/if}
 
   {#snippet altlik()}
@@ -165,13 +204,13 @@
 </AltSayfa>
 
 <style>
-  .aciklama { font-size: .875rem; line-height: 1.4; color: var(--yazi-2); }
-  .ara { min-height: 48px; padding: 0 12px; }
-  .temizle { flex: none; width: 32px; height: 32px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: var(--yazi-2); }
-  .orta { text-align: center; font-size: .875rem; color: var(--yazi-2); padding: 24px 0; }
+  .aciklama { font-size: .875rem; line-height: 1.45; color: var(--yazi-2); }
+  .ara { min-height: 48px; padding: 0 4px 0 12px; }
+  .temizle { color: var(--yazi-2); }
   .liste { display: grid; gap: 2px; margin: 0 -8px; }
   .satir {
     width: 100%; min-height: 56px; padding: 8px; border-radius: 14px; display: flex; align-items: center; gap: 12px; text-align: left;
+    transition: background-color var(--sure-hizli) var(--egri-cikis);
   }
   @media (hover: hover) { .satir:not(:disabled):hover { background: var(--yuzey-2); } }
   .satir:not(:disabled):active { background: var(--yuzey-2); }

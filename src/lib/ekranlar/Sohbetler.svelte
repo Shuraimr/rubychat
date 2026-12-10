@@ -7,7 +7,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { odaSabitle, okunduIsaretle } from "../api/komutlar";
-  import type { OdaOzeti } from "../api/tipler";
   import BaglamMenusu, { type MenuEylemi } from "../bilesenler/BaglamMenusu.svelte";
   import { bildirim } from "../durum/bildirim.svelte";
   import AltSayfa from "../bilesenler/AltSayfa.svelte";
@@ -16,7 +15,9 @@
   import EsitlemeSeridi from "../bilesenler/EsitlemeSeridi.svelte";
   import Ikon from "../bilesenler/Ikon.svelte";
   import Zil from "../bilesenler/Zil.svelte";
+  import KlasorGostergesi from "../bilesenler/KlasorGostergesi.svelte";
   import KlasorSekmeleri, { type Sekme } from "../bilesenler/KlasorSekmeleri.svelte";
+  import { hareketVar } from "../hareket";
   import { tercihler } from "../durum/tercihler.svelte";
   import { klavye } from "../klavyeKisayol.svelte";
   import Maskot from "../bilesenler/Maskot.svelte";
@@ -34,6 +35,7 @@
   import { istekler } from "../durum/istekler.svelte";
   import Avatar from "../bilesenler/Avatar.svelte";
   import { odalar, type Suzgec } from "../durum/odalar.svelte";
+  import { onYukle } from "../durum/onYukle.svelte";
   import { sohbetChipleri, type SekmeId } from "../durum/sohbetChipleri.svelte";
   import { t, type Anahtar as TrAnahtar } from "../i18n";
   import { bildirimIzni, bildirimIzniAc } from "../bildirim-sistem";
@@ -61,13 +63,63 @@
     yeniSayfa = "kisi";
   });
 
+  // Stable per-row callbacks (take room id) so unchanged SohbetSatiri rows keep identical props.
+  // Satır başına sabit geri çağırmalar (oda kimliği alır): değişmeyen SohbetSatiri satırları aynı prop'ları korur.
+  function odaSec(odaId: string) {
+    const o = odalar.liste.find((x) => x.id === odaId);
+    if (o?.davet) istekler.ac();
+    else gezinme.odaAc(odaId);
+  }
+
   // Long press on a row: pin it (quick switcher, top of the list) · Satıra uzun bas: sabitle (hızlı geçiş, listenin başı)
   let menu = $state<{ x: number; y: number; eylemler: MenuEylemi[] } | null>(null);
-  function odaMenusu(o: OdaOzeti, x: number, y: number) {
-    if (o.davet) return;
+  function odaMenusu(odaId: string, x: number, y: number) {
+    const o = odalar.liste.find((x) => x.id === odaId);
+    if (!o || o.davet) return;
     const eylemler: MenuEylemi[] = [{ ikon: "sabitle", etiket: t(o.sabit ? "sohbetler.sabitKaldir" : "sohbetler.sabitle"), calistir: () => void odaSabitle(o.id, !o.sabit).catch(() => bildirim.goster(t("sohbetler.sabitHata"), 4000, { tur: "hata" })) }];
     if (o.okunmamis > 0) eylemler.push({ ikon: "onay", etiket: t("sohbetler.okundu"), calistir: () => void okunduIsaretle(o.id).catch(() => {}) });
     menu = { x, y, eylemler };
+  }
+
+  /** Reports visible room ids to the preloader after scrolling settles (~250 ms debounce, passive scroll). */
+  /** Kaydırma durulunca (~250 ms gecikme, pasif scroll) ekranda görünen oda kimliklerini ön yükleyiciye bildirir. */
+  function gorunenIzle(node: HTMLElement, secenek: { aktif: boolean }) {
+    let aktif = secenek.aktif;
+    let zamanlayici: ReturnType<typeof setTimeout> | undefined;
+    const bildir = () => {
+      if (!aktif) return;
+      const r = node.getBoundingClientRect();
+      if (r.width === 0 || r.height === 0) return;
+      const ustSinir = r.top + tepeYuk;
+      const altSinir = r.bottom;
+      const satirlar = node.querySelectorAll<HTMLElement>("[data-oda-id]");
+      const idler: string[] = [];
+      for (const s of satirlar) {
+        const sr = s.getBoundingClientRect();
+        if (sr.bottom <= ustSinir) continue;
+        if (sr.top >= altSinir) break;
+        const id = s.dataset.odaId;
+        if (id) idler.push(id);
+      }
+      if (idler.length > 0) onYukle.gorunenler(idler);
+    };
+    const planla = () => {
+      if (!aktif) return;
+      clearTimeout(zamanlayici);
+      zamanlayici = setTimeout(bildir, 250);
+    };
+    node.addEventListener("scroll", planla, { passive: true });
+    return {
+      update(yeni: { aktif: boolean }) {
+        const degisti = !aktif && yeni.aktif;
+        aktif = yeni.aktif;
+        if (degisti) planla();
+      },
+      destroy() {
+        clearTimeout(zamanlayici);
+        node.removeEventListener("scroll", planla);
+      },
+    };
   }
   let cipDuzenle = $state(false);
   const telefon = $derived(gezinme.sekil === "telefon");
@@ -84,9 +136,12 @@
   const sayiOf = (id: SekmeId) => (id === "okunmamis" ? odalar.okunmamisOda : id === "davetler" ? odalar.davetler.length : 0);
 
   let tepeYuk = $state(132);
+  let ustYuk = $state(62);
   let secili = $state<string>("tumu");
   /** Fractional folder position while the finger swipes (drives the tab indicator) · Parmak kaydırırken kesirli klasör konumu (sekme göstergesini sürer) */
   let ilerleme = $state(0);
+  /** True while the user is actively swiping horizontally between folders on phone · Telefonda kullanıcı klasörler arasında yatay kaydırırken true */
+  let klasorKaydiriliyor = $state(false);
 
   // Spaces are tabs only on phones: the rail already reaches "Alanlar" on the wider shapes (no repeated destinations).
   // Alanlar yalnızca telefonda sekmedir: geniş şekillerde ray "Alanlar"a zaten ulaştırır (hedefler tekrarlanmaz).
@@ -102,6 +157,7 @@
     }
     return sonuc;
   });
+  const gostergeAcik = $derived(telefon && sohbetChipleri.klasorKaydir && sekmeler.length > 1 && klasorKaydiriliyor);
   // A tab that disappeared (hidden, space left) falls back to "Tümü". · Kaybolan sekme "Tümü"ne düşer.
   $effect(() => {
     if (!sekmeler.some((s) => s.id === secili)) secili = "tumu";
@@ -141,26 +197,47 @@
   {:else}
     <!-- Two storeys: the title row slides away while reading down (with the dock), the folder tray stays. Lists scroll under both. -->
     <!-- İki kat: başlık satırı aşağı okurken (dock ile birlikte) kayıp gider, klasör tepsisi kalır. Listeler ikisinin altına kayar. -->
-    <div class="tepe" class:kompakt={telefon && kabuk.altGizli} bind:clientHeight={tepeYuk}>
-      <header class="ust" inert={telefon && kabuk.altGizli}>
-        <span class="basliklar">
-          <h1>{t("sohbetler.baslik")}</h1>
-          {#if odalar.ilkListeGeldi}<span class="ozet" class:var={odalar.okunmamisOda > 0}>{odalar.okunmamisOda > 0 ? t("sohbetler.ozetOkunmamis", { o: odalar.okunmamisOda, n: odalar.suz("tumu").length }) : t("sohbetler.ozet", { n: odalar.suz("tumu").length })}</span>{/if}
-        </span>
-        <span class="ust-eylemler">
-          <!-- Bell stays here only on portrait phones; wider layouts and landscape phones keep it in the rail/strip. -->
-          <!-- Zil burada yalnızca dikey telefonda durur; geniş düzenlerde ve yatay telefonda rayda/şerittedir. -->
-          {#if telefon}<Zil />{/if}
-          <button class="duzenle" aria-label={t("sohbetler.cipEkle")} onclick={() => (cipDuzenle = true)}><Ikon ad="ayar" boyut={22} /></button>
-        </span>
-      </header>
-      <div class="tepsi"><KlasorSekmeleri {sekmeler} {secili} {ilerleme} sec={sekmeSec} /><EsitlemeSeridi /></div>
+    <div class="tepe" class:yuzen={telefon} class:kompakt={telefon && kabuk.altGizli} style:--ust-kay="{ustYuk}px" bind:clientHeight={tepeYuk}>
+      <div class="ust-sar" bind:clientHeight={ustYuk}>
+        <header class="ust" inert={telefon && kabuk.altGizli}>
+          <span class="basliklar">
+            <h1>{t("sohbetler.baslik")}</h1>
+            {#if odalar.ilkListeGeldi}<span class="ozet" class:var={odalar.okunmamisOda > 0}>{odalar.okunmamisOda > 0 ? t("sohbetler.ozetOkunmamis", { o: odalar.okunmamisOda, n: odalar.suz("tumu").length }) : t("sohbetler.ozet", { n: odalar.suz("tumu").length })}</span>{/if}
+          </span>
+          <span class="ust-eylemler">
+            <!-- Bell stays here only on portrait phones; wider layouts and landscape phones keep it in the rail/strip. -->
+            <!-- Zil burada yalnızca dikey telefonda durur; geniş düzenlerde ve yatay telefonda rayda/şerittedir. -->
+            {#if telefon}<Zil />{/if}
+            <button class="duzenle" aria-label={t("sohbetler.cipEkle")} onclick={() => (cipDuzenle = true)}><Ikon ad="ayar" boyut={22} /></button>
+          </span>
+        </header>
+      </div>
+      <div class="klasor-bolgesi">
+        <div class="tepsi" class:gosterge-gizli={gostergeAcik} inert={gostergeAcik}>
+          <KlasorSekmeleri {sekmeler} {secili} {ilerleme} sec={sekmeSec} />
+          {#if !telefon}<EsitlemeSeridi />{/if}
+        </div>
+        {#if telefon && sekmeler.length > 1}
+          <div class="gosterge-yer" aria-hidden="true">
+            <KlasorGostergesi toplam={sekmeler.length} {ilerleme} gorunur={gostergeAcik} />
+          </div>
+        {/if}
+      </div>
+      {#if telefon}<div class="esitleme-sar"><EsitlemeSeridi /></div>{/if}
     </div>
-    <div class="perde" aria-hidden="true"></div>
+    {#if !telefon}<div class="perde" aria-hidden="true"></div>{/if}
 
-    <!-- Folders. On phones a swipe belongs to the main pages (Sohbetler · Alanlar · Ben) unless the folder swipe is switched on; folders are then chosen from the tray. -->
-    <!-- Klasörler. Telefonda kaydırma, klasör kaydırması açılmadıkça ana sayfalarındır (Sohbetler · Alanlar · Ben); klasör tepsiden seçilir. -->
-    <Sayfalayici sayfalar={sekmeler.map((s) => s.id)} {secili} sec={sekmeSec} ilerle={(f) => (ilerleme = f)} kilitli={telefon && !sohbetChipleri.klasorKaydir}>
+    <!-- Folders. On phones a swipe over the list changes folders by default (main pages use the dock); toggling the setting off restores main-page swiping. -->
+    <!-- Klasörler. Telefonda liste üstünde kaydırma varsayılan olarak klasör değiştirir (ana sayfalar dock'tan); ayar kapatılırsa ana sayfa kaydırması geri gelir. -->
+    <Sayfalayici
+      sayfalar={sekmeler.map((s) => s.id)}
+      {secili}
+      sec={sekmeSec}
+      ilerle={(f) => (ilerleme = f)}
+      kaydirmaDegis={(aktif) => (klasorKaydiriliyor = aktif && hareketVar())}
+      kilitli={telefon && !sohbetChipleri.klasorKaydir}
+      sinirli={telefon && sohbetChipleri.klasorKaydir}
+    >
       {#snippet sayfa(id)}
         {@const alan = id.startsWith("alan:") ? alanlar.ust.find((a) => `alan:${a.id}` === id) : undefined}
         {@const satirlar = odalar.suz(id as Suzgec)}
@@ -168,7 +245,7 @@
           {#if alan}
             <AlanGorunumu adim={{ id: alan.id, ad: alan.ad }} gomulu />
           {:else}
-            <div class="liste" use:altKaydirma>
+            <div class="liste" use:altKaydirma use:gorunenIzle={{ aktif: id === secili }}>
               {#if izinKarti}
                 <div class="izin-karti">
                   <span class="izin-simge"><Ikon ad="zil" boyut={20} /></span>
@@ -205,11 +282,11 @@
                 {/if}
               {:else}
                 {#each satirlar as oda (oda.id)}
-                  <SohbetSatiri {oda} secili={!telefon && gezinme.acikOdaId === oda.id} taslak={odalar.taslaklar[oda.id] ?? ""} sec={() => (oda.davet ? istekler.ac() : gezinme.odaAc(oda.id))} uzun={(x, y) => odaMenusu(oda, x, y)} />
+                  <SohbetSatiri {oda} secili={!telefon && gezinme.acikOdaId === oda.id} taslak={odalar.taslaklar[oda.id] ?? ""} sec={odaSec} uzun={odaMenusu} />
                 {/each}
               {/if}
               <!-- Room for the bottom bar (dock on portrait phone, search pill + "+" on wide desktop & landscape phone) · Alt çubuk için yer (dikey telefonda dock, geniş masaüstü ve yatay telefonda arama hapı + "+") -->
-              {#if !duzen.kompakt}<div class="alt-bosluk"></div>{/if}
+              {#if telefon || !duzen.kompakt}<div class="alt-bosluk"></div>{/if}
             </div>
           {/if}
         </div>
@@ -241,7 +318,7 @@
       </div>
       {#if telefon}
         <div class="cip-satir">
-          <span class="cip-ad cip-metinli"><strong>{t("sohbetler.klasorKaydir")}</strong><small>{t("sohbetler.klasorKaydirAlt")}</small></span>
+          <span class="cip-ad cip-metinli"><strong>{t("sohbetler.klasorKaydir")}</strong><small>{t("gezinti.klasorKaydirAlt")}</small></span>
           <Anahtar acik={sohbetChipleri.klasorKaydir} degis={(v) => sohbetChipleri.klasorKaydirYaz(v)} etiket={t("sohbetler.klasorKaydir")} />
         </div>
       {/if}
@@ -265,9 +342,57 @@
   .duzenle { flex: none; width: 44px; height: 44px; border-radius: 22px; display: inline-flex; align-items: center; justify-content: center; background: var(--yuzey-2); color: var(--yazi-2); }
   .ust-eylemler { flex: none; display: inline-flex; align-items: center; gap: 8px; }
   .duzenle:active { background: var(--yuzey-3); }
-  .tepsi { margin: 0 12px 8px; overflow: hidden; border-radius: 28px; background: var(--yuzey-2); box-shadow: var(--kat-2); }
+  .klasor-bolgesi { position: relative; }
+  .tepsi { margin: 0 12px 8px; overflow: hidden; border-radius: 28px; background: var(--yuzey-2); box-shadow: var(--kat-2); transition: opacity var(--sure-orta) var(--egri-cikis), transform var(--sure-orta) var(--egri-ac); }
+  .tepsi.gosterge-gizli { opacity: 0; transform: scale3d(.78, .86, 1); pointer-events: none; transition-duration: var(--sure-cikis); }
+  .gosterge-yer { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
   /* The sync strip is the tray's lower storey. · Eşitleme şeridi tepsinin alt katıdır. */
   .tepsi :global(.serit) { border-bottom: 0; border-top: 1px solid var(--kenar-ince); }
+
+  /* Phone floating translucent header + folder panels: detached from edges, 1px bright inner rim, layered shadows, no blur. */
+  /* Telefon yüzen yarı saydam başlık + klasör panelleri: kenarlardan ayrık, 1px iç parlak çizgi, katmanlı gölge, bulanıklık yok. */
+  .tepe.yuzen {
+    --yuzen-parlak: color-mix(in srgb, var(--yazi) 12%, transparent);
+    --yuzen-ic: color-mix(in srgb, var(--yazi) 5%, transparent);
+    padding: calc(env(safe-area-inset-top) + 8px) 12px 6px;
+    pointer-events: none;
+  }
+  @media (prefers-color-scheme: light) {
+    :global(:root:not([data-tema="koyu"])) .tepe.yuzen {
+      --yuzen-parlak: color-mix(in srgb, var(--yuzey-3) 90%, transparent);
+      --yuzen-ic: color-mix(in srgb, var(--yuzey-3) 60%, transparent);
+    }
+  }
+  :global(:root[data-tema="acik"]) .tepe.yuzen {
+    --yuzen-parlak: color-mix(in srgb, var(--yuzey-3) 90%, transparent);
+    --yuzen-ic: color-mix(in srgb, var(--yuzey-3) 60%, transparent);
+  }
+  .tepe.yuzen.kompakt { transform: translate3d(0, calc(-1 * var(--ust-kay, 3.875rem)), 0); }
+  .tepe.yuzen .ust-sar { padding-bottom: 6px; }
+  .tepe.yuzen .ust {
+    pointer-events: auto;
+    height: auto;
+    min-height: 3.5rem;
+    padding: .3125rem .4375rem .3125rem 1rem;
+    border-radius: 22px;
+    background: color-mix(in srgb, var(--yuzey-2) 88%, transparent);
+    border: 1px solid color-mix(in srgb, var(--kenar) 65%, transparent);
+    box-shadow: inset 0 1px 0 var(--yuzen-parlak), inset 0 0 0 1px var(--yuzen-ic), var(--kat-1), var(--kat-2);
+  }
+  .tepe.yuzen h1 { font-size: 1.375rem; }
+  .tepe.yuzen h1, .tepe.yuzen .ozet { text-shadow: none; padding: 0; margin: 0; }
+  .tepe.yuzen .duzenle, .tepe.yuzen :global(.zil:not(.acik)) { background: color-mix(in srgb, var(--yuzey-3) 76%, transparent); }
+  .tepe.yuzen .duzenle:active { background: var(--yuzey-3); }
+  .tepe.yuzen .tepsi {
+    pointer-events: auto;
+    margin: 0;
+    border-radius: 24px;
+    background: color-mix(in srgb, var(--yuzey-2) 88%, transparent);
+    border: 1px solid color-mix(in srgb, var(--kenar) 65%, transparent);
+    box-shadow: inset 0 1px 0 var(--yuzen-parlak), inset 0 0 0 1px var(--yuzen-ic), var(--kat-1), var(--kat-2);
+  }
+  .esitleme-sar { pointer-events: auto; }
+  .esitleme-sar :global(.serit) { margin-top: 6px; border-radius: 16px; border: 1px solid color-mix(in srgb, var(--kenar) 55%, transparent); box-shadow: var(--kat-1); }
 
   .sayfa { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   .sayfa.alan { padding-top: var(--tepe-yer); }
@@ -278,9 +403,11 @@
   .izin-ac { flex: none; min-width: 3.5rem; min-height: 2.75rem; padding: 0 1rem; border-radius: 1.375rem; background: var(--vurgu); color: var(--vurgu-ustu); font-weight: 600; }
   .liste { contain: layout style; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-top: var(--tepe-yer); scroll-padding: var(--tepe-yer) 0 var(--dock-yer, 96px); }
   :global([data-yogunluk="kompakt"]) .ust { height: 3.75rem; padding: 0 .625rem 0 .75rem; }
+  :global([data-yogunluk="kompakt"]) .tepe.yuzen .ust { height: auto; min-height: 3.25rem; padding: .25rem .375rem .25rem .875rem; }
   :global([data-yogunluk="kompakt"]) .tepsi { margin: 0 10px 6px; }
+  :global([data-yogunluk="kompakt"]) .tepe.yuzen .tepsi { margin: 0; }
   :global([data-yogunluk="kompakt"]) .iskelet { min-height: var(--liste-satir-boy); padding: 0 .75rem; }
-  .alt-bosluk { height: var(--dock-yer, 4.75rem); }
+  .alt-bosluk { flex: none; height: var(--dock-yer, 4.75rem); }
   .istek-karti { width: calc(100% - 1.5rem); margin: 0 .75rem .5rem; min-height: 4rem; padding: .625rem 1rem; display: flex; align-items: center; gap: .75rem; text-align: left; background: var(--ton); color: var(--ton-ustu); border-radius: 1.5rem; }
   .istek-karti small { color: inherit; opacity: .85; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .yuzler { display: flex; flex: none; }

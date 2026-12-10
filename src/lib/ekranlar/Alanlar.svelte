@@ -9,11 +9,13 @@
   arka uçtaki alan grafiğiyle (adlar, çocuk sayıları) inceltilir; o çağrı başarısız olursa ilk sürüm olduğu gibi kalır.
 -->
 <script lang="ts">
+  import { onDestroy } from "svelte";
   import type { AlanOgesi } from "../api/tipler";
   import AlanSatiri from "../bilesenler/AlanSatiri.svelte";
   import Baslik from "../bilesenler/Baslik.svelte";
   import BosDurum from "../bilesenler/BosDurum.svelte";
   import Ikon from "../bilesenler/Ikon.svelte";
+  import OdaKesfet from "../bilesenler/OdaKesfet.svelte";
   import { alanlar } from "../durum/alanlar.svelte";
   import { gezinme } from "../durum/gezinme.svelte";
   import { altKaydirma } from "../durum/kabuk.svelte";
@@ -22,12 +24,14 @@
   import { geriKaydir } from "../geriKaydir";
   import { t } from "../i18n";
   import AlanGorunumu from "./AlanGorunumu.svelte";
-  import OdaKesfet from "../bilesenler/OdaKesfet.svelte";
 
   /** gomulu = shown inside a folder tab of the chat list (no big header) · gomulu = sohbet listesinin bir klasör sekmesinin içinde (büyük başlık yok) */
   let { gomulu = false }: { gomulu?: boolean } = $props();
   let kesfetAcik = $state(false);
   let kesfetTur = $state<"" | "alan">("");
+  let kenar = $state(false);
+  let iskeletGoster = $state(false);
+  let iskeletTimer: ReturnType<typeof setTimeout> | undefined;
 
   function kesfetAc(tur: "" | "alan" = "") {
     // Wide screens use the dedicated Explore tab; phones keep the modal sheet.
@@ -39,6 +43,7 @@
     kesfetTur = tur;
     kesfetAcik = true;
   }
+
   // The graph lives in the state module (memory): coming back draws it at once. · Grafik durum modülünde (bellekte): geri gelince hemen çizilir.
   const grafik = $derived(alanlar.grafik);
   let kok: HTMLDivElement | undefined = $state();
@@ -59,23 +64,61 @@
     })),
   );
   const liste = $derived(grafik ?? yedek);
+  const ilkYukleme = $derived(!odalar.ilkListeGeldi && liste.length === 0);
+
+  $effect(() => {
+    clearTimeout(iskeletTimer);
+    if (!ilkYukleme) {
+      iskeletGoster = false;
+      return;
+    }
+    iskeletTimer = setTimeout(() => {
+      iskeletGoster = true;
+    }, 400);
+    return () => clearTimeout(iskeletTimer);
+  });
+  onDestroy(() => clearTimeout(iskeletTimer));
 </script>
 
 <div class="alanlar">
   <div class="kok" class:itildi={alanlar.yigin.length > 0} inert={alanlar.yigin.length > 0} bind:this={kok}>
-    {#if !gomulu}<Baslik baslik={t("alanlar.baslik")} />{/if}
-    {#if liste.length === 0}
-      <BosDurum maskot="selam" baslik={t("alanlar.bosBaslik")} metin={t("alanlar.aciklama")} eylem={t("alanlar.kesfet")} onEylem={() => kesfetAc("alan")} />
+    {#if !gomulu}<Baslik baslik={t("alanlar.baslik")} {kenar} />{/if}
+    {#if ilkYukleme}
+      {#if iskeletGoster}
+        <div class="ay-icerik" aria-busy="true" aria-label={t("alanlar.yukleniyor")}>
+          <section class="ay-bolum">
+            <div class="ay-kart">
+              {#each [0, 1, 2] as i (i)}
+                <div class="ay-iskelet">
+                  <span class="ay-iskelet-daire parilti"></span>
+                  <span class="ay-iskelet-metin">
+                    <span class="ay-iskelet-satir parilti" style:width="{50 + i * 12}%"></span>
+                    <span class="ay-iskelet-satir kisa parilti"></span>
+                  </span>
+                </div>
+              {/each}
+            </div>
+          </section>
+        </div>
+      {/if}
+    {:else if liste.length === 0}
+      <div class="bos-kap">
+        <BosDurum maskot="selam" baslik={t("alanlar.bosBaslik")} metin={t("alanlar.aciklama")} eylem={t("alanlar.kesfet")} onEylem={() => kesfetAc("alan")} />
+      </div>
     {:else}
-      <div class="liste" use:altKaydirma>
-        <button type="button" class="kesfet-satir" data-dalga onclick={() => kesfetAc("")}>
-          <span class="kesfet-ikon"><Ikon ad="pusula" boyut={22} /></span>
-          <span class="kesfet-ad">{t("dock.kesfet")}</span>
-          <Ikon ad="sagOk" boyut={20} />
-        </button>
-        {#each liste as a (a.id)}
-          <AlanSatiri oge={a} ac={() => alanlar.ac(a.id, a.ad)} />
-        {/each}
+      <div class="liste" use:altKaydirma onscroll={(e) => (kenar = e.currentTarget.scrollTop > 0)}>
+        <div class="liste-ic">
+          {#if !gezinme.genis && !gezinme.yatay}
+            <button type="button" class="kesfet-satir" data-dalga onclick={() => kesfetAc("")}>
+              <span class="ay-simge" style:--r="var(--tas-safir)"><Ikon ad="pusula" boyut={20} /></span>
+              <span class="kesfet-ad">{t("dock.kesfet")}</span>
+              <Ikon ad="sagOk" boyut={20} />
+            </button>
+          {/if}
+          {#each liste as a (a.id)}
+            <AlanSatiri oge={a} ac={() => alanlar.ac(a.id, a.ad)} />
+          {/each}
+        </div>
       </div>
     {/if}
   </div>
@@ -90,20 +133,25 @@
 {#if kesfetAcik}<OdaKesfet ilkTur={kesfetTur} onkapat={() => (kesfetAcik = false)} />{/if}
 
 <style>
-  .alanlar { position: relative; overflow: hidden; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .alanlar { container-type: inline-size; position: relative; overflow: hidden; flex: 1; min-height: 0; display: flex; flex-direction: column; }
   .kok { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   .katman { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--zemin); box-shadow: -8px 0 24px rgb(0 0 0 / .25); touch-action: pan-y; }
   .kok, .katman { transition: transform var(--sure-ekran) var(--egri-ac); }
   .itildi { transform: translate3d(-25%, 0, 0); }
+  .bos-kap { flex: 1; display: flex; align-items: center; justify-content: center; }
   .liste { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: calc(var(--dock-yer, 16px) + 8px); }
+  .liste-ic { width: 100%; }
+  @container (min-width: 760px) {
+    .liste-ic { max-width: 45rem; margin: 0 auto; padding: 12px 1.5rem 0; }
+  }
   .kesfet-satir {
     width: 100%; min-height: var(--liste-satir-boy, 4.5rem); padding: var(--liste-satir-py, .5rem) 1rem var(--liste-satir-py, .5rem) var(--liste-satir-px, 1rem);
     display: flex; align-items: center; gap: var(--liste-satir-ara, .75rem); text-align: left; color: var(--yazi);
     border-bottom: 1px solid var(--kenar-ince);
+    transition: background-color var(--sure-hizli) var(--egri-cikis);
   }
-  @media (hover: hover) { .kesfet-satir:hover { background: var(--yuzey-1); } }
-  .kesfet-satir:active { background: var(--yuzey-2); }
+  @media (hover: hover) { .kesfet-satir:hover { background: var(--yuzey-2); } }
+  .kesfet-satir:active { background: var(--yuzey-3); }
   .kesfet-satir > :global(svg) { color: var(--yazi-2); flex: none; }
-  .kesfet-ikon { width: 48px; height: 48px; border-radius: 12px; display: grid; place-items: center; background: var(--ton); color: var(--ton-ustu); flex: none; }
   .kesfet-ad { flex: 1; min-width: 0; font-weight: 600; font-size: 1rem; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 </style>

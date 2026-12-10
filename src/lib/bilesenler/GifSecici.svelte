@@ -15,6 +15,7 @@
   import { tercihler } from "../durum/tercihler.svelte";
   import { masaustuLinux } from "../pano";
   import { t } from "../i18n";
+  import Ikon from "./Ikon.svelte";
   import Maskot from "./Maskot.svelte";
 
   let {
@@ -147,6 +148,15 @@
       aria-label={t("gif.araYer")}
       autocomplete="off"
     />
+    {#if sorgu}
+      <button
+        type="button"
+        class="ara-temizle"
+        aria-label={t("eylem.temizle")}
+        onmousedown={(e) => e.preventDefault()}
+        onclick={() => { sorgu = ""; clearTimeout(zamanlayici); void yukle(); }}
+      ><Ikon ad="kapat" boyut={16} /></button>
+    {/if}
   </div>
   {#if hata}
     <p class="bos-metin">{t("gif.hata")}</p>
@@ -179,4 +189,5 @@
   .bos strong { color: var(--yazi); }
   .bos-metin { text-align: center; padding: 1.5rem; color: var(--yazi-2); font-size: .875rem; }
   .atif { text-align: center; font-size: .75rem; color: var(--yazi-2); }
+  .ara-temizle { flex: none; width: 2.75rem; height: 2.75rem; margin-right: -.5rem; display: inline-flex; align-items: center; justify-content: center; color: var(--yazi-2); border-radius: 50%; }
 </style>

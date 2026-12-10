@@ -9,6 +9,7 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import type { RaporSatiri } from "../api/tipler";
+  import { asagiKaydir } from "../asagiKaydir";
   import { bildirim } from "../durum/bildirim.svelte";
   import { gezinme } from "../durum/gezinme.svelte";
   import {
@@ -29,6 +30,7 @@
 
   let kutu: HTMLDivElement | undefined = $state();
   let tepsiYardimAcik = $state(false);
+  let gizli = $state(false);
 
   const gruplu = $derived(
     GRUPLAR.map((grup) => ({
@@ -45,6 +47,7 @@
   $effect(() => {
     if (!kurulum.acik) return;
     tepsiYardimAcik = false;
+    gizli = false;
     const katmanId = untrack(() => gezinme.katmanAc(() => kurulumRaporuKapat()));
     queueMicrotask(() => kutu?.focus());
     return () => gezinme.katmanBirak(katmanId);
@@ -72,7 +75,7 @@
   }
 
   const giris = (n: Element) => (gezinme.genis ? perdeGir(n) : sayfaGir(n));
-  const cikis = (n: Element) => (gezinme.genis ? perdeCik(n) : sayfaCik(n));
+  const cikis = (n: Element) => (gizli ? { duration: 0 } : gezinme.genis ? perdeCik(n) : sayfaCik(n));
 </script>
 
 {#if kurulum.acik}
@@ -88,6 +91,15 @@
       aria-label={t("kurulumRaporu.baslik")}
       tabindex="-1"
       bind:this={kutu}
+      use:asagiKaydir={{
+        etkin: () => !gezinme.genis,
+        kapat: () => {
+          gizli = true;
+          kapat();
+        },
+        tutamakSecici: ".ust-cubuk",
+      }}
+      style:visibility={gizli ? "hidden" : undefined}
       in:giris
       out:cikis
     >

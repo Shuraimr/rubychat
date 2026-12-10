@@ -2,23 +2,25 @@
   "Yeni sohbet" sheet. Type a name, a username or a full Matrix id: the server's user directory is searched as you type
   (`kullanici_ara`), a full id (or "name" → @name:my-server) is offered as the first row, and with an empty field the people you
   already talk to are listed. A tap opens the encrypted DM (the existing one when there is one). Backend: `dm_ac`.
+  Shows inline validation and retryable error banners without losing the typed query.
   "Yeni sohbet" sayfası. Ad, kullanıcı adı ya da tam Matrix kimliği yaz: yazdıkça sunucunun kullanıcı dizini aranır
   (`kullanici_ara`), tam kimlik (ya da "ad" → @ad:benim-sunucum) ilk satırda önerilir; alan boşken zaten konuştuğun kişiler listelenir.
   Dokununca şifreli DM açılır (varsa mevcut olan). Arka uç: `dm_ac`.
+  Satır içi doğrulama ve yazılan sorguyu koruyan yeniden dene destekli hata şeritleri gösterir.
 -->
 <script lang="ts">
   import { onDestroy } from "svelte";
   import { dmAc, kullaniciAra } from "../api/komutlar";
   import type { BulunanKisi } from "../api/tipler";
-  import { bildirim } from "../durum/bildirim.svelte";
+  import { duzen } from "../durum/duzen.svelte";
   import { gezinme } from "../durum/gezinme.svelte";
   import { odalar } from "../durum/odalar.svelte";
   import { oturum } from "../durum/oturum.svelte";
-  import { t, type Anahtar } from "../i18n";
+  import { t } from "../i18n";
   import AltSayfa from "./AltSayfa.svelte";
   import Avatar from "./Avatar.svelte";
+  import { hataCoz, zamanAsimli, type FormHata } from "./BosDurum.svelte";
   import Ikon from "./Ikon.svelte";
-  import { duzen } from "../durum/duzen.svelte";
 
   // `kisayol`: on wide screens there is no dock "Yeni" menu, so the sheet carries group and space creation. Discover lives on the side rail;
   // only the compact layout (room strip instead of the rail) keeps it here, so it is never in two places and never missing.
@@ -34,13 +36,20 @@
     /** Render only the form body without AltSayfa (used inside the desktop New menu card) · AltSayfa olmadan yalnızca form gövdesini çizer (masaüstü Yeni menüsü kartı içinde kullanılır) */
     gomulu?: boolean;
   } = $props();
+
   const kisayollar = $derived(
     (duzen.kompakt ? [["kesfet", "pusula"], ["grup", "sohbet"], ["alan", "izgara"]] : [["grup", "sohbet"], ["alan", "izgara"]]) as ["kesfet" | "grup" | "alan", "pusula" | "sohbet" | "izgara"][],
   );
   let sorgu = $state("");
   let sonuclar = $state<BulunanKisi[]>([]);
   let araniyor = $state(false);
+  let aramaHata = $state<FormHata | null>(null);
+  let aramaTetik = $state(0);
   let mesgul = $state<string | null>(null);
+  let islemHata = $state<FormHata | null>(null);
+  let sonHedef = $state<string | null>(null);
+  let alanHata = $state<string | null>(null);
+
   // Set when the sheet closes (by us or by back / scrim): a late answer must not pull the person into a room afterwards.
   // Sayfa kapanınca (bizden ya da geri / perdeden) kurulur: geç gelen yanıt kişiyi sonradan bir odaya çekmemeli.
   let kapandi = false;
@@ -53,6 +62,13 @@
   });
 
   const benimSunucum = $derived(oturum.ben?.kullaniciId.split(":").slice(1).join(":") ?? "");
+  const kendimMi = $derived.by(() => {
+    const s = sorgu.trim().toLowerCase();
+    if (!s || !oturum.ben) return false;
+    const kendiId = oturum.ben.kullaniciId.toLowerCase();
+    const kendiAd = kendiId.replace(/^@/, "").split(":")[0];
+    return s === kendiId || s === kendiAd || s === `@${kendiAd}`;
+  });
   // A typed id, or a bare username on my own server. · Yazılan kimlik ya da kendi sunucumda düz kullanıcı adı.
   const dogrudan = $derived.by(() => {
     const s = sorgu.trim();
@@ -68,24 +84,30 @@
 
   let tur = 0;
   $effect(() => {
+    aramaTetik;
     const s = sorgu.trim();
     if (s.length < 2) {
       // Invalidates a search still on the network, or its late answer would refill the cleared box. · Ağdaki aramayı geçersiz kılar; yoksa geç yanıtı temizlenen kutuyu yeniden doldururdu.
       ++tur;
       sonuclar = [];
       araniyor = false;
+      aramaHata = null;
       return;
     }
     araniyor = true;
+    aramaHata = null;
     const bu = ++tur;
     const zamanlayici = setTimeout(async () => {
       try {
-        const r = await kullaniciAra(s);
-        if (bu === tur) sonuclar = r.filter((k) => k.kullaniciId !== oturum.ben?.kullaniciId);
-      } catch {
-        if (bu === tur) sonuclar = [];
+        const r = await zamanAsimli(kullaniciAra(s), 15_000);
+        if (bu === tur && !kapandi) sonuclar = r.filter((k) => k.kullaniciId !== oturum.ben?.kullaniciId);
+      } catch (err) {
+        if (bu === tur && !kapandi) {
+          sonuclar = [];
+          aramaHata = hataCoz(err);
+        }
       } finally {
-        if (bu === tur) araniyor = false;
+        if (bu === tur && !kapandi) araniyor = false;
       }
     }, 300);
     return () => clearTimeout(zamanlayici);
@@ -93,14 +115,22 @@
 
   async function baslat(kimlik: string) {
     if (mesgul) return;
+    if (kimlik.toLowerCase() === oturum.ben?.kullaniciId.toLowerCase()) {
+      alanHata = t("ayarlar.hataKendin");
+      return;
+    }
     mesgul = kimlik;
+    sonHedef = kimlik;
+    alanHata = null;
+    islemHata = null;
     try {
-      const id = await dmAc(kimlik);
+      const id = await zamanAsimli(dmAc(kimlik));
       if (kapandi) return;
       onkapat();
       gezinme.odaAc(id);
     } catch (err) {
-      bildirim.goster(t(`hata.${(err as { tur: string }).tur}` as Anahtar), 4000, { tur: "hata" });
+      if (kapandi) return;
+      islemHata = hataCoz(err);
     } finally {
       mesgul = null;
     }
@@ -113,18 +143,73 @@
 
   function gonder(e: SubmitEvent) {
     e.preventDefault();
+    const s = sorgu.trim();
+    if (!s) {
+      alanHata = t("ayarlar.hataKimlikBos");
+      return;
+    }
+    if (kendimMi) {
+      alanHata = t("ayarlar.hataKendin");
+      return;
+    }
     const ilk = dogrudan ?? sonuclar[0]?.kullaniciId;
-    if (ilk) void baslat(ilk);
+    if (!ilk) {
+      alanHata = t("yeniSohbet.gecersiz");
+      return;
+    }
+    void baslat(ilk);
   }
 </script>
 
 {#snippet govde()}
-  <form class="form" onsubmit={gonder}>
-    <label class="alan-kutu ara">
-      <Ikon ad="ara" boyut={20} />
-      <input bind:value={sorgu} placeholder={t("yeniSohbet.araYer")} aria-label={t("yeniSohbet.araYer")} autocapitalize="off" autocomplete="off" spellcheck="false" enterkeyhint="go" />
-      {#if araniyor}<span class="yuklenme"></span>{/if}
-    </label>
+  <form class="form" onsubmit={gonder} novalidate>
+    <div class="alan">
+      <label class="alan-kutu ara" class:hatali={!!alanHata}>
+        <Ikon ad="ara" boyut={20} />
+        <input
+          bind:value={sorgu}
+          placeholder={t("yeniSohbet.araYer")}
+          aria-label={t("yeniSohbet.araYer")}
+          autocapitalize="off"
+          autocomplete="off"
+          spellcheck="false"
+          enterkeyhint="go"
+          oninput={() => { alanHata = null; islemHata = null; }}
+        />
+        {#if araniyor}
+          <span class="yuklenme"></span>
+        {:else if sorgu}
+          <button type="button" class="simge-dugme temizle" aria-label={t("eylem.temizle")} onclick={() => { sorgu = ""; alanHata = null; islemHata = null; }}>
+            <Ikon ad="kapat" boyut={16} />
+          </button>
+        {/if}
+      </label>
+      {#if alanHata}
+        <span class="alan-hata" role="alert"><Ikon ad="uyari" boyut={16} /><span>{alanHata}</span></span>
+      {/if}
+    </div>
+
+    {#if islemHata}
+      <div class="alan-hata-kutu" role="alert">
+        <span class="alan-hata-metin"><Ikon ad="uyari" boyut={16} /><span>{islemHata.metin}</span></span>
+        {#if islemHata.tekrarlanabilir && sonHedef}
+          <div class="alan-hata-eylem">
+            <button type="button" class="buton metin" disabled={!!mesgul} onclick={() => sonHedef && void baslat(sonHedef)}>{t("eylem.yenidenDene")}</button>
+          </div>
+        {/if}
+      </div>
+    {/if}
+
+    {#if aramaHata && !dogrudan}
+      <div class="alan-hata-kutu" role="alert">
+        <span class="alan-hata-metin"><Ikon ad="uyari" boyut={16} /><span>{aramaHata.metin}</span></span>
+        {#if aramaHata.tekrarlanabilir}
+          <div class="alan-hata-eylem">
+            <button type="button" class="buton metin" onclick={() => aramaTetik++}>{t("eylem.yenidenDene")}</button>
+          </div>
+        {/if}
+      </div>
+    {/if}
 
     {#if kisayol && !sorgu.trim()}
       <ul class="liste">
@@ -135,7 +220,9 @@
     {/if}
 
     <ul class="liste">
-      {#if dogrudan && !listede.has(dogrudan.toLowerCase())}
+      {#if kendimMi}
+        <li class="bos">{t("ayarlar.hataKendin")}</li>
+      {:else if dogrudan && !listede.has(dogrudan.toLowerCase())}
         <li>
           <button class="satir" type="button" disabled={!!mesgul} onclick={() => void baslat(dogrudan!)}>
             <span class="yer"><Ikon ad="kisi" boyut={22} /></span>
@@ -153,7 +240,7 @@
           </button>
         </li>
       {/each}
-      {#if sorgu.trim().length >= 2 && !araniyor && sonuclar.length === 0 && !dogrudan}
+      {#if sorgu.trim().length >= 2 && !araniyor && !aramaHata && !kendimMi && sonuclar.length === 0 && !dogrudan}
         <li class="bos">{t("yeniSohbet.yok")}</li>
       {/if}
       {#if !sorgu.trim() && sonKisiler.length}
@@ -182,17 +269,23 @@
 
 <style>
   .form { display: grid; gap: 12px; }
-  .ara { display: flex; align-items: center; gap: 10px; padding: 0 14px; color: var(--yazi-2); }
+  .ara { display: flex; align-items: center; gap: 10px; padding: 0 4px 0 14px; color: var(--yazi-2); }
   .ara input { flex: 1; min-width: 0; height: 48px; background: none; border: 0; outline: none; color: var(--yazi); font-size: 1rem; }
+  .temizle { color: var(--yazi-2); }
   .liste { list-style: none; margin: 0 -8px; padding: 0; display: grid; gap: 2px; }
-  .satir { width: 100%; min-height: 56px; display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: 16px; text-align: left; color: var(--yazi); }
-  .satir:hover, .satir:focus-visible { background: var(--yuzey-2); }
-  .yer { width: 40px; height: 40px; border-radius: 14px; display: grid; place-items: center; background: var(--yuzey-2); color: var(--vurgu); flex: none; }
+  .satir {
+    width: 100%; min-height: 56px; display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: 16px; text-align: left; color: var(--yazi);
+    transition: background-color var(--sure-hizli) var(--egri-cikis);
+  }
+  @media (hover: hover) { .satir:not(:disabled):hover { background: var(--yuzey-2); } }
+  .satir:focus-visible { background: var(--yuzey-2); }
+  .satir:disabled { opacity: .55; }
+  .yer { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--ton); color: var(--ton-ustu); flex: none; }
   .metin { flex: 1; min-width: 0; display: grid; }
   .metin b, .metin small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .metin b { font-weight: 600; font-size: .9375rem; }
   .metin small { font-size: .8125rem; color: var(--yazi-2); }
   .baslik { padding: 12px 8px 4px; font-size: .8125rem; font-weight: 600; color: var(--yazi-2); }
   .bos { padding: 16px 8px; font-size: .875rem; color: var(--yazi-2); text-align: center; }
-  .alt { font-size: .8125rem; color: var(--yazi-2); }
+  .alt { font-size: .8125rem; line-height: 1.45; color: var(--yazi-2); }
 </style>

@@ -14,12 +14,14 @@
     yerelAramaSustur,
     yerelAramaUygulamalar,
   } from "../api/komutlar";
+  import { asagiKaydir } from "../asagiKaydir";
   import AltSayfa from "../bilesenler/AltSayfa.svelte";
   import Anahtar from "../bilesenler/Anahtar.svelte";
   import Avatar from "../bilesenler/Avatar.svelte";
   import Ikon from "../bilesenler/Ikon.svelte";
   import { ayarlar } from "../durum/ayarlar.svelte";
   import { bildirim } from "../durum/bildirim.svelte";
+  import { gezinme } from "../durum/gezinme.svelte";
   import { t, yerel } from "../i18n";
   import { sureYaz } from "../zaman-bicim";
   import { ec } from "./ec.svelte";
@@ -265,7 +267,20 @@
   {#if digerleri.length}<p class="not">{t("yerel.seslerNot")}</p>{/if}
 {/snippet}
 
-<div class="kapsam" class:gizli={!ec.ekranAcik} inert={!ec.ekranAcik} role="dialog" aria-modal="true" aria-label={ec.ad} bind:clientWidth={genislik}>
+<div
+  class="kapsam"
+  class:gizli={!ec.ekranAcik}
+  inert={!ec.ekranAcik}
+  role="dialog"
+  aria-modal="true"
+  aria-label={ec.ad}
+  bind:clientWidth={genislik}
+  use:asagiKaydir={{
+    etkin: !gezinme.genis && ec.ekranAcik && !tam && !panel && !dahaFazlaAcik && !paylasAcik && !sesAyarAcik,
+    kapat: () => ec.kucult(),
+    tutamakSecici: "header",
+  }}
+>
   {#if !tam}
     <header class:genis>
       <button type="button" class="simge-dugme" onclick={() => ec.kucult()} aria-label={t("arama.ekraniKapat")} title={t("arama.ekraniKapat")}>

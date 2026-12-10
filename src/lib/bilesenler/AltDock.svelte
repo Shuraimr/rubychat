@@ -33,7 +33,12 @@
   import YeniSohbet from "./YeniSohbet.svelte";
   import OdaKesfet from "./OdaKesfet.svelte";
 
-  let { gizli }: { gizli: boolean } = $props();
+  let { gizli, onboyut }: { gizli: boolean; /** Reports visible dock height so lists reserve exact bottom clearance · Listelerin tam alt boşluk bırakması için görünür dock yüksekliğini bildirir */ onboyut?: (yukseklik: number) => void } = $props();
+
+  let kapYuk = $state(0);
+  $effect(() => {
+    if (!gizli && kapYuk > 0) onboyut?.(kapYuk);
+  });
 
   const harf = $derived((oturum.ben?.kullaniciId ?? "#").replace(/^@/, "").charAt(0).toUpperCase() || "#");
   const aramaVar = $derived((ec.etkin && !ec.ekranAcik) || (arama.etkin && !arama.ekranAcik));
@@ -86,24 +91,28 @@
     if (katman) gezinme.katmanKapat(katman);
   }
 
-  // ---- Slide a finger along the dock: the page under the finger opens (Sohbetler · Alanlar · Profil) ----
-  // ---- Parmağı dock boyunca kaydır: parmağın altındaki sayfa açılır (Sohbetler · Alanlar · Profil) ----
+  // ---- Slide or flick a finger along the dock: switches main pages (Sohbetler · Alanlar · Profil) ----
+  // ---- Parmağı dock boyunca kaydır veya savur: ana sayfalar arasında geçer (Sohbetler · Alanlar · Profil) ----
+  const ANA_SEKMELER: Sekme[] = ["sohbetler", "alanlar", "ben"];
   const SAYFALAR: (Sekme | null)[] = ["sohbetler", "alanlar", null, null, "ben"];
   function dockKaydir(node: HTMLElement) {
     let id = -1;
     let bx = 0;
     let by = 0;
+    let sonX = 0;
     let surer = false;
+    let degisti = false;
     let yut = false;
     const bas = (e: PointerEvent) => {
       if (id !== -1 || !e.isPrimary) return;
       id = e.pointerId;
-      bx = e.clientX;
+      bx = sonX = e.clientX;
       by = e.clientY;
-      surer = yut = false;
+      surer = degisti = yut = false;
     };
     const oyna = (e: PointerEvent) => {
       if (e.pointerId !== id || hizli.acik) return;
+      sonX = e.clientX;
       if (!surer) {
         if (Math.abs(e.clientX - bx) < 14 || Math.abs(e.clientX - bx) < Math.abs(e.clientY - by)) return;
         surer = yut = true;
@@ -113,12 +122,28 @@
       const r = node.getBoundingClientRect();
       const s = SAYFALAR[Math.max(0, Math.min(4, Math.floor(((e.clientX - r.left - 6) / (r.width - 12)) * 5)))];
       if (s && s !== gezinme.sekme) {
+        degisti = true;
+        kabuk.altGizli = false;
         titret("tik");
         gezinme.sekmeSec(s);
       }
     };
     const birak = (e: PointerEvent) => {
-      if (e.pointerId === id) id = -1;
+      if (e.pointerId !== id) return;
+      const dx = sonX - bx;
+      const yukari = e.type === "pointerup";
+      id = -1;
+      // Short horizontal swipe over the middle of the dock (without crossing a page icon) steps to the adjacent main page.
+      // Bir sayfa simgesinin üstünden geçmeyen kısa yatay kaydırma bitişik ana sayfaya geçer.
+      if (yukari && surer && !degisti && Math.abs(dx) >= 28) {
+        const ci = ANA_SEKMELER.indexOf(gezinme.sekme);
+        const hedef = ci >= 0 ? ANA_SEKMELER[ci + (dx > 0 ? 1 : -1)] : undefined;
+        if (hedef) {
+          kabuk.altGizli = false;
+          titret("tik");
+          gezinme.sekmeSec(hedef);
+        }
+      }
     };
     const tik = (e: Event) => {
       if (!yut) return;
@@ -158,7 +183,7 @@
 
 <button class="perde" class:acik={yeniAcik} inert={!yeniAcik} aria-label={t("dock.yeniKapat")} data-bas="yok" onclick={yeniKapat}></button>
 
-<div class="kap" class:gizli inert={gizli} data-alt-cubuk={gizli ? undefined : ""}>
+<div class="kap" class:gizli inert={gizli} bind:clientHeight={kapYuk} data-alt-cubuk={gizli ? undefined : ""}>
   <YeniMenusu acik={yeniAcik} onkapat={yeniKapat} konum="orta" onsec={(s) => (sayfa = s)} />
 
   <div class="govde">
@@ -199,14 +224,34 @@
 <style>
   .perde { position: absolute; inset: 0; z-index: 5; background: color-mix(in srgb, var(--zemin) 50%, transparent); opacity: 0; visibility: hidden; transition: opacity var(--sure-cikis) linear, visibility 0s var(--sure-cikis); }
   .perde.acik { opacity: 1; visibility: visible; transition: opacity var(--sure-orta) linear; }
-  .kap { position: absolute; z-index: 6; left: 0; right: 0; bottom: 0; padding: 0 12px calc(12px + env(safe-area-inset-bottom)); pointer-events: none; transition: transform var(--sure-orta) var(--egri-cikis), opacity var(--sure-orta) var(--egri-cikis); }
+  .kap { position: absolute; z-index: 6; left: 0; right: 0; bottom: 0; padding: 0 14px calc(14px + env(safe-area-inset-bottom)); pointer-events: none; transition: transform var(--sure-orta) var(--egri-cikis), opacity var(--sure-orta) var(--egri-cikis); }
   .kap > * { pointer-events: auto; }
   .kap.gizli { opacity: 0; transform: translate3d(0, 8px, 0) scale(.96); }
   .kap.gizli > * { pointer-events: none; }
-  .govde { position: relative; border-radius: 32px; background: var(--yuzey-2); box-shadow: var(--kat-2); }
+  /* Floating translucent dock: detached, rounded, 1px bright inner rim and layered shadows (no blur). */
+  /* Yüzen yarı saydam dock: kenarlardan ayrık, köşeli, 1px iç parlak çizgi ve katmanlı gölge (bulanıklık yok). */
+  .govde {
+    --yuzen-parlak: color-mix(in srgb, var(--yazi) 12%, transparent);
+    --yuzen-ic: color-mix(in srgb, var(--yazi) 5%, transparent);
+    position: relative;
+    border-radius: 28px;
+    background: color-mix(in srgb, var(--yuzey-2) 88%, transparent);
+    border: 1px solid color-mix(in srgb, var(--kenar) 65%, transparent);
+    box-shadow: inset 0 1px 0 var(--yuzen-parlak), inset 0 0 0 1px var(--yuzen-ic), var(--kat-1), var(--kat-2);
+  }
+  @media (prefers-color-scheme: light) {
+    :global(:root:not([data-tema="koyu"])) .govde {
+      --yuzen-parlak: color-mix(in srgb, var(--yuzey-3) 90%, transparent);
+      --yuzen-ic: color-mix(in srgb, var(--yuzey-3) 60%, transparent);
+    }
+  }
+  :global(:root[data-tema="acik"]) .govde {
+    --yuzen-parlak: color-mix(in srgb, var(--yuzey-3) 90%, transparent);
+    --yuzen-ic: color-mix(in srgb, var(--yuzey-3) 60%, transparent);
+  }
   /* The upper storey (running call) shares the dock's outline · Üst kat (süren arama) dock'un çizgisini paylaşır */
-  .kat { overflow: hidden; border-radius: 32px 32px 0 0; }
-  .kat :global(.cubuk) { padding-top: 0; min-height: 52px; background: var(--yuzey-2); color: var(--yazi); }
+  .kat { overflow: hidden; border-radius: 28px 28px 0 0; }
+  .kat :global(.cubuk) { padding-top: 0; min-height: 52px; background: transparent; border-bottom: 1px solid var(--kenar-ince); color: var(--yazi); }
   .kat :global(.cubuk > svg), .kat :global(.don > svg) { color: var(--cozum); }
   .kat :global(.kapat) { color: var(--hata); }
   /* px on purpose: five columns must fit 320px at any text size · Bilerek px: beş sütun her yazı boyutunda 320px'e sığmalı */
@@ -238,5 +283,5 @@
   .yuz { position: relative; display: inline-flex; border-radius: 10px; }
   .yuz::after { content: ""; position: absolute; inset: -2px; border-radius: 12px; border: 2px solid var(--vurgu); opacity: 0; pointer-events: none; transition: opacity var(--sure-orta) var(--egri-cikis); }
   .aktif .yuz::after { opacity: 1; }
-  .nokta { position: absolute; right: -4px; top: -3px; width: 8px; height: 8px; border-radius: 4px; background: var(--bekliyor); border: 2px solid var(--yuzey-1); }
+  .nokta { position: absolute; right: -4px; top: -3px; width: 8px; height: 8px; border-radius: 4px; background: var(--bekliyor); border: 2px solid var(--yuzey-2); }
 </style>

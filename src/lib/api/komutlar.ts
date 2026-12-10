@@ -48,6 +48,7 @@ import type {
   KesifSayfasi,
   GuncellemeBilgisi,
   RaporSatiri,
+  OlayBilgisi,
 } from "./tipler";
 import type { EcAcIstegi, EcAcilis, EcAramaDurumu, SesAygitlari } from "../arama-ec/tipler";
 
@@ -293,3 +294,5 @@ export const guncellemeIzinAc = () => cagir<void>("guncelleme_izin_ac");
 export const guncellemeKur = (yol: string) => cagir<boolean>("guncelleme_kur", { yol });
 export const kurulumRaporu = () => cagir<RaporSatiri[]>("kurulum_raporu");
 export const kurulumDuzelt = (eylem: string) => cagir<void>("kurulum_duzelt", { eylem });
+/** Detailed metadata for a single message (`matrix/olay_bilgisi.rs`) · Tek bir mesajın ayrıntılı üstverisi */
+export const olayBilgisi = (odaId: string, olayId: string) => cagir<OlayBilgisi>("olay_bilgisi", { odaId, olayId });

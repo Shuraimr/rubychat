@@ -92,8 +92,9 @@
   }
   let w = $state(0);
   let h = $state(0);
+  const gorunenH = $derived(typeof window !== "undefined" ? (window.visualViewport?.height ?? window.innerHeight) : 800);
   const sol = $derived(Math.max(16, Math.min(x - 24, window.innerWidth - w - 16)));
-  const ustKonum = $derived(y + 12 + h > window.innerHeight - 8 ? Math.max(8, y - h - 12) : y + 12);
+  const ustKonum = $derived(y + 12 + h > gorunenH - 8 ? Math.max(8, y - h - 12) : y + 12);
 </script>
 
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
@@ -117,10 +118,12 @@
 </div>
 
 <style>
-  .perde { position: fixed; inset: 0; z-index: 30; background: color-mix(in srgb, var(--zemin) 55%, transparent); }
+  /* Keep below AltSayfa (30/31) so a sheet opened from the menu always rises cleanly above the closing menu. */
+  /* AltSayfa'nın (30/31) altında kalır; menüden açılan sayfa kapanan menünün üstünde temizce açılır. */
+  .perde { position: fixed; inset: 0; z-index: 28; background: color-mix(in srgb, var(--zemin) 55%, transparent); }
   /* Two surfaces: the reactions float above the actions (Material). · İki yüzey: tepkiler eylemlerin üstünde yüzer (Material). */
   .menu {
-    position: fixed; z-index: 33; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px;
+    position: fixed; z-index: 29; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px;
     width: max-content; min-width: min(14.5rem, calc(100vw - 2rem)); max-width: min(20rem, calc(100vw - 2rem)); max-height: calc(var(--gorunen-yukseklik, 100vh) - 1rem); overflow-y: auto; scrollbar-width: none;
     visibility: hidden; outline: none;
   }

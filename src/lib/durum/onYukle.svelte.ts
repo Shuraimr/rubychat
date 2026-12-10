@@ -8,10 +8,10 @@ import type { OdaOzeti } from "../api/tipler";
 const DEPO = "rubychat.ziyaret";
 const DEPO_OLCUM = "rubychat.acilisMs";
 const YARILANMA = 5 * 24 * 3600e3;
-/** Order: first these, the rest (visible rooms) only on Wi-Fi and when idle · Sıra: önce bunlar, kalanı (görünen odalar) yalnızca Wi-Fi'de ve boştayken */
-const ONCELIKLI = 5;
-const MOBIL = 3;
-const HEPSI = 8;
+/** Order: first these (high score + top visible rooms), the rest shortly after on Wi-Fi · Sıra: önce bunlar (yüksek puan + üstteki görünür odalar), kalanı Wi-Fi'de kısa süre sonra */
+const ONCELIKLI = 6;
+const MOBIL = 4;
+const HEPSI = 12;
 
 type Ziyaret = Record<string, { p: number; t: number }>;
 function oku<T>(anahtar: string, yedek: T): T {
@@ -36,6 +36,8 @@ const baglanti = () => (navigator as unknown as { connection?: Baglanti }).conne
 class OnYukle {
   #ziyaret: Ziyaret = oku<Ziyaret>(DEPO, {});
   #liste: OdaOzeti[] = [];
+  /** Optional visible room ids reported by the chat list viewport · Sohbet listesi görünümünün bildirdiği isteğe bağlı görünür oda kimlikleri */
+  #gorunen: string[] = [];
   #acik: string | null = null;
   #cevrimici = false;
   #son = "";
@@ -45,7 +47,7 @@ class OnYukle {
 
   baslat(): () => void {
     void (navigator as unknown as { getBattery?: () => Promise<Pil> }).getBattery?.().then((p) => (this.#pil = p)).catch(() => {});
-    const gorunur = () => (document.hidden ? this.duraklat() : this.#planla(1500));
+    const gorunur = () => (document.hidden ? this.duraklat() : this.#planla(500));
     document.addEventListener("visibilitychange", gorunur);
     return () => {
       document.removeEventListener("visibilitychange", gorunur);
@@ -53,15 +55,25 @@ class OnYukle {
       clearTimeout(this.#bosta);
       this.#cevrimici = false;
       this.#liste = [];
+      this.#gorunen = [];
       this.#son = "";
     };
   }
 
   /** The room list or the connection changed · Oda listesi ya da bağlantı değişti */
   guncelle(liste: OdaOzeti[], cevrimici: boolean) {
+    const oncekiCevrimici = this.#cevrimici;
     this.#liste = liste;
     this.#cevrimici = cevrimici;
-    this.#planla(1500);
+    // Do not keep pushing back an already-scheduled initial warmup on every incoming message tick.
+    // Gelen her mesajda zaten planlanmış ilk ısınmayı sürekli erteleme.
+    if (!this.#z || (!oncekiCevrimici && cevrimici)) this.#planla(oncekiCevrimici ? 1000 : 500);
+  }
+
+  /** Optional hint from the chat list about which rooms are currently scrolled into view. · Sohbet listesinden şu an ekranda görünen odalar için isteğe bağlı ipucu. */
+  gorunenler(idler: string[]) {
+    this.#gorunen = idler.slice(0, HEPSI);
+    if (this.#cevrimici && !this.#z) this.#planla(500);
   }
 
   /** The user opened a room: count the visit and stay out of its way · Kullanıcı oda açtı: ziyareti say, yolundan çekil */
@@ -73,7 +85,7 @@ class OnYukle {
     yaz(DEPO, this.#ziyaret);
     this.#acik = id;
     this.duraklat();
-    this.#planla(3000);
+    this.#planla(2000);
   }
   odaKapandi(id: string) {
     if (this.#acik === id) this.#acik = null;
@@ -82,6 +94,7 @@ class OnYukle {
   /** Nothing new starts; what is running (at most two rooms) finishes · Yenisi başlamaz; süren (en çok iki oda) biter */
   duraklat() {
     clearTimeout(this.#z);
+    this.#z = undefined;
     clearTimeout(this.#bosta);
     this.#bosta = undefined;
     if (this.#son) void odalariHazirla([]).catch(() => {});
@@ -89,6 +102,7 @@ class OnYukle {
   }
   sil() {
     this.#ziyaret = {};
+    this.#gorunen = [];
     this.#acik = null;
     try {
       localStorage.removeItem(DEPO);
@@ -103,7 +117,10 @@ class OnYukle {
   }
   #planla(ms: number) {
     clearTimeout(this.#z);
-    this.#z = setTimeout(() => this.#calistir(), ms);
+    this.#z = setTimeout(() => {
+      this.#z = undefined;
+      this.#calistir();
+    }, ms);
   }
   #calistir() {
     const b = baglanti();
@@ -112,28 +129,44 @@ class OnYukle {
     const mobil = b?.type === "cellular";
     const simdi = Date.now();
     const adaylar = this.#liste.filter((o) => !o.davet && !o.alan && o.id !== this.#acik);
+    // Visible order matches the chat list: pinned first, then newest activity (or explicit viewport ids when reported).
+    // Görünür sıra sohbet listesini izler: önce sabitliler, sonra en yeni etkinlik (veya bildirildiyse görünüm kimlikleri).
+    const ustSirali = [...adaylar.filter((o) => o.sabit), ...adaylar.filter((o) => !o.sabit)].map((o) => o.id);
+    const gorunenKume = new Set(this.#gorunen.length > 0 ? this.#gorunen : ustSirali.slice(0, ONCELIKLI));
     const puanli = adaylar
       .map((o) => {
         const gecen = o.sonZaman ? (simdi - o.sonZaman) / 3600e3 : 1e6;
         // Unread counts more while it is fresh; a room nobody visits does not win by noise alone. · Okunmamış tazeyken daha çok sayılır; kimsenin girmediği oda yalnızca gürültüyle öne geçmez.
         const taze = gecen < 24 ? 1 : 0.4;
         const okunmamis = o.bahsedilme > 0 ? 4 : o.okunmamis > 0 ? (o.dm ? 3 : 1.2) * taze : 0;
-        return { id: o.id, p: Math.min(8, this.#puan(o.id, simdi)) + okunmamis + (o.sabit ? 1.5 : 0) };
+        // Visible rooms on the first screen get a gentle boost so fresh starts warm what the user is looking at right away.
+        // İlk ekrandaki görünür odalar hafif öncelik alır; yeni açılışlarda kullanıcının baktığı odalar hemen ısınır.
+        const gorunurEk = gorunenKume.has(o.id) ? 1.0 : 0;
+        return { id: o.id, p: Math.min(8, this.#puan(o.id, simdi)) + okunmamis + (o.sabit ? 1.5 : 0) + gorunurEk };
       })
       .sort((x, y) => y.p - x.p);
-    const iyi = puanli.filter((x) => x.p > 0.5).slice(0, mobil ? MOBIL : ONCELIKLI).map((x) => x.id);
+    const ilkLimit = mobil ? MOBIL : ONCELIKLI;
+    const iyi = puanli.filter((x) => x.p > 0.5).slice(0, ilkLimit).map((x) => x.id);
+    // Fill any remaining slots in the first batch with the top visible rooms so opening them is instant even without visit history.
+    // İlk grupta boş yer kalırsa üstteki görünür odalarla tamamla; ziyaret geçmişi olmadan da açılış anında olsun.
+    for (const id of ustSirali) {
+      if (iyi.length >= ilkLimit) break;
+      if (!iyi.includes(id)) iyi.push(id);
+    }
     const iyiImza = iyi.join("|");
     // The wider list already starts with these: nothing new to ask. · Geniş liste zaten bunlarla başlıyor: istenecek yeni şey yok.
     if (iyi.length > 0 && (this.#son === iyiImza || this.#son.startsWith(`${iyiImza}|`))) return;
     this.#gonder(iyi);
-    // Wi-Fi and idle for a while: the rooms on screen too. · Wi-Fi ve bir süre boşta: ekrandaki odalar da.
+    // Wi-Fi / desktop: warm the next visible rooms shortly after instead of waiting 8 seconds. · Wi-Fi / masaüstü: 8 sn beklemek yerine kısa süre sonra sonraki görünür odaları da ısıt.
     clearTimeout(this.#bosta);
     if (!mobil) {
-      const geri = adaylar.map((o) => o.id).filter((id) => !iyi.includes(id));
-      this.#bosta = setTimeout(() => {
-        this.#bosta = undefined;
-        this.#gonder([...iyi, ...geri].slice(0, HEPSI));
-      }, 8000);
+      const geri = ustSirali.filter((id) => !iyi.includes(id));
+      if (geri.length > 0) {
+        this.#bosta = setTimeout(() => {
+          this.#bosta = undefined;
+          this.#gonder([...iyi, ...geri].slice(0, HEPSI));
+        }, 2500);
+      }
     }
   }
   #gonder(idler: string[]) {

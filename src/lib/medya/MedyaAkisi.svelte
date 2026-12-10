@@ -40,6 +40,8 @@
   import { tercihler } from "../durum/tercihler.svelte";
   import { katmanAc } from "./katman";
   import { boyutYaz, m, sureYaz } from "./metin";
+  import Oynatici from "./Oynatici.svelte";
+  import { sesDosyasiMi } from "./oynatici";
   import { kareler, metaOku, tahminiVideoBoyutu, videoAc, type VideoKalitesi } from "./video";
 
   /**
@@ -461,8 +463,7 @@
   }
 
   // ---- Video: trim, mute, quality · Video: kes, sessiz, kalite ----
-  let oynatici = $state<HTMLVideoElement>();
-  let oynuyor = $state(false);
+  let oynaticiRef = $state<{ sar: (sn: number) => void; duraklat: () => void }>();
   let oynatmaZamani = $state(0);
   let serit = $state<HTMLDivElement>();
   let tutac: { tur: "bas" | "son"; ox: number; deger: number; genis: number } | null = null;
@@ -471,47 +472,32 @@
   const secilenSure = $derived(v ? v.bitis - v.basla : 0);
   const videoBoyutu = $derived(oge && v ? (videoOlabilir ? tahminiVideoBoyutu(secilenSure, v.sure, oge.dosya.size, v.kalite, v.sessiz) : oge.dosya.size) : 0);
 
-  function oynatDurdur() {
-    if (!oynatici || !v) return;
-    if (oynatici.paused) {
-      if (oynatici.currentTime < v.basla || oynatici.currentTime >= v.bitis - 0.05) oynatici.currentTime = v.basla;
-      void oynatici.play();
-    } else {
-      oynatici.pause();
-    }
-  }
-
-  function zamanGuncelle() {
-    if (!oynatici || !v) return;
-    oynatmaZamani = oynatici.currentTime;
-    // Playback stays inside the selection. · Oynatma seçimin içinde kalır.
-    if (oynatici.currentTime >= v.bitis) {
-      oynatici.pause();
-      oynatici.currentTime = v.basla;
-    }
-  }
-
   function tutacBasla(e: PointerEvent, tur: "bas" | "son") {
     if (!v || !serit) return;
     e.preventDefault();
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     tutac = { tur, ox: e.clientX, deger: tur === "bas" ? v.basla : v.bitis, genis: serit.getBoundingClientRect().width };
-    oynatici?.pause();
+    oynaticiRef?.duraklat();
   }
 
   function tutacHareket(e: PointerEvent) {
-    if (!tutac || !v || !oynatici) return;
+    if (!tutac || !v) return;
     const fark = ((e.clientX - tutac.ox) / tutac.genis) * v.sure;
     const MIN_SURE = Math.min(1, v.sure);
     if (tutac.tur === "bas") {
       v.basla = sinirla(tutac.deger + fark, 0, v.bitis - MIN_SURE);
     } else v.bitis = sinirla(tutac.deger + fark, v.basla + MIN_SURE, v.sure);
     // The preview follows the handle being dragged. · Önizleme sürüklenen tutacağı izler.
-    oynatici.currentTime = tutac.tur === "bas" ? v.basla : Math.max(v.basla, v.bitis - 0.05);
+    const hedef = tutac.tur === "bas" ? v.basla : Math.max(v.basla, v.bitis - 0.05);
+    oynatmaZamani = hedef;
+    oynaticiRef?.sar(hedef);
   }
 
   function tutacBirak() {
-    if (tutac && oynatici && v) oynatici.currentTime = v.basla;
+    if (tutac && v) {
+      oynatmaZamani = v.basla;
+      oynaticiRef?.sar(v.basla);
+    }
     tutac = null;
   }
 
@@ -662,22 +648,30 @@
       {:else if oge.tur === "video" && v}
         <div class="video-kutu">
           {#key oge.id}
-            <!-- svelte-ignore a11y_media_has_caption -->
-            <video
-              bind:this={oynatici}
+            <Oynatici
+              bind:this={oynaticiRef}
+              tur="video"
+              kip="onizleme"
               src={oge.url}
-              muted={v.sessiz}
-              playsinline
-              preload="auto"
-              ontimeupdate={zamanGuncelle}
-              onplay={() => (oynuyor = true)}
-              onpause={() => (oynuyor = false)}
-              onclick={oynatDurdur}
-            ></video>
+              dosyaAdi={oge.dosya.name}
+              sureBilgisi={v.sure}
+              anahtar={String(oge.id)}
+              zorlaSessiz={v.sessiz}
+              basla={v.basla}
+              bitis={v.bitis}
+              onZaman={(z) => (oynatmaZamani = z)}
+            />
           {/key}
-          <button type="button" class="oynat" class:gizli={oynuyor} onclick={oynatDurdur} aria-label={oynuyor ? m("videoDurdur") : m("videoOynat")}><Ikon ad="sagOk" boyut={28} /></button>
         </div>
         {#if !videoOlabilir}<p class="not">{m("duzenlenemez")}</p>{/if}
+      {:else if oge.tur === "dosya" && sesDosyasiMi(oge.dosya.type, oge.dosya.name)}
+        <Oynatici
+          tur="ses"
+          kip="onizleme"
+          src={oge.url}
+          dosyaAdi={oge.dosya.name}
+          anahtar={oge.dosya.name}
+        />
       {:else if oge.tur === "dosya"}
         <div class="dosya-kart">
           <span class="dosya-ikon"><Ikon ad="dosya" boyut={32} /></span>
@@ -745,7 +739,7 @@
                 {:else if o.tur === "video" && o.kareler[0]}
                   <img src={o.kareler[0]} alt="" draggable="false" />
                 {:else}
-                  <Ikon ad={o.tur === "video" ? "sagOk" : "dosya"} />
+                  <Ikon ad={o.tur === "video" ? "oynat" : "dosya"} />
                 {/if}
                 {#if o.tur === "video" && o.video}<span class="sure">{sureYaz(o.video.bitis - o.video.basla)}</span>{/if}
               </button>
@@ -799,6 +793,9 @@
     .akis {
       animation: none;
     }
+  }
+  :global([data-az-animasyon]) .akis {
+    animation: none;
   }
   .ust {
     display: flex;
@@ -896,36 +893,10 @@
   /* ---- video ---- */
   .video-kutu {
     position: relative;
-    max-width: 100%;
-    max-height: 100%;
-    display: grid;
-    place-items: center;
-  }
-  video {
-    max-width: 100%;
-    max-height: 100%;
-    border-radius: 12px;
-    background: var(--yuzey-1);
-  }
-  .oynat {
-    position: absolute;
-    inset: 0;
-    margin: auto;
-    width: 56px;
-    height: 56px;
-    border: 0;
-    border-radius: 50%;
-    display: grid;
-    place-items: center;
-    background: var(--zemin);
-    color: var(--yazi);
-    opacity: 0.9;
-    cursor: pointer;
-    transition: opacity var(--sure-orta) var(--egri-cikis);
-  }
-  .oynat.gizli {
-    opacity: 0;
-    pointer-events: none;
+    width: 100%;
+    height: 100%;
+    min-height: 180px;
+    max-width: 720px;
   }
   .kesme {
     padding: 0 12px 4px;

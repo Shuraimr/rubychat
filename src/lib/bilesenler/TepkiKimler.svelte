@@ -27,7 +27,7 @@
       </h3>
       {#each r.kisiler as k (k.id)}
         <button class="kisi" data-dalga onclick={() => kullaniciKartiAc(k.id, odaId, k.ad, k.avatarMxc)}>
-          <Avatar harf={k.ad.charAt(0).toUpperCase() || "#"} mxc={k.avatarMxc} boyut={40} />
+          <Avatar harf={k.ad.charAt(0).toUpperCase() || "#"} mxc={k.avatarMxc} boyut={40} anahtar={k.id} />
           <span class="ad">{k.ad}</span>
         </button>
       {/each}

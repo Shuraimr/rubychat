@@ -21,7 +21,7 @@
   import { egri, hareketVar, sureMs } from "../hareket";
   import { odalar } from "../durum/odalar.svelte";
   import { onDestroy, tick, untrack } from "svelte";
-  import type { ZamanOgesi } from "../api/tipler";
+  import type { OkuyanKisi, ZamanOgesi } from "../api/tipler";
   import Avatar from "../bilesenler/Avatar.svelte";
   import BosDurum from "../bilesenler/BosDurum.svelte";
   import OzellestirSayfasi from "../bilesenler/OzellestirSayfasi.svelte";
@@ -36,6 +36,7 @@
   import Ikon from "../bilesenler/Ikon.svelte";
   import OdaAramasi from "../arama-mesaj/OdaAramasi.svelte";
   import MesajBalonu, { type Konum } from "../bilesenler/MesajBalonu.svelte";
+  import MesajBilgisi from "../bilesenler/MesajBilgisi.svelte";
   import MedyaBekleyenler from "../medya/MedyaBekleyenler.svelte";
   import YazmaAlani from "../bilesenler/YazmaAlani.svelte";
   import EmojiSayfasi from "../bilesenler/EmojiSayfasi.svelte";
@@ -240,9 +241,9 @@
    *  Üst tampon kısaldığında eski mesajları ister (kaydırma, liste güncellemesi veya boyut değişimi). */
   function eskiGerekli(kaydirmadan = false) {
     if (!kutu || !ilkKaydirmaYapildi || zaman.onbellekten || zaman.yukleniyor || zaman.eskiYukleniyor || zaman.basaUlasildi || zaman.hata || zamanAsimi) return;
-    // Ask early (about three screens before the top): a fast flick must not reach the top before the page has arrived.
-    // Erken iste (tepeye yaklaşık üç ekran kala): hızlı bir savurma sayfa gelmeden tepeye varmamalı.
-    if (kutu.scrollTop >= Math.max(1600, kutu.clientHeight * 3)) return;
+    // Ask early (about 3.5 screens before the top): a fast flick must not reach the top before the page has arrived.
+    // Erken iste (tepeye yaklaşık 3,5 ekran kala): hızlı bir savurma sayfa gelmeden tepeye varmamalı.
+    if (kutu.scrollTop >= Math.max(2000, kutu.clientHeight * 3.5)) return;
     if (!kaydirmadan) {
       const ilk = ilkListeOlayi();
       if (otoSonIlk !== undefined && ilk === otoSonIlk) {
@@ -361,7 +362,14 @@
   });
 
   function okunduPlanla() {
-    const son = [...zaman.ogeler].reverse().find(gercekMi);
+    let son: ZamanOgesi | undefined;
+    const ogeler = zaman.ogeler;
+    for (let i = ogeler.length - 1; i >= 0; i--) {
+      if (gercekMi(ogeler[i])) {
+        son = ogeler[i];
+        break;
+      }
+    }
     if (!son || son.kendi) return;
     clearTimeout(okunduZamanlayici);
     okunduZamanlayici = setTimeout(() => zaman.okundu(), 600);
@@ -459,11 +467,34 @@
   let menu = $state<{ x: number; y: number; oge: ZamanOgesi } | null>(null);
   let hizliTepki = $state<{ x: number; y: number; oge: ZamanOgesi } | null>(null);
   // Sheets opened from the menu · Menüden açılan sayfalar
-  let tepkiSecici = $state<ZamanOgesi | null>(null);
+  let tepkiSecici = $state<{ oge: ZamanOgesi; capa: DOMRect | null } | null>(null);
   let tepkiKimlerHedef = $state<{ oge: ZamanOgesi; anahtar: string } | null>(null);
-  let okuyanHedef = $state<ZamanOgesi | null>(null);
+  let okuyanHedef = $state<{ oge: ZamanOgesi; capa: DOMRect | null } | null>(null);
+  let bilgiHedef = $state<{ oge: ZamanOgesi; capa: DOMRect | null } | null>(null);
+  // A Matrix read receipt sits only on the newest event a person has read, so whoever read a later message has read this one too.
+  // Matrix'te okundu bilgisi yalnızca kişinin okuduğu en yeni olayda durur; sonraki bir mesajı okuyan bunu da okumuştur.
+  function sonrakiOkuyanlar(oge: ZamanOgesi): ZamanOgesi["okuyanlar"] {
+    const ogeler = zaman.ogeler;
+    const i = ogeler.findIndex((o) => o.id === oge.id);
+    if (i < 0) return [];
+    const sonraki = ogeler.slice(i + 1);
+    // Someone who wrote after it has read it as well; their read time is unknown, so none is shown.
+    // Sonrasında yazan kişi de okumuştur; okuma saati bilinmediği için saat gösterilmez.
+    const yazanlar = sonraki
+      .filter((o) => !o.kendi && o.olayId && (o.metin !== null || o.medya !== null))
+      .map((o) => ({ id: o.gonderen, ad: o.gonderenAd, avatarMxc: o.gonderenAvatarMxc, zaman: null }));
+    return [...sonraki.flatMap((o) => o.okuyanlar ?? []), ...yazanlar];
+  }
   let silHedef = $state<ZamanOgesi | null>(null);
   let iletHedef = $state<ZamanOgesi | null>(null);
+
+  /** Live readers already exclude the sender in `zaman.rs`; guard only if stale/mock data includes them. */
+  /** Canlı okuyanlar `zaman.rs`'te göndereni zaten eler; yalnızca eski/örnek veride varsa süz. */
+  function okuyanlarIcin(oge: ZamanOgesi): OkuyanKisi[] {
+    return oge.okuyanlar.some((k) => k.id === oge.gonderen)
+      ? oge.okuyanlar.filter((k) => k.id !== oge.gonderen)
+      : oge.okuyanlar;
+  }
 
   async function medyayiKaydet(oge: ZamanOgesi) {
     try {
@@ -486,9 +517,10 @@
     }
   }
 
-  function eylemleriKur(oge: ZamanOgesi): MenuEylemi[] {
+  function eylemleriKur(oge: ZamanOgesi, konum: DOMRect | null = null): MenuEylemi[] {
     const liste: MenuEylemi[] = [];
     const gercek = gercekOlay(oge);
+    const okuyanListe = okuyanlarIcin(oge);
     // The four frequent ones are tiles, the rest a list. · Sık kullanılan dördü karo, gerisi liste.
     if (gercek) liste.push({ ikon: "yanitla", etiket: t("menu.yanitla"), karo: true, calistir: () => yazma.yanitla(oge) });
     if (oge.metin) liste.push({ ikon: "kopya", etiket: t("menu.kopyala"), karo: true, calistir: () => void panoya(oge.metin!) });
@@ -498,14 +530,15 @@
     const adres = /https?:\/\/[^\s<>"]+/.exec(oge.metin ?? "")?.[0];
     if (adres) liste.push({ ikon: "atac", etiket: t("menu.adresKopyala"), calistir: () => void panoya(adres) });
     if (oge.medya && !oge.medya.ilerleme) liste.push({ ikon: "asagi", etiket: t("menu.kaydet"), calistir: () => void medyayiKaydet(oge) });
-    if (oge.okuyanlar.length > 0) liste.push({ ikon: "tikCift", etiket: t("menu.gorenler", { n: oge.okuyanlar.length }), calistir: () => (okuyanHedef = oge) });
+    if (okuyanListe.length > 0) liste.push({ ikon: "tikCift", etiket: t("menu.gorenler", { n: okuyanListe.length }), calistir: () => (okuyanHedef = { oge, capa: konum }) });
+    if (oge.olayId) liste.push({ ikon: "bilgi", etiket: t("mesajBilgi.menu"), calistir: () => (bilgiHedef = { oge, capa: konum }) });
     if (gercek) liste.push({ ikon: "dosya", etiket: t("menu.mesajBaglantisi"), calistir: () => void panoya(`https://matrix.to/#/${encodeURIComponent(odaId)}/${encodeURIComponent(oge.olayId!)}`) });
     if (oge.kendi && oge.durum === "hata") liste.push({ ikon: "yenile", etiket: t("eylem.yenidenDene"), calistir: () => void yenidenDene(oge.id) });
     if (oge.kendi && !oge.olayId && oge.durum !== "gonderildi") liste.push({ ikon: "cop", etiket: oge.durum === "hata" ? t("menu.sil") : t("gonderilemedi.iptal"), tehlike: true, calistir: () => void vazgec(oge) });
     if (oge.silinebilir) liste.push({ ikon: "cop", etiket: t("menu.sil"), tehlike: true, calistir: () => (silHedef = oge) });
     return liste;
   }
-  const menuEylemleri = $derived(menu ? eylemleriKur(menu.oge) : []);
+  const menuEylemleri = $derived(menu ? eylemleriKur(menu.oge, new DOMRect(menu.x, menu.y, 0, 0)) : []);
   const menuTepkiler = $derived(new Set(menu?.oge.tepkiler.filter((r) => r.benim).map((r) => r.anahtar) ?? []));
   const hizliTepkiTepkiler = $derived(new Set(hizliTepki?.oge.tepkiler.filter((r) => r.benim).map((r) => r.anahtar) ?? []));
   const seciliOge = $derived(klavye.seciliId ? zaman.ogeler.find((o) => o.olayId === klavye.seciliId) ?? null : null);
@@ -624,14 +657,15 @@
     tepkiKimlerHedef = { oge, anahtar: r.anahtar };
   }
 
-  // ---- 1:1 chats: double tick on my messages up to the one the other person has read ----
-  // ---- 1:1 sohbetler: karşı kişinin okuduğu mesaja kadar benim mesajlarımda çift tik ----
+  // ---- 1:1 chats: double tick on my messages up to the one the other person has read (or replied after) ----
+  // ---- 1:1 sohbetler: karşı kişinin okuduğu (veya ardından yanıt yazdığı) mesaja kadar benim mesajlarımda çift tik ----
   const okunanlar = $derived.by(() => {
     const k = new Set<string>();
     if (!aranabilir) return k;
     let son = -1;
     for (let i = zaman.ogeler.length - 1; i >= 0; i--) {
-      if (zaman.ogeler[i].okuyanlar.length > 0) {
+      const o = zaman.ogeler[i];
+      if ((gercekMi(o) && !o.kendi) || okuyanlarIcin(o).length > 0) {
         son = i;
         break;
       }
@@ -644,10 +678,11 @@
   type Satir = { tur: "oge"; oge: ZamanOgesi; ilk: boolean; son: boolean; uzak: boolean } | { tur: "yeni" };
   interface Gun { id: string; zaman: number | null; satirlar: Satir[] }
 
-  // Row objects are reused while their message and grouping flags stay the same, so an unchanged bubble gets identical props.
-  // Satır nesneleri mesajları ve gruplama bayrakları aynı kaldıkça yeniden kullanılır; değişmeyen balon aynı prop'ları alır.
+  // Row and day objects are reused while their items and grouping flags stay the same, so unchanged days/bubbles skip re-renders.
+  // Satır ve gün nesneleri öğeleri ile gruplama bayrakları aynı kaldıkça yeniden kullanılır; değişmeyen gün/balonlar yeniden çizilmez.
   const YENI_SATIR: Satir = { tur: "yeni" };
   let oncekiSatirlar = new Map<string, Satir & { tur: "oge" }>();
+  let oncekiGunler = new Map<string, Gun>();
   const gunler = $derived.by(() => {
     const sonuc: Gun[] = [];
     let gun: Gun = { id: "basla", zaman: null, satirlar: [] };
@@ -678,17 +713,35 @@
       onceki = s;
     }
     const yeniSatirlar = new Map<string, Satir & { tur: "oge" }>();
+    const yeniGunler = new Map<string, Gun>();
+    const doluGunler: Gun[] = [];
     for (const g of sonuc) {
-      g.satirlar = g.satirlar.map((x) => {
-        if (x.tur !== "oge") return x;
+      if (g.satirlar.length === 0) continue;
+      for (let i = 0; i < g.satirlar.length; i++) {
+        const x = g.satirlar[i];
+        if (x.tur !== "oge") continue;
         const e = oncekiSatirlar.get(x.oge.id);
         const r = e && e.oge === x.oge && e.ilk === x.ilk && e.son === x.son && e.uzak === x.uzak ? e : x;
         yeniSatirlar.set(x.oge.id, r);
-        return r;
-      });
+        g.satirlar[i] = r;
+      }
+      const eskiGun = oncekiGunler.get(g.id);
+      let ayni = !!eskiGun && eskiGun.zaman === g.zaman && eskiGun.satirlar.length === g.satirlar.length;
+      if (ayni && eskiGun) {
+        for (let i = 0; i < g.satirlar.length; i++) {
+          if (eskiGun.satirlar[i] !== g.satirlar[i]) {
+            ayni = false;
+            break;
+          }
+        }
+      }
+      const sonGun = ayni && eskiGun ? eskiGun : g;
+      yeniGunler.set(sonGun.id, sonGun);
+      doluGunler.push(sonGun);
     }
     oncekiSatirlar = yeniSatirlar;
-    return sonuc.filter((g) => g.satirlar.length > 0);
+    oncekiGunler = yeniGunler;
+    return doluGunler;
   });
 
   const konumu = (s: { ilk: boolean; son: boolean }): Konum => (s.ilk && s.son ? "tek" : s.ilk ? "ilk" : s.son ? "son" : "orta");
@@ -696,15 +749,24 @@
   /** New messages from others after the last thing the user saw at the bottom · Kullanıcının altta gördüğü son şeyden sonraki başkalarının mesajları */
   const yeniSayi = $derived.by(() => {
     if (altaGorunur) return 0;
-    let i = sonGorulenId ? zaman.ogeler.findIndex((o) => o.id === sonGorulenId) : -1;
-    // Not seen the bottom yet (opened at the first unread), or that id was replaced: count from the "new messages" line, never from the start.
-    // Dibi hiç görmedi (ilk okunmamışta açıldı) ya da o kimlik değişti: "yeni mesajlar" çizgisinden say, asla en baştan değil.
-    if (i < 0) {
-      const k = yeniKilit ? zaman.ogeler.findIndex((o) => o.id === yeniKilit) : -1;
-      if (k < 0) return 0;
-      i = k - 1;
+    const hedef = sonGorulenId;
+    const kilit = yeniKilit;
+    if (!hedef && !kilit) return 0;
+    const ogeler = zaman.ogeler;
+    let say = 0;
+    let kilitSay: number | null = null;
+    // Scan from the newest item backwards so we stop as soon as we reach the last seen row without copying arrays.
+    // Dizi kopyalamadan en yeni öğeden geriye tara; son görülen satıra ulaşınca hemen dur.
+    for (let i = ogeler.length - 1; i >= 0; i--) {
+      const o = ogeler[i];
+      if (hedef && o.id === hedef) return say;
+      if (gercekMi(o) && !o.kendi) say++;
+      if (kilit && o.id === kilit) {
+        kilitSay = say;
+        if (!hedef) return kilitSay;
+      }
     }
-    return zaman.ogeler.slice(i + 1).filter((o) => gercekMi(o) && !o.kendi).length;
+    return kilitSay ?? 0;
   });
 
   // Sender names only matter in rooms with more than two people. · Gönderen adları yalnızca ikiden çok kişilik odalarda anlamlıdır.
@@ -712,6 +774,8 @@
 
   // Calls only in rooms with exactly two joined members. · Arama yalnızca tam iki üyeli odalarda.
   const aranabilir = $derived(!!bilgi && bilgi.uyeSayisi === 2 && !!bilgi.karsiKullanici);
+  // Direct chat (1:1): either 2-member callable room or flagged as DM in the room list. · Kişisel sohbet (DM): 2 üyeli aranabilir oda ya da listede DM işaretli.
+  const dmMi = $derived(aranabilir || !!odalar.liste.find((o) => o.id === buOda)?.dm);
 
   // Face stack for the header People button: DM = other person; group = last 3 speakers (enriched/topped up from cached member list when loaded).
   // Başlıktaki Kişiler düğmesi yüz yığını: DM = karşıdaki; grup = son 3 konuşan (üye listesi yüklüyse ondan zenginleştirilir / tamamlanır).
@@ -886,13 +950,39 @@
         {/if}
 
         {#if bilgi}
-          <button class="kapsul kapsul-kimlik" aria-label={t("oda.bilgiAc")} onclick={() => (bilgiAcik = true)} use:uzunBasma={{ ac: () => (ozellestirAcik = true) }}>
-            <Avatar harf={bilgi.avatarHarf} mxc={bilgi.avatarMxc} boyut={32} anahtar={bilgi.id} />
-            <span class="adlar">
-              <span class="ad-satir"><span class="ad">{bilgi.ad}</span>{#if bilgi.sifreli}<span class="kilit" role="img" aria-label={t("oda.sifreli")}><Ikon ad="kilit" boyut={13} /></span>{/if}</span>
-              {@render altSatir()}
-            </span>
-          </button>
+          {#if dmMi}
+            <button class="kapsul kapsul-kimlik" aria-label={t("oda.bilgiAc")} onclick={() => (bilgiAcik = true)} use:uzunBasma={{ ac: () => (ozellestirAcik = true) }}>
+              <Avatar harf={bilgi.avatarHarf} mxc={bilgi.avatarMxc} boyut={32} anahtar={bilgi.id} />
+              <span class="adlar">
+                <span class="ad-satir"><span class="ad">{bilgi.ad}</span>{#if bilgi.sifreli}<span class="kilit" role="img" aria-label={t("oda.sifreli")}><Ikon ad="kilit" boyut={13} /></span>{/if}</span>
+                {@render altSatir()}
+              </span>
+            </button>
+          {:else}
+            <!-- Group room capsule: room identity on the left, compact stacked members trigger (up to 3 + count) on the right.
+                 Grup oda kapsülü: solda oda kimliği, sağda en çok 3 küçük avatar + sayı gösteren üyeler düğmesi. -->
+            <div class="kapsul kapsul-oda">
+              <button type="button" class="kapsul-kimlik-ic" aria-label={t("oda.bilgiAc")} onclick={() => (bilgiAcik = true)} use:uzunBasma={{ ac: () => (ozellestirAcik = true) }}>
+                <Avatar harf={bilgi.avatarHarf} mxc={bilgi.avatarMxc} boyut={32} anahtar={bilgi.id} />
+                <span class="adlar">
+                  <span class="ad-satir"><span class="ad">{bilgi.ad}</span>{#if bilgi.sifreli}<span class="kilit" role="img" aria-label={t("oda.sifreli")}><Ikon ad="kilit" boyut={13} /></span>{/if}</span>
+                  {#if cevrimiciSayi > 0}
+                    <span class="alt"><span class="cevrimici"><i class="cevrimici-nokta" aria-hidden="true"></i>{t("baslik.cevrimici", { n: cevrimiciSayi })}</span></span>
+                  {/if}
+                </span>
+              </button>
+              <span class="kapsul-ayrac" aria-hidden="true"></span>
+              <button
+                type="button"
+                class="kapsul-uyeler"
+                aria-label={t("oda.uyelerAc", { n: bilgi.uyeSayisi })}
+                onclick={() => (uyelerAcik = true)}
+              >
+                {@render yuzler(18)}
+                <span class="kapsul-uye-sayi">{bilgi.uyeSayisi}</span>
+              </button>
+            </div>
+          {/if}
         {:else}
           <div class="kapsul kapsul-kimlik bekle" aria-hidden="true"><span class="b-yuz kucuk parilti"></span><span class="b-ad parilti"></span></div>
         {/if}
@@ -956,7 +1046,7 @@
                 {#if s.tur === "yeni"}
                   <div class="yeni" data-yeni><span>{t("oda.yeniMesajlar")}</span></div>
                 {:else}
-                  <MesajBalonu oge={s.oge} konum={konumu(s)} uzak={s.uzak} gonderenGoster={grupOdasi} yeni={!!yeniGelenler[s.oge.id]} vurgulu={menu?.oge.id === s.oge.id || hizliTepki?.oge.id === s.oge.id} secili={!!s.oge.olayId && klavye.seciliId === s.oge.olayId} eslesme={aramaAcik && !!aktifOlay && s.oge.olayId === aktifOlay} vurguSorgu={aramaAcik && s.oge.olayId && aramaVurgu.idler.has(s.oge.olayId) ? aramaVurgu.sorgu : ""} dm={aranabilir} okundu={okunanlar.has(s.oge.id)} yanitla={(o) => yazma.yanitla(o)} {tepkiKimleri} okuyanlarAc={(o) => (okuyanHedef = o)} {yenidenDene} vazgec={(o) => void vazgec(o)} {menuAc} />
+                  <MesajBalonu oge={s.oge} konum={konumu(s)} uzak={s.uzak} gonderenGoster={grupOdasi} yeni={!!yeniGelenler[s.oge.id]} vurgulu={menu?.oge.id === s.oge.id || hizliTepki?.oge.id === s.oge.id} secili={!!s.oge.olayId && klavye.seciliId === s.oge.olayId} eslesme={aramaAcik && !!aktifOlay && s.oge.olayId === aktifOlay} vurguSorgu={aramaAcik && s.oge.olayId && aramaVurgu.idler.has(s.oge.olayId) ? aramaVurgu.sorgu : ""} dm={aranabilir} okundu={okunanlar.has(s.oge.id)} yanitla={(o) => yazma.yanitla(o)} {tepkiKimleri} okuyanlarAc={(o) => (okuyanHedef = { oge: o, capa: null })} {yenidenDene} vazgec={(o) => void vazgec(o)} {menuAc} />
                 {/if}
               {/each}
             </section>
@@ -988,7 +1078,19 @@
       vurguDegis={(v) => (aramaVurgu = v)}
     />
   {:else}
-    <YazmaAlani {odaId} sifreli={bilgi?.sifreli ?? false} sohbetteAra={() => (aramaAcik = true)} odaAyarlari={() => gezinme.odaAyarAc({ odaId })} {gonder} altta={altaGorunur} {yeniSayi} enAlta={asagiIn} {seciliOge} bind:yukseklik={altYuk} />
+    <YazmaAlani
+      {odaId}
+      sifreli={bilgi?.sifreli ?? false}
+      sohbetteAra={() => (aramaAcik = true)}
+      odaAyarlari={dmMi ? undefined : () => gezinme.odaAyarAc({ odaId })}
+      kisiBilgisi={dmMi && bilgi?.karsiKullanici ? () => kullaniciKartiAc(bilgi.karsiKullanici!, buOda, bilgi.ad, bilgi.avatarMxc) : undefined}
+      {gonder}
+      altta={altaGorunur}
+      {yeniSayi}
+      enAlta={asagiIn}
+      {seciliOge}
+      bind:yukseklik={altYuk}
+    />
   {/if}
   </div>
 
@@ -1044,10 +1146,17 @@
 {#snippet tepkiUst(kapat: () => void)}
   {#if menu}
     {@const hedef = menu.oge}
+    {@const konum = new DOMRect(menu.x, menu.y, 0, 0)}
     <TepkiCubugu
       benim={menuTepkiler}
       sec={(e) => { void tepkiVer(hedef, e); kapat(); }}
-      dahaFazla={() => { kapat(); tepkiSecici = hedef; }}
+      dahaFazla={() => {
+        // Read the {@const} values BEFORE closing: they are lazy and `menu` is null afterwards (this threw, so the picker never opened).
+        // {@const} değerlerini kapatmadan ÖNCE oku: tembeldirler ve sonra `menu` null olur (bu hata fırlatıyordu, seçici hiç açılmıyordu).
+        const secici = { oge: hedef, capa: konum };
+        kapat();
+        tepkiSecici = secici;
+      }}
     />
   {/if}
 {/snippet}
@@ -1056,24 +1165,48 @@
 {/if}
 {#if hizliTepki}
   {@const hedef = hizliTepki.oge}
+  {@const konum = new DOMRect(hizliTepki.x, hizliTepki.y, 0, 0)}
   <TepkiMenusu
     x={hizliTepki.x}
     y={hizliTepki.y}
     benim={hizliTepkiTepkiler}
     sec={(e) => void tepkiVer(hedef, e)}
-    dahaFazla={() => (tepkiSecici = hedef)}
+    dahaFazla={() => (tepkiSecici = { oge: hedef, capa: konum })}
     onkapat={() => (hizliTepki = null)}
   />
 {/if}
 
 {#if tepkiSecici}
-  {@const hedef = tepkiSecici}
-  <EmojiSayfasi ekle={(e) => { void tepkiVer(hedef, e); tepkiSecici = null; }} onkapat={() => (tepkiSecici = null)} />
+  {@const hedef = tepkiSecici.oge}
+  {@const benimTepkiler = new Set(hedef.tepkiler.filter((r) => r.benim).map((r) => r.anahtar))}
+  <EmojiSayfasi
+    capa={tepkiSecici.capa}
+    benim={benimTepkiler}
+    ekle={(e) => { void tepkiVer(hedef, e); tepkiSecici = null; }}
+    onkapat={() => (tepkiSecici = null)}
+  />
 {/if}
 {#if tepkiKimlerHedef}
   <TepkiKimler tepkiler={tepkiKimlerHedef.oge.tepkiler} {odaId} baslangic={tepkiKimlerHedef.anahtar} onkapat={() => (tepkiKimlerHedef = null)} />
 {/if}
-{#if okuyanHedef}<OkuyanListesi kisiler={okuyanHedef.okuyanlar} {odaId} onkapat={() => (okuyanHedef = null)} />{/if}
+{#if okuyanHedef}
+  <OkuyanListesi
+    kisiler={okuyanlarIcin(okuyanHedef.oge)}
+    {odaId}
+    capa={okuyanHedef.capa}
+    onkapat={() => (okuyanHedef = null)}
+  />
+{/if}
+{#if bilgiHedef}
+  <MesajBilgisi
+    oge={bilgiHedef.oge}
+    sonrakiOkuyanlar={sonrakiOkuyanlar(bilgiHedef.oge)}
+    {odaId}
+    odaSifreli={bilgi?.sifreli ?? false}
+    capa={bilgiHedef.capa}
+    onkapat={() => (bilgiHedef = null)}
+  />
+{/if}
 {#if silHedef}
   {@const hedef = silHedef}
   <SilOnay baskasininki={!hedef.kendi} onay={() => void mesajiSil(hedef)} onkapat={() => (silHedef = null)} />
@@ -1191,6 +1324,64 @@
     max-width: 100%;
   }
   .kapsul-kimlik:active { background: var(--yuzey-3); }
+  /* Group phone capsule: identity button + hairline + compact stacked members button (fits 320px at 1.35x text scale). */
+  /* Grup telefon kapsülü: kimlik düğmesi + ince ayraç + kompakt yüz yığınlı üyeler düğmesi (1.35x yazıda 320px'e sığar). */
+  .kapsul-oda {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+    max-width: 100%;
+  }
+  .kapsul-kimlik-ic {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 100%;
+    min-height: 44px;
+    padding: 0 8px 0 7px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    text-align: left;
+    border-radius: 24px 0 0 24px;
+    transition: background-color var(--sure-hizli) var(--egri-cikis);
+  }
+  .kapsul-kimlik-ic:active { background: var(--yuzey-3); }
+  .kapsul-ayrac { flex: none; width: 1px; height: 22px; background: var(--kenar-ince); }
+  .kapsul-uyeler {
+    flex: none;
+    height: 100%;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0 10px 0 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    color: var(--yazi);
+    --yuz-kenar: var(--yuzey-2);
+    border-radius: 0 24px 24px 0;
+    transition: background-color var(--sure-hizli) var(--egri-cikis);
+  }
+  .kapsul-uyeler:active { background: var(--yuzey-3); --yuz-kenar: var(--yuzey-3); }
+  .kapsul-uyeler .yuz-oge { border-radius: 6px; border-width: 1.5px; }
+  .kapsul-uyeler .yuz-oge + .yuz-oge { margin-left: -6px; }
+  .kapsul-uyeler :global(.avatar) {
+    width: min(1.125rem, 18px) !important;
+    height: min(1.125rem, 18px) !important;
+    border-radius: 5px !important;
+    font-size: 9px !important;
+  }
+  .kapsul-uye-sayi { font-size: min(.8125rem, 14px); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  @media (max-width: 360px) {
+    .tepe.telefon { padding-left: calc(8px + env(safe-area-inset-left)); padding-right: calc(8px + env(safe-area-inset-right)); }
+    .kapsuller { gap: 6px; }
+    .kapsul.geri { width: 44px; min-width: 44px; }
+    .kapsul-kimlik-ic { gap: 6px; padding: 0 6px; }
+    .kapsul-uyeler { padding: 0 8px 0 6px; gap: 3px; }
+    .kapsul-uyeler .yuz-oge + .yuz-oge { margin-left: -7px; }
+  }
   .kapsul-eylem { flex: none; display: inline-flex; align-items: center; padding: 0 2px; }
   .telefon-sabit {
     pointer-events: auto;

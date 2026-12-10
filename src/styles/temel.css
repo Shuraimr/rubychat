@@ -20,6 +20,13 @@ body {
   -webkit-touch-callout: none;
 }
 input, textarea { -webkit-user-select: text; user-select: text; }
+/* Hide WebView's native clear X on search inputs so only our own single clear button appears. */
+/* Arama alanlarındaki WebView yerel temizleme X'ini gizle; yalnızca kendi tek temizle düğmemiz görünsün. */
+input[type="search"] { -webkit-appearance: none; appearance: none; }
+input[type="search"]::-webkit-search-cancel-button,
+input[type="search"]::-webkit-search-decoration,
+input[type="search"]::-webkit-search-results-button,
+input[type="search"]::-webkit-search-results-decoration { -webkit-appearance: none; appearance: none; display: none; }
 button, input, textarea { font: inherit; color: inherit; }
 button { background: none; border: 0; padding: 0; cursor: pointer; }
 button:disabled { cursor: default; }
@@ -51,9 +58,10 @@ a { color: var(--vurgu); }
 .simge-dugme.vurgulu { background: var(--vurgu); color: var(--vurgu-ustu); }
 
 .buton {
-  white-space: nowrap; min-height: 3rem; width: 100%; padding: .5rem 1.25rem; border-radius: 1.5rem; font-weight: 600; font-size: .9375rem; line-height: 1.3; text-align: center; overflow-wrap: anywhere;
+  white-space: nowrap; min-width: 0; max-width: 100%; min-height: 3rem; width: 100%; padding: .5rem 1.25rem; border-radius: 1.5rem; font-weight: 600; font-size: .9375rem; line-height: 1.3; text-align: center;
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  transition: opacity var(--sure-hizli) var(--egri-cikis);
+  overflow: hidden; text-overflow: ellipsis;
+  transition: opacity var(--sure-hizli) var(--egri-cikis), background-color var(--sure-hizli) var(--egri-cikis);
 }
 .buton.birincil { background: var(--vurgu); color: var(--vurgu-ustu); }
 .buton.tonlu { background: var(--ton); color: var(--ton-ustu); }
@@ -63,6 +71,11 @@ a { color: var(--vurgu); }
 .buton.metin:not(:disabled):active { background: var(--yuzey-3); opacity: 1; }
 .buton.tehlike { background: var(--hata); color: var(--zemin); }
 .buton.kirmizi { color: var(--hata); }
+.buton.kucuk { width: auto; min-height: 2.75rem; padding: 0 1rem; font-size: .875rem; }
+@media (hover: hover) {
+  .buton.birincil:not(:disabled):hover, .buton.tonlu:not(:disabled):hover, .buton.tehlike:not(:disabled):hover { opacity: .9; }
+  .buton.cizgili:not(:disabled):hover, .buton.metin:not(:disabled):hover { background: var(--yuzey-3); }
+}
 .buton:disabled { opacity: .38; }
 /* Loading = spinner + text; width stays the same (no jump); stopped in reduced motion so 0ms never jitters. */
 /* Yükleniyor = dönen + metin; genişlik sabit kalır (zıplamaz); azaltılmış harekette durur, 0ms titremez. */
@@ -77,8 +90,11 @@ a { color: var(--vurgu); }
 
 /* ---- Inputs (design section 3): 52px field, label above, focus = 2px accent border, error = red border + reason ---- */
 /* ---- Girdiler (tasarım bölüm 3): 52px alan, etiket üstte, odak = 2px vurgu kenarı, hata = kırmızı kenar + neden ---- */
-.alan { display: grid; gap: 6px; }
-.alan > .etiket { font-size: .8125rem; font-weight: 500; color: var(--yazi-2); }
+.alan { display: grid; gap: 6px; min-width: 0; }
+.alan-ust { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.alan > .etiket, .alan-ust > .etiket { font-size: .8125rem; font-weight: 500; color: var(--yazi-2); }
+.alan-sayac { font-size: .75rem; font-variant-numeric: tabular-nums; color: var(--yazi-2); }
+.alan-sayac.sinir { color: var(--hata); font-weight: 600; }
 .alan-kutu {
   min-height: 52px; display: flex; align-items: center; gap: 10px; padding: 0 1rem; border-radius: 1rem;
   background: var(--yuzey-2); border: 1px solid transparent; color: var(--yazi-2);
@@ -86,8 +102,23 @@ a { color: var(--vurgu); }
 .alan-kutu:focus-within { border-color: var(--vurgu); box-shadow: 0 0 0 1px var(--vurgu); }
 .alan-kutu.hatali { border-color: var(--hata); box-shadow: 0 0 0 1px var(--hata); }
 .alan-kutu input, .alan-kutu textarea { flex: 1; min-width: 0; min-height: 44px; background: none; border: 0; outline: none; color: var(--yazi); font-size: 1rem; }
+.alan-kutu textarea { padding: .625rem 0; resize: vertical; line-height: 1.4; }
 .alan-kutu input::placeholder, .alan-kutu textarea::placeholder { color: var(--yazi-2); }
-.alan-hata { display: flex; align-items: center; gap: 6px; font-size: .8125rem; color: var(--hata); }
+.alan-hata { display: flex; align-items: flex-start; gap: 6px; font-size: .8125rem; line-height: 1.4; color: var(--hata); }
+.alan-hata > svg { flex: none; margin-top: 1px; }
+/* Inline error banner with optional retry/undo actions so forms keep user input on failure. */
+/* Hata şeridi + isteğe bağlı yeniden dene / geri al eylemleri; başarısızlıkta form verisi kaybolmaz. */
+.alan-hata-kutu {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px;
+  padding: .625rem .875rem; border-radius: 1rem;
+  background: color-mix(in srgb, var(--hata) 12%, var(--zemin));
+  border: 1px solid color-mix(in srgb, var(--hata) 35%, transparent);
+  color: var(--hata); font-size: .8125rem; line-height: 1.4;
+}
+.alan-hata-metin { flex: 1 1 11rem; min-width: 0; display: flex; align-items: flex-start; gap: 6px; }
+.alan-hata-metin > svg { flex: none; margin-top: 1px; }
+.alan-hata-eylem { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; flex: none; }
+.alan-hata-eylem .buton { width: auto; min-height: 2.75rem; padding: 0 .75rem; font-size: .8125rem; }
 
 /* ---- Identity chips and counters (design section 4) · Kimlik çipleri ve sayaçlar (tasarım bölüm 4) ---- */
 .cip {
@@ -123,30 +154,90 @@ code, kbd, pre, .mono { font-family: var(--mono-tipi); }
 
 /* ---- Settings pages: Material groups (every row is its own tile, 2px apart, outer corners large, inner corners small) ---- */
 /* ---- Ayar sayfaları: Material gruplar (her satır kendi karosu, 2px arayla, dış köşeler büyük, iç köşeler küçük) ---- */
-.ay-sayfa { flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--zemin); }
-.ay-icerik { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: .5rem 1rem calc(1.5rem + env(safe-area-inset-bottom)); display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: max-content; gap: 1.25rem; align-content: start; }
-.ay-bolum { display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; }
+.ay-sayfa { container-type: inline-size; flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--zemin); }
+.ay-icerik {
+  flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain;
+  padding: .5rem 1rem calc(1.5rem + env(safe-area-inset-bottom));
+  display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: max-content; gap: 1.25rem; align-content: start;
+}
+.ay-bolum { display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; align-content: start; min-width: 0; }
 .ay-bolum > h2 { font-family: var(--yazi-tipi); font-size: .875rem; font-weight: 600; color: var(--vurgu); padding: 0 1rem; }
 .ay-not { font-size: .8125rem; line-height: 1.45; color: var(--yazi-2); padding: 0 1rem; }
-.ay-kart { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }
+.ay-kart { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; min-width: 0; }
 .ay-kart:not(.govde) > * { background: var(--yuzey-2); border-radius: .25rem; }
 .ay-kart:not(.govde) > :first-child { border-top-left-radius: 1.5rem; border-top-right-radius: 1.5rem; }
 .ay-kart:not(.govde) > :last-child { border-bottom-left-radius: 1.5rem; border-bottom-right-radius: 1.5rem; }
 /* One tile with free content · Serbest içerikli tek karo */
 .ay-kart.govde { gap: .75rem; padding: 1rem; border-radius: 1.5rem; background: var(--yuzey-2); }
 .ay-kart > .ay-not { padding: 1rem; }
-.ay-satir { display: flex; align-items: center; gap: 1rem; min-height: 4.25rem; padding: .625rem 1rem; text-align: left; width: 100%; color: var(--yazi); }
+.ay-satir {
+  display: flex; align-items: center; gap: 1rem; min-height: 4.25rem; padding: .625rem 1rem;
+  text-align: left; width: 100%; min-width: 0; color: var(--yazi);
+  transition: background-color var(--sure-hizli) var(--egri-cikis);
+}
 .ay-satir > .ay-metin { flex: 1; min-width: 0; display: grid; gap: .125rem; }
-.ay-satir > .ay-metin strong { font-size: 1rem; font-weight: 500; line-height: 1.3; }
-.ay-satir > .ay-metin span { font-size: .8125rem; line-height: 1.35; color: var(--yazi-2); }
-.ay-satir > svg { color: var(--yazi-2); }
+.ay-satir > .ay-metin strong { font-size: 1rem; font-weight: 500; line-height: 1.3; overflow-wrap: anywhere; }
+.ay-satir > .ay-metin span { font-size: .8125rem; line-height: 1.35; color: var(--yazi-2); overflow-wrap: anywhere; }
+.ay-satir > svg { color: var(--yazi-2); flex: none; }
 .ay-satir:disabled { opacity: .5; }
+.ay-satir.tehlike > .ay-metin strong, .ay-satir.tehlike > svg { color: var(--hata); }
+@media (hover: hover) {
+  button.ay-satir:not(:disabled):hover, .ay-satir.dugme:not(:disabled):hover { background: var(--yuzey-3); }
+}
+button.ay-satir:not(:disabled):active, .ay-satir.dugme:not(:disabled):active { background: var(--yuzey-3); }
 /* Large text: a chip / button that no longer fits beside the text drops under it. · Büyük yazı: metnin yanına sığmayan çip / düğme altına iner. */
 .ay-satir:has(> .cip), .ay-satir:has(> .buton) { flex-wrap: wrap; }
 .ay-satir:has(> .cip) > .ay-metin, .ay-satir:has(> .buton) > .ay-metin { flex-basis: 9rem; }
 /* 40px round icon, one tint per group (--r) · 40px yuvarlak simge, grup başına tek renk (--r) */
 .ay-simge { flex: none; width: 2.5rem; height: 2.5rem; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--r, var(--vurgu)); color: var(--zemin); }
+.ay-simge.notr { background: var(--yuzey-3); color: var(--yazi-2); }
 .ay-secici { padding: .75rem; }
+/* Standard radio row inside .ay-kart (room settings, join rules) · .ay-kart içi standart radyo satırı */
+.ay-radyo { align-items: flex-start; padding-top: .875rem; padding-bottom: .875rem; }
+.ay-radyo-daire {
+  flex: none; width: 20px; height: 20px; margin-top: 2px; border-radius: 50%; border: 2px solid var(--kenar);
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.ay-radyo.secili .ay-radyo-daire { border-color: var(--vurgu); }
+.ay-radyo-nokta {
+  width: 10px; height: 10px; border-radius: 50%; background: var(--vurgu);
+  transform: scale(0); transition: transform var(--sure-hizli) var(--egri-ac);
+}
+.ay-radyo.secili .ay-radyo-nokta { transform: scale(1); }
+/* Calm tonal skeleton rows for settings loading states (shown after 400ms wait). · Ayar yüklenme durumları için sakin tonlu iskelet satırları (400ms beklemeden sonra). */
+.ay-iskelet { display: flex; align-items: center; gap: 1rem; min-height: 4.25rem; padding: .75rem 1rem; }
+.ay-iskelet-daire { flex: none; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: var(--yuzey-3); }
+.ay-iskelet-metin { flex: 1; min-width: 0; display: grid; gap: .5rem; }
+.ay-iskelet-satir { height: .875rem; border-radius: .5rem; background: var(--yuzey-3); }
+.ay-iskelet-satir.kisa { height: .6875rem; width: 55%; }
+.ay-tam { grid-column: 1 / -1; }
+
+/* Wide screens (>760px container, e.g. wide desktop room column or full-width settings): readable centered column + surface-1 section frames. */
+/* Geniş ekranlar (>760px kap, ör. geniş masaüstü oda sütunu ya da tam en ayarlar): okunur ortalı sütun + yüzey-1 bölüm kapları. */
+@container (min-width: 760px) {
+  .ay-icerik {
+    padding: 1.25rem max(1.5rem, calc((100% - 45rem) / 2)) calc(2rem + env(safe-area-inset-bottom));
+    gap: 1.25rem;
+  }
+  .ay-bolum {
+    padding: 1rem;
+    border-radius: 1.5rem;
+    background: var(--yuzey-1);
+    border: 1px solid var(--kenar-ince);
+    gap: .625rem;
+  }
+  .ay-bolum > h2 { padding: 0 .375rem; }
+  .ay-bolum > .ay-not { padding: .125rem .375rem 0; }
+}
+/* Extra-wide screens (>920px container): two balanced columns for pages that opt into .ay-iki. */
+/* Ekstra geniş ekranlar (>920px kap): .ay-iki kullanan sayfalar için iki dengeli sütun. */
+@container (min-width: 920px) {
+  .ay-icerik.ay-iki {
+    padding-inline: max(1.5rem, calc((100% - 58rem) / 2));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem;
+  }
+}
 
 /* Popover card (attach menu, emoji picker, "Yeni"): stays in the page, so opening is only opacity + transform and can be reversed half-way.
    No permanent will-change: closed cards must not pin idle GPU layers.
