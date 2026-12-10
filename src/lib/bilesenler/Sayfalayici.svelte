@@ -131,6 +131,94 @@
     }
   }
 
+  // ---- Folder mode (`sinirli`): the finger is tracked in JS ----
+  // A horizontal pager whose pages are vertical lists relied on the WebView handing a sideways drag that started on the list over to
+  // the outer horizontal scroller. On Android that hand-over was unreliable (the swipe did nothing), so in folder mode a clearly
+  // sideways drag is taken over here: native scrolling is stopped, the strip follows the finger 1:1, and on release it settles on the
+  // next / previous page (distance or flick speed). Vertical drags are left alone, so the list still scrolls natively.
+  // ---- Klasör kipi (`sinirli`): parmak JS ile izlenir ----
+  // Sayfaları dikey liste olan yatay sayfalayıcı, listede başlayan yana sürüklemenin WebView tarafından dıştaki yatay kaydırıcıya
+  // devredilmesine güveniyordu. Android'de bu devir güvenilmezdi (kaydırma hiçbir şey yapmıyordu); bu yüzden klasör kipinde açıkça
+  // yana olan sürüklemeyi burada üstleniyoruz: yerel kaydırma durur, şerit parmağı birebir izler, bırakınca (mesafe ya da savurma
+  // hızına göre) sonraki / önceki sayfaya oturur. Dikey sürüklemelere dokunulmaz; liste yine yerel olarak kayar.
+  $effect(() => {
+    const kap = el;
+    if (!kap || !sinirli) return;
+    let x0 = 0;
+    let y0 = 0;
+    let sol0 = 0;
+    let yon: "x" | "y" | null = null;
+    let sonX = 0;
+    let sonT = 0;
+    let hiz = 0;
+    const basla = (e: TouchEvent) => {
+      if (kilitli || e.touches.length !== 1) {
+        yon = "y";
+        return;
+      }
+      const t = e.touches[0];
+      x0 = sonX = t.clientX;
+      y0 = t.clientY;
+      sonT = e.timeStamp;
+      hiz = 0;
+      sol0 = kap.scrollLeft;
+      yon = null;
+    };
+    const oyna = (e: TouchEvent) => {
+      if (yon === "y" || e.touches.length !== 1) return;
+      const t = e.touches[0];
+      const dx = t.clientX - x0;
+      const dy = t.clientY - y0;
+      if (yon === null) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) < 8) return;
+        yon = Math.abs(dx) > Math.abs(dy) * 1.2 ? "x" : "y";
+        if (yon === "y") return;
+        kap.style.scrollSnapType = "none";
+      }
+      if (e.cancelable) e.preventDefault();
+      const dt = e.timeStamp - sonT;
+      if (dt > 0) hiz = 0.7 * ((t.clientX - sonX) / dt) + 0.3 * hiz;
+      sonX = t.clientX;
+      sonT = e.timeStamp;
+      const enCok = (sayfalar.length - 1) * kap.clientWidth;
+      kap.scrollLeft = Math.max(0, Math.min(enCok, sol0 - dx));
+    };
+    const bitir = () => {
+      if (yon !== "x") {
+        yon = null;
+        return;
+      }
+      yon = null;
+      const w = kap.clientWidth;
+      const taban = Math.round(sol0 / w);
+      const gidilen = sol0 - kap.scrollLeft;
+      let hedef = taban;
+      // A quarter of the width, or a flick (px/ms), moves one page; never more than one per swipe.
+      // Genişliğin dörtte biri ya da bir savurma (px/ms) bir sayfa götürür; bir kaydırmada asla birden fazla değil.
+      if (Math.abs(gidilen) > w * 0.25 || Math.abs(hiz) > 0.35) hedef = taban + (gidilen > 0 || (Math.abs(gidilen) <= w * 0.25 && hiz > 0) ? -1 : 1);
+      hedef = Math.max(0, Math.min(sayfalar.length - 1, hedef));
+      kap.scrollTo({ left: hedef * w, behavior: hareketVar() ? "smooth" : "instant" });
+      // Snap comes back once the strip has settled (it would fight the smooth scroll). · Şerit oturunca yapışma geri gelir (yumuşak kaydırmayla çatışırdı).
+      const geri = () => {
+        kap.style.scrollSnapType = "";
+        kap.removeEventListener("scrollend", geri);
+      };
+      kap.addEventListener("scrollend", geri);
+      setTimeout(geri, 600);
+    };
+    kap.addEventListener("touchstart", basla, { passive: true });
+    kap.addEventListener("touchmove", oyna, { passive: false });
+    kap.addEventListener("touchend", bitir, { passive: true });
+    kap.addEventListener("touchcancel", bitir, { passive: true });
+    return () => {
+      kap.removeEventListener("touchstart", basla);
+      kap.removeEventListener("touchmove", oyna);
+      kap.removeEventListener("touchend", bitir);
+      kap.removeEventListener("touchcancel", bitir);
+      kap.style.scrollSnapType = "";
+    };
+  });
+
   function kaydi() {
     if (!el || !el.clientWidth) return;
     const f = el.scrollLeft / el.clientWidth;

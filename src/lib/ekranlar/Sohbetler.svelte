@@ -208,13 +208,19 @@
             <!-- Bell stays here only on portrait phones; wider layouts and landscape phones keep it in the rail/strip. -->
             <!-- Zil burada yalnızca dikey telefonda durur; geniş düzenlerde ve yatay telefonda rayda/şerittedir. -->
             {#if telefon}<Zil />{/if}
-            <button class="duzenle" aria-label={t("sohbetler.cipEkle")} onclick={() => (cipDuzenle = true)}><Ikon ad="ayar" boyut={22} /></button>
           </span>
         </header>
       </div>
       <div class="klasor-bolgesi">
         <div class="tepsi" class:gosterge-gizli={gostergeAcik} inert={gostergeAcik}>
-          <KlasorSekmeleri {sekmeler} {secili} {ilerleme} sec={sekmeSec} />
+          <!-- Editing the folders lives at the end of the folder strip itself (it used to be a sliders icon in the title row, far from
+               what it edits). Holding a tab opens the same editor.
+               Klasörleri düzenlemek klasör şeridinin kendi sonunda (eskiden başlık satırında, düzenlediği şeyden uzakta bir ayar simgesiydi).
+               Bir sekmeyi basılı tutmak da aynı düzenleyiciyi açar. -->
+          <div class="tepsi-satir">
+            <KlasorSekmeleri {sekmeler} {secili} {ilerleme} sec={sekmeSec} duzenle={() => (cipDuzenle = true)} />
+            <button class="klasor-duzenle" aria-label={t("sohbetler.cipEkle")} title={t("sohbetler.cipEkle")} onclick={() => (cipDuzenle = true)}><Ikon ad="kalem" boyut={18} /></button>
+          </div>
           {#if !telefon}<EsitlemeSeridi />{/if}
         </div>
         {#if telefon && sekmeler.length > 1}
@@ -339,9 +345,15 @@
   h1, .ozet { text-shadow: 0 0 3px var(--zemin), 0 0 10px var(--zemin), 0 1px 14px var(--zemin); padding: 0 .25rem; margin: 0 -.25rem; }
   .ozet { font-size: .8125rem; line-height: 1.35; color: var(--yazi-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .ozet.var { color: var(--vurgu); font-weight: 500; }
-  .duzenle { flex: none; width: 44px; height: 44px; border-radius: 22px; display: inline-flex; align-items: center; justify-content: center; background: var(--yuzey-2); color: var(--yazi-2); }
+  .tepsi-satir { display: flex; align-items: center; min-width: 0; }
+  /* Tabs that run under the edit button fade out instead of being cut. · Düzenle düğmesinin altına giren sekmeler kesilmek yerine solar. */
+  .tepsi-satir > :global(.sekmeler) { flex: 1; min-width: 0; padding-right: 20px; mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
+  /* A thin rule separates "edit" from the folders so it does not read as one more folder. · İnce bir çizgi "düzenle"yi klasörlerden ayırır; bir klasör daha gibi okunmasın. */
+  .klasor-duzenle { position: relative; flex: none; width: 44px; height: 44px; margin: 4px 4px 4px 0; border-radius: 22px; display: inline-flex; align-items: center; justify-content: center; color: var(--yazi-2); }
+  .klasor-duzenle::before { content: ""; position: absolute; left: -2px; top: 12px; bottom: 12px; width: 1px; background: var(--kenar-ince); }
+  .klasor-duzenle:active { background: var(--yuzey-3); }
+  @media (hover: hover) { .klasor-duzenle:hover { color: var(--yazi); background: color-mix(in srgb, var(--yuzey-3) 60%, transparent); } }
   .ust-eylemler { flex: none; display: inline-flex; align-items: center; gap: 8px; }
-  .duzenle:active { background: var(--yuzey-3); }
   .klasor-bolgesi { position: relative; }
   .tepsi { margin: 0 12px 8px; overflow: hidden; border-radius: 28px; background: var(--yuzey-2); box-shadow: var(--kat-2); transition: opacity var(--sure-orta) var(--egri-cikis), transform var(--sure-orta) var(--egri-ac); }
   .tepsi.gosterge-gizli { opacity: 0; transform: scale3d(.78, .86, 1); pointer-events: none; transition-duration: var(--sure-cikis); }
@@ -369,20 +381,28 @@
   }
   .tepe.yuzen.kompakt { transform: translate3d(0, calc(-1 * var(--ust-kay, 3.875rem)), 0); }
   .tepe.yuzen .ust-sar { padding-bottom: 6px; }
+  /* The title row is NOT a second card: two identical floating cards stacked on each other looked heavy and repetitive. It is a large
+     title on the background, kept readable over scrolling rows by a fade (.tepe.yuzen::before); only the folder strip floats.
+     Başlık satırı İKİNCİ bir kart DEĞİL: üst üste iki aynı yüzen kart ağır ve tekrarlı duruyordu. Zemin üstünde büyük bir başlık;
+     altından kayan satırların üstünde bir geçişle (.tepe.yuzen::before) okunur kalır; yalnızca klasör şeridi yüzer. */
+  .tepe.yuzen::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0 0 -10px;
+    background: linear-gradient(var(--zemin) calc(env(safe-area-inset-top) + 3.75rem), color-mix(in srgb, var(--zemin) 82%, transparent) 78%, transparent);
+    pointer-events: none;
+    transition: opacity var(--sure-orta) var(--egri-cikis);
+  }
+  .tepe.yuzen.kompakt::before { opacity: 0; }
   .tepe.yuzen .ust {
     pointer-events: auto;
     height: auto;
     min-height: 3.5rem;
-    padding: .3125rem .4375rem .3125rem 1rem;
-    border-radius: 22px;
-    background: color-mix(in srgb, var(--yuzey-2) 88%, transparent);
-    border: 1px solid color-mix(in srgb, var(--kenar) 65%, transparent);
-    box-shadow: inset 0 1px 0 var(--yuzen-parlak), inset 0 0 0 1px var(--yuzen-ic), var(--kat-1), var(--kat-2);
+    padding: 0 0 0 .5rem;
   }
-  .tepe.yuzen h1 { font-size: 1.375rem; }
+  .tepe.yuzen h1 { font-size: 1.75rem; }
   .tepe.yuzen h1, .tepe.yuzen .ozet { text-shadow: none; padding: 0; margin: 0; }
-  .tepe.yuzen .duzenle, .tepe.yuzen :global(.zil:not(.acik)) { background: color-mix(in srgb, var(--yuzey-3) 76%, transparent); }
-  .tepe.yuzen .duzenle:active { background: var(--yuzey-3); }
   .tepe.yuzen .tepsi {
     pointer-events: auto;
     margin: 0;
@@ -403,7 +423,7 @@
   .izin-ac { flex: none; min-width: 3.5rem; min-height: 2.75rem; padding: 0 1rem; border-radius: 1.375rem; background: var(--vurgu); color: var(--vurgu-ustu); font-weight: 600; }
   .liste { contain: layout style; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-top: var(--tepe-yer); scroll-padding: var(--tepe-yer) 0 var(--dock-yer, 96px); }
   :global([data-yogunluk="kompakt"]) .ust { height: 3.75rem; padding: 0 .625rem 0 .75rem; }
-  :global([data-yogunluk="kompakt"]) .tepe.yuzen .ust { height: auto; min-height: 3.25rem; padding: .25rem .375rem .25rem .875rem; }
+  :global([data-yogunluk="kompakt"]) .tepe.yuzen .ust { height: auto; min-height: 3.25rem; padding: 0 0 0 .375rem; }
   :global([data-yogunluk="kompakt"]) .tepsi { margin: 0 10px 6px; }
   :global([data-yogunluk="kompakt"]) .tepe.yuzen .tepsi { margin: 0; }
   :global([data-yogunluk="kompakt"]) .iskelet { min-height: var(--liste-satir-boy); padding: 0 .75rem; }

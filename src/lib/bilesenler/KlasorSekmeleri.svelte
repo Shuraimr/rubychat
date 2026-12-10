@@ -17,8 +17,17 @@
   import { hareketVar } from "../hareket";
   import { t } from "../i18n";
   import Ikon from "./Ikon.svelte";
+  import { uzunBasma } from "../dokunma";
 
-  let { sekmeler, secili, ilerleme, sec }: { sekmeler: Sekme[]; secili: string; /** fractional index, follows the finger · kesirli sıra, parmağı izler */ ilerleme: number; sec: (id: string) => void } = $props();
+  let { sekmeler, secili, ilerleme, sec, duzenle }: {
+    sekmeler: Sekme[];
+    secili: string;
+    /** fractional index, follows the finger · kesirli sıra, parmağı izler */
+    ilerleme: number;
+    sec: (id: string) => void;
+    /** Opens the folder editor; holding a tab opens it too (as in Telegram) · Klasör düzenleyiciyi açar; bir sekmeyi basılı tutmak da açar (Telegram'daki gibi) */
+    duzenle?: () => void;
+  } = $props();
 
   let serit: HTMLDivElement | undefined = $state();
   // Reactive map so `bind:this={dugmeler[s.id]}` never emits Svelte 5's binding_property_non_reactive warning · Svelte 5'in binding_property_non_reactive uyarısı vermemesi için tepkisel harita
@@ -68,7 +77,7 @@
 <div class="sekmeler" role="tablist" aria-label={t("sohbetler.suzgec")} bind:this={serit}>
   <span class="gosterge" class:hazir={gosterge.hazir} style:transform="translate3d({gosterge.x}px, 0, 0)" style:width="{gosterge.w}px" aria-hidden="true"></span>
   {#each sekmeler as s (s.id)}
-    <button class="sekme" class:aktif={secili === s.id} role="tab" aria-selected={secili === s.id} bind:this={dugmeler[s.id]} onclick={() => sec(s.id)}>
+    <button class="sekme" class:aktif={secili === s.id} role="tab" aria-selected={secili === s.id} bind:this={dugmeler[s.id]} onclick={() => sec(s.id)} use:uzunBasma={{ ac: () => duzenle?.(), etkin: !!duzenle, sure: 450 }}>
       <span class="ad">{s.ad}</span>
       {#if s.acilir}<Ikon ad="asagiOk" boyut={14} />{/if}
       {#if s.sayi && s.sayi > 0}<span class="sayi">{s.sayi > 99 ? "99+" : s.sayi}</span>{/if}
