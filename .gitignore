@@ -12,3 +12,7 @@ public/element-call
 
 # libwebrtc's Java half, copied from the downloaded prebuilt (araclar/apk.sh)
 src-tauri/gen/android/app/libs/libwebrtc.jar
+
+# Claude: kişisel çalışma notları (yerelde kalır)
+docs/DURUM.md
+docs/KARARLAR.md
