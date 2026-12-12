@@ -13,6 +13,7 @@
   import BosDurum from "../bilesenler/BosDurum.svelte";
   import Ikon from "../bilesenler/Ikon.svelte";
   import { gezinme } from "../durum/gezinme.svelte";
+  import { sabitMesajOnbellekOku, sabitMesajOnbellekYaz } from "../durum/odaAyarOnbellek";
   import { zaman } from "../durum/zaman.svelte";
   import { kayCik, kayGir } from "../gecis";
   import { geriKaydir } from "../geriKaydir";
@@ -23,8 +24,9 @@
 
   let katman = 0;
   let kenar = $state(false);
-  let liste = $state<SabitMesaj[]>([]);
-  let yukleniyor = $state(true);
+  const onbellek = sabitMesajOnbellekOku(buOda);
+  let liste = $state<SabitMesaj[]>(onbellek ?? []);
+  let yukleniyor = $state(!onbellek);
   let hata = $state<Hata | null>(null);
   let iskeletZamani = $state(false);
 
@@ -53,6 +55,7 @@
     hata = null;
     try {
       const sonuc = await sabitMesajlar(buOda);
+      sabitMesajOnbellekYaz(buOda, sonuc);
       if (bu === istek) liste = sonuc;
     } catch (e) {
       if (bu === istek) hata = e as Hata;

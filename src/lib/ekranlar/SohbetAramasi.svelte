@@ -264,7 +264,7 @@
   .hap { flex: none; display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem; padding: 0 .875rem; border-radius: 1.25rem; background: var(--yuzey-2); font-size: .875rem; font-weight: 500; color: var(--yazi); }
   .hap.aktif { background: color-mix(in srgb, var(--vurgu) 18%, var(--zemin)); color: var(--vurgu); font-weight: 600; }
   /* Search results panel · Arama sonuç paneli */
-  .arama-paneli { position: absolute; inset: 0; z-index: 3; background: var(--zemin); display: flex; flex-direction: column; animation: belir var(--sure-orta) var(--egri-ac); }
+  .arama-paneli { position: absolute; inset: 0; z-index: 3; contain: layout style; background: var(--zemin); display: flex; flex-direction: column; animation: belir var(--sure-orta) var(--egri-ac); }
   @keyframes belir { from { opacity: 0; transform: translate3d(0, 8px, 0); } }
   .panel-kayan { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: calc(env(safe-area-inset-top) + .75rem) 0 8.5rem; }
   h1 { padding: .25rem 1rem .5rem; font-size: 1.75rem; }
@@ -312,7 +312,7 @@
     --yuzen-ic: color-mix(in srgb, var(--yazi) 5%, transparent);
     min-height: 3.5rem;
     border-radius: 1.75rem;
-    background: color-mix(in srgb, var(--yuzey-3) 90%, transparent);
+    background: var(--panel-zemin-3);
     border: 1px solid color-mix(in srgb, var(--kenar) 65%, transparent);
     box-shadow: inset 0 1px 0 var(--yuzen-parlak), inset 0 0 0 1px var(--yuzen-ic), var(--kat-1), var(--kat-2);
   }

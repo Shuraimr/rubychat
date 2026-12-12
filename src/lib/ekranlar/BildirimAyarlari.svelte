@@ -4,10 +4,17 @@
   Ben › Bildirimler: sistem izni (kart + Android ayarlarına bağlantı), arka plan kipi ve uygulama içi şerit seçenekleri
   (aç/kapa, önizleme, titreşim). Sistem bildirimlerini Android yönetir; ekran onlar için sahte anahtarlar koymak yerine bunu söyler.
 -->
+<script lang="ts" module>
+  import type { BildirimIzni } from "../api/tipler";
+
+  // Keep the last known permission state so reopening Bildirimler never flashes "Bekliyor" or shifts layout.
+  // Son bilinen izin durumunu sakla; Bildirimler yeniden açılınca "Bekliyor" yanıp sönmesin ve düzen zıplamasın.
+  let sonIzin: BildirimIzni | null = null;
+</script>
+
 <script lang="ts">
   import { onMount } from "svelte";
   import { bildirimAyarlariniAc, uygulamadanCik } from "../api/komutlar";
-  import type { BildirimIzni } from "../api/tipler";
   import { androidMi } from "../arama-ec/ses";
   import Anahtar from "../bilesenler/Anahtar.svelte";
   import Baslik from "../bilesenler/Baslik.svelte";
@@ -21,7 +28,7 @@
   import { t } from "../i18n";
 
   let kenar = $state(false);
-  let izin = $state<BildirimIzni | null>(null);
+  let izin = $state<BildirimIzni | null>(sonIzin);
   let izinHata = $state(false);
   let izinMesgul = $state(false);
   let cikOnay = $state(false);
@@ -41,9 +48,11 @@
   async function izinYukle() {
     izinHata = false;
     try {
-      izin = await bildirimIzni();
+      const sonuc = await bildirimIzni();
+      sonIzin = sonuc;
+      izin = sonuc;
     } catch {
-      izinHata = true;
+      if (izin === null) izinHata = true;
     }
   }
   onMount(() => {
@@ -54,7 +63,9 @@
     if (izinMesgul) return;
     izinMesgul = true;
     try {
-      izin = await bildirimIzniAc();
+      const sonuc = await bildirimIzniAc();
+      sonIzin = sonuc;
+      izin = sonuc;
       izinHata = false;
     } catch (e) {
       bildirim.goster(hataCoz(e).metin, 4000, { tur: "hata" });
@@ -99,7 +110,7 @@
       <h2>{t("ayarlar.bolumIzin")}</h2>
       <div class="ay-kart">
         <div class="ay-satir">
-          <span class="ay-simge" style:--r={izin === "verildi" ? "var(--cozum)" : izin === "verilmedi" || izinHata ? "var(--bekliyor)" : "var(--tas-kehribar)"}>
+          <span class="ay-simge">
             <Ikon ad="zil" boyut={20} />
           </span>
           <span class="ay-metin"><strong>{t("ayar.bildirimIzin")}</strong><span>{izinAd}</span></span>
@@ -113,7 +124,7 @@
         </div>
         {#if android && izin !== "desteklenmiyor"}
           <button type="button" class="ay-satir dugme" data-dalga onclick={() => void sistemAyarlariAc()}>
-            <span class="ay-simge" style:--r="var(--tas-kehribar)"><Ikon ad="disli" boyut={20} /></span>
+            <span class="ay-simge"><Ikon ad="disli" boyut={20} /></span>
             <span class="ay-metin"><strong>{t("ayar.sistemAyarlari")}</strong></span>
             <Ikon ad="sagOk" boyut={20} />
           </button>
@@ -126,17 +137,17 @@
       <h2>{t("ayar.uygulamaIci")}</h2>
       <div class="ay-kart">
         <div class="ay-satir">
-          <span class="ay-simge" style:--r="var(--tas-safir)"><Ikon ad="sohbet" boyut={20} /></span>
+          <span class="ay-simge"><Ikon ad="sohbet" boyut={20} /></span>
           <span class="ay-metin"><strong>{t("ayar.bildirimAcik")}</strong><span>{t("ayar.uygulamaIciAlt")}</span></span>
           <Anahtar acik={tercihler.d.bildirimAcik} degis={(v) => tercihler.yaz("bildirimAcik", v)} etiket={t("ayar.bildirimAcik")} />
         </div>
         <div class="ay-satir">
-          <span class="ay-simge" style:--r="var(--tas-safir)"><Ikon ad="bilgi" boyut={20} /></span>
+          <span class="ay-simge"><Ikon ad="bilgi" boyut={20} /></span>
           <span class="ay-metin"><strong>{t("ayar.bildirimOnizleme")}</strong></span>
           <Anahtar acik={tercihler.d.bildirimOnizleme} degis={(v) => tercihler.yaz("bildirimOnizleme", v)} etiket={t("ayar.bildirimOnizleme")} kilitli={!tercihler.d.bildirimAcik} />
         </div>
         <div class="ay-satir">
-          <span class="ay-simge" style:--r="var(--tas-safir)"><Ikon ad="telefonCihaz" boyut={20} /></span>
+          <span class="ay-simge"><Ikon ad="telefonCihaz" boyut={20} /></span>
           <span class="ay-metin"><strong>{t("ayar.bildirimTitresim")}</strong></span>
           <Anahtar acik={tercihler.d.bildirimTitresim} degis={(v) => tercihler.yaz("bildirimTitresim", v)} etiket={t("ayar.bildirimTitresim")} kilitli={!tercihler.d.bildirimAcik} />
         </div>
@@ -148,20 +159,20 @@
         <h2>{t("ayar.arkaPlan")}</h2>
         <div class="ay-kart">
           <div class="ay-satir">
-            <span class="ay-simge" style:--r="var(--tas-zumrut)"><Ikon ad="yenile" boyut={20} /></span>
+            <span class="ay-simge"><Ikon ad="yenile" boyut={20} /></span>
             <span class="ay-metin"><strong>{t("ayar.arkaPlanAcik")}</strong><span>{t(android ? "ayar.arkaPlanAlt" : "ayar.arkaPlanAltMasaustu")}</span></span>
             <Anahtar acik={tercihler.d.arkaPlan} degis={(v) => { tercihler.yaz("arkaPlan", v); arkaPlanAyarla(v); }} etiket={t("ayar.arkaPlanAcik")} />
           </div>
           {#if !android}
             <div class="ay-satir">
-              <span class="ay-simge" style:--r="var(--tas-zumrut)"><Ikon ad="saat" boyut={20} /></span>
+              <span class="ay-simge"><Ikon ad="saat" boyut={20} /></span>
               <span class="ay-metin"><strong>{t("ayar.acilistaBaslat")}</strong><span>{t("ayar.acilistaBaslatAlt")}</span></span>
               <Anahtar acik={tercihler.d.acilistaBaslat} degis={(v) => { tercihler.yaz("acilistaBaslat", v); arkaPlanAyarla(tercihler.d.arkaPlan); }} etiket={t("ayar.acilistaBaslat")} kilitli={!tercihler.d.arkaPlan} />
             </div>
           {/if}
           {#if tercihler.d.arkaPlan && !pilMuaf}
             <button type="button" class="ay-satir dugme" data-dalga onclick={pilAyariAc}>
-              <span class="ay-simge" style:--r="var(--tas-kehribar)"><Ikon ad="uyari" boyut={20} /></span>
+              <span class="ay-simge"><Ikon ad="uyari" boyut={20} /></span>
               <span class="ay-metin"><strong>{t("ayar.pil")}</strong><span>{t("ayar.pilAlt")}</span></span>
               <Ikon ad="sagOk" boyut={20} />
             </button>
@@ -175,7 +186,7 @@
           <h2>{t("ayarlar.bolumOturum")}</h2>
           <div class="ay-kart">
             <button type="button" class="ay-satir dugme tehlike" data-dalga onclick={() => (cikOnay = true)}>
-              <span class="ay-simge" style:--r="var(--hata)"><Ikon ad="cikis" boyut={20} /></span>
+              <span class="ay-simge"><Ikon ad="cikis" boyut={20} /></span>
               <span class="ay-metin"><strong>{t("ayar.uygulamadanCik")}</strong></span>
             </button>
           </div>

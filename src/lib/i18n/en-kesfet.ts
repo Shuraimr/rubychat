@@ -1,0 +1,49 @@
+// English strings for the redesigned Explore showcase (exact key parity with tr-kesfet.ts).
+// Yenilenen Keşfet vitrini için İngilizce metinler (tr-kesfet.ts ile birebir aynı anahtarlar).
+import type { trKesfet } from "./tr-kesfet";
+
+export const enKesfet: Record<keyof typeof trKesfet, string> = {
+  // Showcase section headings and controls · Vitrin bölüm başlıkları ve denetimleri
+  "kesfet.oneCikan": "Featured",
+  "kesfet.populer": "Popular rooms",
+  "kesfet.alanlarBolum": "Spaces",
+  "kesfet.konular": "By topic",
+  "kesfet.baskaSunucular": "Explore other servers",
+  "kesfet.tumOdalar": "All rooms",
+  "kesfet.tumunuGor": "All ({n})",
+  "kesfet.dahaAz": "Show less",
+  "kesfet.suzgecKaldir": "Clear",
+  "kesfet.sonucSayisi": "{n} rooms",
+  "kesfet.yukleniyor": "Loading rooms…",
+  "kesfet.dizinBosBaslik": "No public rooms here",
+  "kesfet.baskaSunucuDene": "Try another server",
+  "kesfet.aramaTemizle": "Clear search",
+
+  // Server selector · Sunucu seçici
+  "kesfet.sunucuSecBaslik": "Choose server",
+  "kesfet.benimSunucum": "My server",
+  "kesfet.genelDizin": "Public Matrix directory",
+  "kesfet.sonSunucular": "Recently used",
+  "kesfet.baskaSunucuEkle": "Another server…",
+  "kesfet.sunucuGecersiz": "Enter a valid server name (e.g. matrix.org).",
+
+  // Known public directory descriptions · Bilinen herkese açık dizin açıklamaları
+  "kesfet.sunucuAciklama.matrix": "General communities and large rooms",
+  "kesfet.sunucuAciklama.gnome": "GNOME desktop and apps",
+  "kesfet.sunucuAciklama.kde": "KDE Plasma and free software",
+  "kesfet.sunucuAciklama.mozilla": "Firefox, Rust and the open web",
+  "kesfet.sunucuAciklama.fedora": "Fedora Linux community",
+
+  // Client-side topic labels · İstemci tarafı konu etiketleri
+  "kesfet.konu.yazilim": "Software",
+  "kesfet.konu.linux": "Linux",
+  "kesfet.konu.oyun": "Gaming",
+  "kesfet.konu.muzik": "Music",
+  "kesfet.konu.sanat": "Art & Design",
+  "kesfet.konu.bilim": "Science",
+  "kesfet.konu.fotograf": "Photography",
+  "kesfet.konu.kitap": "Books",
+  "kesfet.konu.spor": "Sports",
+  "kesfet.konu.dil": "Languages",
+  "kesfet.konu.yerel": "Local & Cities",
+};

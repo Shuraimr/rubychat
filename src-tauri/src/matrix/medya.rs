@@ -39,8 +39,8 @@ use crate::{
     durum::{AppState, MedyaKaynagi},
     hata::{Hata, Sonuc},
     tipler::{
-        MedyaAsama, MedyaBilgisi, MedyaGonderIstegi, MedyaIlerleme, MedyaIlerlemeOlayi, MedyaTuru, VideoSikistirIstegi, VideoSonucu,
-        ZamanTuru,
+        AkilliVideoIstegi, AkilliVideoSonucu, MedyaAsama, MedyaBilgisi, MedyaGonderIstegi, MedyaIlerleme, MedyaIlerlemeOlayi, MedyaTuru,
+        VideoSikistirIstegi, VideoSonucu, ZamanTuru,
     },
 };
 
@@ -457,9 +457,303 @@ pub async fn video_sikistir(app: &AppHandle, istek: VideoSikistirIstegi) -> Sonu
     }
 }
 
+pub fn video_sikistirma_var() -> bool {
+    if cfg!(target_os = "android") {
+        return true;
+    }
+    #[cfg(target_os = "linux")]
+    {
+        return crate::video_sikistir::kullanilabilir_mi();
+    }
+    #[cfg(not(target_os = "linux"))]
+    false
+}
+
 pub fn video_iptal() {
     if cfg!(target_os = "android") {
         android_jni::video_iptal();
+    }
+    #[cfg(target_os = "linux")]
+    crate::video_sikistir::iptal_et();
+}
+
+/// Computes target video bitrate and short-edge resolution ladder (`1080 → 720 → 540 → 360`) to fit within 95% of the server limit.
+/// Sunucu sınırının %95'ine sığacak hedef video bit hızını ve kısa kenar merdivenini (`1080 → 720 → 540 → 360`) hesaplar.
+#[cfg(target_os = "linux")]
+fn video_hedef_hesapla(kalite: &str, sure_sn: f64, maks_boyut: u64, sessiz: bool, ses_kanali: u32, kaynak_fps: f64) -> (u32, u32, u32) {
+    let ses_bps: u64 = if sessiz {
+        0
+    } else if ses_kanali == 1 {
+        64_000
+    } else {
+        96_000
+    };
+    let (tavan_yuk, tavan_bps, tavan_fps): (u32, u64, u32) = match kalite {
+        "yuksek" => (1080, 6_000_000, if kaynak_fps > 31.0 { 60 } else { 30 }),
+        _ => (720, 2_500_000, 30),
+    };
+    let sure = sure_sn.max(0.5);
+    let toplam_butce = ((maks_boyut as f64) * 8.0 / sure).floor() as u64;
+    let video_butce = toplam_butce.saturating_sub(ses_bps);
+    let hedef_bps = tavan_bps.min(video_butce).max(150_000) as u32;
+    let merdiven_yuk: u32 = if hedef_bps >= 3_000_000 {
+        1080
+    } else if hedef_bps >= 1_200_000 {
+        720
+    } else if hedef_bps >= 600_000 {
+        540
+    } else {
+        360
+    };
+    let hedef_yuk = tavan_yuk.min(merdiven_yuk);
+    let hedef_fps = if hedef_yuk <= 720 { tavan_fps.min(30) } else { tavan_fps };
+    (hedef_yuk, hedef_bps, hedef_fps)
+}
+
+/// Smart cross-platform video compression / lossless remux with progress events, cancellation, metadata stripping and `+faststart`.
+/// İlerleme olayları, iptal, üstveri silme ve `+faststart` ile çok platformlu akıllı video sıkıştırma / kayıpsız remux.
+#[tauri::command]
+pub async fn video_akilli_sikistir(app: AppHandle, istek: AkilliVideoIstegi) -> Sonuc<AkilliVideoSonucu> {
+    let girdi = dosya_yolu(&app, &istek.kimlik)?;
+    let girdi_boyut = tokio::fs::metadata(&girdi).await?.len();
+    let cikti_kimlik = format!("{:016x}.mp4", rand::random::<u64>());
+    let cikti = dosya_yolu(&app, &cikti_kimlik)?;
+
+    #[cfg(target_os = "android")]
+    {
+        let _ = girdi_boyut;
+        let (g, c) = (girdi.to_string_lossy().into_owned(), cikti.to_string_lossy().into_owned());
+        let (yuk, bit, fps, bas, son, ses, remux_mi) = (
+            istek.yukseklik as i32,
+            istek.bitrate_bps as i32,
+            istek.maks_fps as i32,
+            istek.basla_ms as i64,
+            istek.bitis_ms as i64,
+            istek.sessiz,
+            istek.yalniz_remux,
+        );
+        let ustveri_sil = istek.ustveri_sil;
+        let cikti_kopya = cikti.clone();
+        let cikti_dizin = cikti.parent().map(std::path::Path::to_path_buf);
+        let is = tokio::task::spawn_blocking(move || {
+            if let Some(d) = cikti_dizin {
+                let _ = std::fs::create_dir_all(d);
+            }
+            let r = android_jni::video_akilli_sikistir(&g, &c, yuk, bit, fps, bas, son, ses, remux_mi);
+            if r.as_ref().is_ok_and(|s| s.starts_with("ok;")) {
+                // Guarantee `+faststart` (`moov` before `mdat`) and strip any container tags / timestamps MediaMuxer wrote.
+                // `+faststart` (`moov` başta) sağla ve MediaMuxer'ın yazdığı kap etiketlerini / zaman damgalarını sil.
+                let _ = crate::mp4_temizle::yerinde_temizle(&cikti_kopya, ustveri_sil);
+            }
+            r
+        });
+
+        tokio::pin!(is);
+        let mut son_yuzde = u32::MAX;
+        let sonuc = loop {
+            tokio::select! {
+                r = &mut is => break r.map_err(|e| Hata::Diger(e.to_string()))?,
+                _ = tokio::time::sleep(Duration::from_millis(300)) => {
+                    let y = tokio::task::spawn_blocking(android_jni::video_ilerleme).await.unwrap_or(0).clamp(0, 100) as u32;
+                    if y != son_yuzde {
+                        son_yuzde = y;
+                        let _ = app.emit(OLAY_ILERLEME, MedyaIlerlemeOlayi { yerel_id: istek.yerel_id.clone(), asama: MedyaAsama::Sikistiriliyor, yuzde: y });
+                    }
+                }
+            }
+        };
+        let metin = sonuc.map_err(Hata::Diger)?;
+        let parcalar: Vec<&str> = metin.split(';').collect();
+        return match parcalar[..] {
+            ["ok", w, h, sure] => {
+                let boyut = tokio::fs::metadata(&cikti).await?.len();
+                info!("Android akıllı video hazır: {boyut} bayt (remux={remux_mi})");
+                Ok(AkilliVideoSonucu {
+                    kimlik: cikti_kimlik,
+                    boyut,
+                    genislik: w.parse().unwrap_or(0),
+                    yukseklik: h.parse().unwrap_or(0),
+                    sure_ms: sure.parse().unwrap_or(0),
+                    mime: "video/mp4".to_owned(),
+                    kodlayici_yok: false,
+                    ustveri_silinemedi: false,
+                })
+            }
+            _ => {
+                let _ = tokio::fs::remove_file(&cikti).await;
+                warn!("Android video sıkıştırma başarısız: {metin}");
+                Err(Hata::Diger(format!("video sıkıştırılamadı: {}", parcalar.get(1).copied().unwrap_or("bilinmeyen"))))
+            }
+        };
+    }
+
+    #[cfg(target_os = "linux")]
+    {
+        let (girdi2, cikti2) = (girdi.clone(), cikti.clone());
+        let istek2 = istek.clone();
+        let cikti_dizin = cikti.parent().map(std::path::Path::to_path_buf);
+        let is = tokio::task::spawn_blocking(move || -> Result<AkilliVideoSonucu, crate::video_sikistir::VideoHata> {
+            if let Some(d) = cikti_dizin {
+                let _ = std::fs::create_dir_all(d);
+            }
+            let bilgi = crate::video_sikistir::incele(&girdi2).map_err(crate::video_sikistir::VideoHata::Diger)?;
+            let kesildi = istek2.basla_ms > 50 || (istek2.bitis_ms > 0 && bilgi.sure_ms > 0 && istek2.bitis_ms + 100 < bilgi.sure_ms);
+            let sure_sn = if istek2.bitis_ms > istek2.basla_ms {
+                (istek2.bitis_ms - istek2.basla_ms) as f64 / 1000.0
+            } else if bilgi.sure_ms > istek2.basla_ms {
+                (bilgi.sure_ms - istek2.basla_ms) as f64 / 1000.0
+            } else {
+                1.0
+            };
+
+            let (hedef_yuk, hedef_bps, hedef_fps) = if istek2.kalite == "orijinal" {
+                (0, 0, 0)
+            } else {
+                video_hedef_hesapla(&istek2.kalite, sure_sn, istek2.maks_boyut, istek2.sessiz, bilgi.ses_kanali, bilgi.fps)
+            };
+
+            // Check whether the source is already below the target ceiling and upload limit so we can skip re-encoding.
+            // Kaynak zaten hedef tavanın ve yükleme sınırının altındaysa yeniden kodlamayı atla.
+            let kaynak_kisa = bilgi.genislik.min(bilgi.yukseklik);
+            let kaynak_bps = if bilgi.video_bitrate > 0 {
+                bilgi.video_bitrate
+            } else {
+                ((girdi_boyut as f64 * 8.0) / sure_sn.max(0.5)) as u32
+            };
+            let zaten_uygun = !kesildi
+                && !istek2.sessiz
+                && girdi_boyut <= istek2.maks_boyut
+                && bilgi.h264_mi
+                && (!bilgi.ses_var || bilgi.aac_mi)
+                && (istek2.kalite == "orijinal" || (kaynak_kisa <= hedef_yuk && kaynak_bps <= (hedef_bps as f64 * 1.15) as u32));
+
+            if istek2.yalniz_remux || zaten_uygun {
+                if !istek2.ustveri_sil && !kesildi && !istek2.sessiz {
+                    return Ok(AkilliVideoSonucu {
+                        kimlik: istek2.kimlik,
+                        boyut: girdi_boyut,
+                        genislik: bilgi.genislik,
+                        yukseklik: bilgi.yukseklik,
+                        sure_ms: bilgi.sure_ms,
+                        mime: "video/mp4".to_owned(),
+                        kodlayici_yok: false,
+                        ustveri_silinemedi: false,
+                    });
+                }
+                if let Ok(r) = crate::video_sikistir::remux(&girdi2, &cikti2, &bilgi, istek2.basla_ms, istek2.bitis_ms, istek2.sessiz, istek2.ustveri_sil) {
+                    let boyut = std::fs::metadata(&cikti2).map(|m| m.len()).unwrap_or(0);
+                    return Ok(AkilliVideoSonucu {
+                        kimlik: cikti_kimlik,
+                        boyut,
+                        genislik: r.genislik,
+                        yukseklik: r.yukseklik,
+                        sure_ms: r.sure_ms,
+                        mime: "video/mp4".to_owned(),
+                        kodlayici_yok: false,
+                        ustveri_silinemedi: false,
+                    });
+                }
+                if istek2.kalite == "orijinal" {
+                    // Original mode: do not force a lossy re-encode when remux failed; let the UI warn if metadata could not be stripped.
+                    // Orijinal kip: remux başarısız olduysa kayıplı yeniden kodlama yapma; üstveri silinemediyse arayüz uyarsın.
+                    return Ok(AkilliVideoSonucu {
+                        kimlik: istek2.kimlik,
+                        boyut: girdi_boyut,
+                        genislik: bilgi.genislik,
+                        yukseklik: bilgi.yukseklik,
+                        sure_ms: bilgi.sure_ms,
+                        mime: "video/mp4".to_owned(),
+                        kodlayici_yok: false,
+                        ustveri_silinemedi: istek2.ustveri_sil,
+                    });
+                }
+            }
+
+            let son_yuk = if istek2.yukseklik > 0 { istek2.yukseklik.min(hedef_yuk.max(360)) } else { hedef_yuk };
+            let son_bps = if istek2.bitrate_bps > 0 { istek2.bitrate_bps.min(hedef_bps) } else { hedef_bps };
+            let son_fps = if istek2.maks_fps > 0 { istek2.maks_fps.min(hedef_fps) } else { hedef_fps };
+
+            match crate::video_sikistir::sikistir(&girdi2, &cikti2, &bilgi, son_yuk, son_bps, son_fps, istek2.basla_ms, istek2.bitis_ms, istek2.sessiz, istek2.ustveri_sil) {
+                Ok(r) => {
+                    let boyut = std::fs::metadata(&cikti2).map(|m| m.len()).unwrap_or(0);
+                    info!("Linux akıllı video sıkıştırıldı: {boyut} bayt");
+                    Ok(AkilliVideoSonucu {
+                        kimlik: cikti_kimlik,
+                        boyut,
+                        genislik: r.genislik,
+                        yukseklik: r.yukseklik,
+                        sure_ms: r.sure_ms,
+                        mime: "video/mp4".to_owned(),
+                        kodlayici_yok: false,
+                        ustveri_silinemedi: false,
+                    })
+                }
+                Err(crate::video_sikistir::VideoHata::KodlayiciYok(mesaj)) => {
+                    // No H.264/AAC encoder on this machine: send as-is if it fits within the server limit, otherwise fail clearly.
+                    // Bu cihazda H.264/AAC kodlayıcı yok: dosya sınıra sığıyorsa olduğu gibi gönder, sığmıyorsa açık hata ver.
+                    if girdi_boyut <= istek2.maks_boyut {
+                        let temizlendi = if istek2.ustveri_sil {
+                            crate::mp4_temizle::temizle_ve_faststart(&girdi2, &cikti2, true).unwrap_or(false)
+                        } else {
+                            false
+                        };
+                        if temizlendi {
+                            let boyut = std::fs::metadata(&cikti2).map(|m| m.len()).unwrap_or(girdi_boyut);
+                            return Ok(AkilliVideoSonucu {
+                                kimlik: cikti_kimlik,
+                                boyut,
+                                genislik: bilgi.genislik,
+                                yukseklik: bilgi.yukseklik,
+                                sure_ms: bilgi.sure_ms,
+                                mime: "video/mp4".to_owned(),
+                                kodlayici_yok: true,
+                                ustveri_silinemedi: false,
+                            });
+                        }
+                        Ok(AkilliVideoSonucu {
+                            kimlik: istek2.kimlik,
+                            boyut: girdi_boyut,
+                            genislik: bilgi.genislik,
+                            yukseklik: bilgi.yukseklik,
+                            sure_ms: bilgi.sure_ms,
+                            mime: "video/mp4".to_owned(),
+                            kodlayici_yok: true,
+                            ustveri_silinemedi: istek2.ustveri_sil,
+                        })
+                    } else {
+                        Err(crate::video_sikistir::VideoHata::KodlayiciYok(mesaj))
+                    }
+                }
+                Err(e) => Err(e),
+            }
+        });
+
+        tokio::pin!(is);
+        let mut son_yuzde = u32::MAX;
+        let sonuc = loop {
+            tokio::select! {
+                r = &mut is => break r.map_err(|e| Hata::Diger(e.to_string()))?,
+                _ = tokio::time::sleep(Duration::from_millis(250)) => {
+                    let y = crate::video_sikistir::ilerleme().min(100);
+                    if y != son_yuzde {
+                        son_yuzde = y;
+                        let _ = app.emit(OLAY_ILERLEME, MedyaIlerlemeOlayi { yerel_id: istek.yerel_id.clone(), asama: MedyaAsama::Sikistiriliyor, yuzde: y });
+                    }
+                }
+            }
+        };
+        return match sonuc {
+            Ok(v) => Ok(v),
+            Err(crate::video_sikistir::VideoHata::Iptal) => Err(Hata::Diger("iptal edildi".into())),
+            Err(crate::video_sikistir::VideoHata::KodlayiciYok(m)) => Err(Hata::Diger(format!("kodlayici_yok:{m}"))),
+            Err(crate::video_sikistir::VideoHata::Diger(m)) => Err(Hata::Diger(format!("video sıkıştırılamadı: {m}"))),
+        };
+    }
+
+    #[cfg(not(any(target_os = "android", target_os = "linux")))]
+    {
+        let _ = (girdi_boyut, cikti, cikti_kimlik);
+        Err(Hata::Diger("video sıkıştırma bu platformda desteklenmiyor".into()))
     }
 }
 

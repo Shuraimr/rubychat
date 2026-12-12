@@ -93,10 +93,58 @@ pub fn video_iptal() {
     let _ = calistir("VideoSikistir", |env, _, sinif| env.call_static_method(sinif, "iptal", "()V", &[]).map(|_| ()));
 }
 
+/// Smart Android video transcode or lossless remux (`VideoSikistir.akilliCalistir`).
+/// Akıllı Android video sıkıştırma ya da kayıpsız remux (`VideoSikistir.akilliCalistir`).
+#[allow(clippy::too_many_arguments)]
+pub fn video_akilli_sikistir(
+    girdi: &str,
+    cikti: &str,
+    yukseklik: i32,
+    bitrate: i32,
+    maks_fps: i32,
+    basla_ms: i64,
+    bitis_ms: i64,
+    sessiz: bool,
+    yalniz_remux: bool,
+) -> Result<String, String> {
+    calistir("VideoSikistir", |env, ctx, sinif| {
+        let g = env.new_string(girdi)?;
+        let c = env.new_string(cikti)?;
+        let r = env.call_static_method(
+            sinif,
+            "akilliCalistir",
+            "(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;IIIJJZZ)Ljava/lang/String;",
+            &[
+                JValue::Object(ctx),
+                JValue::Object(&g),
+                JValue::Object(&c),
+                JValue::Int(yukseklik),
+                JValue::Int(bitrate),
+                JValue::Int(maks_fps),
+                JValue::Long(basla_ms),
+                JValue::Long(bitis_ms),
+                JValue::Bool(sessiz as u8),
+                JValue::Bool(yalniz_remux as u8),
+            ],
+        )?;
+        metin(env, r.l()?)
+    })
+}
+
 // ---- Bildirimci ----
 
 #[allow(clippy::too_many_arguments)]
-pub fn bildirim_goster(oda_id: &str, oda_ad: &str, gonderen: &str, metni: &str, zaman: i64, arama: bool, olay_id: &str) -> Result<(), String> {
+pub fn bildirim_goster(
+    oda_id: &str,
+    oda_ad: &str,
+    gonderen: &str,
+    metni: &str,
+    zaman: i64,
+    arama: bool,
+    olay_id: &str,
+    gonderen_avatar: Option<&[u8]>,
+    oda_avatar: Option<&[u8]>,
+) -> Result<(), String> {
     calistir("Bildirimci", |env, ctx, sinif| {
         let (a, b, c, d, e) = (
             env.new_string(oda_id)?,
@@ -105,10 +153,20 @@ pub fn bildirim_goster(oda_id: &str, oda_ad: &str, gonderen: &str, metni: &str, 
             env.new_string(metni)?,
             env.new_string(olay_id)?,
         );
+        // Pass null when no avatar bytes are available so Kotlin falls back to the letter avatar cleanly.
+        // Avatar baytları yoksa null geçilir; Kotlin temizce harf avatarına düşer.
+        let ga: JObject = match gonderen_avatar {
+            Some(bayt) if !bayt.is_empty() => JObject::from(env.byte_array_from_slice(bayt)?),
+            _ => JObject::null(),
+        };
+        let oa: JObject = match oda_avatar {
+            Some(bayt) if !bayt.is_empty() => JObject::from(env.byte_array_from_slice(bayt)?),
+            _ => JObject::null(),
+        };
         env.call_static_method(
             sinif,
             "goster",
-            "(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JZLjava/lang/String;)V",
+            "(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JZLjava/lang/String;[B[B)V",
             &[
                 JValue::Object(ctx),
                 JValue::Object(&a),
@@ -118,6 +176,8 @@ pub fn bildirim_goster(oda_id: &str, oda_ad: &str, gonderen: &str, metni: &str, 
                 JValue::Long(zaman),
                 JValue::Bool(arama as u8),
                 JValue::Object(&e),
+                JValue::Object(&ga),
+                JValue::Object(&oa),
             ],
         )
         .map(|_| ())

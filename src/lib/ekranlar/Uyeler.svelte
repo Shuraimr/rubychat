@@ -20,6 +20,7 @@
   import { kullaniciKartiAc } from "../durum/kullaniciKarti.svelte";
   import { oturum } from "../durum/oturum.svelte";
   import { rolAdi, uyeler } from "../durum/uyeler.svelte";
+  import { artanSinir } from "../ertele.svelte";
   import { kayCik, kayGir } from "../gecis";
   import { geriKaydir } from "../geriKaydir";
   import { t } from "../i18n";
@@ -55,7 +56,21 @@
   const yasaklilar = $derived(d.liste.filter((u) => u.uyelik === "ban"));
   const yoneticiler = $derived(katilmis.filter((u) => rolAdi(u.guc) !== "uye"));
   const gorunen = $derived(sekme === "tumu" ? katilmis : sekme === "yonetici" ? yoneticiler : sekme === "davetli" ? davetliler : yasaklilar);
+  const sinir = artanSinir({ toplam: () => gorunen.length, ilk: 20, adim: 40, sure: "--sure-ekran" });
+  const gorunenDilim = $derived(gorunen.slice(0, sinir.deger));
   const yasakSekmesi = $derived(yasaklilar.length > 0 || !!yetki?.yasaklayabilir);
+
+  // Skeleton only after 400 ms of waiting so cached/local rooms never flash shimmer rows.
+  // Hızlı yerel okumalarda parıltı yanıp sönmesin diye iskeleti yalnızca 400 ms sonra göster.
+  let iskeletZamani = $state(false);
+  $effect(() => {
+    if (!(d.yukleniyor && d.liste.length === 0)) {
+      iskeletZamani = false;
+      return;
+    }
+    const z = setTimeout(() => (iskeletZamani = true), 400);
+    return () => clearTimeout(z);
+  });
 
   async function davetGonder() {
     if (mesgul) return;
@@ -162,19 +177,21 @@
     {#if d.hata && d.liste.length === 0}
       <BosDurum maskot="hata" baslik={t("uyeler.hata")} metin={t("uyeler.hataAlt")} eylem={t("eylem.tekrarDene")} onEylem={() => void uyeler.yukle(odaId)} />
     {:else if d.yukleniyor && d.liste.length === 0}
-      <section class="ay-bolum" aria-busy="true" aria-label={t("ayarlar.yukleniyor")}>
-        <div class="ay-kart">
-          {#each [0, 1, 2, 3, 4] as i (i)}
-            <div class="ay-iskelet">
-              <span class="ay-iskelet-daire parilti"></span>
-              <span class="ay-iskelet-metin">
-                <span class="ay-iskelet-satir parilti" style:width="{42 + i * 9}%"></span>
-                <span class="ay-iskelet-satir kisa parilti"></span>
-              </span>
-            </div>
-          {/each}
-        </div>
-      </section>
+      {#if iskeletZamani}
+        <section class="ay-bolum" aria-busy="true" aria-label={t("ayarlar.yukleniyor")}>
+          <div class="ay-kart">
+            {#each [0, 1, 2, 3, 4] as i (i)}
+              <div class="ay-iskelet">
+                <span class="ay-iskelet-daire parilti"></span>
+                <span class="ay-iskelet-metin">
+                  <span class="ay-iskelet-satir parilti" style:width="{42 + i * 9}%"></span>
+                  <span class="ay-iskelet-satir kisa parilti"></span>
+                </span>
+              </div>
+            {/each}
+          </div>
+        </section>
+      {/if}
     {:else if gorunen.length === 0}
       {#if sekme === "yasakli"}
         <BosDurum maskot="kilit" baslik={t("uyeler.yasakBosBaslik")} metin={t("uyeler.yasakBosAlt")} />
@@ -184,7 +201,7 @@
     {:else}
       <section class="ay-bolum">
         <div class="ay-kart">
-          {#each gorunen as u (u.kullaniciId)}
+          {#each gorunenDilim as u (u.kullaniciId)}
             {#if sekme === "yasakli"}
               <UyeSatiri uye={u} sec={() => kullaniciKartiAc(u.kullaniciId, odaId, u.ad, u.avatarMxc)}>
                 {#snippet sag()}

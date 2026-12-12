@@ -13,9 +13,9 @@ import "./styles/fontlar.css";
 import "./styles/tokens.css";
 import "./styles/temel.css";
 import "./styles/kristal.css";
-import "./styles/saydam.css";
 import { dil, dilSecimi } from "./lib/i18n";
-import { dilAyarla } from "./lib/api/komutlar";
+import { dilAyarla, gizlilikAyarla } from "./lib/api/komutlar";
+import { tercihler } from "./lib/durum/tercihler.svelte";
 import { mount } from "svelte";
 import App from "./App.svelte";
 
@@ -30,6 +30,13 @@ try {
   /* not on Android · Android değil */
 }
 void dilAyarla(dil === "en").catch(() => {});
+// Push saved privacy preferences before login/sync so Rust respects offline presence and private receipts right away.
+// Kayıtlı gizlilik tercihlerini giriş/eşitlemeden önce Rust'a ilet; çevrimdışı durum ve gizli okundu baştan geçerli olsun.
+void gizlilikAyarla({
+  gizliOkundu: tercihler.d.gizlilikGizliOkundu,
+  yaziyorKapat: tercihler.d.gizlilikYaziyorKapat,
+  cevrimiciGizle: tercihler.d.gizlilikCevrimiciGizle,
+}).catch(() => {});
 
 const uygulama = mount(App, { target: hedef });
 

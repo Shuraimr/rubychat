@@ -200,7 +200,7 @@
     align-items: center;
     gap: .375rem;
     pointer-events: none;
-    background: var(--yuzey-2);
+    background: var(--panel-zemin);
     border: 1px solid var(--kenar-ince);
     color: var(--yazi-2);
     font-size: .75rem;

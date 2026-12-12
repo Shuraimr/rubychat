@@ -10,7 +10,7 @@
 -->
 <script lang="ts">
   import { onMount, untrack } from "svelte";
-  import { alanaKatil, uygulamadanCik } from "./lib/api/komutlar";
+  import { alanaKatil, gizlilikAyarla, uygulamadanCik } from "./lib/api/komutlar";
   import type { BulunanOda } from "./lib/api/tipler";
   import { masaustuLinux } from "./lib/pano";
   import { altYeriOlc } from "./lib/alt-yer";
@@ -90,7 +90,74 @@
   let kesfetSecili = $state<{ oda: BulunanOda; sunucu: string } | null>(null);
   let kesfetKatiliyorId = $state<string | null>(null);
   const kesfetAcik = $derived(gezinme.sekme === "kesfet");
-  const cekmeceAcik = $derived(duzen.kompakt && duzen.cekmece && !kesfetAcik);
+  const doluListe = $derived(duzen.kompakt && !kesfetAcik && !gezinme.acikOdaId && !gezinme.odaAyar);
+  // Holds the list mounted across the single render between wide→compact transition and duzen's effect settling.
+  // Geniş→kompakt geçişiyle duzen etkisinin oturması arasındaki tek karede listeyi takılı tutar.
+  let kompaktGecisTut = $state(false);
+  const cekmeceAcik = $derived(duzen.kompakt && (duzen.cekmece || kompaktGecisTut) && !kesfetAcik && !doluListe);
+  // Skip the scrim outro when leaving compact mode so it never dims the restored rail and list column.
+  // Kompakt kipten çıkarken perde çıkış animasyonunu atla; geri gelen ray ve liste sütununu karartmasın.
+  const cekmecePerdeCik = (n: Element) => (duzen.kompakt ? perdeCik(n) : { duration: 0 });
+
+  let oncekiKompaktPre = untrack(() => duzen.kompakt);
+  let oncekiListeAcikPre = untrack(() => gezinme.genis && !duzen.kompakt && !duzen.listeGizli);
+  $effect.pre(() => {
+    const genis = gezinme.genis;
+    const kompakt = duzen.kompakt;
+    const dolu = doluListe;
+    const listeAcik = genis && !kompakt && !duzen.listeGizli;
+    // Wide → compact while a Ben sub-page (e.g. Appearance) is open in the left panel: keep the panel mounted as a drawer.
+    // Sol panelde bir Ben alt sayfası (ör. Görünüm) açıkken geniş → kompakt geçişi: paneli çekmece olarak takılı tut.
+    if (genis && !oncekiKompaktPre && kompakt && oncekiListeAcikPre && !kesfetAcik && !dolu && untrack(() => gezinme.benAlt)) {
+      kompaktGecisTut = true;
+    }
+    oncekiKompaktPre = kompakt;
+    oncekiListeAcikPre = listeAcik;
+  });
+
+  let oncekiGenis = untrack(() => gezinme.genis);
+  let oncekiCekmece = untrack(() => cekmeceAcik);
+  $effect(() => {
+    const genis = gezinme.genis;
+    const kompakt = duzen.kompakt;
+    const cekmece = cekmeceAcik;
+    const dolu = doluListe;
+    const sekil = gezinme.sekil;
+    const tut = kompaktGecisTut;
+
+    untrack(() => {
+      if (tut) {
+        kompaktGecisTut = false;
+        if (genis && kompakt && !kesfetAcik && !dolu && gezinme.benAlt) {
+          duzen.cekmeceAc();
+        }
+      }
+
+      // Closing the compact drawer while a Ben sub-page is open inside it must also release the hidden benAlt layer.
+      // İçinde Ben alt sayfası açık olan kompakt çekmece kapanınca gizli benAlt katmanı da bırakılmalı.
+      if (genis && kompakt && oncekiCekmece && !cekmece && !dolu && !kesfetAcik && gezinme.benAlt) {
+        gezinme.benAltKapat();
+      }
+
+      // Wide desktop → phone / landscape phone: register the open room's back layer and align the portrait dock indicator.
+      // Geniş masaüstü → telefon / yatay telefon: açık odanın geri katmanını kaydet ve dikey dock göstergesini hizala.
+      if (oncekiGenis && !genis) {
+        if (sekil === "telefon") {
+          const i = ANA.indexOf(gezinme.sekme);
+          if (i >= 0) kabuk.ilerleme = i;
+        }
+        if (gezinme.acikOdaId) {
+          const odaId = gezinme.acikOdaId;
+          const acikAyar = gezinme.odaAyar;
+          gezinme.odaAc(odaId, true);
+          if (acikAyar) gezinme.odaAyarAc(acikAyar);
+        }
+      }
+    });
+
+    oncekiGenis = genis;
+    oncekiCekmece = cekmece;
+  });
 
   async function kesfetKatil(o: BulunanOda, sunucu: string) {
     const ad = o.ad ?? o.adres ?? o.odaId;
@@ -209,6 +276,15 @@
       untrack(() => void sifreleme.baslat(cihazId));
       // System + in-app notifications live as long as the session. · Sistem + uygulama içi bildirimler oturum boyunca yaşar.
       untrack(() => arkaPlanAyarla(tercihler.d.arkaPlan));
+      // Re-apply privacy settings once a session is active so offline presence is sent to the server when enabled.
+      // Oturum etkinleşince gizlilik ayarlarını yinele; açıksa sunucuya çevrimdışı durumu gönderilsin.
+      untrack(() =>
+        void gizlilikAyarla({
+          gizliOkundu: tercihler.d.gizlilikGizliOkundu,
+          yaziyorKapat: tercihler.d.gizlilikYaziyorKapat,
+          cevrimiciGizle: tercihler.d.gizlilikCevrimiciGizle,
+        }).catch(() => {}),
+      );
       const guncellemeBirak = untrack(() => guncelleme.otomatikBaslat());
       let birak: (() => void) | null = null;
       let bitti = false;
@@ -287,21 +363,21 @@
       <div class="kabuk">
         {#if duzen.kompakt}
           <OdaSeridi />
-          {#if duzen.cekmece && !kesfetAcik}
+          {#if cekmeceAcik}
             <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-            <div class="cekmece-perde" onclick={() => duzen.cekmeceKapat()} in:perdeGir out:perdeCik></div>
+            <div class="cekmece-perde" onclick={() => duzen.cekmeceKapat()} in:perdeGir out:cekmecePerdeCik></div>
           {/if}
         {:else if !duzen.listeGizli || kesfetAcik}
           <Ray />
         {/if}
-        {#if duzen.kompakt ? kesfetAcik || duzen.cekmece || (!gezinme.acikOdaId && !gezinme.odaAyar) : !duzen.listeGizli || kesfetAcik}
+        {#if duzen.kompakt ? kesfetAcik || cekmeceAcik || doluListe : !duzen.listeGizli || kesfetAcik}
           <section
             class="liste-sutunu"
-            data-taban
             class:cekmece={cekmeceAcik}
             class:sohbet-cekmece={cekmeceAcik && gezinme.sekme === "sohbetler"}
-            class:dolu={duzen.kompakt && !kesfetAcik && !gezinme.acikOdaId && !gezinme.odaAyar}
+            class:dolu={doluListe}
             class:kesfet-sabit={duzen.kompakt && kesfetAcik}
+            class:kesfet-genis={!duzen.kompakt && kesfetAcik}
           >
             {#if cekmeceAcik}
               <button
@@ -325,7 +401,7 @@
             {/if}
           </section>
         {/if}
-        <section class="oda-sutunu" data-taban class:yok={duzen.kompakt && !kesfetAcik && !gezinme.acikOdaId && !gezinme.odaAyar}>
+        <section class="oda-sutunu" class:yok={doluListe}>
           {#if kesfetAcik && kesfetSecili}
             {#key kesfetSecili.oda.odaId}
               <OdaOnizlemeSayfasi
@@ -354,7 +430,7 @@
       <!-- Yatay telefon: etiketli kompakt ray + ~300px liste + oda yan yana; oda açılınca liste gizlenmez, sağa kaydırma ve geri tuşu odayı kapatır. -->
       <div class="telefon yatay">
         <Ray kompakt />
-        <section class="liste-sutunu yatay-liste" data-taban>
+        <section class="liste-sutunu yatay-liste">
           {#if gezinme.sekme === "sohbetler"}
             <Sohbetler />
           {:else if gezinme.sekme === "alanlar"}
@@ -365,10 +441,10 @@
             <Ben />
           {/if}
         </section>
-        <section class="oda-sutunu yatay-oda" data-taban>
-          <div class="bos" data-ortulur aria-hidden={!!gezinme.acikOdaId || undefined} inert={!!gezinme.acikOdaId}><p>{t("oda.sec")}</p></div>
+        <section class="oda-sutunu yatay-oda">
+          <div class="bos" aria-hidden={!!gezinme.acikOdaId || undefined} inert={!!gezinme.acikOdaId}><p>{t("oda.sec")}</p></div>
           {#if gezinme.acikOdaId}
-            <div class="yatay-oda-katman" data-taban in:kayGir out:kayCik use:geriKaydir={{ etkin: () => gezinme.ustKatmanMi("oda"), geri: () => gezinme.odaKapat() }}>
+            <div class="yatay-oda-katman" in:kayGir out:kayCik use:geriKaydir={{ etkin: () => gezinme.ustKatmanMi("oda"), geri: () => gezinme.odaKapat() }}>
               {#key gezinme.acikOdaId}<Oda odaId={gezinme.acikOdaId} />{/key}
             </div>
           {/if}
@@ -382,7 +458,7 @@
       <!-- Portrait phone: the list stays underneath (moves 25% left); the room slides in over it from the right and a swipe to the right closes it. -->
       <!-- Dikey telefon: liste altta kalır (%25 sola kayar); oda üstüne sağdan girer, sağa kaydırınca kapanır. -->
       <div class="telefon">
-        <div class="ekran dikey" data-ortulur class:itildi={!!gezinme.acikOdaId || !!gezinme.odaAyar} style:--dock-yer={dockYuk > 0 ? `${dockYuk + 12}px` : undefined} bind:this={ekran} inert={!!gezinme.acikOdaId || !!gezinme.odaAyar}>
+        <div class="ekran dikey" class:itildi={!!gezinme.acikOdaId || !!gezinme.odaAyar} style:--dock-yer={dockYuk > 0 ? `${dockYuk + 12}px` : undefined} bind:this={ekran} inert={!!gezinme.acikOdaId || !!gezinme.odaAyar}>
           <!-- Portrait phone: when folder swiping is on (default), horizontal swipe belongs to folders and the dock switches main pages; when off, swiping switches main pages. -->
           <!-- Dikey telefon: klasör kaydırması açıkken (varsayılan) yatay kaydırma klasörlerindir ve ana sayfalar dock'tan geçilir; kapalıyken kaydırma ana sayfaları değiştirir. -->
           <Sayfalayici sayfalar={ANA} secili={gezinme.sekme} sec={(id) => { gezinme.sekmeSec(id as Sekme); kabuk.altGizli = false; titret(6); }} ilerle={(f) => (kabuk.ilerleme = f)} kilitli={sohbetChipleri.klasorKaydir || !!gezinme.benAlt || !!gezinme.odaAyar || kabuk.aramaOdakta || (gezinme.sekme === "alanlar" && alanlar.yigin.length > 0)}>
@@ -394,7 +470,7 @@
           <AltDock gizli={!dockGorunur} onboyut={(h) => (dockYuk = h)} />
         </div>
         {#if gezinme.acikOdaId}
-          <div class="oda-katman" data-taban in:kayGir out:kayCik use:geriKaydir={{ etkin: () => gezinme.ustKatmanMi("oda"), geri: () => gezinme.odaKapat(), altta: () => ekran }}>
+          <div class="oda-katman" in:kayGir out:kayCik use:geriKaydir={{ etkin: () => gezinme.ustKatmanMi("oda"), geri: () => gezinme.odaKapat(), altta: () => ekran }}>
             {#key gezinme.acikOdaId}<Oda odaId={gezinme.acikOdaId} />{/key}
           </div>
         {/if}
@@ -437,8 +513,8 @@
 
 <style>
   .uygulama { height: 100%; display: flex; flex-direction: column; min-height: 0; }
-  .kabuk { --serit-en: max(76px, 4.75rem); position: relative; flex: 1; min-height: 0; display: flex; }
-  .liste-sutunu { width: 360px; flex: none; min-width: 0; border-right: 1px solid var(--kenar-ince); background: var(--zemin); display: flex; flex-direction: column; }
+  .kabuk { --serit-en: max(76px, 4.75rem); position: relative; flex: 1; min-height: 0; display: flex; overflow: hidden; }
+  .liste-sutunu { position: relative; width: 360px; flex: none; min-width: 0; min-height: 0; overflow: hidden; border-right: 1px solid var(--kenar-ince); background: var(--zemin); display: flex; flex-direction: column; }
   @media (min-width: 1180px) { .liste-sutunu { width: 380px; } }
   /* Compact: the list slides over the room beside the strip; without a room it takes the room's place. · Kompakt: liste şeridin yanında odanın üstüne gelir; oda yoksa onun yerini alır. */
   .liste-sutunu.cekmece { position: absolute; z-index: 5; top: 0; bottom: 0; left: var(--serit-en, 76px); width: min(380px, calc(100% - var(--serit-en, 76px) - 32px)); box-shadow: 8px 0 24px rgb(0 0 0 / .25); animation: cekmece-gel var(--sure-orta) var(--egri-ac); }
@@ -453,9 +529,12 @@
   .liste-sutunu.dolu { flex: 1; width: auto; border-right: 0; }
   /* Compact Explore: permanent 400px directory column beside the strip (never a drawer). · Kompakt Keşfet: şeridin yanında kalıcı 400px dizin sütunu (çekmece değil). */
   .liste-sutunu.kesfet-sabit { width: min(400px, 46vw); }
+  /* Wide Explore: the directory is a card gallery, so it gets room for 3 columns; the room preview still opens on the right.
+     Geniş Keşfet: dizin bir kart galerisi, bu yüzden 3 sütunluk yer alır; oda önizlemesi yine sağda açılır. */
+  .liste-sutunu.kesfet-genis { width: clamp(380px, 44vw, 640px); }
   .cekmece-perde { position: absolute; z-index: 4; inset: 0; background: color-mix(in srgb, var(--zemin) 55%, transparent); }
   .oda-sutunu.yok { display: none; }
-  .oda-sutunu { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--zemin); }
+  .oda-sutunu { position: relative; flex: 1; min-width: 0; min-height: 0; overflow: hidden; display: flex; flex-direction: column; background: var(--zemin); }
   .telefon { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
   /* Landscape phone: rail on the left, ~300px list and room side by side. · Yatay telefon: solda ray, ~300px liste ve oda yan yana. */
   .telefon.yatay { flex-direction: row; }

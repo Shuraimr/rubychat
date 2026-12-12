@@ -21,6 +21,7 @@
     kapatilabilir = true,
     yerlesim = "otomatik",
     capa,
+    minYukseklik,
     ustEylem,
     children,
     altlik,
@@ -33,6 +34,8 @@
     yerlesim?: "otomatik" | "orta";
     /** Optional anchor rect; defaults to the last triggered button · İsteğe bağlı çapa dikdörtgeni; varsayılanı son etkinleşen düğmedir */
     capa?: DOMRect | null;
+    /** Optional min-height for the content body so sheets with async data keep a steady height during the opening slide · Eşzamansız içerikli sayfalarda açılış kayması sırasında yükseklik zıplamasını önleyen isteğe bağlı en küçük gövde yüksekliği */
+    minYukseklik?: string;
     /** Optional action rendered in the header beside the close button · Başlıkta kapatma düğmesinin yanında isteğe bağlı eylem */
     ustEylem?: Snippet;
     children: Snippet;
@@ -46,6 +49,7 @@
   let gizli = $state(false);
   let ekranW = $state(typeof window !== "undefined" ? window.innerWidth : 1280);
   let ekranH = $state(typeof window !== "undefined" ? window.innerHeight : 800);
+  let yenidenOlc = $state(false);
 
   // Capture the anchor once at creation so the opening transition starts beside the button.
   // Çapayı oluşturma anında bir kez yakala; açılış geçişi düğmenin yanında başlasın.
@@ -56,7 +60,7 @@
   });
 
   const acilirMi = $derived(gezinme.genis && yerlesim === "otomatik" && !!yakalananCapa);
-  const konum = $derived(acilirMi && yakalananCapa ? capaKonumla(yakalananCapa, 420, ekranW, ekranH) : null);
+  const konum = $derived(acilirMi && yakalananCapa ? capaKonumla(yakalananCapa, 420, ekranW, ekranH, yenidenOlc) : null);
 
   onMount(() => {
     // Refusing (false) when the step cannot be dismissed keeps the sheet and restores the history entry. · Adım kapatılamıyorsa reddetmek (false) sayfayı tutar ve history girdisini yeniler.
@@ -64,9 +68,10 @@
       if (!kapatilabilir) return false;
       onkapat();
     });
-    // Focus the sheet when it opens so keyboard / screen reader users land inside it. · Sayfa açılınca odağı içine al; klavye / ekran okuyucu kullanıcıları içeride başlasın.
-    kutu?.focus();
+    // Focus without scrolling so the opening frame never forces a layout/scroll pass. · Açılış karesinde kaydırma/düzen hesabı zorlamamak için preventScroll ile odakla.
+    if (kutu && !kutu.contains(document.activeElement)) kutu.focus({ preventScroll: true });
     const boyutYenile = () => {
+      yenidenOlc = true;
       ekranW = window.innerWidth;
       ekranH = window.innerHeight;
     };
@@ -124,20 +129,21 @@
         </div>
       </header>
     </div>
-    <div class="icerik">{@render children()}</div>
+    <div class="icerik" style:min-height={minYukseklik}>{@render children()}</div>
     {#if altlik}<footer>{@render altlik()}</footer>{/if}
   </div>
 </div>
 
 <style>
   /* Scrim = the page background at 50% (design section 8; no separate colour token). · Perde = sayfa zemini %50 (tasarım bölüm 8; ayrı renk değişkeni yok). */
-  .perde { position: fixed; inset: 0; z-index: 30; background: color-mix(in srgb, var(--zemin) 50%, transparent); }
+  .perde { position: fixed; inset: 0; z-index: 30; contain: layout style; background: color-mix(in srgb, var(--zemin) 50%, transparent); }
   .perde.saydam { background: transparent; }
   /* The wrapper centres/bottom-aligns the sheet, so the sheet's own transform stays free for the animations. */
   /* Kapsayıcı sayfayı ortalar/alta hizalar; böylece sayfanın kendi transform'u animasyonlara serbest kalır. */
   .kap { position: fixed; inset: 0; z-index: 31; display: flex; align-items: flex-end; justify-content: center; pointer-events: none; }
   .kap.dialog { align-items: center; }
   .sayfa {
+    contain: layout style;
     pointer-events: auto; display: flex; flex-direction: column; outline: none; width: 100%;
     background: var(--yuzey-1); box-shadow: var(--kat-2); color: var(--yazi);
     max-height: min(88%, calc(var(--gorunen-yukseklik, 100vh) - 24px));
@@ -145,10 +151,12 @@
     padding-bottom: env(safe-area-inset-bottom);
   }
   .dialog .sayfa { width: min(480px, calc(100% - 32px)); max-height: min(85%, 720px); border-radius: 1.75rem; padding-bottom: 0; }
-  /* Anchored popover card on desktop: fixed beside its trigger button. · Masaüstünde açılır kart: tetikleyici düğmenin yanında sabitlenir. */
+  /* Anchored popover card on desktop: fixed beside its trigger button, follows panel translucency. · Masaüstünde açılır kart: tetikleyici düğmenin yanında sabitlenir, panel saydamlığını izler. */
   .sayfa.acilir-kart {
     position: fixed;
     width: min(420px, calc(100vw - 16px));
+    background: var(--panel-zemin);
+    border: 1px solid color-mix(in srgb, var(--kenar) 65%, transparent);
     border-radius: 1.25rem;
     padding-bottom: 0;
     transition: none;

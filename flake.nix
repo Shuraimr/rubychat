@@ -53,6 +53,9 @@
           # Aramalar (WebKitGTK'de Element Call): WebKit'in WebRTC'si GStreamer `webrtcbin` üzerinde çalışır; ICE kısmı `libnice` ile gelen
           # `nice` eklentisidir (lib/gstreamer-1.0/libgstnice.so); -bad webrtcbin/dtls/srtp, -good RTP + vpx/opus parçalarını taşır.
           libnice gst_all_1.gstreamer gst_all_1.gst-plugins-base gst_all_1.gst-plugins-good gst_all_1.gst-plugins-bad
+          # Native Linux video compression (src-tauri/src/video_sikistir.rs): x264enc (-ugly) and avenc_aac (gst-libav).
+          # Yerel Linux video sıkıştırma (src-tauri/src/video_sikistir.rs): x264enc (-ugly) ve avenc_aac (gst-libav).
+          gst_all_1.gst-plugins-ugly gst_all_1.gst-libav
         ];
         ANDROID_HOME = sdk;
         ANDROID_SDK_ROOT = sdk;
@@ -64,7 +67,7 @@
           export GIO_MODULE_DIR=${pkgs.glib-networking}/lib/gio/modules/
           # GStreamer finds its plugins through this variable inside the Nix shell (the `nice` plugin comes from libnice).
           # Nix kabuğunda GStreamer eklentilerini bu değişkenle bulur (`nice` eklentisi libnice'ten gelir).
-          export GST_PLUGIN_SYSTEM_PATH_1_0="${pkgs.libnice}/lib/gstreamer-1.0:${pkgs.gst_all_1.gst-plugins-base}/lib/gstreamer-1.0:${pkgs.gst_all_1.gst-plugins-good}/lib/gstreamer-1.0:${pkgs.gst_all_1.gst-plugins-bad}/lib/gstreamer-1.0"
+          export GST_PLUGIN_SYSTEM_PATH_1_0="${pkgs.libnice}/lib/gstreamer-1.0:${pkgs.gst_all_1.gst-plugins-base}/lib/gstreamer-1.0:${pkgs.gst_all_1.gst-plugins-good}/lib/gstreamer-1.0:${pkgs.gst_all_1.gst-plugins-bad}/lib/gstreamer-1.0:${pkgs.gst_all_1.gst-plugins-ugly}/lib/gstreamer-1.0:${pkgs.gst_all_1.gst-libav}/lib/gstreamer-1.0"
         '';
       };
     };

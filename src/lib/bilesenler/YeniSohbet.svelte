@@ -43,6 +43,7 @@
   let sorgu = $state("");
   let sonuclar = $state<BulunanKisi[]>([]);
   let araniyor = $state(false);
+  let aramaIskelet = $state(false);
   let aramaHata = $state<FormHata | null>(null);
   let aramaTetik = $state(0);
   let mesgul = $state<string | null>(null);
@@ -91,12 +92,17 @@
       ++tur;
       sonuclar = [];
       araniyor = false;
+      aramaIskelet = false;
       aramaHata = null;
       return;
     }
     araniyor = true;
+    aramaIskelet = false;
     aramaHata = null;
     const bu = ++tur;
+    const iskeletZ = setTimeout(() => {
+      if (bu === tur && !kapandi && araniyor && sonuclar.length === 0) aramaIskelet = true;
+    }, 400);
     const zamanlayici = setTimeout(async () => {
       try {
         const r = await zamanAsimli(kullaniciAra(s), 15_000);
@@ -107,10 +113,17 @@
           aramaHata = hataCoz(err);
         }
       } finally {
-        if (bu === tur && !kapandi) araniyor = false;
+        clearTimeout(iskeletZ);
+        if (bu === tur && !kapandi) {
+          araniyor = false;
+          aramaIskelet = false;
+        }
       }
     }, 300);
-    return () => clearTimeout(zamanlayici);
+    return () => {
+      clearTimeout(zamanlayici);
+      clearTimeout(iskeletZ);
+    };
   });
 
   async function baslat(kimlik: string) {
@@ -240,6 +253,17 @@
           </button>
         </li>
       {/each}
+      {#if aramaIskelet && sonuclar.length === 0}
+        {#each [0, 1, 2] as i (i)}
+          <li class="iskelet-satir" aria-hidden="true">
+            <span class="isk-av parilti"></span>
+            <span class="isk-metin">
+              <span class="isk-ad parilti" style:width="{46 + i * 14}%"></span>
+              <span class="isk-alt parilti" style:width="{60 - i * 8}%"></span>
+            </span>
+          </li>
+        {/each}
+      {/if}
       {#if sorgu.trim().length >= 2 && !araniyor && !aramaHata && !kendimMi && sonuclar.length === 0 && !dogrudan}
         <li class="bos">{t("yeniSohbet.yok")}</li>
       {/if}
@@ -287,5 +311,10 @@
   .metin small { font-size: .8125rem; color: var(--yazi-2); }
   .baslik { padding: 12px 8px 4px; font-size: .8125rem; font-weight: 600; color: var(--yazi-2); }
   .bos { padding: 16px 8px; font-size: .875rem; color: var(--yazi-2); text-align: center; }
+  .iskelet-satir { min-height: 56px; display: flex; align-items: center; gap: 12px; padding: 8px; }
+  .isk-av { width: 40px; height: 40px; border-radius: 12px; flex: none; }
+  .isk-metin { flex: 1; min-width: 0; display: grid; gap: 6px; }
+  .isk-ad { height: 13px; border-radius: 6px; }
+  .isk-alt { height: 11px; border-radius: 5px; }
   .alt { font-size: .8125rem; line-height: 1.45; color: var(--yazi-2); }
 </style>

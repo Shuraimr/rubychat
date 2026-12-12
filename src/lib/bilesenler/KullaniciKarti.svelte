@@ -18,6 +18,8 @@
   import { odalar } from "../durum/odalar.svelte";
   import { oturum } from "../durum/oturum.svelte";
   import { rolAdi, uyeler } from "../durum/uyeler.svelte";
+  import { animasyonSonrasi } from "../ertele.svelte";
+  import { hareketVar } from "../hareket";
   import { t } from "../i18n";
   import AltSayfa from "./AltSayfa.svelte";
   import Avatar from "./Avatar.svelte";
@@ -36,11 +38,31 @@
   let ozelAcik = $state(false);
   let ozelDeger = $state("");
   let mesgul = $state(false);
+  // Defer late-arriving moderation controls until the sheet's enter slide finishes so the phone bottom sheet never changes height mid-flight.
+  // Geç gelen yönetim denetimlerini sayfa açılış kayması bitene kadar beklet; telefonda alt sayfa yüksekliği animasyon ortasında zıplamasın.
+  let yonetimHazir = $state(true);
 
   // Load members + my permissions when a room context is given (cached per room). · Oda bağlamı varsa üyeleri + yetkilerimi yükle (oda başına önbellekli).
   $effect(() => {
+    const h = hedef;
     const id = odaId;
-    if (id && !uyeler.al(id).yetki && !uyeler.al(id).yukleniyor) void uyeler.yukle(id);
+    if (!h) {
+      yonetimHazir = true;
+      return;
+    }
+    if (!id) {
+      yonetimHazir = true;
+      return;
+    }
+    const mevcut = uyeler.al(id);
+    const onbellekte = Boolean(mevcut.yetki && uyeler.uye(id, h.kullaniciId));
+    if (!mevcut.yetki && !mevcut.yukleniyor) void uyeler.yukle(id);
+    if (onbellekte || !hareketVar()) {
+      yonetimHazir = true;
+      return;
+    }
+    yonetimHazir = false;
+    return animasyonSonrasi(() => (yonetimHazir = true), { sure: gezinme.genis ? "--sure-orta" : "--sure-sayfa" });
   });
 
   function kapat() {
@@ -127,7 +149,7 @@
       </div>
     {/if}
 
-    {#if odaId && uye && !ben}
+    {#if odaId && uye && !ben && yonetimHazir}
       {#if uyeler.gucDegistirebilir(odaId, uye)}
         <section>
           <h3>{t("kart.yetki")}</h3>

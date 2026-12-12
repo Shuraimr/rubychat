@@ -9,6 +9,11 @@ import { titret } from "./dokunma";
 
 const ESIK = 48;
 const EN_COK = 72;
+// Android gesture navigation owns a strip along both screen edges ("swipe in from the edge = back"). A reply swipe that starts there
+// would fire together with the system back, so touches that begin in that strip are left to the system.
+// Android hareketli gezinmesi ekranın iki kenarındaki şeridi kullanır ("kenardan içeri çek = geri"). Orada başlayan bir yanıt kaydırması
+// sistemin geri hareketiyle birlikte tetiklenirdi; bu yüzden o şeritte başlayan dokunuşlar sisteme bırakılır.
+const KENAR = 40;
 
 export function kaydirYanit(node: HTMLElement, secenek: { ac: () => void; etkin: boolean }) {
   let ayar = secenek;
@@ -34,6 +39,7 @@ export function kaydirYanit(node: HTMLElement, secenek: { ac: () => void; etkin:
 
   const asagi = (e: PointerEvent) => {
     if (!ayar.etkin || e.pointerType === "mouse") return;
+    if (e.clientX < KENAR || window.innerWidth - e.clientX < KENAR) return;
     id = e.pointerId;
     bx = e.clientX;
     by = e.clientY;
@@ -59,9 +65,11 @@ export function kaydirYanit(node: HTMLElement, secenek: { ac: () => void; etkin:
       titret(10);
     } else if (dx < ESIK) esikte = false;
   };
-  const bitti = () => {
-    if (id === -1) return;
-    const tetik = kilit === "x" && dx >= ESIK;
+  const bitti = (e: PointerEvent) => {
+    if (id === -1 || e.pointerId !== id) return;
+    // A cancelled pointer means someone else (the system back gesture, a scroller) took the touch: never reply then.
+    // İptal edilen işaretçi, dokunuşu başkasının (sistemin geri hareketi, bir kaydırıcı) aldığı anlamına gelir: o zaman asla yanıtlama.
+    const tetik = e.type === "pointerup" && kilit === "x" && dx >= ESIK;
     id = -1;
     kilit = null;
     sifirla();

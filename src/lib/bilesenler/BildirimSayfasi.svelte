@@ -11,6 +11,7 @@
   import { odaBildirimModu, odaBildirimModuYaz } from "../api/komutlar";
   import type { Hata, OdaBildirimModAdi, OdaBildirimModu } from "../api/tipler";
   import { bildirim } from "../durum/bildirim.svelte";
+  import { odaBildirimOnbellekOku, odaBildirimOnbellekYaz } from "../durum/odaAyarOnbellek";
   import { t, type Anahtar as I18nAnahtar } from "../i18n";
   import AltSayfa from "./AltSayfa.svelte";
 
@@ -31,7 +32,7 @@
   } = $props();
 
   const buOda = untrack(() => odaId);
-  const ilkDurum = untrack(() => baslangic);
+  const ilkDurum = untrack(() => baslangic ?? odaBildirimOnbellekOku(buOda));
 
   function suredenChipTahmini(d: OdaBildirimModu | null): SureSecenegi {
     if (!d || d.mod !== "sessiz" || d.sessizBitis === null) return null;
@@ -101,6 +102,7 @@
     void (async () => {
       try {
         const gelen = await odaBildirimModu(buOda);
+        odaBildirimOnbellekYaz(buOda, gelen);
         if (!acik || kaydediliyorMod !== null) return;
         durum = gelen;
         seciliMod = gelen.mod;
@@ -138,6 +140,7 @@
 
     try {
       const sonuc = await odaBildirimModuYaz(buOda, hedefMod, hedefMod === "sessiz" ? hedefSure : null);
+      odaBildirimOnbellekYaz(buOda, sonuc);
       if (!acik) return;
       durum = sonuc;
       seciliMod = sonuc.mod;

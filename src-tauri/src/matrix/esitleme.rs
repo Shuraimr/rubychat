@@ -426,15 +426,31 @@ pub async fn baslat(app: AppHandle, client: Client) -> Sonuc<(Option<Arc<SyncSer
             // First sync is awaited on its own so the room list fills quickly, then the endless loop runs.
             // İlk eşitleme ayrıca beklenir (liste çabuk dolsun), sonra sonsuz döngü çalışır.
             loop {
-                let ilk = c.sync_once(SyncSettings::default()).await;
+                let mut ilk_ayar = SyncSettings::default();
+                if crate::matrix::gizlilik::cevrimici_gizle() {
+                    ilk_ayar = ilk_ayar.set_presence(matrix_sdk::ruma::presence::PresenceState::Offline);
+                }
+                let ilk = c.sync_once(ilk_ayar).await;
                 match ilk {
                     Ok(yanit) => {
                         durum_yayinla(&app2, EsitlemeDurumuAdi::Calisiyor, None);
                         odalari_yayinla(&app2, &c).await;
-                        let ayar = SyncSettings::default().token(yanit.next_batch);
-                        if let Err(e) = c.sync(ayar).await {
-                            warn!("klasik sync durdu: {e}");
-                            durum_yayinla(&app2, EsitlemeDurumuAdi::Hata, Some(e.to_string()));
+                        let mut sonraki = yanit.next_batch;
+                        loop {
+                            let mut ayar = SyncSettings::default().token(sonraki.clone()).timeout(Duration::from_secs(30));
+                            // Re-check on each poll so toggling "Hide online status" applies on the very next /sync request.
+                            // Her sorguda yeniden denetle ki "Çevrimiçi durumunu gizle" bir sonraki /sync isteğinde hemen geçerli olsun.
+                            if crate::matrix::gizlilik::cevrimici_gizle() {
+                                ayar = ayar.set_presence(matrix_sdk::ruma::presence::PresenceState::Offline);
+                            }
+                            match c.sync_once(ayar).await {
+                                Ok(y) => sonraki = y.next_batch,
+                                Err(e) => {
+                                    warn!("klasik sync durdu: {e}");
+                                    durum_yayinla(&app2, EsitlemeDurumuAdi::Hata, Some(e.to_string()));
+                                    break;
+                                }
+                            }
                         }
                     }
                     Err(e) => {
@@ -453,6 +469,7 @@ pub async fn baslat(app: AppHandle, client: Client) -> Sonuc<(Option<Arc<SyncSer
     };
 
     gorevler.push(liste_yayincisi(app.clone(), client.clone()));
+    gorevler.push(crate::matrix::yazanlar::izle(app.clone(), client.clone()));
     gorevler.push(crate::matrix::bildirim_modu::sureleri_izle(app, client));
     Ok((servis, gorevler))
 }

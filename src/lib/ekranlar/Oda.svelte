@@ -20,7 +20,7 @@
   import { saatYaz } from "../zaman-bicim";
   import { egri, hareketVar, sureMs } from "../hareket";
   import { odalar } from "../durum/odalar.svelte";
-  import { onDestroy, tick, untrack } from "svelte";
+  import { onDestroy, untrack } from "svelte";
   import type { OkuyanKisi, ZamanOgesi } from "../api/tipler";
   import Avatar from "../bilesenler/Avatar.svelte";
   import BosDurum from "../bilesenler/BosDurum.svelte";
@@ -63,6 +63,7 @@
   import { gezinme } from "../durum/gezinme.svelte";
   import { uyeler } from "../durum/uyeler.svelte";
   import { varlik } from "../durum/varlik.svelte";
+  import { yazanMetniKur } from "../durum/yazanlar.svelte";
   import { zaman } from "../durum/zaman.svelte";
   import { t, type Anahtar } from "../i18n";
   import { gunEtiketi } from "../zaman-bicim";
@@ -101,10 +102,21 @@
   let altaGorunur = $state(true);
   let oncekiIlkId: string | null = null;
   let oncekiSonId: string | null = null;
+  let oncekiBasa = false;
   let oncekiYukseklik = 0;
-  /** First visible event row captured right before a list DOM update (keeps position across Clear/refill) */
-  /** Liste DOM güncellemesinden hemen önce yakalanan ilk görünür olay satırı (Clear/yeniden doldurmada konumu korur) */
-  let capa: { olayId: string; ust: number } | null = null;
+  /** Visible timeline snapshot rendered into DOM; older-page prepends are buffered briefly during a high-speed momentum flick. */
+  /** DOM'a çizilen görünür zaman çizelgesi; hızlı savurma (momentum) sırasında başa eklenen eski sayfalar kısa süre tamponlanır. */
+  let gorunenOgeler = $state.raw<ZamanOgesi[]>([]);
+  let bekleyenOgeler: ZamanOgesi[] | null = null;
+  /** First visible event row captured right before a list DOM update (offsetTop inside `kutu`, independent of `scrollTop`). */
+  /** Liste DOM güncellemesinden hemen önce yakalanan ilk görünür olay satırı (`kutu` içindeki `offsetTop`, `scrollTop`'tan bağımsız). */
+  let capa: { olayId: string; offsetTop: number } | null = null;
+  /** High-speed momentum scroll tracker: writing `scrollTop` mid-flick cancels inertial scrolling in iOS/WebKit. */
+  /** Hızlı savurma (momentum) izleyici: savurma ortasında `scrollTop` yazmak iOS/WebKit'te eylemsizlik kaydırmasını keser. */
+  let savurmaAktif = false;
+  let savurmaZamanlayici: ReturnType<typeof setTimeout> | undefined;
+  let sonKaydirmaMs = 0;
+  let sonScrollTop = 0;
   /** Consecutive automatic (non-scroll) pagination attempts that did not change the oldest visible row */
   /** En eski görünür satırı değiştirmeyen ardışık otomatik (kaydırmasız) sayfalama denemeleri */
   let otoBosSayac = 0;
@@ -156,6 +168,7 @@
   });
   onDestroy(() => {
     clearTimeout(okunduZamanlayici);
+    clearTimeout(savurmaZamanlayici);
     void zaman.kapat(odaId);
   });
 
@@ -186,9 +199,21 @@
     }
   }
 
-  /** First message row visible below the floating header and its top offset inside `kutu`.
-   *  Yüzen başlığın altında görünür ilk mesaj satırı ve `kutu` içindeki üst konumu. */
-  function ilkGorunurOlay(): { olayId: string; ust: number } | null {
+  /** Vertical offset of `el` relative to `kutu`'s content top (independent of current `scrollTop`).
+   *  `el`'in `kutu` içerik tepesine göre dikey konumu (güncel `scrollTop`'tan bağımsız). */
+  function icerikUst(el: HTMLElement): number {
+    let ust = 0;
+    let dugum: HTMLElement | null = el;
+    while (dugum && dugum !== kutu) {
+      ust += dugum.offsetTop;
+      dugum = dugum.offsetParent as HTMLElement | null;
+    }
+    return ust;
+  }
+
+  /** First message row visible below the floating header and its `offsetTop` inside `kutu`.
+   *  Üst başlığın altında görünür ilk mesaj satırı ve `kutu` içindeki `offsetTop` konumu. */
+  function ilkGorunurOlay(): { olayId: string; offsetTop: number } | null {
     if (!kutu) return null;
     const satirlar = kutu.querySelectorAll<HTMLElement>("[data-olay-id]");
     if (satirlar.length === 0) return null;
@@ -204,26 +229,54 @@
     const el = satirlar[lo];
     const olayId = el?.dataset.olayId;
     if (!el || !olayId) return null;
-    return { olayId, ust: el.getBoundingClientRect().top - kutuUst };
+    return { olayId, offsetTop: icerikUst(el) };
   }
 
-  // WebKitGTK (the desktop) has no CSS scroll anchoring: anything that grows or shrinks ABOVE the view (a late image, a row painted for the
-  // first time, the start-of-chat card) pushes the messages being read. A ResizeObserver on the content puts the first visible row back
-  // where it was before the frame is painted, the way Chromium (Android) already does natively.
-  // WebKitGTK'de (masaüstü) CSS kaydırma çapası yok: görünümün ÜSTÜNDE büyüyen ya da küçülen her şey (geç gelen görsel, ilk kez boyanan
-  // satır, sohbetin başı kartı) okunan mesajları iter. İçerikteki ResizeObserver ilk görünür satırı kare boyanmadan eski yerine koyar;
-  // Chromium (Android) bunu zaten kendisi yapar.
-  const yerelCapa = typeof CSS !== "undefined" && CSS.supports("overflow-anchor", "auto");
-  let surekliCapa: { olayId: string; ust: number } | null = null;
+  // CSS `overflow-anchor` is disabled on `.zaman` (WebKitGTK does not support it, and leaving it on in Chromium would
+  // double-adjust alongside our JS anchor). We anchor explicitly using `offsetTop` diffs on every platform.
+  // `.zaman` üzerinde CSS `overflow-anchor` kapalıdır (WebKitGTK desteklemez, Chromium'da açık kalması JS çapamızla
+  // çift düzeltme yapardı). Tüm platformlarda `offsetTop` farkıyla kendimiz sabitleriz.
+  let surekliCapa: { olayId: string; offsetTop: number } | null = null;
   function capaTut() {
-    surekliCapa = !yerelCapa && kutu && ilkKaydirmaYapildi && !altaYapisik ? ilkGorunurOlay() : null;
+    surekliCapa = kutu && ilkKaydirmaYapildi && !altaYapisik ? ilkGorunurOlay() : null;
   }
   function capayaDon() {
-    if (yerelCapa || !kutu || !surekliCapa || altaYapisik) return;
+    // Changing `scrollTop` during momentum scrolling cancels inertial flicks in iOS/WebKit: defer until momentum ends.
+    // Hızlı savurma (momentum) sırasında `scrollTop` değiştirmek iOS/WebKit'te savurmayı keser: bitene dek ertele.
+    if (savurmaAktif || !kutu || !surekliCapa || altaYapisik) return;
     const el = kutu.querySelector<HTMLElement>(`[data-olay-id="${CSS.escape(surekliCapa.olayId)}"]`);
     if (!el) return;
-    const fark = el.getBoundingClientRect().top - kutu.getBoundingClientRect().top - surekliCapa.ust;
-    if (Math.abs(fark) > 0.5) kaydirAyarla(kutu.scrollTop + fark);
+    const yeniUst = icerikUst(el);
+    const fark = yeniUst - surekliCapa.offsetTop;
+    if (Math.abs(fark) > 0.5) {
+      kaydirAyarla(kutu.scrollTop + fark);
+      surekliCapa = { olayId: surekliCapa.olayId, offsetTop: yeniUst };
+    }
+  }
+
+  /** Commits a buffered older-page update in one frame together with its `offsetTop` anchor measurement.
+   *  Tamponlanan eski sayfa güncellemesini `offsetTop` çapa ölçümüyle birlikte tek karede uygular. */
+  function bekleyenListeyiUygula() {
+    if (!bekleyenOgeler) return;
+    const sonraki = bekleyenOgeler;
+    bekleyenOgeler = null;
+    capa = kutu && ilkKaydirmaYapildi && !altaYapisik ? ilkGorunurOlay() : null;
+    gorunenOgeler = sonraki;
+  }
+
+  /** Called when momentum scrolling stops (`scrollend` or idle timeout): applies any deferred history page or resize fix.
+   *  Savurma kaydırması bitince (`scrollend` ya da durulma zamanlayıcısı) ertelenen eski sayfayı ya da boyut düzeltmesini uygular. */
+  function savurmaBitti() {
+    clearTimeout(savurmaZamanlayici);
+    savurmaZamanlayici = undefined;
+    if (!savurmaAktif && !bekleyenOgeler) return;
+    savurmaAktif = false;
+    if (bekleyenOgeler) {
+      bekleyenListeyiUygula();
+    } else {
+      capayaDon();
+      capaTut();
+    }
   }
 
   /** Event id (or unique id) of the oldest rendered message row, used to stop empty automatic pagination.
@@ -241,9 +294,9 @@
    *  Üst tampon kısaldığında eski mesajları ister (kaydırma, liste güncellemesi veya boyut değişimi). */
   function eskiGerekli(kaydirmadan = false) {
     if (!kutu || !ilkKaydirmaYapildi || zaman.onbellekten || zaman.yukleniyor || zaman.eskiYukleniyor || zaman.basaUlasildi || zaman.hata || zamanAsimi) return;
-    // Ask early (about 3.5 screens before the top): a fast flick must not reach the top before the page has arrived.
-    // Erken iste (tepeye yaklaşık 3,5 ekran kala): hızlı bir savurma sayfa gelmeden tepeye varmamalı.
-    if (kutu.scrollTop >= Math.max(2000, kutu.clientHeight * 3.5)) return;
+    // Ask well ahead of the top (about 5 screens, at least 3200px): even a hard flick stays inside loaded history.
+    // Tepeye epey kala iste (yaklaşık 5 ekran, en az 3200px): sert bir savurma bile yüklü geçmişin içinde kalır.
+    if (kutu.scrollTop >= Math.max(3200, kutu.clientHeight * 5)) return;
     if (!kaydirmadan) {
       const ilk = ilkListeOlayi();
       if (otoSonIlk !== undefined && ilk === otoSonIlk) {
@@ -261,24 +314,48 @@
     void zaman.eskileriYukle();
   }
 
-  // Capture the first visible row BEFORE Svelte mutates the DOM for the next item list.
-  // Svelte sonraki öğe listesi için DOM'u değiştirmeden ÖNCE ilk görünür satırı yakala.
+  // Decide whether to commit `zaman.ogeler` right now or buffer a mid-flick prepend, and capture the anchor's `offsetTop`
+  // BEFORE Svelte mutates the DOM for the next item list (or swaps the top skeleton for "Start of the chat").
+  // `zaman.ogeler` güncellemesini şimdi mi işleyeceğimize yoksa savurma ortasında tamponlayacağımıza karar ver;
+  // Svelte DOM'u değiştirmeden ÖNCE (veya üstteki iskelet "Sohbetin başı" ile değişmeden önce) çapa satırın `offsetTop`'ını ölç.
   $effect.pre(() => {
-    void zaman.ogeler;
+    const gelen = zaman.ogeler;
     void yeniKilit;
-    if (!kutu || !ilkKaydirmaYapildi || altaYapisik) {
-      capa = null;
+    void zaman.basaUlasildi;
+    const mevcut = untrack(() => gorunenOgeler);
+    const mevcutIlk = mevcut[0]?.id;
+    const yalnizBasaEklendi =
+      ilkKaydirmaYapildi &&
+      !altaYapisik &&
+      mevcut.length > 0 &&
+      gelen.length > mevcut.length &&
+      !!mevcutIlk &&
+      gelen[0]?.id !== mevcutIlk &&
+      gelen.some((o, i) => i > 0 && o.id === mevcutIlk);
+    // Changing `scrollTop` mid-momentum interrupts inertial scrolling in iOS/WebKit. While the user is still far enough
+    // from the top skeleton, keep the DOM untouched until momentum settles (or they near the skeleton), then commit + anchor
+    // in a single pre-paint frame so the screen neither stalls nor jumps.
+    // Savurma ortasında `scrollTop` değiştirmek iOS/WebKit'te ivmeli kaydırmayı keser. Kullanıcı üstteki iskelete hâlâ
+    // yeterince uzakken DOM'a dokunmayıp savurma bitince (ya da iskelete yaklaşınca) tek bir boyama-öncesi karede ekle ve tuttur.
+    const tepeyeUzak = !!kutu && kutu.scrollTop > Math.max(320, kutu.clientHeight * 0.75);
+    if (yalnizBasaEklendi && savurmaAktif && tepeyeUzak) {
+      bekleyenOgeler = gelen;
       return;
     }
-    capa = ilkGorunurOlay();
+    capa = kutu && ilkKaydirmaYapildi && !altaYapisik ? ilkGorunurOlay() : null;
+    bekleyenOgeler = null;
+    gorunenOgeler = gelen;
   });
 
-  // After every list change: keep the view where the user expects it. · Her liste değişiminden sonra görünümü kullanıcının beklediği yerde tut.
+  // After every DOM commit (runs post-DOM, pre-paint in one frame): keep the view anchored to the exact pixel.
+  // Her DOM güncellemesinden sonra (DOM sonrası, boyama öncesi tek karede çalışır): görünümü tam pikselinde tut.
   $effect(() => {
-    const ogeler = zaman.ogeler;
+    const ogeler = gorunenOgeler;
     const ilkId = ogeler[0]?.id ?? null;
     const sonId = ogeler.at(-1)?.id ?? null;
+    const basa = zaman.basaUlasildi;
     const anlikCapa = capa;
+    capa = null;
     void yeniKilit;
 
     // Mark what arrived at the bottom since the last run (not older pages added on top, not the first load).
@@ -298,67 +375,78 @@
     }
     oncekiSonId = sonId;
 
-    tick().then(() => {
-      if (!kutu) return;
-      if (!ilkKaydirmaYapildi && ogeler.length > 0) {
-        // A list from memory is only a preview: the real one decides where to open. · Bellekten gelen liste yalnızca ön izlemedir: nerede açılacağına gerçeği karar verir.
-        ilkKaydirmaYapildi = !zaman.onbellekten;
-        const yeni = yeniKilit ? kutu.querySelector<HTMLElement>(`[data-yeni]`) : null;
-        if (yeni) {
-          // Open at the first unread message. · İlk okunmamış mesajda aç.
-          altaYapisik = false;
-          kaydirAyarla(kutu.scrollTop + yeni.getBoundingClientRect().top - kutu.getBoundingClientRect().top - tepeYuk - 40);
-          // A short room may already show everything: no scroll event will come, so measure. · Kısa oda zaten her şeyi gösteriyor olabilir: kaydırma olayı gelmez, ölç.
-          altaYapisik = kutu.scrollHeight - kutu.scrollTop - kutu.clientHeight < 80;
-          if (altaYapisik) okunduPlanla();
-        } else {
-          kaydirAyarla(kutu.scrollHeight);
-        }
-      } else if (ilkId !== oncekiIlkId && oncekiIlkId !== null && !altaYapisik) {
-        // Older messages were added on top or rows were re-created after a Clear: restore the anchored event row,
-        // falling back to the scroll-height delta if no event row was anchored.
-        // Üste eski mesajlar eklendi ya da Clear sonrası satırlar yeniden kuruldu: çapalanan olay satırını geri koy,
-        // çapalanan olay satırı yoksa yükseklik farkına düş.
-        const el = anlikCapa ? kutu.querySelector<HTMLElement>(`[data-olay-id="${CSS.escape(anlikCapa.olayId)}"]`) : null;
-        if (el && anlikCapa) {
-          const duzelt = () => {
-            const yeniUst = el.getBoundingClientRect().top - kutu!.getBoundingClientRect().top;
-            const fark = yeniUst - anlikCapa.ust;
-            if (Math.abs(fark) > 0.5) kaydirAyarla(kutu!.scrollTop + fark);
-            return Math.abs(fark);
-          };
-          if (duzelt() > 200) duzelt();
-        } else {
-          kaydirAyarla(kutu.scrollTop + (kutu.scrollHeight - oncekiYukseklik));
-        }
-      } else if (altaYapisik) {
+    if (!kutu) return;
+    if (!ilkKaydirmaYapildi && ogeler.length > 0) {
+      // A list from memory is only a preview: the real one decides where to open. · Bellekten gelen liste yalnızca ön izlemedir: nerede açılacağına gerçeği karar verir.
+      ilkKaydirmaYapildi = !zaman.onbellekten;
+      const yeni = yeniKilit ? kutu.querySelector<HTMLElement>(`[data-yeni]`) : null;
+      if (yeni) {
+        // Open at the first unread message. · İlk okunmamış mesajda aç.
+        altaYapisik = false;
+        kaydirAyarla(kutu.scrollTop + yeni.getBoundingClientRect().top - kutu.getBoundingClientRect().top - tepeYuk - 40);
+        // A short room may already show everything: no scroll event will come, so measure. · Kısa oda zaten her şeyi gösteriyor olabilir: kaydırma olayı gelmez, ölç.
+        altaYapisik = kutu.scrollHeight - kutu.scrollTop - kutu.clientHeight < 80;
+        if (altaYapisik) okunduPlanla();
+      } else {
         kaydirAyarla(kutu.scrollHeight);
       }
-      oncekiIlkId = ilkId;
-      oncekiYukseklik = kutu.scrollHeight;
-      altaGorunur = altaYapisik;
-      if (altaYapisik) sonGorulenId = sonId;
-      capaTut();
-      eskiGerekli();
-    });
+    } else if (!altaYapisik && ((ilkId !== oncekiIlkId && oncekiIlkId !== null) || basa !== oncekiBasa)) {
+      // Older messages were prepended (or the top skeleton swapped to "Start of the chat"):
+      // shift scrollTop by the anchor's exact `offsetTop` delta in one frame so the message being read never moves.
+      // Üste eski mesajlar eklendi (ya da üstteki iskelet "Sohbetin başı"na döndü):
+      // okunan mesaj hiç kıpırdamasın diye tek karede çapanın tam `offsetTop` farkı kadar `scrollTop` ekle.
+      const el = anlikCapa ? kutu.querySelector<HTMLElement>(`[data-olay-id="${CSS.escape(anlikCapa.olayId)}"]`) : null;
+      if (el && anlikCapa) {
+        const fark = icerikUst(el) - anlikCapa.offsetTop;
+        if (Math.abs(fark) > 0.5) kaydirAyarla(kutu.scrollTop + fark);
+      } else {
+        kaydirAyarla(kutu.scrollTop + (kutu.scrollHeight - oncekiYukseklik));
+      }
+    } else if (altaYapisik) {
+      kaydirAyarla(kutu.scrollHeight);
+    }
+    oncekiIlkId = ilkId;
+    oncekiBasa = basa;
+    oncekiYukseklik = kutu.scrollHeight;
+    altaGorunur = altaYapisik;
+    if (altaYapisik) sonGorulenId = sonId;
+    capaTut();
+    eskiGerekli();
     if (altaYapisik) okunduPlanla();
   });
 
-  // Keyboard / window resize: stay glued to the newest message. · Klavye / pencere boyutu değişince en yeni mesaja yapışık kal.
+  // When a page finishes loading (even if filtered events left the visible list unchanged), keep requesting while still inside the top threshold.
+  // Bir sayfa yüklenmesi bittiğinde (süzülen olaylar görünür listeyi değiştirmese bile), hâlâ üst eşiğin içindeysek sonraki sayfayı hemen iste.
   $effect(() => {
-    if (!kutu) return;
+    if (zaman.eskiYukleniyor || zaman.yukleniyor || zaman.onbellekten || zaman.basaUlasildi || zaman.hata || zamanAsimi) return;
+    untrack(() => eskiGerekli());
+  });
+
+  // Keyboard / window resize: stay glued to the newest message, and listen to `scrollend` for momentum settle.
+  // Klavye / pencere boyutu değişince en yeni mesaja yapışık kal ve savurma bitişi için `scrollend` dinle.
+  $effect(() => {
+    const el = kutu;
+    if (!el) return;
     const g = new ResizeObserver(() => {
       if (!kutu) return;
       kutuBoyu = kutu.clientHeight - altYuk;
-      if (altaYapisik) kaydirAyarla(kutu.scrollHeight);
-      else capayaDon();
-      capaTut();
+      if (altaYapisik) {
+        kaydirAyarla(kutu.scrollHeight);
+        capaTut();
+      } else if (!savurmaAktif) {
+        capayaDon();
+        capaTut();
+      }
       eskiGerekli();
     });
-    g.observe(kutu);
+    g.observe(el);
     // Late images make the content taller · Geç yüklenen görseller içeriği uzatır
-    if (kutu.firstElementChild) g.observe(kutu.firstElementChild);
-    return () => g.disconnect();
+    if (el.firstElementChild) g.observe(el.firstElementChild);
+    el.addEventListener("scrollend", savurmaBitti, { passive: true });
+    return () => {
+      g.disconnect();
+      el.removeEventListener("scrollend", savurmaBitti);
+    };
   });
 
   function okunduPlanla() {
@@ -391,6 +479,20 @@
     if (kullanici) {
       otoBosSayac = 0;
       otoSonIlk = undefined;
+      const simdi = performance.now();
+      const dt = simdi - sonKaydirmaMs;
+      const hiz = dt > 0 && dt < 250 ? Math.abs(kutu.scrollTop - sonScrollTop) / dt : 0;
+      sonKaydirmaMs = simdi;
+      sonScrollTop = kutu.scrollTop;
+      savurmaAktif = hiz > 0.6;
+      clearTimeout(savurmaZamanlayici);
+      savurmaZamanlayici = setTimeout(savurmaBitti, 110);
+      // If the user is already nearing the top skeleton, flush any buffered older page immediately so they scroll straight into messages.
+      // Kullanıcı üstteki iskelete yaklaştıysa tamponlanan eski sayfayı hemen yerleştir ki doğrudan mesajların içine kaysın.
+      if (bekleyenOgeler && kutu.scrollTop <= Math.max(320, kutu.clientHeight * 0.75)) {
+        savurmaAktif = false;
+        bekleyenListeyiUygula();
+      }
     }
     // Two thresholds, so the button does not flicker at the edge. · İki eşik; düğme sınırda titremesin.
     altaYapisik = kutu.scrollHeight - kutu.scrollTop - kutu.clientHeight < (alttaydi ? 160 : 60);
@@ -604,7 +706,7 @@
       enAlta: asagiIn,
       olayaAtla: (olayId) => void mesajaGit(buOda, olayId, false),
       menu: (o, x, y) => menuAc(x, y, o),
-      menuVar: (o) => eylemleriKur(o).length > 0 || gercekOlay(o),
+      menuVar: (o) => gercekOlay(o) || eylemleriKur(o).length > 0,
       yanitla: (o) => {
         if (gercekOlay(o)) yazma.yanitla(o);
       },
@@ -690,8 +792,8 @@
     let onceki: (Satir & { tur: "oge" }) | null = null;
     // Only rows well above the newest screenfuls skip painting: estimates never touch the part that sticks to the bottom.
     // Yalnızca en yeni ekranların epey üstündeki satırlar boyanmaz: tahminler dibe yapışan kısma hiç dokunmaz.
-    const sinir = zaman.ogeler.length - 50;
-    for (const [sira, o] of zaman.ogeler.entries()) {
+    const sinir = gorunenOgeler.length - 50;
+    for (const [sira, o] of gorunenOgeler.entries()) {
       if (o.tur === "tarih_ayirici") {
         gun = { id: o.id, zaman: o.zaman, satirlar: [] };
         sonuc.push(gun);
@@ -824,13 +926,7 @@
     return varlik.cevrimiciSayisi(idler);
   });
 
-  const yazanMetni = $derived(
-    zaman.yazanlar.length === 1
-      ? t("yaziyor.bir", { ad: zaman.yazanlar[0].ad })
-      : zaman.yazanlar.length === 2
-        ? t("yaziyor.iki", { a: zaman.yazanlar[0].ad, b: zaman.yazanlar[1].ad })
-        : t("yaziyor.cok", { n: zaman.yazanlar.length }),
-  );
+  const yazanMetni = $derived(yazanMetniKur(zaman.yazanlar));
 
   /** Call this room: a DM rings the other person, a group starts (or joins) a group call. · Bu odayı ara: DM karşı tarafı çaldırır, grup bir grup araması başlatır (ya da katılır). */
   function odayiAra() {
@@ -966,7 +1062,9 @@
                 <Avatar harf={bilgi.avatarHarf} mxc={bilgi.avatarMxc} boyut={32} anahtar={bilgi.id} />
                 <span class="adlar">
                   <span class="ad-satir"><span class="ad">{bilgi.ad}</span>{#if bilgi.sifreli}<span class="kilit" role="img" aria-label={t("oda.sifreli")}><Ikon ad="kilit" boyut={13} /></span>{/if}</span>
-                  {#if cevrimiciSayi > 0}
+                  {#if zaman.yazanlar.length > 0}
+                    <span class="alt"><span class="alt-yaziyor" role="status">{yazanMetni}</span></span>
+                  {:else if cevrimiciSayi > 0}
                     <span class="alt"><span class="cevrimici"><i class="cevrimici-nokta" aria-hidden="true"></i>{t("baslik.cevrimici", { n: cevrimiciSayi })}</span></span>
                   {/if}
                 </span>
@@ -1012,9 +1110,6 @@
 
   <SohbetZemini resim={gorunum.resim} resimAnahtari={odaId} karart={gorunum.karart} />
   <div class="zaman-sarmal">
-    <!-- Over the list, not in it: a line inside the scrolled content would push the messages every time a page starts and ends.
-         Listenin içinde değil üstünde: kayan içerikteki bir satır her sayfa başlayıp bittiğinde mesajları iterdi. -->
-    {#if zaman.eskiYukleniyor}<p class="eski-yukleniyor" role="status">{t("oda.eskiYukleniyor")}</p>{/if}
     <div class="zaman" bind:this={kutu} onscroll={kaydir}>
       <div class="sutun">
         {#if zaman.hata}
@@ -1023,16 +1118,31 @@
         {:else if zamanAsimi}
           <BosDurum maskot="hata" baslik={t("oda.acilamadi")} metin={t("oda.zamanAsimi")} eylem={t("oda.yeniden")} onEylem={yenidenAc} />
         {:else}
-          {#if zaman.basaUlasildi && zaman.ogeler.length > 0 && bilgi}
+          {#if zaman.basaUlasildi && gorunenOgeler.length > 0 && bilgi}
             <!-- Start of the conversation (design section 13) · Konuşmanın başı (tasarım bölüm 13) -->
             <div class="basi">
               <span class="basi-kutu"><Ikon ad="kilit" boyut={24} /></span>
               <strong>{t("oda.basinaGeldin")}</strong>
               {#if bilgi.sifreli}<span>{bilgi.karsiKullanici && bilgi.uyeSayisi === 2 ? t("oda.basiSifreliDm", { ad: bilgi.ad }) : t("oda.basiSifreliGrup")}</span>{/if}
             </div>
+          {:else if !zaman.yukleniyor && gorunenOgeler.length > 0}
+            <!-- Message-bubble skeleton rows at the top until the start of the room is reached: scrolling never stalls and older messages replace them cleanly. -->
+            <!-- Odanın başına ulaşılana dek en üstte mesaj balonu biçiminde iskelet satırları: kaydırma hiç takılmaz, eski mesajlar zıplamadan yerlerine oturur. -->
+            <div
+              class="gecmis-iskelet"
+              role={zaman.eskiYukleniyor ? "status" : undefined}
+              aria-busy={zaman.eskiYukleniyor}
+              aria-label={zaman.eskiYukleniyor ? t("oda.eskiYukleniyor") : undefined}
+              aria-hidden={!zaman.eskiYukleniyor ? "true" : undefined}
+            >
+              <div class="iskelet"><span class="iskelet-av parilti"></span><span class="iskelet-balon parilti" style:width="60%" style:height="2.75em"></span></div>
+              <div class="iskelet sag"><span class="iskelet-balon parilti" style:width="44%" style:height="2.35em"></span></div>
+              <div class="iskelet"><span class="iskelet-av parilti"></span><span class="iskelet-balon parilti" style:width="52%" style:height="3.5em"></span></div>
+              <div class="iskelet sag"><span class="iskelet-balon parilti" style:width="36%" style:height="2.35em"></span></div>
+            </div>
           {/if}
 
-          {#if zaman.yukleniyor && zaman.ogeler.length === 0 && iskeletZamani}
+          {#if zaman.yukleniyor && gorunenOgeler.length === 0 && iskeletZamani}
             <!-- Skeleton while the first page loads · İlk sayfa yüklenirken iskelet -->
             {#each [0, 1, 2, 3, 4] as i (i)}
               <div class="iskelet" class:sag={i % 2 === 1}><span class="parilti" style:width="{i % 2 ? 46 : 62}%"></span></div>
@@ -1046,20 +1156,13 @@
                 {#if s.tur === "yeni"}
                   <div class="yeni" data-yeni><span>{t("oda.yeniMesajlar")}</span></div>
                 {:else}
-                  <MesajBalonu oge={s.oge} konum={konumu(s)} uzak={s.uzak} gonderenGoster={grupOdasi} yeni={!!yeniGelenler[s.oge.id]} vurgulu={menu?.oge.id === s.oge.id || hizliTepki?.oge.id === s.oge.id} secili={!!s.oge.olayId && klavye.seciliId === s.oge.olayId} eslesme={aramaAcik && !!aktifOlay && s.oge.olayId === aktifOlay} vurguSorgu={aramaAcik && s.oge.olayId && aramaVurgu.idler.has(s.oge.olayId) ? aramaVurgu.sorgu : ""} dm={aranabilir} okundu={okunanlar.has(s.oge.id)} yanitla={(o) => yazma.yanitla(o)} {tepkiKimleri} okuyanlarAc={(o) => (okuyanHedef = { oge: o, capa: null })} {yenidenDene} vazgec={(o) => void vazgec(o)} {menuAc} />
+                  <MesajBalonu oge={s.oge} konum={konumu(s)} uzak={s.uzak} gonderenGoster={grupOdasi} yeni={!!yeniGelenler[s.oge.id]} vurgulu={menu?.oge.id === s.oge.id || hizliTepki?.oge.id === s.oge.id} secili={!!s.oge.olayId && klavye.seciliId === s.oge.olayId} eslesme={aramaAcik && !!aktifOlay && s.oge.olayId === aktifOlay} vurguSorgu={aramaAcik && s.oge.olayId && aramaVurgu.idler.has(s.oge.olayId) ? aramaVurgu.sorgu : ""} dm={aranabilir} okundu={okunanlar.has(s.oge.id)} yanitla={(o) => yazma.yanitla(o)} {tepkiKimleri} okuyanlarAc={(o, c) => (okuyanHedef = { oge: o, capa: c ?? null })} {yenidenDene} vazgec={(o) => void vazgec(o)} {menuAc} />
                 {/if}
               {/each}
             </section>
           {/each}
           <!-- Media still being compressed (before the SDK's local echo takes over) · Hâlâ sıkıştırılan medya (SDK'nın yerel yankısı devralmadan önce) -->
           <MedyaBekleyenler {odaId} />
-          <!-- Who is typing, right above the composer (design 10). The line is always reserved, so its coming and going never moves
-               the messages. · Kim yazıyor, yazma alanının hemen üstünde (tasarım 10). Satır hep ayrılmıştır; gelip gitmesi mesajları oynatmaz. -->
-          {#if zaman.ogeler.length > 0}
-            <p class="yazanlar" role="status" aria-live="polite">
-              {#if zaman.yazanlar.length > 0}<span class="yazan-noktalar" aria-hidden="true"><i></i><i></i><i></i></span>{yazanMetni}{/if}
-            </p>
-          {/if}
           {#if !zaman.yukleniyor && zaman.ogeler.length === 0}<p class="orta">{t("oda.bos")}</p>{/if}
         {/if}
       </div>
@@ -1116,7 +1219,9 @@
 </div>
 
 {#snippet altSatir()}
-  {#if bilgi && aranabilir && bilgi.karsiKullanici}
+  {#if zaman.yazanlar.length > 0}
+    <span class="alt"><span class="alt-yaziyor" role="status">{yazanMetni}</span></span>
+  {:else if bilgi && aranabilir && bilgi.karsiKullanici}
     <span class="alt"><VarlikRozeti kullaniciId={bilgi.karsiKullanici} /></span>
   {:else if bilgi}
     <span class="alt">
@@ -1227,19 +1332,31 @@
   .oda.itildi > :global(:is(.oda-govde, [data-kisiler-paneli])) { transform: translate3d(-25%, 0, 0); }
   .oda { position: relative; overflow: hidden; flex: 1; min-height: 0; display: flex; flex-direction: row; min-width: 0; height: 100%; background: var(--sohbet-zemin, var(--zemin)); }
   .oda-govde { position: relative; overflow: hidden; flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; height: 100%; }
-  .tepe { position: absolute; z-index: 3; top: 0; left: 0; right: 0; padding: calc(8px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 0 calc(12px + env(safe-area-inset-left)); pointer-events: none; }
-  /* Desktop / tablet C polished card: surface-1, hairline border, 20px radius, no shadow, no top gradient. */
-  /* Masaüstü / tablet C cilalı kart: yüzey-1, ince kenar, 20px köşe, gölge yok, üst gradyan yok. */
-  .kart { pointer-events: auto; overflow: hidden; border-radius: 20px; background: var(--yuzey-1); border: 1px solid var(--kenar-ince); }
+  /* Desktop / tablet header: flat bar docked flush to the top edge (no margin, radius or shadow), hairline bottom border,
+     translucent `--panel-zemin` so messages scroll smoothly underneath. Phone keeps its three separated floating capsules. */
+  /* Masaüstü / tablet başlığı: üst kenara yapışık düz çubuk (kenar boşluğu, yuvarlatma, gölge yok), altta 1px ince çizgi,
+     mesajlar altından aksın diye `--panel-zemin`. Telefon üç ayrık yüzen kapsülünü korur. */
+  .tepe { position: absolute; z-index: 3; top: 0; left: 0; right: 0; padding: 0; pointer-events: none; }
+  .tepe.telefon { padding: calc(8px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 0 calc(12px + env(safe-area-inset-left)); }
+  .kart {
+    pointer-events: auto;
+    overflow: hidden;
+    padding-top: env(safe-area-inset-top);
+    border-radius: 0;
+    box-shadow: none;
+    background: var(--panel-zemin);
+    border: 0;
+    border-bottom: 1px solid var(--kenar-ince);
+  }
   .kart :global(.cubuk) { width: 100%; }
   .kart :global(.serit) { border-bottom: 0; border-top: 1px solid var(--kenar-ince); }
-  .ust { min-height: 60px; display: flex; align-items: center; gap: 4px; padding: 6px 8px; }
+  .ust { min-height: 60px; display: flex; align-items: center; gap: 4px; padding: 6px 12px 6px 10px; }
   .geri { position: relative; }
   .kimlik { flex: 1; min-width: 0; min-height: 44px; padding: 4px 10px 4px 6px; display: flex; align-items: center; gap: .625rem; text-align: left; border-radius: 14px; transition: background-color var(--sure-hizli) var(--egri-cikis); }
   @media (hover: hover) {
-    .kimlik:hover { background: var(--yuzey-2); }
+    .kimlik:hover { background: color-mix(in srgb, var(--yazi) 7%, transparent); }
   }
-  .kimlik:active { background: var(--yuzey-3); }
+  .kimlik:active { background: color-mix(in srgb, var(--yazi) 12%, transparent); }
   .adlar { flex: 1; min-width: 0; display: grid; }
   .ad-satir { display: flex; align-items: center; gap: 5px; min-width: 0; }
   .kilit { flex: none; display: inline-flex; color: var(--cozum); }
@@ -1248,6 +1365,7 @@
   .b-ad { width: 96px; max-width: 45%; height: 14px; border-radius: 7px; }
   .ad { font-weight: 600; font-size: .9375rem; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .alt { display: flex; align-items: center; gap: 5px; min-width: 0; font-size: .75rem; line-height: 1.25; color: var(--yazi-2); white-space: nowrap; overflow: hidden; }
+  .alt-yaziyor { color: var(--vurgu); font-weight: 500; overflow: hidden; text-overflow: ellipsis; }
   .uye { overflow: hidden; text-overflow: ellipsis; }
   .alt-ayrac { flex: none; opacity: .7; }
   .cevrimici { flex: none; display: inline-flex; align-items: center; gap: 4px; color: var(--cozum); font-weight: 500; }
@@ -1263,13 +1381,13 @@
     align-items: center;
     gap: 6px;
     color: var(--yazi);
-    --yuz-kenar: var(--yuzey-1);
+    --yuz-kenar: var(--yuzey-2);
     transition: background-color var(--sure-hizli) var(--egri-cikis), color var(--sure-hizli) var(--egri-cikis);
   }
   @media (hover: hover) {
-    .kisiler-dugme:not(.tonlu):hover { background: var(--yuzey-2); --yuz-kenar: var(--yuzey-2); }
+    .kisiler-dugme:not(.tonlu):hover { background: color-mix(in srgb, var(--yazi) 7%, transparent); }
   }
-  .kisiler-dugme:not(.tonlu):active { background: var(--yuzey-3); --yuz-kenar: var(--yuzey-3); }
+  .kisiler-dugme:not(.tonlu):active { background: color-mix(in srgb, var(--yazi) 12%, transparent); }
   .kisiler-dugme.tonlu { background: var(--ton); color: var(--ton-ustu); --yuz-kenar: var(--ton); }
   .yuz-yigini { display: inline-flex; align-items: center; }
   .yuz-oge { display: inline-flex; border-radius: 8px; border: 2px solid var(--yuz-kenar); }
@@ -1292,7 +1410,7 @@
   .kapsuller { display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; pointer-events: none; }
   .kapsul {
     pointer-events: auto;
-    background: var(--yuzey-2);
+    background: var(--panel-zemin);
     border: 1px solid var(--kenar-ince);
     border-radius: 24px;
     height: 46px;
@@ -1301,14 +1419,6 @@
   .kapsul.geri { width: 46px; min-width: 46px; }
   .kapsul.geri { position: relative; }
   .geri-nokta { position: absolute; top: 9px; right: 8px; width: 10px; height: 10px; border-radius: 50%; background: var(--vurgu); box-shadow: 0 0 0 2px var(--yuzey-2); }
-  .yazanlar { min-height: 1.25rem; margin: 2px 0 0; padding: 0 4px; display: flex; align-items: center; gap: 6px; font-size: .8125rem; font-weight: 500; color: var(--vurgu); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-  .yazan-noktalar { display: inline-flex; gap: 3px; flex: none; }
-  .yazan-noktalar i { width: 5px; height: 5px; border-radius: 50%; background: currentColor; opacity: .45; animation: yazan 1.2s ease-in-out infinite; }
-  .yazan-noktalar i:nth-child(2) { animation-delay: .15s; }
-  .yazan-noktalar i:nth-child(3) { animation-delay: .3s; }
-  @keyframes yazan { 0%, 60%, 100% { opacity: .35; transform: none; } 30% { opacity: 1; transform: translateY(-2px); } }
-  :global([data-az-animasyon]) .yazan-noktalar i { animation: none; opacity: .8; }
-  @media (prefers-reduced-motion: reduce) { .yazan-noktalar i { animation: none; opacity: .8; } }
   /* The room capsule takes all the room between back and the call (design 10): a short name no longer leaves a hole on the right,
      and the whole width is one big tap target for room info.
      Oda kapsülü geri ile arama arasındaki bütün yeri alır (tasarım 10): kısa ad sağda boşluk bırakmaz, bütün genişlik oda bilgisi
@@ -1323,7 +1433,7 @@
     text-align: left;
     max-width: 100%;
   }
-  .kapsul-kimlik:active { background: var(--yuzey-3); }
+  .kapsul-kimlik:active { background: var(--panel-zemin-3); }
   /* Group phone capsule: identity button + hairline + compact stacked members button (fits 320px at 1.35x text scale). */
   /* Grup telefon kapsülü: kimlik düğmesi + ince ayraç + kompakt yüz yığınlı üyeler düğmesi (1.35x yazıda 320px'e sığar). */
   .kapsul-oda {
@@ -1347,7 +1457,7 @@
     border-radius: 24px 0 0 24px;
     transition: background-color var(--sure-hizli) var(--egri-cikis);
   }
-  .kapsul-kimlik-ic:active { background: var(--yuzey-3); }
+  .kapsul-kimlik-ic:active { background: var(--panel-zemin-3); }
   .kapsul-ayrac { flex: none; width: 1px; height: 22px; background: var(--kenar-ince); }
   .kapsul-uyeler {
     flex: none;
@@ -1364,7 +1474,7 @@
     border-radius: 0 24px 24px 0;
     transition: background-color var(--sure-hizli) var(--egri-cikis);
   }
-  .kapsul-uyeler:active { background: var(--yuzey-3); --yuz-kenar: var(--yuzey-3); }
+  .kapsul-uyeler:active { background: var(--panel-zemin-3); --yuz-kenar: var(--yuzey-3); }
   .kapsul-uyeler .yuz-oge { border-radius: 6px; border-width: 1.5px; }
   .kapsul-uyeler .yuz-oge + .yuz-oge { margin-left: -6px; }
   .kapsul-uyeler :global(.avatar) {
@@ -1387,7 +1497,7 @@
     pointer-events: auto;
     margin-top: 6px;
     border-radius: 18px;
-    background: var(--yuzey-2);
+    background: var(--panel-zemin);
     border: 1px solid var(--kenar-ince);
     overflow: hidden;
   }
@@ -1396,26 +1506,20 @@
   .telefon-esitle:empty { margin-top: 0; }
   .telefon-esitle :global(.serit) { border-radius: 16px; border: 1px solid var(--kenar-ince); }
   .zaman-sarmal { contain: layout style; position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
-  /* Desktop chat zoom (--sohbet-olcek) applies here via font-size so every em inside the timeline scales without zoom/transform. */
-  /* Masaüstü sohbet ölçeği (--sohbet-olcek) burada font-size ile uygulanır; çizelgedeki tüm em değerleri zoom/transform olmadan ölçeklenir. */
-  .zaman { touch-action: pan-y; position: relative; z-index: 1; flex: 1; min-height: 0; overflow-y: auto; font-size: calc(1rem * var(--sohbet-olcek, 1)); padding: calc(var(--tepe-yer) + 4px) var(--sohbet-yatay-dolgu, .75rem) calc(var(--yazma-yer) + 4px); scroll-padding-top: calc(var(--tepe-yer) + 8px); scroll-padding-bottom: calc(var(--yazma-yer) + 8px); overscroll-behavior: contain; }
-  :global([data-yogunluk="kompakt"]) .ust { min-height: 54px; padding: 5px 6px; }
+  /* Desktop chat zoom (--sohbet-olcek) applies here via font-size so every em inside the timeline scales without zoom/transform.
+     overflow-anchor is turned off on purpose: WebKitGTK does not implement it, so we run one explicit offsetTop anchor across all platforms. */
+  /* Masaüstü sohbet ölçeği (--sohbet-olcek) burada font-size ile uygulanır; çizelgedeki tüm em değerleri zoom/transform olmadan ölçeklenir.
+     overflow-anchor bilerek kapalıdır: WebKitGTK desteklemez, bu yüzden tüm platformlarda tek açık offsetTop çapamızı kullanırız. */
+  .zaman { overflow-anchor: none; touch-action: pan-y; position: relative; z-index: 1; flex: 1; min-height: 0; overflow-y: auto; font-size: calc(1rem * var(--sohbet-olcek, 1)); padding: calc(var(--tepe-yer) + 4px) var(--sohbet-yatay-dolgu, .75rem) calc(var(--yazma-yer) + 4px); scroll-padding-top: calc(var(--tepe-yer) + 8px); scroll-padding-bottom: calc(var(--yazma-yer) + 8px); overscroll-behavior: contain; }
+  :global([data-yogunluk="kompakt"]) .ust { min-height: 54px; padding: 5px 10px 5px 8px; }
   /* Landscape phone (height <= 500px): header 48px, message column at most 680px and centred (design section 15). */
   /* Yatay telefon (yükseklik <= 500px): başlık 48px, mesaj sütunu en fazla 680px ve ortalı (tasarım bölüm 15). */
   .sutun { width: 100%; }
   @media (max-height: 500px) {
-    .tepe { padding-top: 4px; }
-    .ust { min-height: 48px; padding: 1px 5px; }
+    .tepe.telefon { padding-top: 4px; }
+    .ust { min-height: 48px; padding: 1px 8px; }
     .sutun { max-width: 680px; margin: 0 auto; }
   }
-  .eski-yukleniyor {
-    position: absolute; z-index: 3; top: calc(var(--tepe-yer) + 8px); left: 50%; translate: -50% 0; pointer-events: none;
-    padding: 6px 14px; border-radius: 16px; background: var(--yuzey-2); box-shadow: var(--kat-1);
-    font-size: .75rem; font-weight: 500; color: var(--yazi-2); white-space: nowrap;
-    /* Appears only when a page takes a moment (no flash on a quick one) · Yalnızca sayfa biraz sürerse görünür (hızlısında yanıp sönmez) */
-    animation: eski-belir var(--sure-hizli) var(--egri-cikis) 300ms both;
-  }
-  @keyframes eski-belir { from { opacity: 0; } }
   .orta { text-align: center; font-size: .8125em; color: var(--yazi-2); padding: .75em; }
   .basi { display: grid; justify-items: center; gap: .375em; padding: 1.5em 1.5em .5em; text-align: center; font-size: .875em; color: var(--yazi-2); }
   .basi strong { font-family: var(--baslik-tipi); font-size: 1.2em; color: var(--yazi); }
@@ -1430,7 +1534,13 @@
   .yeni { display: flex; align-items: center; gap: .75em; margin: .875em 0 .375em; color: var(--vurgu); font-size: .75em; font-weight: 600; }
   .yeni::before, .yeni::after { content: ""; flex: 1; height: 1px; background: var(--vurgu); opacity: .5; }
 
-  .iskelet { display: flex; margin-top: 10px; }
+  .gecmis-iskelet { display: flex; flex-direction: column; gap: .5em; padding: .25em 0 .75em; }
+  .iskelet { display: flex; align-items: flex-end; gap: .5em; margin-top: 10px; }
+  .gecmis-iskelet .iskelet { margin-top: 0; }
   .iskelet.sag { justify-content: flex-end; }
-  .iskelet span { height: 40px; border-radius: 16px; }
+  .iskelet-av { width: var(--sohbet-avatar, 2em); height: var(--sohbet-avatar, 2em); border-radius: calc(var(--sohbet-avatar, 2em) * 0.25); flex: none; }
+  .iskelet span:not(.iskelet-av) { height: 40px; border-radius: var(--balon-r, 1.25em); }
+  .iskelet-balon { max-width: min(74%, 28em); border-radius: var(--balon-r, 1.25em); }
+  .iskelet:not(.sag) .iskelet-balon { border-bottom-left-radius: 4px; }
+  .iskelet.sag .iskelet-balon { border-bottom-right-radius: 4px; background: color-mix(in srgb, var(--ton) 45%, var(--yuzey-2)); }
 </style>

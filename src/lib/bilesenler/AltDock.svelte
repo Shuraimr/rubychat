@@ -235,7 +235,7 @@
     --yuzen-ic: color-mix(in srgb, var(--yazi) 5%, transparent);
     position: relative;
     border-radius: 28px;
-    background: color-mix(in srgb, var(--yuzey-2) 88%, transparent);
+    background: var(--panel-zemin);
     border: 1px solid color-mix(in srgb, var(--kenar) 65%, transparent);
     box-shadow: inset 0 1px 0 var(--yuzen-parlak), inset 0 0 0 1px var(--yuzen-ic), var(--kat-1), var(--kat-2);
   }

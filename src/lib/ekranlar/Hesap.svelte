@@ -10,10 +10,19 @@
    - Eski sunucu (şifre + UIA): aynı şeyler yerel yapılır (şifre değiştir, onaylı e-posta kaldırma, güçlü onayla hesap kapat).
   Ayrıca "Sunucu bilgisi" kartı (ad, spec sürümleri, sliding sync, OIDC). Rust tarafı: src-tauri/src/matrix/profil.rs (`hesap_bilgisi` ...).
 -->
-<script lang="ts">
-  import { onDestroy, onMount } from "svelte";
-  import { epostaSil, epostalarListele, hesapBilgisi, hesapKapat, sifreDegistir } from "../api/komutlar";
+<script lang="ts" module>
   import type { EpostaAdresi, HesapBilgisi } from "../api/tipler";
+
+  // Per-account SWR cache so reopening Hesap renders immediately on frame 0 and refreshes quietly.
+  // Hesap başına SWR önbelleği: Hesap yeniden açılınca 0. karede çizilir ve arkada tazelenir.
+  let hesapSahip = "";
+  let bilgiOnbellek: HesapBilgisi | null = null;
+  let epostaOnbellek: EpostaAdresi[] = [];
+</script>
+
+<script lang="ts">
+  import { onDestroy, onMount, untrack } from "svelte";
+  import { epostaSil, epostalarListele, hesapBilgisi, hesapKapat, sifreDegistir } from "../api/komutlar";
   import AltSayfa from "../bilesenler/AltSayfa.svelte";
   import Baslik from "../bilesenler/Baslik.svelte";
   import BosDurum, { hataCoz, zamanAsimli, type FormHata } from "../bilesenler/BosDurum.svelte";
@@ -25,8 +34,15 @@
   import { oturum } from "../durum/oturum.svelte";
   import { t, type Anahtar } from "../i18n";
 
-  let bilgi = $state<HesapBilgisi | null>(null);
-  let yukleniyor = $state(true);
+  const hesapId = untrack(() => oturum.ben?.kullaniciId ?? "");
+  if (hesapSahip !== hesapId) {
+    hesapSahip = hesapId;
+    bilgiOnbellek = null;
+    epostaOnbellek = [];
+  }
+
+  let bilgi = $state<HesapBilgisi | null>(bilgiOnbellek);
+  let yukleniyor = $state(!bilgiOnbellek);
   let iskeletGoster = $state(false);
   let yuklemeHata = $state<FormHata | null>(null);
   let kenar = $state(false);
@@ -34,22 +50,27 @@
   let iskeletTimer: ReturnType<typeof setTimeout> | undefined;
 
   async function yukle() {
-    yukleniyor = true;
+    yukleniyor = !bilgi;
     iskeletGoster = false;
     yuklemeHata = null;
     clearTimeout(iskeletTimer);
-    iskeletTimer = setTimeout(() => {
-      if (yukleniyor && !kapandi) iskeletGoster = true;
-    }, 400);
+    if (!bilgi) {
+      iskeletTimer = setTimeout(() => {
+        if (yukleniyor && !kapandi) iskeletGoster = true;
+      }, 400);
+    }
     try {
       const sonuc = await zamanAsimli(hesapBilgisi());
+      if (hesapSahip === hesapId) bilgiOnbellek = sonuc;
       if (kapandi) return;
       bilgi = sonuc;
       if (!sonuc.oidc) {
-        epostalar = await epostalarListele().catch(() => []);
+        const adresler = await epostalarListele().catch(() => epostalar);
+        if (hesapSahip === hesapId) epostaOnbellek = adresler;
+        if (!kapandi) epostalar = adresler;
       }
     } catch (e) {
-      if (!kapandi) yuklemeHata = hataCoz(e);
+      if (!kapandi && !bilgi) yuklemeHata = hataCoz(e);
     } finally {
       clearTimeout(iskeletTimer);
       if (!kapandi) {
@@ -91,7 +112,7 @@
   let yeni2 = $state("");
   let mesgul = $state(false);
   let sifreHata = $state<FormHata | null>(null);
-  let epostalar = $state<EpostaAdresi[]>([]);
+  let epostalar = $state<EpostaAdresi[]>(epostaOnbellek);
   let silinenEposta = $state<string | null>(null);
   let epostaOnay = $state<string | null>(null);
   let kapatAcik = $state(false);
@@ -142,6 +163,7 @@
       await zamanAsimli(epostaSil(a));
       if (kapandi) return;
       epostalar = await epostalarListele().catch(() => epostalar.filter((x) => x.adres !== a));
+      if (hesapSahip === hesapId) epostaOnbellek = epostalar;
       bildirim.goster(t("ayarlar.epostaSilindi"), 3000, { tur: "tamam" });
     } catch (e) {
       if (!kapandi) bildirim.goster(hataCoz(e).metin, 4500, { tur: "hata" });
@@ -207,7 +229,7 @@
             {:else}
               {#each oidcSatirlari as s (s.ad)}
                 <button type="button" class="ay-satir dugme" class:tehlike={s.tehlike} data-dalga onclick={() => webAc(s.eylem)}>
-                  <span class="ay-simge" style:--r={s.tehlike ? "var(--hata)" : "var(--tas-ametist)"}><Ikon ad={s.ikon} boyut={20} /></span>
+                  <span class="ay-simge"><Ikon ad={s.ikon} boyut={20} /></span>
                   <span class="ay-metin"><strong>{t(s.ad)}</strong><span>{t(s.alt)}</span></span>
                   <Ikon ad="sagOk" boyut={20} />
                 </button>
@@ -215,7 +237,7 @@
             {/if}
           {:else}
             <button type="button" class="ay-satir dugme" data-dalga onclick={() => { sifreHata = null; sifreAcik = true; }}>
-              <span class="ay-simge" style:--r="var(--tas-ametist)"><Ikon ad="anahtar" boyut={20} /></span>
+              <span class="ay-simge"><Ikon ad="anahtar" boyut={20} /></span>
               <span class="ay-metin"><strong>{t("hesap.sifre")}</strong><span>{t("hesap.sifreAlt")}</span></span>
               <Ikon ad="sagOk" boyut={20} />
             </button>
@@ -230,7 +252,7 @@
           <div class="ay-kart">
             {#each epostalar as e (e.adres)}
               <div class="ay-satir">
-                <span class="ay-simge" style:--r="var(--tas-safir)"><Ikon ad="kisi" boyut={20} /></span>
+                <span class="ay-simge"><Ikon ad="kisi" boyut={20} /></span>
                 <span class="ay-metin"><strong class="mono">{e.adres}</strong></span>
                 <button
                   type="button"
@@ -254,20 +276,20 @@
         <h2>{t("hesap.sunucuBilgisi")}</h2>
         <div class="ay-kart">
           <div class="ay-satir">
-            <span class="ay-simge" style:--r="var(--tas-zumrut)"><Ikon ad="bulut" boyut={20} /></span>
+            <span class="ay-simge"><Ikon ad="bulut" boyut={20} /></span>
             <span class="ay-metin"><strong>{t("ben.sunucu")}</strong><span class="mono">{bilgi.sunucu}</span></span>
           </div>
           <div class="ay-satir">
-            <span class="ay-simge" style:--r="var(--tas-zumrut)"><Ikon ad="kilit" boyut={20} /></span>
+            <span class="ay-simge"><Ikon ad="kilit" boyut={20} /></span>
             <span class="ay-metin"><strong>{t("hesap.girisTuru")}</strong><span>{bilgi.oidc ? t("hesap.oidc") : t("hesap.klasikGiris")}</span></span>
           </div>
           <div class="ay-satir">
-            <span class="ay-simge" style:--r="var(--tas-zumrut)"><Ikon ad="yenile" boyut={20} /></span>
+            <span class="ay-simge"><Ikon ad="yenile" boyut={20} /></span>
             <span class="ay-metin"><strong>{t("hesap.slidingSync")}</strong><span>{bilgi.slidingSync ? t("hesap.var") : t("hesap.yok")}</span></span>
           </div>
           {#if bilgi.surumler.length > 0}
             <div class="ay-satir">
-              <span class="ay-simge" style:--r="var(--tas-zumrut)"><Ikon ad="bilgi" boyut={20} /></span>
+              <span class="ay-simge"><Ikon ad="bilgi" boyut={20} /></span>
               <span class="ay-metin"><strong>{t("hesap.surumler")}</strong><span class="mono">{bilgi.surumler.slice(-3).join(", ")}</span></span>
             </div>
           {/if}
@@ -279,7 +301,7 @@
           <h2>{t("ayarlar.bolumTehlike")}</h2>
           <div class="ay-kart">
             <button type="button" class="ay-satir dugme tehlike" data-dalga onclick={() => { kapatHata = null; kapatAcik = true; }}>
-              <span class="ay-simge" style:--r="var(--hata)"><Ikon ad="cop" boyut={20} /></span>
+              <span class="ay-simge"><Ikon ad="cop" boyut={20} /></span>
               <span class="ay-metin"><strong>{t("hesap.kapat")}</strong><span>{t("hesap.kapatAlt")}</span></span>
               <Ikon ad="sagOk" boyut={20} />
             </button>

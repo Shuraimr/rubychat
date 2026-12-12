@@ -7,10 +7,12 @@
   tek seferde ekler (`alanaOdaEkle`); gecikmeli iskelet yükleme ve satır içi yeniden dene içerir.
 -->
 <script lang="ts">
-  import { onDestroy, onMount } from "svelte";
+  import { onDestroy, onMount, untrack } from "svelte";
   import { alanaOdaEkle, eklenebilirOdalar } from "../api/komutlar";
   import type { EklenebilirOda } from "../api/tipler";
   import { bildirim } from "../durum/bildirim.svelte";
+  import { eklenebilirOdaOnbellekOku, eklenebilirOdaOnbellekYaz } from "../durum/odaAyarOnbellek";
+  import { artanSinir } from "../ertele.svelte";
   import { t } from "../i18n";
   import AltSayfa from "./AltSayfa.svelte";
   import Avatar from "./Avatar.svelte";
@@ -28,8 +30,9 @@
     onkapat: () => void;
   } = $props();
 
-  let liste = $state<EklenebilirOda[]>([]);
-  let yukleniyor = $state(true);
+  const ilkListe = untrack(() => eklenebilirOdaOnbellekOku(alanId));
+  let liste = $state<EklenebilirOda[]>(ilkListe ?? []);
+  let yukleniyor = $state(!ilkListe);
   let iskeletGoster = $state(false);
   let hata = $state<FormHata | null>(null);
   let islemHata = $state<FormHata | null>(null);
@@ -40,18 +43,21 @@
   let iskeletTimer: ReturnType<typeof setTimeout> | undefined;
 
   async function yukle() {
-    yukleniyor = true;
+    yukleniyor = liste.length === 0;
     iskeletGoster = false;
     hata = null;
     clearTimeout(iskeletTimer);
-    iskeletTimer = setTimeout(() => {
-      if (yukleniyor && !kapandi) iskeletGoster = true;
-    }, 400);
+    if (liste.length === 0) {
+      iskeletTimer = setTimeout(() => {
+        if (yukleniyor && !kapandi) iskeletGoster = true;
+      }, 400);
+    }
     try {
       const sonuc = await zamanAsimli(eklenebilirOdalar(alanId));
+      eklenebilirOdaOnbellekYaz(alanId, sonuc);
       if (!kapandi) liste = sonuc;
     } catch (e) {
-      if (!kapandi) hata = hataCoz(e);
+      if (!kapandi && liste.length === 0) hata = hataCoz(e);
     } finally {
       clearTimeout(iskeletTimer);
       if (!kapandi) {
@@ -73,6 +79,8 @@
     const q = sorgu.trim().toLocaleLowerCase("tr");
     return q ? liste.filter((o) => o.ad.toLocaleLowerCase("tr").includes(q)) : liste;
   });
+  const sinir = artanSinir({ toplam: () => suzulen.length, ilk: 18, adim: 40, sure: "--sure-sayfa" });
+  const gorunen = $derived(suzulen.slice(0, sinir.deger));
   const seciliIdler = $derived(Object.keys(secili));
   const seciliSayi = $derived(seciliIdler.length);
 
@@ -106,7 +114,7 @@
   }
 </script>
 
-<AltSayfa baslik={t("alanYonet.odaEkleBaslik")} {onkapat}>
+<AltSayfa baslik={t("alanYonet.odaEkleBaslik")} minYukseklik="16rem" {onkapat}>
   <p class="aciklama">{t("alanYonet.odaEkleAciklama")}</p>
 
   {#if liste.length > 0}
@@ -143,7 +151,7 @@
     <BosDurum maskot="arama" boyut={84} baslik={t("alanYonet.sonucYok")} />
   {:else}
     <div class="liste" role="group" aria-label={t("alanYonet.odaEkleBaslik")}>
-      {#each suzulen as o (o.id)}
+      {#each gorunen as o (o.id)}
         {@const isaretli = !!secili[o.id]}
         <button
           type="button"
@@ -209,6 +217,8 @@
   .temizle { color: var(--yazi-2); }
   .liste { display: grid; gap: 2px; margin: 0 -8px; }
   .satir {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 56px;
     width: 100%; min-height: 56px; padding: 8px; border-radius: 14px; display: flex; align-items: center; gap: 12px; text-align: left;
     transition: background-color var(--sure-hizli) var(--egri-cikis);
   }

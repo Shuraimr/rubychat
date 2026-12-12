@@ -296,3 +296,13 @@ export const kurulumRaporu = () => cagir<RaporSatiri[]>("kurulum_raporu");
 export const kurulumDuzelt = (eylem: string) => cagir<void>("kurulum_duzelt", { eylem });
 /** Detailed metadata for a single message (`matrix/olay_bilgisi.rs`) · Tek bir mesajın ayrıntılı üstverisi */
 export const olayBilgisi = (odaId: string, olayId: string) => cagir<OlayBilgisi>("olay_bilgisi", { odaId, olayId });
+
+// ---- Privacy & smart media compression (`matrix/gizlilik.rs`, `matrix/medya.rs`) · Gizlilik ve akıllı medya sıkıştırma ----
+/** Pushes privacy toggles to Rust (read receipts, typing notices, presence) · Gizlilik anahtarlarını Rust'a iletir */
+export const gizlilikAyarla = (ayar: import("./tipler").GizlilikAyarlari) =>
+  cagir<void>("gizlilik_ayarla", { ayar });
+/** Server's max upload size in bytes (cached, defaults to 100 MiB if unknown) · Sunucunun en büyük yükleme sınırı (bayt, önbellekli; bilinmiyorsa 100 MiB) */
+export const yuklemeSiniri = () => cagir<number>("yukleme_siniri");
+/** Smart video transcode or lossless metadata-stripping remux (Android Media3 / Linux GStreamer) · Akıllı video sıkıştırma ya da kayıpsız remux */
+export const videoAkilliSikistir = (istek: import("./tipler").AkilliVideoIstegi) =>
+  cagir<import("./tipler").AkilliVideoSonucu>("video_akilli_sikistir", { istek });

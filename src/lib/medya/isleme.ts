@@ -112,20 +112,40 @@ export function cizCanvas(b: ImageBitmap, d: Duzenleme, sinir: number): HTMLCanv
   return tuval;
 }
 
-/** canvas → blob. WebP first; where the WebView cannot encode it the browser silently returns PNG, so we fall back to JPEG on a white background. */
-/** canvas → blob. Önce WebP; WebView kodlayamazsa tarayıcı sessizce PNG döndürür, o zaman beyaz zeminde JPEG'e düşeriz. */
-export async function blobaCevir(tuval: HTMLCanvasElement, webpKalite: number, jpegKalite: number): Promise<Blob> {
-  const al = (tur: string, kalite: number) => new Promise<Blob | null>((coz) => tuval.toBlob(coz, tur, kalite));
-  const w = await al("image/webp", webpKalite);
-  if (w && w.type === "image/webp") return w;
-  const beyaz = document.createElement("canvas");
-  beyaz.width = tuval.width;
-  beyaz.height = tuval.height;
-  const c = beyaz.getContext("2d")!;
-  c.fillStyle = "#fff";
-  c.fillRect(0, 0, beyaz.width, beyaz.height);
-  c.drawImage(tuval, 0, 0);
-  const j = await new Promise<Blob | null>((coz) => beyaz.toBlob(coz, "image/jpeg", jpegKalite));
+/** Detects whether any pixel in the canvas has transparency (alpha < 255). Skips scanning when the source is already JPEG. */
+/** Canvas'ta şeffaf (alpha < 255) piksel olup olmadığını denetler. Kaynak zaten JPEG ise taramayı atlar. */
+export function seffafMi(tuval: HTMLCanvasElement, kaynakMime?: string): boolean {
+  if (kaynakMime === "image/jpeg") return false;
+  const ctx = tuval.getContext("2d");
+  if (!ctx) return false;
+  try {
+    const veri = ctx.getImageData(0, 0, tuval.width, tuval.height).data;
+    for (let i = 3; i < veri.length; i += 4) {
+      if (veri[i] < 255) return true;
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * canvas → blob. Uses JPEG for opaque photos and WebP when transparency is present (never AVIF: client support is uneven).
+ * Falls back cleanly if the WebView cannot encode WebP.
+ * canvas → blob. Şeffaflık yoksa JPEG, varsa WebP kullanır (AVIF yok: istemci desteği dengesiz).
+ * WebView WebP kodlayamazsa güvenle geri düşer.
+ */
+export async function blobaCevir(tuval: HTMLCanvasElement, webpKalite: number, jpegKalite: number, seffaf?: boolean): Promise<Blob> {
+  const al = (tur: string, kalite?: number) => new Promise<Blob | null>((coz) => tuval.toBlob(coz, tur, kalite));
+  const saydam = seffaf ?? seffafMi(tuval);
+  if (saydam) {
+    const w = await al("image/webp", webpKalite);
+    if (w && w.type === "image/webp") return w;
+    // WebView cannot encode WebP: keep PNG so alpha is not lost. · WebView WebP kodlayamadı: şeffaflık kaybolmasın diye PNG tut.
+    const p = await al("image/png");
+    if (p) return p;
+  }
+  const j = await al("image/jpeg", jpegKalite);
   if (!j) throw new Error("kodlanamadı");
   return j;
 }
@@ -138,9 +158,52 @@ export interface HazirResim {
 
 /** The image that will really be sent for a given quality. "orijinal" with edits keeps full size at a higher encoder quality. */
 /** Verilen kalitede gerçekten gönderilecek resim. Düzenlenmiş "orijinal", tam boyutu daha yüksek kodlayıcı kalitesiyle korur. */
-export async function resimUret(b: ImageBitmap, d: Duzenleme, kalite: ResimKalitesi): Promise<HazirResim> {
+export async function resimUret(b: ImageBitmap, d: Duzenleme, kalite: ResimKalitesi, kaynakMime?: string): Promise<HazirResim> {
   const tuval = cizCanvas(b, d, UZUN_KENAR[kalite]);
-  const blob = kalite === "orijinal" ? await blobaCevir(tuval, 0.95, 0.95) : await blobaCevir(tuval, 0.82, 0.85);
+  const saydam = seffafMi(tuval, kaynakMime);
+  const q = kalite === "orijinal" ? 0.95 : 0.82;
+  const blob = await blobaCevir(tuval, q, q, saydam);
+  return { blob, genislik: tuval.width, yukseklik: tuval.height };
+}
+
+/**
+ * Encodes an image to fit within `maksBayt` (95% of the server upload limit): steps quality down (0.82 → 0.7 → 0.6),
+ * then shrinks the long edge in ×0.85 steps until it fits. Never uses AVIF.
+ * Resmi `maksBayt` (sunucu sınırının %95'i) içine sığdırır: önce kaliteyi (0.82 → 0.7 → 0.6), ardından uzun kenarı
+ * ×0.85 adımlarla düşürerek sığdırır. AVIF kullanmaz.
+ */
+export async function resimSigdir(
+  b: ImageBitmap,
+  d: Duzenleme,
+  kalite: ResimKalitesi,
+  maksBayt: number,
+  kaynakMime?: string,
+): Promise<HazirResim> {
+  const { g: dg, y: dy } = gorunenBoyut(b, d);
+  const k = d.kirp ?? { x: 0, y: 0, w: 1, h: 1 };
+  const basKenar = Math.min(UZUN_KENAR[kalite], Math.max(1, Math.round(Math.max(dg * k.w, dy * k.h))));
+
+  let tuval = cizCanvas(b, d, basKenar);
+  const saydam = seffafMi(tuval, kaynakMime);
+  const ilkKalite = kalite === "orijinal" ? 0.95 : 0.82;
+  let blob = await blobaCevir(tuval, ilkKalite, ilkKalite, saydam);
+  if (blob.size <= maksBayt) return { blob, genislik: tuval.width, yukseklik: tuval.height };
+
+  // Step 1: lower encoder quality (0.82 → 0.7 → 0.6). · 1. adım: kodlayıcı kalitesini düşür (0.82 → 0.7 → 0.6).
+  for (const q of [0.82, 0.7, 0.6]) {
+    if (q >= ilkKalite) continue;
+    blob = await blobaCevir(tuval, q, q, saydam);
+    if (blob.size <= maksBayt) return { blob, genislik: tuval.width, yukseklik: tuval.height };
+  }
+
+  // Step 2: reduce long edge by ×0.85 per step at quality 0.6 until it fits. · 2. adım: sığana dek 0.6 kalitede uzun kenarı ×0.85 düşür.
+  let kenar = Math.max(tuval.width, tuval.height);
+  for (let adim = 0; adim < 14 && kenar > 320; adim++) {
+    kenar = Math.max(320, Math.round(kenar * 0.85));
+    tuval = cizCanvas(b, d, kenar);
+    blob = await blobaCevir(tuval, 0.6, 0.6, saydam);
+    if (blob.size <= maksBayt) break;
+  }
   return { blob, genislik: tuval.width, yukseklik: tuval.height };
 }
 

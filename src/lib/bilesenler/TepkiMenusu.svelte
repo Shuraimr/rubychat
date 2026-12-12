@@ -27,18 +27,27 @@
 
   let kutu: HTMLDivElement | undefined = $state();
   let katmanId = 0;
-  let w = $state(0);
-  let h = $state(0);
 
   onMount(() => {
     katmanId = gezinme.katmanAc(() => onkapat());
-    queueMicrotask(() => kutu?.querySelector<HTMLElement>("button")?.focus());
+    queueMicrotask(() => kutu?.querySelector<HTMLElement>("button")?.focus({ preventScroll: true }));
   });
   onDestroy(() => gezinme.katmanBirak(katmanId));
 
-  const gorunenH = $derived(typeof window !== "undefined" ? (window.visualViewport?.height ?? window.innerHeight) : 800);
-  const sol = $derived(Math.max(16, Math.min(x - 24, window.innerWidth - w - 16)));
-  const ust = $derived(y + 12 + h > gorunenH - 8 ? Math.max(8, y - h - 12) : y + 12);
+  /** Position synchronously once right before starting `menuGir` so frame 0 is already visible and placed. · `menuGir` başlamadan hemen önce tek kez konumla; 0. karede görünür ve yerinde olsun. */
+  function konumlaVeGir(node: Element) {
+    const el = node as HTMLElement;
+    const vw = window.innerWidth;
+    const vh = window.visualViewport?.height ?? window.innerHeight;
+    const mw = el.offsetWidth;
+    const mh = el.offsetHeight;
+    const sol = Math.max(16, Math.min(x - 24, vw - mw - 16));
+    const ust = y + 12 + mh > vh - 8 ? Math.max(8, y - mh - 12) : y + 12;
+    el.style.left = `${sol}px`;
+    el.style.top = `${ust}px`;
+    el.style.transformOrigin = `${x - sol}px ${y - ust}px`;
+    return menuGir(node);
+  }
 
   function kapat() {
     gezinme.katmanKapat(katmanId);
@@ -60,19 +69,13 @@
 <div class="perde" onclick={kapat} oncontextmenu={(e) => e.preventDefault()} in:perdeGir|global out:perdeCik|global></div>
 <div
   class="pencere"
-  class:olculdu={w > 0}
   role="dialog"
   aria-modal="true"
   tabindex="-1"
   aria-label={t("tepki.hizli")}
   bind:this={kutu}
-  bind:offsetWidth={w}
-  bind:offsetHeight={h}
   onkeydown={tus}
-  style:left="{sol}px"
-  style:top="{ust}px"
-  style:transform-origin="{x - sol}px {y - ust}px"
-  in:menuGir|global
+  in:konumlaVeGir|global
   out:menuCik|global
 >
   <TepkiCubugu
@@ -88,16 +91,15 @@
 </div>
 
 <style>
-  .perde { position: fixed; inset: 0; z-index: 28; background: color-mix(in srgb, var(--zemin) 55%, transparent); }
+  .perde { position: fixed; inset: 0; z-index: 28; contain: layout style; background: color-mix(in srgb, var(--zemin) 55%, transparent); }
   .pencere {
     position: fixed;
     z-index: 29;
+    contain: layout style;
     width: min(20rem, calc(100vw - 2rem));
     padding: .25rem .5rem;
     border-radius: 1.75rem;
     background: var(--yuzey-3);
     box-shadow: var(--kat-2);
-    visibility: hidden;
   }
-  .pencere.olculdu { visibility: visible; }
 </style>

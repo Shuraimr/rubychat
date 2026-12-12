@@ -31,6 +31,16 @@
 
   const v = $derived(istekler.veri);
   const bos = $derived(v.gelen.length + v.giden.length + v.odalar.length === 0);
+  const ilkYukleme = $derived(!istekler.yuklendi && istekler.yukleniyor && bos);
+  let iskeletGoster = $state(false);
+  $effect(() => {
+    if (!ilkYukleme) {
+      iskeletGoster = false;
+      return;
+    }
+    const z = setTimeout(() => (iskeletGoster = true), 400);
+    return () => clearTimeout(z);
+  });
 
   async function dene(f: () => Promise<void>, tamam?: string) {
     titret("tik");
@@ -54,7 +64,27 @@
 <div class="ekran" in:kayGir|global out:kayCik|global use:geriKaydir={{ etkin: () => gezinme.katmanUstteMi(katman), geri: () => gezinme.katmanKapat(katman) }}>
   <Baslik baslik={t("istek.baslik")} geri={() => gezinme.katmanKapat(katman)} {kenar} />
   <div class="icerik" onscroll={(e) => (kenar = e.currentTarget.scrollTop > 0)}>
-    {#if bos}
+    {#if ilkYukleme}
+      {#if iskeletGoster}
+        <section aria-busy="true" aria-label={t("ayarlar.yukleniyor")}>
+          {#each [0, 1] as i (i)}
+            <div class="davet iskelet-davet">
+              <div class="ust">
+                <span class="isk-av parilti"></span>
+                <span class="isk-metin">
+                  <span class="isk-ad parilti" style:width="{52 + i * 16}%"></span>
+                  <span class="isk-alt parilti"></span>
+                </span>
+              </div>
+              <div class="ikili">
+                <span class="isk-dugme parilti"></span>
+                <span class="isk-dugme parilti"></span>
+              </div>
+            </div>
+          {/each}
+        </section>
+      {/if}
+    {:else if bos}
       <BosDurum maskot="selam" baslik={t("istek.bos")} metin={t("istek.bosAlt")} />
     {/if}
 
@@ -141,4 +171,10 @@
   .yuvarlak:disabled, .geri-cek:disabled { opacity: .38; }
   .bekliyor { display: inline-flex; align-items: center; gap: 4px; color: var(--bekliyor) !important; }
   .geri-cek { flex: none; min-height: 44px; padding: 0 16px; border-radius: 22px; background: var(--yuzey-3); font-size: .875rem; font-weight: 600; white-space: nowrap; }
+  .iskelet-davet { gap: 14px; }
+  .isk-av { width: 56px; height: 56px; border-radius: 16px; flex: none; }
+  .isk-metin { flex: 1; min-width: 0; display: grid; gap: 8px; }
+  .isk-ad { height: 14px; border-radius: 7px; }
+  .isk-alt { height: 11px; width: 42%; border-radius: 6px; }
+  .isk-dugme { height: 48px; border-radius: 24px; }
 </style>

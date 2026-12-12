@@ -4,17 +4,16 @@
 // Medya gönderim kuyruğu: seçilen her öğeyi hazırlar (resim yeniden kodlama, video dönüşümü, küçük resim), Rust önbelleğine yükler ve
 // gönderim kuyruğuna verir. Bu sürerken öğe "bekleyen" balon olarak görünür (bkz. medya/MedyaBekleyenler.svelte); Rust sıraya
 // alınca zaman çizelgesinde SDK'nın kendi yerel yankısı (yükleme ilerlemesiyle) devralır ve bekleyen kayıt kalkar.
-import { medyaGonder, medyaTemizle, medyaYetenekleri, videoSikistir, videoSikistirmayiIptal } from "../api/komutlar";
+import { medyaGonder, medyaTemizle, medyaYetenekleri, videoAkilliSikistir, videoSikistirmayiIptal, yuklemeSiniri } from "../api/komutlar";
 import { medyaIlerleme } from "../api/olaylar";
 import type { Hata, MedyaTuru, MedyaYetenekleri } from "../api/tipler";
 import {
   adDegistir,
-  blobaCevir,
   cizCanvas,
   dosyaYukle,
   duzenlendiMi,
   kucukResim,
-  UZUN_KENAR,
+  resimSigdir,
   uzantiBul,
   type Duzenleme,
   type HazirResim,
@@ -22,10 +21,12 @@ import {
   uzantidanTur,
   AYNEN_GIDER,
 } from "../medya/isleme";
+import { gizliDosyaAdi, resimUstveriSil } from "../medya/ustveri";
 import { t } from "../i18n";
 import { m } from "../medya/metin";
-import { posterAl, VIDEO_BITRATE, type VideoKalitesi } from "../medya/video";
+import { posterAl, VARSAYILAN_SINIR_BAYT, videoPlani, type VideoKalitesi } from "../medya/video";
 import { bildirim } from "./bildirim.svelte";
+import { tercihler } from "./tercihler.svelte";
 
 export interface VideoAyari {
   sure: number;
@@ -70,13 +71,25 @@ export interface Bekleyen {
 class MedyaDurumu {
   bekleyenler = $state<Bekleyen[]>([]);
   yetenek = $state<MedyaYetenekleri>({ videoSikistirma: false, sistemBildirimi: false });
+  /** Homeserver upload limit in bytes (defaults to 100 MiB when unknown) · Sunucunun yükleme sınırı (bayt; bilinmiyorsa 100 MiB) */
+  yuklemeSiniri = $state<number>(VARSAYILAN_SINIR_BAYT);
   #sayac = 0;
   #iptal = new Set<string>();
   #basladi = false;
 
-  /** Reads what this device can do and starts listening to compression progress. Safe to call many times. */
-  /** Bu cihazın yapabildiklerini okur ve sıkıştırma ilerlemesini dinlemeye başlar. Çok kez çağrılabilir. */
+  /** Target byte budget = 95% of the server's max upload size · Hedef bayt bütçesi = sunucu sınırının %95'i */
+  get hedefSinir(): number {
+    return Math.floor(this.yuklemeSiniri * 0.95);
+  }
+
+  /** Reads device capabilities, server upload limit (cached in Rust) and listens to compression progress. Safe to call many times. */
+  /** Cihaz yeteneklerini ve sunucu yükleme sınırını (Rust'ta önbellekli) okur, sıkıştırma ilerlemesini dinler. Çok kez çağrılabilir. */
   async baslat() {
+    void yuklemeSiniri()
+      .then((s) => {
+        if (s > 0) this.yuklemeSiniri = s;
+      })
+      .catch(() => {});
     if (this.#basladi) return;
     this.#basladi = true;
     try {
@@ -154,28 +167,64 @@ class MedyaDurumu {
       let sureMs: number | null = null;
       let kucuk: HazirResim | null = null;
 
+      const ustveriSil = tercihler.d.gizlilikUstveriSil;
+      const adGizle = tercihler.d.gizlilikDosyaAdiGizle;
+      const hedefSinir = this.hedefSinir;
+
       if (o.tur === "resim") {
         if (!o.dosya.type) mime = uzantidanTur(ad) || mime;
-        const aynen = !o.bitmap || AYNEN_GIDER.includes(mime) || (o.kalite === "orijinal" && !duzenlendiMi(o.duz));
-        if (aynen) {
-          // Untouched bytes ("Orijinal", GIF, or an image the WebView cannot decode). · Dokunulmamış baytlar ("Orijinal", GIF ya da WebView'in çözemediği resim).
-          kimlik = await dosyaYukle(o.dosya, uzantiBul(ad, mime), (r) => (b.yuzde = Math.round(r * 100)));
+        const duzenlenemez = !o.bitmap || AYNEN_GIDER.includes(mime);
+        if (duzenlenemez) {
+          // GIF / SVG or an image the WebView cannot decode (HEIC...): try lossless strip on JPEG/PNG/WebP when enabled.
+          // GIF / SVG ya da WebView'in çözemediği resim (HEIC...): açıksa JPEG/PNG/WebP'de kayıpsız üstveri silmeyi dene.
+          let gidecek: Blob = o.dosya;
+          if (ustveriSil && !AYNEN_GIDER.includes(mime)) {
+            const temiz = await resimUstveriSil(o.dosya, mime);
+            if (temiz.durum === "temizlendi") gidecek = temiz.blob;
+          }
+          kimlik = await dosyaYukle(gidecek, uzantiBul(ad, mime), (r) => (b.yuzde = Math.round(r * 100)));
           if (o.bitmap) {
             genislik = o.bitmap.width;
             yukseklik = o.bitmap.height;
             kucuk = await kucukResim(o.bitmap);
           }
+        } else if (o.kalite === "orijinal" && !duzenlendiMi(o.duz)) {
+          // Untouched "Original": strip JPEG/PNG/WebP metadata losslessly when enabled; fall back to canvas only if EXIF
+          // orientation must be baked into pixels or if the file exceeds 95% of the server's upload limit.
+          // Dokunulmamış "Orijinal": açıksa JPEG/PNG/WebP üstverisini kayıpsız sil; yalnızca EXIF yönlendirmesi piksele
+          // işlenecekse ya da dosya sunucu sınırının %95'ini aşıyorsa canvas'a düş.
+          let gidecek: Blob | null = o.dosya;
+          if (ustveriSil) {
+            const temiz = await resimUstveriSil(o.dosya, mime);
+            if (temiz.durum === "temizlendi") gidecek = temiz.blob;
+            else gidecek = null;
+          }
+          if (gidecek && gidecek.size <= hedefSinir) {
+            genislik = o.bitmap!.width;
+            yukseklik = o.bitmap!.height;
+            kucuk = await kucukResim(o.bitmap!);
+            kimlik = await dosyaYukle(gidecek, uzantiBul(ad, mime), (r) => (b.yuzde = Math.round(r * 100)));
+          } else {
+            b.asama = "sikistiriliyor";
+            const hazir = await resimSigdir(o.bitmap!, o.duz, "orijinal", hedefSinir, mime);
+            genislik = hazir.genislik;
+            yukseklik = hazir.yukseklik;
+            mime = hazir.blob.type;
+            ad = adDegistir(ad, mime === "image/webp" ? "webp" : mime === "image/png" ? "png" : "jpg");
+            kucuk = await kucukResim(o.bitmap!);
+            b.yuzde = 50;
+            kimlik = await dosyaYukle(hazir.blob, uzantiBul(ad, mime), (r) => (b.yuzde = 50 + Math.round(r * 50)));
+          }
         } else {
           b.asama = "sikistiriliyor";
-          const tuval = cizCanvas(o.bitmap!, o.duz, UZUN_KENAR[o.kalite]);
-          const blob = o.kalite === "orijinal" ? await blobaCevir(tuval, 0.95, 0.95) : await blobaCevir(tuval, 0.82, 0.85);
-          genislik = tuval.width;
-          yukseklik = tuval.height;
-          mime = blob.type;
-          ad = adDegistir(ad, blob.type === "image/webp" ? "webp" : "jpg");
-          kucuk = await kucukResim(tuval);
+          const hazir = await resimSigdir(o.bitmap!, o.duz, o.kalite, hedefSinir, mime);
+          genislik = hazir.genislik;
+          yukseklik = hazir.yukseklik;
+          mime = hazir.blob.type;
+          ad = adDegistir(ad, mime === "image/webp" ? "webp" : mime === "image/png" ? "png" : "jpg");
+          kucuk = await kucukResim(cizCanvas(o.bitmap!, o.duz, 800));
           b.yuzde = 50;
-          kimlik = await dosyaYukle(blob, uzantiBul(ad, mime), (r) => (b.yuzde = 50 + Math.round(r * 50)));
+          kimlik = await dosyaYukle(hazir.blob, uzantiBul(ad, mime), (r) => (b.yuzde = 50 + Math.round(r * 50)));
         }
       } else if (o.tur === "video" && o.video) {
         const v = o.video;
@@ -185,27 +234,39 @@ class MedyaDurumu {
         yukseklik = v.yukseklik;
         sureMs = Math.round((v.bitis - v.basla) * 1000);
         const kesildi = v.basla > 0.05 || v.bitis < v.sure - 0.05;
-        const degisti = kesildi || v.sessiz || v.kalite !== "orijinal";
-        if (this.yetenek.videoSikistirma && degisti && !iptalli()) {
+        const plan = videoPlani(v.bitis - v.basla, v.sure, o.dosya.size, v.kalite, v.sessiz, hedefSinir, v.genislik, v.yukseklik);
+        const yenidenKodlaAtla = !kesildi && !v.sessiz && !ustveriSil && (v.kalite === "orijinal" || plan.zatenUygun) && o.dosya.size <= hedefSinir;
+        const yalnizRemux = !kesildi && !v.sessiz && (v.kalite === "orijinal" || plan.zatenUygun);
+        if (this.yetenek.videoSikistirma && !yenidenKodlaAtla && !iptalli()) {
           b.asama = "sikistiriliyor";
-          const s = await videoSikistir({
+          const s = await videoAkilliSikistir({
             yerelId: b.yerelId,
             kimlik,
-            yukseklik: v.kalite === "orijinal" ? 0 : Number(v.kalite),
-            bitrateBps: VIDEO_BITRATE[v.kalite],
+            kalite: v.kalite,
+            yukseklik: plan.yukseklik,
+            bitrateBps: plan.bitrateBps,
+            maksFps: plan.maksFps,
+            maksBoyut: hedefSinir,
             baslaMs: Math.round(v.basla * 1000),
             bitisMs: v.bitis >= v.sure - 0.05 ? 0 : Math.round(v.bitis * 1000),
             sessiz: v.sessiz,
+            ustveriSil,
+            yalnizRemux,
           });
-          temizlenecek.push(s.kimlik);
-          kimlik = s.kimlik;
+          if (s.kimlik !== kimlik) {
+            temizlenecek.push(s.kimlik);
+            kimlik = s.kimlik;
+          }
+          // The user asked for metadata to be removed and it could not be: never send it silently (privacy choice wins).
+          // Kullanıcı üstverinin silinmesini istedi ve silinemedi: asla sessizce gönderme (gizlilik tercihi önce gelir).
+          if (ustveriSil && s.ustveriSilinemedi) throw { tur: "diger", mesaj: "ustveri_silinemedi:" } as Hata;
           genislik = s.genislik || genislik;
           yukseklik = s.yukseklik || yukseklik;
           sureMs = s.sureMs || sureMs;
-          mime = "video/mp4";
-          ad = adDegistir(ad, "mp4");
+          mime = s.mime || "video/mp4";
+          if (!s.kodlayiciYok) ad = adDegistir(ad, "mp4");
+          else bildirim.goster(m("kodlayiciYokGonderildi"), 4500);
         }
-        // TODO(desktop): no transcoding there yet, the original goes out (see matrix/medya.rs). · TODO(masaüstü): orada henüz dönüştürme yok, özgün gider.
         if (o.videoEl) kucuk = await posterAl(o.videoEl, v.basla + 0.1);
         if (mime === "application/octet-stream") mime = "video/mp4";
       } else {
@@ -218,16 +279,17 @@ class MedyaDurumu {
         return;
       }
 
+      const gidenAd = adGizle ? gizliDosyaAdi(o.tur, ad, mime) : ad;
       b.asama = "yukleniyor";
       let kucukKimlik: string | null = null;
       if (kucuk) {
-        kucukKimlik = await dosyaYukle(kucuk.blob, kucuk.blob.type === "image/webp" ? "webp" : "jpg");
+        kucukKimlik = await dosyaYukle(kucuk.blob, kucuk.blob.type === "image/webp" ? "webp" : kucuk.blob.type === "image/png" ? "png" : "jpg");
       }
       await medyaGonder({
         odaId: b.odaId,
         tur: o.tur,
         kimlik,
-        dosyaAdi: ad,
+        dosyaAdi: gidenAd,
         mime,
         genislik,
         yukseklik,
@@ -248,11 +310,19 @@ class MedyaDurumu {
         return;
       }
       b.asama = "hata";
-      const mesaj = (e as Hata)?.mesaj;
       const h = e as Hata;
+      const mesaj = h?.mesaj;
       // The server would never take it: nothing to keep waiting for. · Sunucu bunu hiç almayacak: bekletecek bir şey yok.
-      if (h?.tur === "dosya_buyuk") this.#kaldir(b.yerelId);
-      bildirim.goster(h?.tur === "dosya_buyuk" ? t("hata.dosyaBuyukSinir", { mb: h.mesaj }) : m("gonderilemedi"), 5000, { tur: "hata" });
+      if (h?.tur === "dosya_buyuk" || mesaj?.startsWith("kodlayici_yok:") || mesaj?.startsWith("ustveri_silinemedi:")) this.#kaldir(b.yerelId);
+      const bildirimMetni =
+        h?.tur === "dosya_buyuk"
+          ? t("hata.dosyaBuyukSinir", { mb: h.mesaj })
+          : mesaj?.startsWith("ustveri_silinemedi:")
+            ? m("ustveriSilinemediGonderilmedi")
+            : mesaj?.startsWith("kodlayici_yok:")
+            ? m("kodlayiciYokSinir", { mb: Math.max(1, Math.round(this.yuklemeSiniri / 1_048_576)) })
+            : m("gonderilemedi");
+      bildirim.goster(bildirimMetni, 5000, { tur: "hata" });
       console.warn("medya gönderilemedi", mesaj ?? e);
     } finally {
       // Decoded pixels and the poster video are not needed any more. · Çözülmüş pikseller ve poster videosu artık gerekmez.

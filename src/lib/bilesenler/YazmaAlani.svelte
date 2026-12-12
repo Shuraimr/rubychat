@@ -265,8 +265,8 @@
     void yaziyorBildir(odaId, false).catch(() => {});
   }
   function yaziyorBildirimi() {
-    // Not while editing, and not for an empty box. · Düzenlerken ve boş kutuda değil.
-    if (yazma.duzenle || !deger.trim()) {
+    // Respect privacy toggle, and never announce while editing or on an empty box. · Gizlilik ayarını gözet; düzenlerken ve boş kutuda duyurma.
+    if (tercihler.d.gizlilikYaziyorKapat || yazma.duzenle || !deger.trim()) {
       yaziyorDur();
       return;
     }

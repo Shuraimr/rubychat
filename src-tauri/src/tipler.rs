@@ -947,3 +947,56 @@ pub struct OlayBilgisi {
     pub yanit: Option<YanitBilgisi>,
     pub okuyanlar: Vec<OkuyanKisi>,
 }
+
+// ---- Privacy & smart video compression (`matrix/gizlilik.rs`, `matrix/medya.rs`) · Gizlilik ve akıllı video sıkıştırma ----
+
+/// UI → Rust: optional privacy switches that affect Matrix protocol traffic.
+/// Arayüzden Rust'a: Matrix protokol trafiğini etkileyen isteğe bağlı gizlilik anahtarları.
+#[derive(serde::Deserialize, Serialize, Clone, Copy, Debug, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct GizlilikAyarlari {
+    #[serde(default)]
+    pub gizli_okundu: bool,
+    #[serde(default)]
+    pub yaziyor_kapat: bool,
+    #[serde(default)]
+    pub cevrimici_gizle: bool,
+}
+
+/// UI → Rust: smart video transcode or lossless metadata-stripping remux (Android Media3 / Linux GStreamer).
+/// Arayüzden Rust'a: akıllı video sıkıştırma ya da kayıpsız üstveri silen remux (Android Media3 / Linux GStreamer).
+#[derive(serde::Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct AkilliVideoIstegi {
+    pub yerel_id: String,
+    pub kimlik: String,
+    /// "standart" | "yuksek" | "orijinal"
+    pub kalite: String,
+    /// Target short-edge in px (0 = keep original) · Hedef kısa kenar (px; 0 = özgün)
+    pub yukseklik: u32,
+    /// Target video bitrate in bps (0 = keep original / remux) · Hedef video bit hızı (bps; 0 = özgün / remux)
+    pub bitrate_bps: u32,
+    /// Max frame rate (30 or 60; 0 = keep original) · En çok kare hızı (30 ya da 60; 0 = özgün)
+    pub maks_fps: u32,
+    /// Target 95% server upload budget in bytes · Sunucu yükleme sınırının %95'i (bayt)
+    pub maks_boyut: u64,
+    pub basla_ms: u64,
+    /// 0 = until the end · 0 = sona kadar
+    pub bitis_ms: u64,
+    pub sessiz: bool,
+    pub ustveri_sil: bool,
+    pub yalniz_remux: bool,
+}
+
+#[derive(Serialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct AkilliVideoSonucu {
+    pub kimlik: String,
+    pub boyut: u64,
+    pub genislik: u32,
+    pub yukseklik: u32,
+    pub sure_ms: u64,
+    pub mime: String,
+    pub kodlayici_yok: bool,
+    pub ustveri_silinemedi: bool,
+}

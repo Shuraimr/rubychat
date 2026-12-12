@@ -73,7 +73,6 @@ export const trAyarlar = {
   "ayarlar.betaKilitli": "Ön sürümde açık",
   "ayarlar.izinYuklenemedi": "Bildirim izni denetlenemedi.",
   "ayarlar.bilgiYukleniyor": "Sohbet bilgisi yükleniyor…",
-  "ayarlar.saydamHata": "Saydamlık uygulanamadı. Tekrar dene.",
   "ayarlar.odaAdiKaydet": "Kaydet",
   "ayarlar.yukleniyor": "Yükleniyor…",
 } as const;

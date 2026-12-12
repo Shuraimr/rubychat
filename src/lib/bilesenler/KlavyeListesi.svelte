@@ -9,6 +9,7 @@
   import { tercihler } from "../durum/tercihler.svelte";
   import { t, type Anahtar } from "../i18n";
   import { YARDIM_GRUPLARI, YARDIM_OGELERI, type YardimGrubu, type YardimOgesi } from "../klavyeKisayol.svelte";
+  import Ertele from "./Ertele.svelte";
   import Ikon from "./Ikon.svelte";
 
   let { otoOdak = false }: { otoOdak?: boolean } = $props();
@@ -22,7 +23,7 @@
   onMount(() => {
     if (!otoOdak) return;
     // Focus after AltSayfa's own onMount focus so the user can type immediately after pressing "?". · "?" sonrası hemen yazılabilsin diye AltSayfa odağından sonra odakla.
-    const kare = requestAnimationFrame(() => alan?.focus());
+    const kare = requestAnimationFrame(() => alan?.focus({ preventScroll: true }));
     return () => cancelAnimationFrame(kare);
   });
 
@@ -97,38 +98,56 @@
     <span>{t(tercihler.d.ctrlKisayol ? "klavye.acikBilgi" : "klavye.kapaliUyari")}</span>
   </p>
 
-  {#if bolumler.length === 0}
-    <p class="bos">{t("klavye.araBos")}</p>
-  {:else}
-    <div class="liste">
-      {#each bolumler as b (b.id)}
-        <section>
-          <h3>{t(b.ad)}</h3>
-          <dl>
-            {#each b.ogeler as o (o.id)}
-              <div class="satir" class:pasif={!tercihler.d.ctrlKisayol && !o.herZaman}>
-                <dt>
-                  {#each o.tuslar as dizi, di (di)}
-                    {#if di > 0}<span class="ayir" aria-hidden="true">/</span>{/if}
-                    <span class="dizi">
-                      {#each dizi as parca, pi (pi)}<kbd>{parca}</kbd>{/each}
-                    </span>
-                  {/each}
-                </dt>
-                <dd>
-                  <span class="aciklama">{t(o.etiket)}</span>
-                  {#if o.herZaman}<span class="her-rozet">{t("klavye.herZamanRozet")}</span>{/if}
-                </dd>
-              </div>
-            {/each}
-          </dl>
-        </section>
-      {/each}
-    </div>
-  {/if}
+  <!-- Mount the full shortcut table right after the sheet/page enter animation so frame 0 stays crisp. -->
+  <!-- Tam kısayol tablosunu sayfa/pencere giriş animasyonunun hemen ardından bağla; 0. kare akıcı kalsın. -->
+  <Ertele sure="--sure-orta" enFazlaMs={180}>
+    {#snippet iskelet()}
+      <div class="iskelet-liste" aria-hidden="true">
+        {#each [0, 1, 2, 3, 4, 5] as i (i)}
+          <div class="isk-satir">
+            <span class="isk-tus parilti"></span>
+            <span class="isk-ad parilti" style:width="{42 + (i % 3) * 14}%"></span>
+          </div>
+        {/each}
+      </div>
+    {/snippet}
+    {#if bolumler.length === 0}
+      <p class="bos">{t("klavye.araBos")}</p>
+    {:else}
+      <div class="liste">
+        {#each bolumler as b (b.id)}
+          <section>
+            <h3>{t(b.ad)}</h3>
+            <dl>
+              {#each b.ogeler as o (o.id)}
+                <div class="satir" class:pasif={!tercihler.d.ctrlKisayol && !o.herZaman}>
+                  <dt>
+                    {#each o.tuslar as dizi, di (di)}
+                      {#if di > 0}<span class="ayir" aria-hidden="true">/</span>{/if}
+                      <span class="dizi">
+                        {#each dizi as parca, pi (pi)}<kbd>{parca}</kbd>{/each}
+                      </span>
+                    {/each}
+                  </dt>
+                  <dd>
+                    <span class="aciklama">{t(o.etiket)}</span>
+                    {#if o.herZaman}<span class="her-rozet">{t("klavye.herZamanRozet")}</span>{/if}
+                  </dd>
+                </div>
+              {/each}
+            </dl>
+          </section>
+        {/each}
+      </div>
+    {/if}
+  </Ertele>
 </div>
 
 <style>
+  .iskelet-liste { display: grid; gap: 6px; padding-top: 4px; }
+  .isk-satir { min-height: 36px; display: flex; align-items: center; gap: 12px; }
+  .isk-tus { width: 64px; height: 24px; border-radius: 6px; flex: none; }
+  .isk-ad { height: 14px; border-radius: 6px; }
   .kap {
     display: grid;
     gap: .75rem;
@@ -213,7 +232,7 @@
   }
   .durum-not :global(svg) {
     margin-top: 1px;
-    color: var(--vurgu);
+    color: var(--yazi-2);
   }
   .durum-not.kapali :global(svg) {
     color: var(--bekliyor);

@@ -1,8 +1,8 @@
 <!--
-  One row of the Security card / setup sheet (design section 12d): a 40px colored round status icon (matching .ay-simge), title, short help,
-  a status chip and an optional action button underneath. Chip colours: done = green, waiting = yellow, neutral = grey.
-  Güvenlik kartının / kurulum sayfasının bir satırı (tasarım bölüm 12d): 40px renkli yuvarlak durum simgesi (.ay-simge ile uyumlu), başlık,
-  kısa yardım, durum çipi ve altında isteğe bağlı eylem düğmesi. Çip renkleri: tamam = yeşil, bekliyor = sarı, nötr = gri.
+  One row of the Security card / setup sheet (design section 12d): a neutral 40px round icon (matching .ay-simge), title, short help,
+  a status chip and an optional action button underneath. Chip colours carry the status: done = green, waiting = yellow, neutral = grey.
+  Güvenlik kartının / kurulum sayfasının bir satırı (tasarım bölüm 12d): nötr 40px yuvarlak simge (.ay-simge ile uyumlu), başlık,
+  kısa yardım, durum çipi ve altında isteğe bağlı eylem düğmesi. Durumu çip renkleri taşır: tamam = yeşil, bekliyor = sarı, nötr = gri.
 -->
 <script lang="ts">
   import Ikon from "./Ikon.svelte";
@@ -24,13 +24,11 @@
     onEylem?: () => void;
     eylemKilitli?: boolean;
   } = $props();
-
-  const simgeRenk = $derived(ton === "tamam" ? "var(--cozum)" : ton === "bekliyor" ? "var(--bekliyor)" : "");
 </script>
 
 <div class="satir">
   <div class="ust">
-    <span class="ay-simge" class:notr={ton === "notr"} style:--r={simgeRenk || undefined}>
+    <span class="ay-simge">
       <Ikon ad={ton === "tamam" ? "onay" : ton === "bekliyor" ? "uyari" : "bilgi"} boyut={20} />
     </span>
     <div class="ay-metin"><strong>{baslik}</strong>{#if alt}<span>{alt}</span>{/if}</div>

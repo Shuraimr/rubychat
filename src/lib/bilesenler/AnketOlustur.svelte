@@ -35,7 +35,7 @@
   onMount(() => {
     if (!masaustuMu) return;
     // Focus the question input on desktop after AltSayfa takes initial focus. · AltSayfa ilk odağı aldıktan sonra masaüstünde soru alanını odakla.
-    requestAnimationFrame(() => soruEl?.focus());
+    requestAnimationFrame(() => soruEl?.focus({ preventScroll: true }));
   });
 
   async function gonder() {

@@ -26,9 +26,11 @@
   import { bildirim } from "../durum/bildirim.svelte";
   import { gezinme } from "../durum/gezinme.svelte";
   import { istekAc } from "../durum/istekler.svelte";
+  import { alanYetkiOnbellekOku, alanYetkiOnbellekYaz } from "../durum/odaAyarOnbellek";
   import { odalar } from "../durum/odalar.svelte";
   import { oturum } from "../durum/oturum.svelte";
   import { uyeler } from "../durum/uyeler.svelte";
+  import { artanSinir } from "../ertele.svelte";
   import { t } from "../i18n";
   import { panoyaYaz } from "../pano";
 
@@ -39,8 +41,12 @@
 
   // svelte-ignore state_referenced_locally (the screen is re-created per space)
   let icerik = $state<AlanIcerigi | null>(alanlar.icerikler.get(adim.id) ?? null);
-  let yetki = $state<AlanYetkim>({ ...BOS_YETKI });
-  let yukleniyor = $state(true);
+  // Seed admin permissions from SWR cache so the toolbar does not pop in and shift the header after open.
+  // Yönetici yetkisini SWR önbellekten başlat; araç çubuğu açılış sonrası belirip başlığı zıplatmasın.
+  // svelte-ignore state_referenced_locally
+  let yetki = $state<AlanYetkim>(alanYetkiOnbellekOku(adim.id) ?? { ...BOS_YETKI });
+  // svelte-ignore state_referenced_locally
+  let yukleniyor = $state(!icerik);
   let iskeletGoster = $state(false);
   let hata = $state<FormHata | null>(null);
   let kenar = $state(false);
@@ -93,8 +99,9 @@
       hata = hataCoz(icerikSonuc.reason);
     }
     if (yetkiSonuc.status === "fulfilled") {
+      alanYetkiOnbellekYaz(adim.id, yetkiSonuc.value);
       yetki = yetkiSonuc.value;
-    } else {
+    } else if (!alanYetkiOnbellekOku(adim.id)) {
       yetki = { ...BOS_YETKI };
     }
     yukleniyor = false;
@@ -123,6 +130,19 @@
       { id: "alt", baslik: t("alanYonet.altAlanlar"), ogeler: altAlanlar },
     ].filter((g) => g.ogeler.length > 0),
   );
+  const toplamCocuk = $derived(icerik?.cocuklar.length ?? 0);
+  const sinir = artanSinir({ toplam: () => toplamCocuk, ilk: 20, adim: 40, sure: "--sure-ekran" });
+  const gorunenGruplar = $derived.by(() => {
+    let kalan = sinir.deger;
+    const sonuc: { id: string; baslik: string; ogeler: AlanOgesi[] }[] = [];
+    for (const g of gruplar) {
+      if (kalan <= 0) break;
+      const dilim = g.ogeler.slice(0, kalan);
+      sonuc.push({ id: g.id, baslik: g.baslik, ogeler: dilim });
+      kalan -= dilim.length;
+    }
+    return sonuc;
+  });
 
   function ac(c: AlanOgesi) {
     if (c.alan) alanlar.ac(c.id, c.ad);
@@ -416,8 +436,8 @@
           <p class="konu">{icerik.alan.konu}</p>
         {/if}
 
-        {#if gruplar.length > 0}
-          {#each gruplar as g (g.id)}
+        {#if gorunenGruplar.length > 0}
+          {#each gorunenGruplar as g (g.id)}
             <h2 class="grup-baslik">{g.baslik}</h2>
             {#each g.ogeler as c (c.id)}
               <AlanSatiri

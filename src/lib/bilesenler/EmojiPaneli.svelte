@@ -128,7 +128,7 @@
 
   // ---- The list is built a section per frame, so the first opening does not freeze; later openings reuse it ----
   // ---- Liste kare başına bir bölüm kurulur; ilk açılış donmaz, sonraki açılışlar aynı düğümleri kullanır ----
-  let kurulan = $state(2);
+  let kurulan = $state(1);
   onMount(() => {
     let z: ReturnType<typeof setTimeout>;
     const ileri = () => {
@@ -143,16 +143,21 @@
   });
   /** Real column count, for the height estimate of sections not painted yet · Henüz boyanmamış bölümlerin boy tahmini için gerçek sütun sayısı */
   let kapEni = $state(360);
+  let kokYazi = $state(16);
   $effect(() => {
     if (!kap) return;
-    // A closed (display: none) panel measures 0: keep the last real width. · Kapalı panel 0 ölçülür: son gerçek genişlik kalır.
+    // A closed (display: none) panel measures 0: keep the last real width; read root font size here instead of forcing style calc during render.
+    // Kapalı panel 0 ölçülür: son gerçek genişlik kalır; çizim sırasında stil hesabı zorlamamak için kök yazı boyutu burada okunur.
     const g = new ResizeObserver(([k]) => {
-      if (k.contentRect.width > 0) kapEni = k.contentRect.width + 16;
+      if (k.contentRect.width > 0) {
+        kapEni = k.contentRect.width + 16;
+        kokYazi = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+      }
     });
     g.observe(kap);
     return () => g.disconnect();
   });
-  const sutun = $derived(Math.max(1, Math.floor((kapEni - 16) / Math.max(44, 2.75 * parseFloat(getComputedStyle(document.documentElement).fontSize)))));
+  const sutun = $derived(Math.max(1, Math.floor((kapEni - 16) / Math.max(44, 2.75 * kokYazi))));
 
   onMount(() => {
     if (odaId && !tepki) void paketler.yukle(odaId);

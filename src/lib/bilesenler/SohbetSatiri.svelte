@@ -9,6 +9,7 @@
 <script lang="ts">
   import type { OdaOzeti } from "../api/tipler";
   import { uzunBasma } from "../dokunma";
+  import { yazanlar, yazanMetniKur } from "../durum/yazanlar.svelte";
   import { t } from "../i18n";
   import { goreliZaman } from "../zaman-bicim";
   import Avatar from "./Avatar.svelte";
@@ -30,6 +31,8 @@
   } = $props();
 
   const okunmamisMi = $derived(oda.okunmamis > 0 || oda.bahsedilme > 0);
+  const odaYazanlar = $derived(oda.davet ? [] : yazanlar.al(oda.id));
+  const yaziyorMetni = $derived(yazanMetniKur(odaYazanlar, oda.dm));
   const onizleme = $derived(oda.davet ? t("sohbetler.davetli") : taslak || (oda.sonMesaj ?? t("sohbetler.mesajYok")));
   const sayi = $derived(oda.okunmamis > 99 ? "99+" : String(oda.okunmamis));
 </script>
@@ -52,7 +55,11 @@
       <span class="zaman">{goreliZaman(oda.sonZaman)}</span>
     </span>
     <span class="alt">
-      <span class="onizleme">{#if taslak && !oda.davet}<span class="taslak">{t("sohbetler.taslak")}</span> {/if}{onizleme}</span>
+      {#if odaYazanlar.length > 0}
+        <span class="onizleme yaziyor">{yaziyorMetni}</span>
+      {:else}
+        <span class="onizleme">{#if taslak && !oda.davet}<span class="taslak">{t("sohbetler.taslak")}</span> {/if}{onizleme}</span>
+      {/if}
       {#if oda.bahsedilme > 0}
         <span class="rozet bahis" title={t("sohbetler.bahsedildi")} aria-label={t("sohbetler.bahsedildi")}>@</span>
       {/if}
@@ -93,6 +100,9 @@
   .okunmamis .zaman { color: var(--vurgu); font-weight: 600; }
   .zaman { margin-left: auto; flex: none; font-size: .8125rem; color: var(--yazi-2); }
   .onizleme { flex: 1; min-width: 0; font-size: .875rem; line-height: 1.4; color: var(--yazi-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* Typing status replaces the preview in accent colour, even on unread rows. · Yazıyor durumu önizleme yerine vurgu renginde görünür, okunmamış satırlarda bile. */
+  .onizleme.yaziyor { color: var(--vurgu); font-weight: 500; }
+  .okunmamis .onizleme.yaziyor { color: var(--vurgu); font-weight: 600; }
   .zaman, .rozet { font-variant-numeric: tabular-nums; }
   .taslak { color: var(--hata); font-weight: 600; }
   /* Mention variant: tonal "@" so it differs from the plain count · Bahsedilme türü: sayıdan ayrışsın diye tonlu "@" */

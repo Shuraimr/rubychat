@@ -26,7 +26,7 @@ export function cikisiAtla() {
  */
 const sonAnimasyon = new WeakMap<Element, Animation>();
 
-function oynat(node: Element, kareler: Keyframe[], secenek: KeyframeAnimationOptions, ipucu: string) {
+export function waapiOynat(node: Element, kareler: Keyframe[], secenek: KeyframeAnimationOptions, ipucu: string) {
   const el = node as HTMLElement;
   sonAnimasyon.get(node)?.cancel();
   el.style.willChange = ipucu;
@@ -50,7 +50,7 @@ function kay(giris: boolean) {
       const uzak = { transform: "translate3d(100%, 0, 0)" };
       const yakin = { transform: "translate3d(0, 0, 0)" };
       // transform only: no layout work, 60 fps · yalnızca transform: düzen hesabı yok, 60 fps
-      oynat(node, giris ? [uzak, yakin] : [yakin, uzak], { duration: sure, easing: egri, fill: giris ? "backwards" : "forwards" }, "transform");
+      waapiOynat(node, giris ? [uzak, yakin] : [yakin, uzak], { duration: sure, easing: egri, fill: giris ? "backwards" : "forwards" }, "transform");
     }
     // Tell Svelte how long to keep the node alive · Svelte'e düğümü ne kadar canlı tutacağını bildir
     return { duration: sure };
@@ -70,7 +70,7 @@ function sayfa(giris: boolean) {
     if (sure > 0) {
       const asagi = { transform: "translate3d(0, 100%, 0)" };
       const yukari = { transform: "translate3d(0, 0, 0)" };
-      oynat(node, giris ? [asagi, yukari] : [yukari, asagi], { duration: giris ? sure : sure * 0.65, easing: egri, fill: giris ? "backwards" : "forwards" }, "transform");
+      waapiOynat(node, giris ? [asagi, yukari] : [yukari, asagi], { duration: giris ? sure : sure * 0.65, easing: egri, fill: giris ? "backwards" : "forwards" }, "transform");
     }
     return { duration: giris ? sure : sure * 0.65 };
   };
@@ -82,7 +82,7 @@ export const sayfaCik = sayfa(false);
 function sol(giris: boolean, sureAdi: string) {
   return (node: Element) => {
     const sure = sureMs(sureAdi);
-    if (sure > 0) oynat(node, giris ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 1 }, { opacity: 0 }], { duration: sure, easing: "linear", fill: giris ? "backwards" : "forwards" }, "opacity");
+    if (sure > 0) waapiOynat(node, giris ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 1 }, { opacity: 0 }], { duration: sure, easing: "linear", fill: giris ? "backwards" : "forwards" }, "opacity");
     return { duration: sure };
   };
 }
@@ -92,26 +92,28 @@ export const perdeCik = sol(false, "--sure-cikis");
 /** Snackbar: rises and grows from the bottom edge; closing fades. · Snackbar: alt kenardan yükselip büyür; kapanırken solar. */
 export function bildirimGir(node: Element) {
   const sure = sureMs("--sure-bildirim") * 1.4;
-  if (sure > 0) oynat(node, [{ transform: "translate3d(0, 24px, 0) scale(.92)", opacity: 0 }, { opacity: 1, offset: 0.5 }, { transform: "none", opacity: 1 }], { duration: sure, easing: egriOku("--egri-vurgulu"), fill: "backwards" }, "transform, opacity");
+  if (sure > 0) waapiOynat(node, [{ transform: "translate3d(0, 24px, 0) scale(.92)", opacity: 0 }, { opacity: 1, offset: 0.5 }, { transform: "none", opacity: 1 }], { duration: sure, easing: egriOku("--egri-vurgulu"), fill: "backwards" }, "transform, opacity");
   return { duration: sure };
 }
 export function bildirimCik(node: Element) {
   const sure = sureMs("--sure-bildirim-cik");
-  if (sure > 0) oynat(node, [{ opacity: 1 }, { opacity: 0 }], { duration: sure, easing: "linear", fill: "forwards" }, "opacity");
+  if (sure > 0) waapiOynat(node, [{ opacity: 1 }, { opacity: 0 }], { duration: sure, easing: "linear", fill: "forwards" }, "opacity");
   return { duration: sure };
 }
 
 /** In-app message banner: drops from behind the top edge with a soft spring and goes back up. · Uygulama içi mesaj şeridi: üst kenarın arkasından yumuşak yayla iner, yukarı geri çıkar. */
 export function ustGir(node: Element) {
   const sure = sureMs("--sure-sayfa");
-  if (sure > 0) oynat(node, [{ transform: "translate3d(0, -130%, 0)" }, { transform: "none" }], { duration: sure, easing: egriOku("--egri-sayfa"), fill: "backwards" }, "transform");
+  if (sure > 0) waapiOynat(node, [{ transform: "translate3d(0, -130%, 0)" }, { transform: "none" }], { duration: sure, easing: egriOku("--egri-sayfa"), fill: "backwards" }, "transform");
   return { duration: sure };
 }
 export function ustCik(node: Element) {
   const sure = sureMs("--sure-orta") * 1.2;
-  // Starts where the finger left it. · Parmağın bıraktığı yerden başlar.
-  const bas = getComputedStyle(node).transform;
-  if (sure > 0) oynat(node, [{ transform: bas === "none" ? "translate3d(0, 0, 0)" : bas }, { transform: "translate3d(0, -130%, 0)", opacity: 0.4 }], { duration: sure, easing: egriOku("--egri-giris"), fill: "forwards" }, "transform, opacity");
+  if (sure > 0) {
+    // Starts where the finger left it; skip reading style when reduced motion zeroes duration. · Parmağın bıraktığı yerden başlar; azaltılmış harekette stil okumasını atlar.
+    const bas = getComputedStyle(node).transform;
+    waapiOynat(node, [{ transform: bas === "none" ? "translate3d(0, 0, 0)" : bas }, { transform: "translate3d(0, -130%, 0)", opacity: 0.4 }], { duration: sure, easing: egriOku("--egri-giris"), fill: "forwards" }, "transform, opacity");
+  }
   return { duration: sure };
 }
 
@@ -127,7 +129,7 @@ function menu(giris: boolean) {
     if (sure > 0) {
       const kapali = { opacity: 0, scale: giris ? "0.94" : "0.97" };
       const acik = { opacity: 1, scale: "1" };
-      oynat(node, giris ? [kapali, { opacity: 1, offset: 0.6 }, acik] : [acik, kapali], { duration: sure, easing: giris ? egriOku("--egri-ac") : "linear", fill: giris ? "backwards" : "forwards" }, "transform, opacity");
+      waapiOynat(node, giris ? [kapali, { opacity: 1, offset: 0.6 }, acik] : [acik, kapali], { duration: sure, easing: giris ? egriOku("--egri-ac") : "linear", fill: giris ? "backwards" : "forwards" }, "transform, scale, opacity");
     }
     return { duration: sure };
   };
@@ -138,6 +140,6 @@ export const menuCik = menu(false);
 /** Splash → app: fades while growing a touch, as if walking through it · Açılış → uygulama: hafifçe büyüyerek solar, içinden geçer gibi */
 export function acilisCik(node: Element) {
   const sure = sureMs("--sure-sayfa");
-  if (sure > 0) oynat(node, [{ opacity: 1, scale: "1" }, { opacity: 0, scale: "1.04" }], { duration: sure, easing: egriOku("--egri-cikis"), fill: "forwards" }, "transform, opacity");
+  if (sure > 0) waapiOynat(node, [{ opacity: 1, scale: "1" }, { opacity: 0, scale: "1.04" }], { duration: sure, easing: egriOku("--egri-cikis"), fill: "forwards" }, "transform, scale, opacity");
   return { duration: sure };
 }

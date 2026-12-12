@@ -82,6 +82,159 @@ export function aktifOynaticiBirak(duraklat: () => void): void {
   if (etkinDuraklat === duraklat) etkinDuraklat = null;
 }
 
+// ---- Session-wide video audio state · Oturum geneli video ses durumu ----
+// Kept in memory for the session (no extra settings screen) so volume & mute persist across bubbles and fullscreen.
+// Oturum boyunca bellekte tutulur (yeni ayar ekranı yok); ses düzeyi ve sessiz seçimi balonlar ile tam ekran arasında korunur.
+let oturumDuzey = 1;
+let oturumSonDuzey = 1;
+let oturumSessiz = false;
+const sesDinleyicileri = new Set<() => void>();
+
+function sesYay(): void {
+  for (const fn of sesDinleyicileri) {
+    try {
+      fn();
+    } catch {
+      /* ignore · yoksay */
+    }
+  }
+}
+
+export function oturumSesiAl(): { duzey: number; sessiz: boolean } {
+  return { duzey: oturumDuzey, sessiz: oturumSessiz };
+}
+
+export function oturumSesDuzeyiYaz(yeni: number): void {
+  const kirp = Math.max(0, Math.min(1, Number.isFinite(yeni) ? yeni : 1));
+  const duzey = Math.round(kirp * 100) / 100;
+  oturumDuzey = duzey;
+  if (duzey > 0) {
+    oturumSonDuzey = duzey;
+    oturumSessiz = false;
+  } else {
+    oturumSessiz = true;
+  }
+  sesYay();
+}
+
+export function oturumSessizYaz(sessiz: boolean): void {
+  oturumSessiz = sessiz;
+  if (!sessiz && oturumDuzey <= 0) {
+    oturumDuzey = oturumSonDuzey > 0 ? oturumSonDuzey : 0.7;
+  }
+  sesYay();
+}
+
+export function oturumSesiDinle(fn: () => void): () => void {
+  sesDinleyicileri.add(fn);
+  return () => {
+    sesDinleyicileri.delete(fn);
+  };
+}
+
+// ---- Smart inline media sizing · Satır içi akıllı medya boyutlandırma ----
+
+export interface MedyaKutuStili {
+  /** Preferred CSS width (paired with max-width: 100% so phones fit the bubble cleanly). · Tercih edilen CSS genişliği (telefonlarda balona sığsın diye max-width: 100% ile). */
+  genislik: string;
+  /** CSS aspect-ratio value. · CSS aspect-ratio değeri. */
+  oran: string;
+  /** CSS min-height value (keeps panoramas readable). · CSS min-height değeri (panoramaları okunur tutar). */
+  minYukseklik: string;
+  /** CSS max-height value (caps portrait height). · CSS max-height değeri (dikey yüksekliği sınırlar). */
+  maksYukseklik: string;
+  /** True when mild cover cropping (upper-center bias) is safe; false falls back to contain. · Hafif cover kırpması (üst-orta odak) güvenliyse true; yoksa contain. */
+  kapla: boolean;
+}
+
+/**
+ * Computes responsive inline bubble dimensions from natural aspect ratio:
+ * - Unknown dimensions: 16:9 placeholder for video, 4:3 for photo until metadata/load arrives.
+ * - Landscape: full bubble width up to 420px on desktop; panoramas keep at least 140px height.
+ * - Portrait: height capped at min(60vh, 480px) with proportional width (at least 200px / 220px for video).
+ * - Mild aspect mismatch (<=1.28×) uses cover with upper-center focus; extreme ratios fall back to contain.
+ * Doğal en-boy oranından duyarlı satır içi balon boyutlarını hesaplar:
+ * - Bilinmeyen boyut: üstveri/yükleme gelene dek videoda 16:9, fotoğrafta 4:3 yer tutucu.
+ * - Yatay: masaüstünde 420px'e kadar tam balon genişliği; panoramalar en az 140px yüksek kalır.
+ * - Dikey: yükseklik min(60vh, 480px) ile sınırlı, genişlik orantılı (en az 200px / videoda 220px).
+ * - Hafif oran farkı (≤1.28×) üst-orta odaklı cover kullanır; aşırı oranlar contain'e düşer.
+ */
+export function medyaKutuOlcusu(
+  tur: "resim" | "video",
+  genislik: number | null | undefined,
+  yukseklik: number | null | undefined,
+  vektor = false,
+): MedyaKutuStili {
+  if (!genislik || !yukseklik || genislik <= 0 || yukseklik <= 0) {
+    return {
+      genislik: "420px",
+      oran: tur === "video" ? "16 / 9" : "4 / 3",
+      minYukseklik: "140px",
+      maksYukseklik: "min(60vh, 480px)",
+      kapla: !vektor,
+    };
+  }
+
+  const hamOran = genislik / yukseklik;
+
+  // Keep tiny raster icons/stickers crisp (at most 2× upscale) instead of stretching to full bubble width.
+  // Küçük raster simgeleri tam balon genişliğine gerip bulanıklaştırmak yerine en fazla 2× büyüt.
+  if (tur === "resim" && !vektor && genislik <= 160 && yukseklik <= 160) {
+    const olcek = Math.min(2, 260 / genislik, 260 / yukseklik);
+    const w = Math.max(120, Math.round(genislik * olcek));
+    return {
+      genislik: `${w}px`,
+      oran: hamOran.toFixed(4),
+      minYukseklik: "80px",
+      maksYukseklik: "260px",
+      kapla: false,
+    };
+  }
+
+  // Portrait (e.g. 9:16, 3:4): height-capped at min(60vh, 480px), proportional width, never narrower than ~200px.
+  // Dikey (9:16, 3:4 gibi): yükseklik min(60vh, 480px) sınırı, orantılı genişlik, ~200px altına düşmez.
+  if (hamOran < 0.95) {
+    const minG = tur === "video" ? 220 : 200;
+    const tavanG = tur === "resim" && !vektor ? Math.min(420, Math.max(minG, Math.round(genislik * 2))) : 420;
+    const kutuOran = Math.max(hamOran, minG / 480);
+    const bozulma = kutuOran / hamOran;
+    return {
+      genislik: `min(${tavanG}px, max(${minG}px, calc(min(60vh, 480px) * ${kutuOran.toFixed(4)})))`,
+      oran: kutuOran.toFixed(4),
+      minYukseklik: "160px",
+      maksYukseklik: "min(60vh, 480px)",
+      kapla: !vektor && bozulma <= 1.28,
+    };
+  }
+
+  // Square (~1:1): balanced footprint so square media feels prominent without filling the whole viewport.
+  // Kare (~1:1): ekranı boğmadan belirgin duran dengeli boyut.
+  if (hamOran <= 1.05) {
+    const tavanG = tur === "resim" && !vektor ? Math.min(340, Math.max(160, Math.round(genislik * 2))) : 340;
+    return {
+      genislik: `${tavanG}px`,
+      oran: hamOran.toFixed(4),
+      minYukseklik: "140px",
+      maksYukseklik: "min(60vh, 360px)",
+      kapla: !vektor,
+    };
+  }
+
+  // Landscape & panorama: full bubble width up to 420px; panoramas never collapse below 140px tall.
+  // Yatay ve panorama: 420px'e kadar tam balon genişliği; panoramalar 140px yüksekliğin altına inmez.
+  const tavanG = tur === "resim" && !vektor ? Math.min(420, Math.max(200, Math.round(genislik * 2))) : 420;
+  const maksOran = tavanG / 140;
+  const kutuOran = Math.min(hamOran, maksOran);
+  const bozulma = hamOran / kutuOran;
+  return {
+    genislik: `${tavanG}px`,
+    oran: kutuOran.toFixed(4),
+    minYukseklik: "140px",
+    maksYukseklik: "min(60vh, 420px)",
+    kapla: !vektor && bozulma <= 1.28,
+  };
+}
+
 // ---- Audio detection & waveform bars · Ses algılama ve dalga çubukları ----
 
 const SES_UZANTILARI = new Set(["ogg", "oga", "opus", "mp3", "m4a", "wav", "aac", "flac", "weba", "amr"]);

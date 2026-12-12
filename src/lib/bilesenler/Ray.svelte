@@ -74,7 +74,7 @@
 <style>
   .ray {
     width: max(76px, 4.75rem); flex: none; display: flex; flex-direction: column; justify-content: space-between; align-items: center; gap: 8px;
-    padding: 12px 0 calc(12px + env(safe-area-inset-bottom)); background: var(--yuzey-1); border-right: 1px solid var(--kenar-ince);
+    padding: 12px 0 calc(12px + env(safe-area-inset-bottom)); background: var(--panel-zemin); border-right: 1px solid var(--kenar-ince);
     overflow-y: auto; overflow-x: hidden; scrollbar-width: none;
   }
   .ray::-webkit-scrollbar { display: none; }
@@ -99,9 +99,9 @@
   .aktif .simge { color: var(--ton-ustu); }
   .avatar-hap { height: 40px; }
   .kompakt .avatar-hap { height: 28px; }
-  .sayac { position: absolute; top: -2px; right: 4px; min-width: 18px; height: 18px; padding: 0 5px; font-size: .6875rem; border: 2px solid var(--yuzey-1); box-sizing: content-box; }
+  .sayac { position: absolute; top: -2px; right: 4px; min-width: 18px; height: 18px; padding: 0 5px; font-size: .6875rem; border: 2px solid var(--yuzey-2); box-sizing: content-box; }
   .kompakt .sayac { top: -4px; right: 6px; }
-  .nokta { position: absolute; top: 2px; right: 10px; width: 8px; height: 8px; border-radius: 4px; background: var(--vurgu); border: 2px solid var(--yuzey-1); box-sizing: content-box; }
+  .nokta { position: absolute; top: 2px; right: 10px; width: 8px; height: 8px; border-radius: 4px; background: var(--vurgu); border: 2px solid var(--yuzey-2); box-sizing: content-box; }
   .kompakt .nokta { top: -1px; right: 12px; }
   .etiket { font-size: .75rem; line-height: 1.33; max-width: 100%; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .kompakt .etiket { font-size: .6875rem; line-height: 1.2; }

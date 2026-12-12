@@ -1,32 +1,19 @@
 <!--
   The inside of a media bubble:
-  - Photos: thumbnail first (full resolution opens in Goruntuleyici), aspect-ratio fitted with zero blur filter.
+  - Photos: thumbnail first (full resolution opens in Goruntuleyici), smart aspect-ratio sizing with zero blur filter.
   - Videos: our unified inline <Oynatici kip="satirici"> (lightweight poster until played; expands seamlessly into Goruntuleyici
-    preserving currentTime; pauses and releases memory when scrolled off-screen).
+    preserving currentTime; pauses and releases memory when scrolled off-screen; download button in controls).
   - Audio / voice notes: our unified compact <Oynatici tur="ses"> (play/pause, waveform bar, duration, speed, download).
   - Other files: clean download card. Uploading local echoes show the progress ring with cancel.
   Medya balonunun içi:
-  - Fotoğraflar: önce küçük resim (tam çözünürlük Goruntuleyici'de açılır), oran korunur, blur filtresi yok.
+  - Fotoğraflar: önce küçük resim (tam çözünürlük Goruntuleyici'de açılır), akıllı en-boy oranı boyutlaması, blur filtresi yok.
   - Videolar: ortak satır içi <Oynatici kip="satirici"> (oynatılana dek hafif poster; geçen süreyi koruyarak Goruntuleyici'ye büyür;
-    görünüm dışına çıkınca durur ve belleği bırakır).
+    görünüm dışına çıkınca durur ve belleği bırakır; denetimlerde indir düğmesi).
   - Ses / sesli mesajlar: aynı dilde küçük <Oynatici tur="ses"> (oynat/duraklat, dalga çubuğu, süre, hız, indir).
   - Diğer dosyalar: indirme kartı. Yüklenen yerel yankılar iptalli ilerleme halkası gösterir.
 -->
 <script lang="ts" module>
-  import { medyaKaydet } from "../api/komutlar";
-  import { bildirim } from "../durum/bildirim.svelte";
-  import { m } from "./metin";
-
-  /** Downloads a received media file to Downloads / gallery and shows the result toast; shared with MedyaDosyalar. */
-  /** Alınan medya dosyasını İndirilenler / galeriye kaydeder ve sonuç bildirimini gösterir; MedyaDosyalar ile paylaşılır. */
-  export async function medyaDosyaIndir(kaynakId: string): Promise<void> {
-    try {
-      const ad = await medyaKaydet(kaynakId);
-      bildirim.goster(m("kaydedildi", { ad: ad.split("/").pop() ?? ad }), 3500, { tur: "tamam" });
-    } catch {
-      bildirim.goster(m("kaydedilemedi"), 4000, { tur: "hata" });
-    }
-  }
+  export { medyaDosyaIndir } from "./video";
 </script>
 
 <script lang="ts">
@@ -34,13 +21,14 @@
   import type { ZamanOgesi } from "../api/tipler";
   import Ikon from "../bilesenler/Ikon.svelte";
   import { zaman } from "../durum/zaman.svelte";
-  import { yerel } from "../i18n";
+  import { t, yerel } from "../i18n";
   import Goruntuleyici from "./Goruntuleyici.svelte";
   import IlerlemeHalkasi from "./IlerlemeHalkasi.svelte";
-  import { boyutYaz } from "./metin";
+  import { boyutYaz, m } from "./metin";
   import Oynatici from "./Oynatici.svelte";
-  import { sesMedyasiMi } from "./oynatici";
+  import { medyaKutuOlcusu, sesMedyasiMi } from "./oynatici";
   import { medyaUrl } from "./url";
+  import { medyaDosyaIndir } from "./video";
 
   let { oge }: { oge: ZamanOgesi } = $props();
 
@@ -51,37 +39,44 @@
   // Thumbnail first; a plain image without one falls back to the file itself. · Önce küçük resim; küçük resmi olmayan düz resim dosyanın kendisine düşer.
   const kucukSrc = $derived(md ? (md.kucukId ? medyaUrl(md.kucukId) : md.tur === "resim" ? medyaUrl(md.kaynakId) : null) : null);
 
-  // Box size: fitted into 280 × 340 px (videos get at least 240 × 150 px so controls never crowd on narrow phones).
-  // Kutu boyutu: 280 × 340 px'e sığar (videolar en az 240 × 150 px olur, böylece denetimler dar telefonlarda sıkışmaz).
-  let dogal = $state<{ g: number; y: number } | null>(null);
-  const resimG = $derived(dogal?.g || md?.genislik || 0);
-  const resimY = $derived(dogal?.y || md?.yukseklik || 0);
-  const kutu = $derived.by(() => {
-    const maksG = video ? 288 : 260;
-    const maksY = 340;
-    const minG = video ? 240 : 120;
-    const minY = video ? 150 : 80;
-    if (!resimG || !resimY) return { g: maksG, y: video ? 176 : 180 };
-    const s = Math.min(maksG / resimG, maksY / resimY, md?.mime === "image/svg+xml" ? Infinity : 2);
-    return { g: Math.max(minG, Math.round(resimG * s)), y: Math.max(minY, Math.round(resimY * s)) };
-  });
-  const sigdir = $derived(!resimG || !resimY || Math.abs(kutu.g / kutu.y - resimG / resimY) > 0.03 * (resimG / resimY));
+  // Natural dimensions locked once per media source so unknown / mismatched aspect ratios update cleanly without repeated jumps.
+  // Doğal ölçüler kaynak başına bir kez kilitlenir; bilinmeyen veya tutarsız oranlar tekrarlı zıplama olmadan tek seferde güncellenir.
+  let dogal = $state<{ kaynak: string; g: number; y: number } | null>(null);
+  const gecerliDogal = $derived(dogal && md && dogal.kaynak === md.kaynakId ? dogal : null);
   const vektor = $derived(md?.mime === "image/svg+xml");
+
+  const kutu = $derived.by(() => {
+    const kaynakG = resim ? (gecerliDogal?.g ?? md?.genislik ?? null) : (md?.genislik || gecerliDogal?.g || null);
+    const kaynakY = resim ? (gecerliDogal?.y ?? md?.yukseklik ?? null) : (md?.yukseklik || gecerliDogal?.y || null);
+    return medyaKutuOlcusu(video ? "video" : "resim", kaynakG, kaynakY, vektor);
+  });
 
   function resimYuklendi(e: Event) {
     const i = e.currentTarget as HTMLImageElement;
-    if (i.naturalWidth && i.naturalHeight) {
-      const olayOrani = md?.genislik && md.yukseklik ? md.genislik / md.yukseklik : 0;
+    if (md && !gecerliDogal && i.naturalWidth > 0 && i.naturalHeight > 0) {
+      const olayOrani = md.genislik && md.yukseklik ? md.genislik / md.yukseklik : 0;
       const gercek = i.naturalWidth / i.naturalHeight;
-      if (!olayOrani || Math.abs(olayOrani - gercek) > 0.02 * gercek) dogal = { g: i.naturalWidth, y: i.naturalHeight };
+      // Update once when Matrix info.w/h is absent or disagrees with the decoded image (e.g. EXIF orientation mismatch).
+      // Matrix info.w/h yoksa ya da çözülen görselle uyuşmuyorsa (ör. EXIF yön farkı) bir kez güncelle.
+      if (!olayOrani || Math.abs(olayOrani - gercek) > 0.02 * gercek) {
+        dogal = { kaynak: md.kaynakId, g: i.naturalWidth, y: i.naturalHeight };
+      }
     }
     yuklendi = true;
+  }
+
+  function videoBoyutGeldi(g: number, y: number) {
+    if (!md || gecerliDogal || (md.genislik && md.yukseklik)) return;
+    if (g > 0 && y > 0) {
+      dogal = { kaynak: md.kaynakId, g, y };
+    }
   }
 
   let yuklendi = $state(false);
   let hatali = $state(false);
   let gorAcik = $state(false);
   let gorBaslangicZamani = $state(0);
+  let indiriliyor = $state(false);
 
   const oran = $derived(md?.ilerleme && md.ilerleme.toplam > 0 ? Math.min(1, md.ilerleme.gecerli / md.ilerleme.toplam) : null);
   const yukleniyor = $derived(!!md?.ilerleme);
@@ -92,8 +87,8 @@
 
   async function indir(e?: Event) {
     e?.stopPropagation();
-    if (!md) return;
-    await medyaDosyaIndir(md.kaynakId);
+    if (!md || indiriliyor) return;
+    await medyaDosyaIndir(md.kaynakId, (durum) => (indiriliyor = durum), md.dosyaAdi);
   }
 
   function tamEkranAc(gecerliZaman = 0) {
@@ -107,8 +102,10 @@
     <button
       type="button"
       class="kutu"
-      style:width="{kutu.g}px"
-      style:height="{kutu.y}px"
+      style:width={kutu.genislik}
+      style:aspect-ratio={kutu.oran}
+      style:min-height={kutu.minYukseklik}
+      style:max-height={kutu.maksYukseklik}
       onclick={() => tamEkranAc(0)}
       aria-label={m("gorsel")}
     >
@@ -120,7 +117,7 @@
           decoding="async"
           class:hazir={yuklendi}
           class:soluk-yuk={yukleniyor}
-          class:sigdir
+          class:kapla={kutu.kapla && !vektor}
           class:vektor
           draggable="false"
           onload={resimYuklendi}
@@ -145,7 +142,13 @@
       {/if}
     </button>
   {:else if video}
-    <div class="video-sar" style:width="{kutu.g}px" style:height="{kutu.y}px">
+    <div
+      class="video-sar"
+      style:width={kutu.genislik}
+      style:aspect-ratio={kutu.oran}
+      style:min-height={kutu.minYukseklik}
+      style:max-height={kutu.maksYukseklik}
+    >
       {#if yukleniyor}
         <div class="kutu video-yuk">
           {#if kucukSrc && !hatali}
@@ -153,6 +156,7 @@
               src={kucukSrc}
               alt={md.dosyaAdi}
               class:hazir={yuklendi}
+              class:kapla={kutu.kapla}
               class="soluk-yuk"
               draggable="false"
               onload={resimYuklendi}
@@ -182,7 +186,11 @@
           dosyaAdi={md.dosyaAdi}
           sureBilgisi={md.sureMs ? md.sureMs / 1000 : null}
           anahtar={md.kaynakId}
+          kapla={kutu.kapla}
+          {indiriliyor}
           onTamEkran={tamEkranAc}
+          onIndir={() => void indir()}
+          onBoyut={videoBoyutGeldi}
         />
       {/if}
     </div>
@@ -194,6 +202,7 @@
       dosyaAdi={md.dosyaAdi}
       sureBilgisi={md.sureMs ? md.sureMs / 1000 : null}
       anahtar={md.kaynakId}
+      {indiriliyor}
       onIndir={() => void indir()}
     />
   {:else}
@@ -206,7 +215,20 @@
       {#if yukleniyor}
         <IlerlemeHalkasi {oran} iptal={iptalEt} />
       {:else}
-        <button type="button" class="indir" onclick={indir} aria-label={m("indir")}><Ikon ad="indir" boyut={20} /></button>
+        <button
+          type="button"
+          class="indir"
+          disabled={indiriliyor}
+          aria-busy={indiriliyor}
+          onclick={indir}
+          aria-label={indiriliyor ? t("medya.indiriliyor") : m("indir")}
+        >
+          {#if indiriliyor}
+            <span class="yuklenme indir-yuklenme" aria-hidden="true"></span>
+          {:else}
+            <Ikon ad="indir" boyut={20} />
+          {/if}
+        </button>
       {/if}
     </div>
   {/if}
@@ -232,51 +254,63 @@
     display: block;
     max-width: 100%;
     border-radius: 12px;
-    overflow: hidden;
   }
   .kutu {
+    overflow: hidden;
     padding: 0;
     border: 0;
     background: var(--yuzey-3);
     color: var(--yazi);
     cursor: pointer;
   }
+  /* Fill the aspect-ratio box absolutely so WebKitGTK/WebView2 never collapse height: 100% children. */
+  /* WebKitGTK/WebView2'de aspect-ratio kutusundaki height: 100% çocuklar çökmesin diye mutlak konumla doldur. */
+  .video-sar > :global(.video-oynatici),
   .video-yuk {
+    position: absolute;
+    inset: 0;
     width: 100%;
     height: 100%;
+  }
+  .video-yuk {
     cursor: default;
   }
-  img {
+  .kutu img {
+    position: absolute;
+    inset: 0;
     width: 100%;
     height: 100%;
-    object-fit: cover;
+    object-fit: contain;
     display: block;
     opacity: 0;
     transition: opacity var(--sure-orta) var(--egri-cikis);
   }
-  img.hazir {
+  .kutu img.hazir {
     opacity: 1;
   }
-  img.sigdir {
-    object-fit: contain;
+  /* Mild cover crop with upper-center focus keeps portraits framed without cutting off faces. */
+  /* Üst-orta odaklı hafif cover kırpması dikey görselleri yüzleri kesmeden çerçeveler. */
+  .kutu img.kapla {
+    object-fit: cover;
+    object-position: center 30%;
   }
   /* Keep dark-ink SVG drawings readable in dark themes using only theme variables.
      Koyu çizgili SVG çizimlerini yalnızca tema değişkenleriyle koyu temada okunur tut. */
-  img.vektor {
+  .kutu img.vektor {
     object-fit: contain;
     background: var(--yazi);
   }
-  :global([data-tema="acik"]) img.vektor {
+  :global([data-tema="acik"]) .kutu img.vektor {
     background: var(--yuzey-2);
   }
   @media (prefers-color-scheme: light) {
-    :global(:root:not([data-tema="koyu"])) img.vektor {
+    :global(:root:not([data-tema="koyu"])) .kutu img.vektor {
       background: var(--yuzey-2);
     }
   }
   /* Uploading local echo uses opacity + translucent scrim (never expensive filter: blur on phones).
      Yüklenen yerel yankı saydamlık + yarı saydam perde kullanır (telefonda pahalı filter: blur yok). */
-  img.hazir.soluk-yuk {
+  .kutu img.hazir.soluk-yuk {
     opacity: 0.45;
   }
   .yedek {
@@ -349,6 +383,14 @@
     background: var(--yuzey-3);
     color: var(--yazi);
     cursor: pointer;
+  }
+  .indir:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+  .indir-yuklenme {
+    width: 18px;
+    height: 18px;
   }
   .aciklama {
     margin: 6px 0 0;

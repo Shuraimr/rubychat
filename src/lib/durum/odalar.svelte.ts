@@ -1,10 +1,11 @@
 // Room list state: initial snapshot from "odalar-guncellendi" / odalariAl, then incremental deltas from "odalar-fark", filtered locally.
 // Oda listesi durumu: ilk anlık görüntü "odalar-guncellendi" / odalariAl ile, ardından "odalar-fark" artımlı farklarıyla güncellenir, yerelde süzülür.
 import { esitlemeDurumuAl, odalariAl } from "../api/komutlar";
-import { esitlemeDurumu, odalarFark, odalarGuncellendi } from "../api/olaylar";
-import type { EsitlemeDurumu, OdaListeFarki, OdaOzeti } from "../api/tipler";
+import { esitlemeDurumu, odalarFark, odalarGuncellendi, zamanFark, zamanGuncellendi, zamanHazir } from "../api/olaylar";
+import type { EsitlemeDurumu, OdaListeFarki, OdaOzeti, ZamanOgesi } from "../api/tipler";
 import type { BahisKaydi } from "../bicim/bahis";
 import type { UnlistenFn } from "@tauri-apps/api/event";
+import { t } from "../i18n";
 import { ODA_ONBELLEK_ANAHTARI } from "./oturum.svelte";
 import { paylas } from "../paylas";
 
@@ -30,11 +31,87 @@ function onbellekYaz(kullaniciId: string, liste: OdaOzeti[]) {
   }
 }
 
-/** Matches Rust's `odalar::sirala`: newest activity first, invites without timestamp on top. · Rust `odalar::sirala` ile aynı: en yeni önce, zaman damgasız davetler üstte. */
-function odaSirala(a: OdaOzeti, b: OdaOzeti): number {
-  const x = a.sonZaman ?? Number.MAX_SAFE_INTEGER;
-  const y = b.sonZaman ?? Number.MAX_SAFE_INTEGER;
-  return y - x;
+export type Siralama = "son" | "ad" | "okunmamis";
+
+const SIRALAMA_ANAHTARI = "rubychat.sohbetSiralama";
+function siralamaOku(): Siralama {
+  try {
+    const v = localStorage.getItem(SIRALAMA_ANAHTARI);
+    if (v === "son" || v === "ad" || v === "okunmamis") return v;
+  } catch {
+    /* blocked storage: default · depo engelli: varsayılan */
+  }
+  return "son";
+}
+
+/**
+ * Display name used for A–Z sorting: uses the visible room name, falling back to `takmaAd` (stripped of `#`)
+ * when the room has no display name and fell back to a raw `!room_id`.
+ * A–Z sıralaması için kullanılan ad: görünen oda adını kullanır; odanın görünen adı yoksa ve ham `!oda_id`'ye
+ * düştüyse `#` önekini kaldırarak `takmaAd`'a düşer.
+ */
+function siralamaAdi(o: OdaOzeti): string {
+  const ad = o.ad.trim();
+  if (ad && ad !== o.id && !ad.startsWith("!")) return ad;
+  const takma = o.takmaAd?.trim();
+  if (takma) return takma.replace(/^#/, "");
+  return ad || o.id;
+}
+
+function adKarsilastir(a: OdaOzeti, b: OdaOzeti): number {
+  const x = siralamaAdi(a);
+  const y = siralamaAdi(b);
+  return x.localeCompare(y, "tr", { sensitivity: "base" }) || x.localeCompare(y, "tr");
+}
+
+/**
+ * Room comparator shared across all sort modes. Invites always stay on top; joined rooms without a message timestamp
+ * use `0` (bottom, never `MAX_SAFE_INTEGER`), matching Rust's `odalar::sirala` in default "son" mode.
+ * Tüm sıralama kiplerinin ortak karşılaştırıcısı. Davetler her sırada en üstte kalır; mesaj zamanı olmayan katılınmış
+ * odalar `0` (en alt, asla `MAX_SAFE_INTEGER`) alır; varsayılan "son" kipinde Rust `odalar::sirala` ile birebir aynıdır.
+ */
+export function odaSirala(a: OdaOzeti, b: OdaOzeti, kip: Siralama = "son"): number {
+  if (a.davet !== b.davet) return a.davet ? -1 : 1;
+  if (kip === "ad") {
+    return adKarsilastir(a, b) || (b.sonZaman ?? 0) - (a.sonZaman ?? 0) || a.id.localeCompare(b.id);
+  }
+  if (kip === "okunmamis") {
+    const aOkunmamis = a.okunmamis > 0 || a.bahsedilme > 0;
+    const bOkunmamis = b.okunmamis > 0 || b.bahsedilme > 0;
+    if (aOkunmamis !== bOkunmamis) return aOkunmamis ? -1 : 1;
+  }
+  const x = a.sonZaman ?? 0;
+  const y = b.sonZaman ?? 0;
+  return y - x || adKarsilastir(a, b) || a.id.localeCompare(b.id);
+}
+
+/** Preview text for a meaningful timeline item (`null` = divider, redaction, failed send, or non-message event). · Anlamlı bir çizelge öğesinin önizlemesi (`null` = ayırıcı, silme, hatalı gönderim ya da mesaj dışı olay). */
+function zamanOnizleme(o: ZamanOgesi): string | null {
+  if (o.durum === "hata") return null;
+  switch (o.tur) {
+    case "metin": {
+      const ilk = o.metin?.split("\n", 1)[0]?.trim();
+      return ilk || null;
+    }
+    case "resim":
+      return t("oda.resim");
+    case "video":
+      return "Video";
+    case "dosya":
+      return o.medya?.mime?.startsWith("audio/") ? t("mesajBilgi.tur.ses") : t("ek.dosya");
+    case "cikartma":
+      return t("yanit.cikartma");
+    case "anket": {
+      const soru = o.anket?.soru?.trim();
+      return soru ? `${t("ek.anket")}: ${soru}` : t("ek.anket");
+    }
+    case "arama":
+      return t("arama.satir.yapildi");
+    case "sifre_cozulemedi":
+      return t("liste.sifreliMesaj");
+    default:
+      return null;
+  }
 }
 
 function ayniOzet(a: OdaOzeti, b: OdaOzeti): boolean {
@@ -66,6 +143,8 @@ class Odalar {
   /** true after the first room list arrived (to show a skeleton before) · ilk liste gelince true (öncesinde iskelet gösterilir) */
   ilkListeGeldi = $state(false);
   suzgec = $state<Suzgec>("tumu");
+  /** Active sort order shared by all folders (persisted locally) · Tüm klasörlerde geçerli sıralama seçimi (yerelde saklanır) */
+  siralama = $state<Siralama>(siralamaOku());
   /** Unsent composer text per room (memory only, lost on restart) → "Taslak:" in the chat row. · Oda başına gönderilmemiş yazı (yalnızca bellek, yeniden başlatınca gider) → sohbet satırında "Taslak:". */
   taslaklar = $state<Record<string, string>>({});
   /** Mention spans remembered per room's draft (never leaked across rooms, cleared with draft / logout) · Her oda taslağının hatırlanan bahsetmeleri (odalar arası sızmaz, taslakla / çıkışta silinir) */
@@ -77,11 +156,25 @@ class Odalar {
   #tamListeGeldi = false;
   /** Deltas received while the initial `odalariAl()` call is still in flight, replayed right after it resolves. · İlk `odalariAl()` sürerken gelen farklar; yanıt dönünce üstüne uygulanır. */
   #bekleyenFarklar: OdaListeFarki[] = [];
-  /** Per-filter memoization keyed by the current `liste` reference so multiple callers (header + pager tabs) filter once. · `liste` referansına göre süzgeç önbelleği; başlık ve sekmeler aynı süzgeci tek kez hesaplar. */
+  /** Short-lived local-echo guard so a mid-flight read-receipt delta does not revert an outgoing message before server echo arrives. · Uçuş hâlindeki yerel yankı koruması: sunucu yankısı gelmeden gelen okundu farkı giden mesajı geçici olarak geri almasın. */
+  #yerelSon = new Map<string, { zaman: number; metin: string; kayit: number }>();
+  /** Per-filter memoization keyed by the current `(liste, siralama)` pair so multiple callers (header + pager tabs) filter once. · `(liste, siralama)` çiftine göre süzgeç önbelleği; başlık ve sekmeler aynı süzgeci tek kez hesaplar. */
   #suzKaynak: readonly OdaOzeti[] | null = null;
+  #suzSiralama: Siralama = "son";
   #suzOnbellek: Partial<Record<Suzgec, OdaOzeti[]>> = {};
   /** Shown from the snapshot, the backend has not sent a list yet · Anlık görüntüden gösteriliyor, arka uç henüz liste yollamadı */
   onbellekten = $state(false);
+
+  siralamaYaz(kip: Siralama) {
+    if (this.siralama === kip) return;
+    this.siralama = kip;
+    this.#suzOnbellek = {};
+    try {
+      localStorage.setItem(SIRALAMA_ANAHTARI, kip);
+    } catch {
+      /* not persisted · saklanamadı */
+    }
+  }
 
   #onbellekPlanla() {
     if (!this.#kullanici || this.#yazZamanlayici || this.onbellekten) return;
@@ -92,10 +185,21 @@ class Odalar {
     }, 3000);
   }
 
+  #yerelKoru(o: OdaOzeti): OdaOzeti {
+    const y = this.#yerelSon.get(o.id);
+    if (!y) return o;
+    if (Date.now() - y.kayit < 15_000 && (o.sonZaman ?? 0) < y.zaman - 60_000) {
+      return { ...o, sonZaman: y.zaman, sonMesaj: y.metin };
+    }
+    this.#yerelSon.delete(o.id);
+    return o;
+  }
+
   /** Full snapshot from backend (initial emit or showcase mode). · Arka uçtan tam anlık görüntü (ilk yayın ya da vitrin kipi). */
   #gelenListe(odalar: OdaOzeti[]) {
+    const sirali = odalar.map((o) => this.#yerelKoru(o)).sort((a, b) => odaSirala(a, b, "son"));
     // Unchanged rooms keep their objects: only the rows that really changed re-render. · Değişmeyen odalar nesnelerini korur: yalnızca gerçekten değişen satırlar yeniden çizilir.
-    this.liste = paylas(this.liste, odalar, (o) => o.id);
+    this.liste = paylas(this.liste, sirali, (o) => o.id);
     this.ilkListeGeldi = true;
     this.onbellekten = false;
     this.#tamListeGeldi = true;
@@ -110,18 +214,53 @@ class Odalar {
     for (const o of this.liste) harita.set(o.id, o);
     let degisti = false;
     for (const id of fark.silinen) {
+      this.#yerelSon.delete(id);
       if (harita.delete(id)) degisti = true;
     }
-    for (const o of fark.guncellenen) {
+    for (const ham of fark.guncellenen) {
+      const o = this.#yerelKoru(ham);
       const eski = harita.get(o.id);
       if (eski && ayniOzet(eski, o)) continue;
       harita.set(o.id, o);
       degisti = true;
     }
     if (!degisti) return;
-    const yeni = Array.from(harita.values()).sort(odaSirala);
+    const yeni = Array.from(harita.values()).sort((a, b) => odaSirala(a, b, "son"));
     this.liste = yeni;
     this.ilkListeGeldi = true;
+    this.#onbellekPlanla();
+  }
+
+  /**
+   * Mirrors newly observed meaningful messages from the open timeline (or preloader) straight into the room list.
+   * Ensures our own sent messages move the chat to the top on frame 0 even for rooms outside the backend's LatestEvents listener cap.
+   * Açık zaman çizelgesinden (ya da ön yükleyiciden) gelen yeni anlamlı mesajları doğrudan oda listesine yansıtır.
+   * Arka ucun LatestEvents dinleyici sınırı dışındaki odalarda bile kendi gönderdiğimiz mesajların sohbeti 0. karede üste taşımasını sağlar.
+   */
+  #zamanOlayiIsle(odaId: string, ogeler: readonly ZamanOgesi[]) {
+    if (ogeler.length === 0 || this.liste.length === 0) return;
+    const i = this.liste.findIndex((o) => o.id === odaId);
+    if (i < 0) return;
+    const mevcut = this.liste[i];
+    if (mevcut.davet || mevcut.alan) return;
+    const taban = mevcut.sonZaman ?? 0;
+    let enYeni: { zaman: number; metin: string; durum: ZamanOgesi["durum"] } | null = null;
+    for (const o of ogeler) {
+      if (!o.zaman || o.zaman <= taban) continue;
+      const metin = zamanOnizleme(o);
+      if (!metin) continue;
+      if (!enYeni || o.zaman > enYeni.zaman) enYeni = { zaman: o.zaman, metin, durum: o.durum };
+    }
+    if (!enYeni) return;
+    if (enYeni.durum === "gonderiliyor" || enYeni.durum === "bekliyor") {
+      this.#yerelSon.set(odaId, { zaman: enYeni.zaman, metin: enYeni.metin, kayit: Date.now() });
+    } else {
+      this.#yerelSon.delete(odaId);
+    }
+    const yeni = this.liste.slice();
+    yeni[i] = { ...mevcut, sonZaman: enYeni.zaman, sonMesaj: enYeni.metin };
+    yeni.sort((a, b) => odaSirala(a, b, "son"));
+    this.liste = yeni;
     this.#onbellekPlanla();
   }
 
@@ -141,8 +280,10 @@ class Odalar {
   /** Invites are shown in their own card (and under the "Davetler" filter), so the other lists exclude them. · Davetler kendi kartında (ve "Davetler" süzgecinde) gösterilir; diğer listeler onları içermez. */
   suz(suzgec: Suzgec): OdaOzeti[] {
     const kaynak = this.liste;
-    if (this.#suzKaynak !== kaynak) {
+    const kip = this.siralama;
+    if (this.#suzKaynak !== kaynak || this.#suzSiralama !== kip) {
       this.#suzKaynak = kaynak;
+      this.#suzSiralama = kip;
       this.#suzOnbellek = {};
     }
     const hazir = this.#suzOnbellek[suzgec];
@@ -161,7 +302,14 @@ class Odalar {
       if (o.sabit) sabitler.push(o);
       else digerleri.push(o);
     }
-    // Pinned rooms stay on top, each half keeps its newest-first order. · Sabitliler üstte; iki yarı da en yeni önce sırasını korur.
+    // `this.liste` is already in canonical "son" order, so only non-default modes re-sort (no redundant double sort).
+    // `this.liste` zaten kurallı "son" sırasındadır; yalnızca varsayılan dışındaki kiplerde yeniden sıralanır (gereksiz çift sıralama yok).
+    if (kip !== "son") {
+      const karsilastir = (a: OdaOzeti, b: OdaOzeti) => odaSirala(a, b, kip);
+      if (sabitler.length > 1) sabitler.sort(karsilastir);
+      if (digerleri.length > 1) digerleri.sort(karsilastir);
+    }
+    // Pinned rooms stay on top, each half follows the chosen sort order. · Sabitliler üstte; iki yarı da seçilen sıralamayı izler.
     const sonuc = sabitler.length > 0 ? [...sabitler, ...digerleri] : digerleri;
     this.#suzOnbellek[suzgec] = sonuc;
     return sonuc;
@@ -196,7 +344,9 @@ class Odalar {
     this.#kullanici = kullaniciId;
     const onceki = kullaniciId ? onbellekOku(kullaniciId) : [];
     if (onceki.length > 0) {
-      this.liste = onceki;
+      // Re-sort cached snapshot on load so stale/old-format cache entries never open out of order.
+      // Önbellekteki anlık görüntüyü açılışta yeniden sırala; eski biçimli/bayat kayıtlar yanlış sırada açılmasın.
+      this.liste = [...onceki].sort((a, b) => odaSirala(a, b, "son"));
       this.ilkListeGeldi = true;
       this.onbellekten = true;
     }
@@ -207,6 +357,9 @@ class Odalar {
       }),
       odalarFark((fark) => this.#farkUygula(fark)),
       esitlemeDurumu((d) => (this.esitleme = d)),
+      zamanGuncellendi((g) => this.#zamanOlayiIsle(g.odaId, g.ogeler)),
+      zamanFark((f) => this.#zamanOlayiIsle(f.odaId, f.degisen)),
+      zamanHazir((g) => this.#zamanOlayiIsle(g.zaman.odaId, g.zaman.ogeler)),
     ]);
     // The event may have fired before we subscribed, so ask once too. · Olay biz abone olmadan önce gelmiş olabilir; bir kez de isteriz.
     void esitlemeDurumuAl().then((d) => d && (this.esitleme = d)).catch(() => {});
@@ -229,6 +382,7 @@ class Odalar {
     this.#kullanici = "";
     this.#tamListeGeldi = false;
     this.#bekleyenFarklar = [];
+    this.#yerelSon.clear();
     this.#suzKaynak = null;
     this.#suzOnbellek = {};
     this.onbellekten = false;

@@ -6,7 +6,7 @@ import { arama } from "./arama.svelte";
 
 export type Sekme = "sohbetler" | "alanlar" | "kesfet" | "ben";
 /** Sub-pages under "Ben" · "Ben" altındaki alt sayfalar */
-export type BenAlt = "gorunum" | "sohbet" | "bildirimler" | "klavye" | "guvenlik" | "guncellemeler" | "hakkinda" | "profil" | "hesap";
+export type BenAlt = "gorunum" | "sohbet" | "bildirimler" | "klavye" | "guvenlik" | "gizlilik" | "guncellemeler" | "hakkinda" | "profil" | "hesap";
 /** Target for the shared room / space settings screen · Ortak oda / alan ayarları ekranının hedefi */
 export interface OdaAyarHedefi {
   odaId: string;

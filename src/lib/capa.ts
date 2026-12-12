@@ -3,6 +3,7 @@
 // Masaüstü sayfaları ve paletler için çapa izleyici ve açılır kart konumlandırma.
 // Son tıklanan veya klavyeyle etkinleştirilen tetikleyici düğmeyi tutar; pencereler geniş ekranda onun yanında açılır.
 
+import { waapiOynat } from "./gecis";
 import { egri, sureMs } from "./hareket";
 
 const CAPA_SECICI = "button, a, [role=button], [role=menuitem], [data-capa]";
@@ -13,6 +14,7 @@ const EN_AZ_YUKSEKLIK = 120;
 
 interface CapaKaydi {
   oge: Element | null;
+  dikdortgen: DOMRect;
   x: number;
   y: number;
   zaman: number;
@@ -66,8 +68,11 @@ function isaretciBas(e: PointerEvent) {
     return;
   }
   const r = oge.getBoundingClientRect();
+  // Cache the rect at pointerdown so opening a sheet on click does not force a synchronous layout pass before frame 0.
+  // Dikdörtgeni pointerdown anında sakla; tıklamada sayfa açılırken 0. kare öncesi senkron düzen hesabı zorlanmasın.
   kayit = {
     oge,
+    dikdortgen: r,
     x: e.clientX,
     y: e.clientY,
     zaman: Date.now(),
@@ -85,6 +90,7 @@ function tusBas(e: KeyboardEvent) {
         const r = dugme.getBoundingClientRect();
         kayit = {
           oge: dugme,
+          dikdortgen: r,
           x: r.left + r.width / 2,
           y: r.top + r.height / 2,
           zaman: Date.now(),
@@ -101,18 +107,22 @@ function tusBas(e: KeyboardEvent) {
 
 /**
  * Returns the detailed anchor record within `enFazlaMs`, or null if expired.
+ * Reuses the rect captured on pointerdown/keydown to avoid synchronous reflow on modal mount.
  * `enFazlaMs` süresi içindeki ayrıntılı çapa kaydını döndürür; süre geçtiyse null döner.
+ * Açılışta senkron düzen hesabını önlemek için pointerdown/keydown anında yakalanan dikdörtgeni kullanır.
  */
 export function sonCapaAyrinti(enFazlaMs = 1000): CapaAyrinti | null {
   if (!kayit || Date.now() - kayit.zaman > enFazlaMs) return null;
-  if (kayit.oge && kayit.oge.isConnected) {
-    const r = kayit.oge.getBoundingClientRect();
-    if (r.width > 0 && r.height > 0) {
-      return { dikdortgen: r, oge: kayit.oge, yanda: yandaMi(kayit.oge, r) };
-    }
+  const r = kayit.dikdortgen;
+  if (r.width > 0 && r.height > 0) {
+    return {
+      dikdortgen: r,
+      oge: kayit.oge && kayit.oge.isConnected ? kayit.oge : null,
+      yanda: kayit.yanda,
+    };
   }
-  const r = new DOMRect(kayit.x, kayit.y, 0, 0);
-  return { dikdortgen: r, oge: null, yanda: kayit.yanda || r.right < YAN_ESIK };
+  const nokta = new DOMRect(kayit.x, kayit.y, 0, 0);
+  return { dikdortgen: nokta, oge: null, yanda: kayit.yanda || nokta.right < YAN_ESIK };
 }
 
 /**
@@ -132,11 +142,12 @@ export function capaKonumla(
   hedefGenislik: number,
   vw = window.innerWidth,
   vh = window.innerHeight,
+  yenidenOlc = false,
 ): AcilirKonum {
-  // Re-measure the trigger element when still mounted so window resizes keep alignment accurate.
-  // Pencere boyutu değiştiğinde hizalamayı korumak için öğe hâlâ DOM'daysa yeniden ölç.
+  // Only re-measure on window resize so initial open never forces a synchronous layout pass before the enter animation.
+  // Yalnızca pencere boyutu değişince yeniden ölç; ilk açılışta giriş animasyonu öncesi senkron düzen hesabı zorlanmasın.
   let r = ayrinti.dikdortgen;
-  if (ayrinti.oge && ayrinti.oge.isConnected) {
+  if (yenidenOlc && ayrinti.oge && ayrinti.oge.isConnected) {
     const taze = ayrinti.oge.getBoundingClientRect();
     if (taze.width > 0 && taze.height > 0) r = taze;
   }
@@ -186,20 +197,15 @@ export function capaKonumla(
 export function acilirGir(node: Element) {
   const sure = sureMs("--sure-orta");
   if (sure > 0) {
-    const el = node as HTMLElement;
-    el.style.willChange = "transform, opacity";
-    const temizle = () => {
-      if (el.style.willChange === "transform, opacity") el.style.removeProperty("will-change");
-    };
-    const a = node.animate(
+    waapiOynat(
+      node,
       [
         { opacity: 0, transform: "scale(.96)" },
         { opacity: 1, transform: "scale(1)" },
       ],
       { duration: sure, easing: egri("--egri-ac"), fill: "backwards" },
+      "transform, opacity",
     );
-    a.onfinish = temizle;
-    a.oncancel = temizle;
   }
   return { duration: sure };
 }
@@ -211,20 +217,15 @@ export function acilirGir(node: Element) {
 export function acilirCik(node: Element) {
   const sure = sureMs("--sure-hizli");
   if (sure > 0) {
-    const el = node as HTMLElement;
-    el.style.willChange = "transform, opacity";
-    const temizle = () => {
-      if (el.style.willChange === "transform, opacity") el.style.removeProperty("will-change");
-    };
-    const a = node.animate(
+    waapiOynat(
+      node,
       [
         { opacity: 1, transform: "scale(1)" },
         { opacity: 0, transform: "scale(.96)" },
       ],
       { duration: sure, easing: egri("--egri-giris"), fill: "forwards" },
+      "transform, opacity",
     );
-    a.onfinish = temizle;
-    a.oncancel = temizle;
   }
   return { duration: sure };
 }

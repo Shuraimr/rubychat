@@ -16,7 +16,6 @@
 -->
 <script lang="ts">
   import { onMount, tick, untrack } from "svelte";
-  import { medyaKaydet } from "../api/komutlar";
   import type { ZamanOgesi } from "../api/tipler";
   import Ikon from "../bilesenler/Ikon.svelte";
   import IletSayfasi from "../bilesenler/IletSayfasi.svelte";
@@ -25,10 +24,10 @@
   import { hareketVar, sureMs as jetonMs } from "../hareket";
   import { t, yerel } from "../i18n";
   import { katmanAc } from "./katman";
-  import { m } from "./metin";
   import Oynatici from "./Oynatici.svelte";
   import { dosyaPaylasilabilirMi, medyaDosyasiPaylas } from "./oynatici";
   import { medyaUrl } from "./url";
+  import { medyaDosyaIndir } from "./video";
 
   let {
     baslangicId,
@@ -65,6 +64,7 @@
   let resimDeneme = $state(0);
   let yuklemeGoster = $state(false);
   let paylasiliyor = $state(false);
+  let indirilenId = $state<string | null>(null);
   let iletAcik = $state(false);
 
   // ---- Gesture & velocity state · Hareket ve hız durumu ----
@@ -445,15 +445,19 @@
   const osPaylasVar = $derived(md ? dosyaPaylasilabilirMi(md.mime) : false);
   const iletVar = $derived(Boolean(oge?.olayId && zaman.bilgi?.id));
   const paylasimTuru = $derived<"os" | "ilet" | null>(osPaylasVar ? "os" : iletVar ? "ilet" : null);
+  const indiriliyor = $derived(Boolean(md && indirilenId === md.kaynakId));
 
   async function kaydet() {
-    if (!md) return;
-    try {
-      const ad = await medyaKaydet(md.kaynakId);
-      bildirim.goster(m("kaydedildi", { ad: ad.split("/").pop() ?? ad }), 3500, { tur: "tamam" });
-    } catch {
-      bildirim.goster(m("kaydedilemedi"), 4000, { tur: "hata" });
-    }
+    if (!md || indiriliyor) return;
+    const hedefId = md.kaynakId;
+    await medyaDosyaIndir(
+      hedefId,
+      (aktif) => {
+        if (aktif) indirilenId = hedefId;
+        else if (indirilenId === hedefId) indirilenId = null;
+      },
+      md.dosyaAdi,
+    );
   }
 
   async function paylas() {
@@ -597,8 +601,20 @@
           <Ikon ad={paylasimTuru === "os" ? "paylas" : "ilet"} boyut={22} />
         </button>
       {/if}
-      <button type="button" class="dugme" onclick={kaydet} aria-label={t("medya.indir")} title={t("medya.indir")}>
-        <Ikon ad="indir" boyut={22} />
+      <button
+        type="button"
+        class="dugme"
+        onclick={kaydet}
+        disabled={indiriliyor}
+        aria-busy={indiriliyor}
+        aria-label={indiriliyor ? t("medya.indiriliyor") : t("medya.indir")}
+        title={indiriliyor ? t("medya.indiriliyor") : t("medya.indir")}
+      >
+        {#if indiriliyor}
+          <span class="yuklenme dugme-yuklenme" aria-hidden="true"></span>
+        {:else}
+          <Ikon ad="indir" boyut={22} />
+        {/if}
       </button>
     </div>
   </header>
@@ -766,7 +782,7 @@
     align-items: center;
     gap: 4px;
     padding: 8px;
-    background: color-mix(in srgb, var(--zemin) 82%, transparent);
+    background: var(--panel-zemin);
     transition: opacity var(--sure-orta) var(--egri-cikis);
   }
   .arac.gizli {
@@ -838,6 +854,10 @@
     opacity: 0.4;
     cursor: default;
   }
+  .dugme-yuklenme {
+    width: 18px;
+    height: 18px;
+  }
 
   /* Side prev/next buttons on desktop / wide screens (touch phones swipe horizontally).
      Masaüstü / geniş ekranlarda yan ileri/geri okları (telefonlar yatay kaydırır). */
@@ -850,7 +870,7 @@
     width: 48px;
     height: 48px;
     border-radius: 50%;
-    background: color-mix(in srgb, var(--yuzey-2) 88%, transparent);
+    background: var(--panel-zemin);
     border: 1px solid var(--kenar);
     color: var(--yazi);
     box-shadow: var(--kat-2);

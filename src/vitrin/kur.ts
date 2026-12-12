@@ -21,6 +21,11 @@ import type {
 import type { YerelDurum } from "../lib/arama-ec/tipler";
 import { vitrinVerisiOlustur } from "./veri";
 import { ekMesajOlayBilgisi, ekMesajVeriHazirla } from "./ek-mesaj";
+import { ekMedyaVeriHazirla } from "./ek-medya";
+import { ekGizlilikKomut } from "./ek-gizlilik";
+import { ekKesfetOdaBul, ekKesfetSorgula, ekKesfetVeriHazirla } from "./ek-kesfet";
+import { ekOda2VeriHazirla, ekOda2YazanlariYayinla } from "./ek-oda2";
+import { ekListeCanliBaslat, ekListeOdaSirala, ekListeVeriHazirla } from "./ek-liste";
 import { vitrinAyarlarEklenebilirOdalar, vitrinAyarlarHataDenetle } from "./ek-ayarlar";
 
 const SURUM = "0.1.0-beta.10";
@@ -43,6 +48,10 @@ const DOGRULAMA_YOK: DogrulamaDurumu = {
 const veri = vitrinVerisiOlustur();
 // Extra sample data for the message-info screen. · Mesaj bilgisi ekranı için ek örnek veri.
 ekMesajVeriHazirla(veri);
+ekOda2VeriHazirla(veri);
+ekKesfetVeriHazirla(veri);
+ekListeVeriHazirla(veri);
+ekListeOdaSirala(veri);
 
 /** Ensure a showcase room exposes at least two pinned messages backed by timeline events when possible. */
 /** Vitrin odasının mümkün olduğunda zaman çizelgesi olaylarına dayanan en az iki sabit mesaj döndürmesini sağlar. */
@@ -127,6 +136,7 @@ if (new URLSearchParams(location.search).has("medya")) {
     medya: { tur: "video", kaynakId: "ornek.webm", kucukId: null, genislik: 640, yukseklik: 360, sureMs: 8000, boyut: 261_424, dosyaAdi: "ornek.webm", mime: "video/webm", ilerleme: null },
   });
 }
+ekMedyaVeriHazirla(veri);
 let yerelSira = 1;
 
 type VitrinAramaKipi = "izgara" | "izleme" | "paylasim" | "koptu";
@@ -477,6 +487,8 @@ function metinAra(sorgu: string, odaId: string | null, sinir: number): MesajAram
 
 function isleyici(komut: string, payload?: InvokeArgs): unknown {
   const arg = argNesne(payload);
+  const giz = ekGizlilikKomut(komut, arg);
+  if (giz.yakalandi) return giz.sonuc;
   // Form error paths (e.g. a room name containing "hata" fails) so error states can be tried here. · Form hata yolları (ör. adında "hata" geçen oda başarısız olur); hata hâlleri burada denenebilsin.
   const ayarHata = vitrinAyarlarHataDenetle(komut, arg);
   if (ayarHata) throw ayarHata;
@@ -532,6 +544,7 @@ function isleyici(komut: string, payload?: InvokeArgs): unknown {
 
     // ---- Room list & sync · Oda listesi ve eşitleme ----
     case "odalari_al":
+      ekOda2YazanlariYayinla(veri);
       return [...veri.odalar];
     case "esitleme_durumu":
       return veri.esitleme;
@@ -849,7 +862,7 @@ function isleyici(komut: string, payload?: InvokeArgs): unknown {
       return 0;
     case "alana_katil": {
       const kimlik = String(arg.kimlik ?? "");
-      const kesif = veri.kesifOdalar.find((o) => o.odaId === kimlik || o.adres === kimlik);
+      const kesif = ekKesfetOdaBul(veri, kimlik);
       if (kesif) {
         kesif.uye = true;
         const ad = kesif.ad ?? kesif.adres ?? kesif.odaId;
@@ -923,7 +936,7 @@ function isleyici(komut: string, payload?: InvokeArgs): unknown {
     case "baglanti_onizle": {
       const kimlik = String(arg.kimlik ?? "");
       return (
-        veri.kesifOdalar.find((o) => o.odaId === kimlik || o.adres === kimlik) ?? {
+        ekKesfetOdaBul(veri, kimlik) ?? {
           odaId: kimlik,
           adres: kimlik.startsWith("#") ? kimlik : null,
           ad: kimlik,
@@ -945,22 +958,8 @@ function isleyici(komut: string, payload?: InvokeArgs): unknown {
         (k) => k.kullaniciId.toLowerCase().includes(q) || (k.ad ?? "").toLowerCase().includes(q),
       );
     }
-    case "odalari_kesfet": {
-      const q = String(arg.sorgu ?? "").trim().toLowerCase();
-      const tur = String(arg.tur ?? "");
-      const sunucu = typeof arg.sunucu === "string" && arg.sunucu.trim() ? arg.sunucu.trim() : veri.sunucu;
-      const odalar = veri.kesifOdalar.filter((o) => {
-        if (tur === "oda" && o.alan) return false;
-        if (tur === "alan" && !o.alan) return false;
-        if (!q) return true;
-        return (
-          (o.ad ?? "").toLowerCase().includes(q) ||
-          (o.adres ?? "").toLowerCase().includes(q) ||
-          (o.konu ?? "").toLowerCase().includes(q)
-        );
-      });
-      return { odalar, sonraki: null, sunucu };
-    }
+    case "odalari_kesfet":
+      return ekKesfetSorgula(veri, arg);
 
     // ---- Requests, encryption, notifications, updates, calls, media ----
     // ---- İstekler, şifreleme, bildirimler, güncellemeler, aramalar, medya ----
@@ -1163,6 +1162,7 @@ function isleyici(komut: string, payload?: InvokeArgs): unknown {
 
 mockWindows("main");
 mockIPC(isleyici, { shouldMockEvents: true });
+ekListeCanliBaslat(veri, (f) => void emit("odalar-fark", f));
 
 if (vitrinAramaKipi) {
   const grup = veri.odalar.find((o) => !o.dm && !o.alan);

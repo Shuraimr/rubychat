@@ -107,6 +107,7 @@ pub async fn odalari_hazirla(app: AppHandle, durum: State<'_, AppState>, idler: 
             continue;
         }
         let app = app.clone();
+        let client = client.clone();
         // The semaphore is fair: tasks start in the order of the list. · Semafor adildir: görevler listenin sırasıyla başlar.
         tokio::spawn(async move {
             let Ok(_izin) = IZIN.acquire().await else { return };
@@ -154,7 +155,9 @@ pub async fn odalari_hazirla(app: AppHandle, durum: State<'_, AppState>, idler: 
                 return;
             }
             let son_gorunur = zaman::gorunur_sayisi(&zaman.items().await);
-            if ilk_gorunur == 0 || (sayfaladi && son_gorunur > ilk_gorunur) {
+            let guncelle = ilk_gorunur == 0 || (sayfaladi && son_gorunur > ilk_gorunur);
+            let oda_id = id.clone();
+            if guncelle {
                 let hazir = zaman::hazir_kur(&app, &room, &zaman).await;
                 if SICAK_KAPALI.load(Ordering::SeqCst) || !ayni_hesap(&app, &room).await {
                     return;
@@ -163,6 +166,13 @@ pub async fn odalari_hazirla(app: AppHandle, durum: State<'_, AppState>, idler: 
                 let _ = app.emit(OLAY_HAZIR, hazir);
             } else {
                 koy(id, zaman);
+            }
+            // Pagination may have brought the room's newest message into the event cache for the first time: refresh its
+            // chat-list summary (`odayi_yayinla` diffs against the last emitted summary and emits nothing if unchanged).
+            // Sayfalama odanın en yeni mesajını olay önbelleğine ilk kez getirmiş olabilir: sohbet listesi özetini tazele
+            // (`odayi_yayinla` son yayınla karşılaştırır, değişmediyse hiçbir şey yollamaz).
+            if guncelle && son_gorunur > 0 && !SICAK_KAPALI.load(Ordering::SeqCst) && ayni_hesap(&app, &room).await {
+                super::esitleme::odayi_yayinla(&app, &client, &oda_id).await;
             }
             info!("ön yükleme: oda {} ms'de hazır ({} görünür öğe)", bas.elapsed().as_millis(), son_gorunur);
         });

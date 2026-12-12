@@ -10,13 +10,18 @@
 //! HONEST LIMIT: there is no push (FCM / UnifiedPush) yet, so this only works while the app process is alive and syncing.
 //! DÜRÜST SINIR: henüz anlık bildirim (FCM / UnifiedPush) yok; yalnızca uygulama süreci canlı ve eşitlemedeyken çalışır.
 
-use std::sync::OnceLock;
+use std::{sync::OnceLock, time::Duration};
 
 use matrix_sdk::{
     deserialized_responses::RawAnySyncOrStrippedTimelineEvent,
+    media::{MediaFormat, MediaRequestParameters, MediaThumbnailSettings},
     ruma::{
-        events::{room::message::MessageType, AnySyncMessageLikeEvent, AnySyncTimelineEvent},
-        OwnedEventId, RoomId,
+        api::client::media::get_content_thumbnail::v3::Method,
+        events::{
+            room::{message::MessageType, MediaSource},
+            AnySyncMessageLikeEvent, AnySyncTimelineEvent,
+        },
+        OwnedEventId, OwnedMxcUri, RoomId,
     },
     Client, Room,
 };
@@ -76,6 +81,78 @@ fn mesaj_metni(t: &MessageType) -> String {
     }
 }
 
+/// Thumbnail size for notification avatars: matches `medya.rs`/`medya.ts` (`b=96`), so cached avatars return from SQLite with zero network I/O.
+/// Bildirim avatarları için küçük resim boyutu: `medya.rs`/`medya.ts` (`b=96`) ile eşleşir; önbellekteki avatarlar ağa çıkmadan SQLite'tan döner.
+const AVATAR_BOYUT: u32 = 96;
+/// Short cap so a slow server never delays showing a notification; on timeout the native side falls back to the letter avatar.
+/// Yavaş bir sunucu bildirimi geciktirmesin diye kısa üst sınır; zaman aşımında yerel taraf harf avatarına düşer.
+const AVATAR_ZAMAN_ASIMI: Duration = Duration::from_millis(1500);
+/// Upper byte bound for notification icons to avoid oversized IPC / JNI transfers.
+/// Aşırı büyük IPC / JNI aktarımlarını önlemek için bildirim simgesi üst bayt sınırı.
+const AVATAR_MAKS_BAYT: usize = 512 * 1024;
+
+/// Fetches a square thumbnail (or decrypted file for encrypted sources) from the SDK media cache/server within a short timeout.
+/// Kısa zaman aşımı içinde SDK medya önbelleğinden / sunucudan kare küçük resmi (şifreli kaynakta çözülmüş dosyayı) alır.
+async fn medya_kucuk_resim(client: &Client, kaynak: MediaSource) -> Option<Vec<u8>> {
+    let format = match &kaynak {
+        MediaSource::Plain(_) => MediaFormat::Thumbnail(MediaThumbnailSettings::with_method(
+            Method::Crop,
+            AVATAR_BOYUT.into(),
+            AVATAR_BOYUT.into(),
+        )),
+        // Encrypted blobs cannot be thumbnailed server-side; the SDK downloads and decrypts the file itself.
+        // Şifreli dosyalar sunucuda küçültülemez; SDK dosyayı kendisi indirip çözer.
+        MediaSource::Encrypted(_) => MediaFormat::File,
+    };
+    let params = MediaRequestParameters { source: kaynak, format };
+    match tokio::time::timeout(AVATAR_ZAMAN_ASIMI, client.media().get_media_content(&params, true)).await {
+        Ok(Ok(bayt)) if !bayt.is_empty() && bayt.len() <= AVATAR_MAKS_BAYT => Some(bayt),
+        _ => None,
+    }
+}
+
+/// Resolves and fetches `(sender_avatar, room_avatar)` concurrently for system notifications.
+/// Sistem bildirimleri için `(gonderen_avatar, oda_avatar)` çiftini eşzamanlı çözer ve alır.
+async fn bildirim_avatarlari(client: &Client, oda: &Room, uye_avatar: Option<OwnedMxcUri>) -> (Option<Vec<u8>>, Option<Vec<u8>>) {
+    let dm = oda.is_direct().await.unwrap_or(false);
+    let oda_mxc = oda.avatar_url();
+    let mut gonderen_mxc = uye_avatar;
+    if gonderen_mxc.is_none() && dm {
+        gonderen_mxc = oda_mxc.clone();
+        if gonderen_mxc.is_none() {
+            gonderen_mxc = oda.heroes().await.into_iter().find_map(|h| h.avatar_url);
+        }
+    }
+    if dm {
+        let gonderen = match gonderen_mxc {
+            Some(m) => medya_kucuk_resim(client, MediaSource::Plain(m)).await,
+            None => None,
+        };
+        return (gonderen, None);
+    }
+    if let (Some(g), Some(o)) = (&gonderen_mxc, &oda_mxc) {
+        if g == o {
+            let bayt = medya_kucuk_resim(client, MediaSource::Plain(g.clone())).await;
+            return (bayt.clone(), bayt);
+        }
+    }
+    let (gonderen, oda_resim) = tokio::join!(
+        async {
+            match gonderen_mxc {
+                Some(m) => medya_kucuk_resim(client, MediaSource::Plain(m)).await,
+                None => None,
+            }
+        },
+        async {
+            match oda_mxc {
+                Some(m) => medya_kucuk_resim(client, MediaSource::Plain(m)).await,
+                None => None,
+            }
+        }
+    );
+    (gonderen, oda_resim)
+}
+
 async fn isle(app: AppHandle, bildirim: matrix_sdk::sync::Notification, oda: Room, client: Client) {
     // Invites etc. come stripped: not handled yet. · Davetler vb. sadeleştirilmiş gelir: henüz işlenmiyor.
     let RawAnySyncOrStrippedTimelineEvent::Sync(ham) = bildirim.event else { return };
@@ -106,9 +183,12 @@ async fn isle(app: AppHandle, bildirim: matrix_sdk::sync::Notification, oda: Roo
     let durum = app.state::<AppState>();
     let oda_id = oda.room_id().to_owned();
     let acik = durum.zamanlar.lock().await.contains_key(&oda_id);
-    let gonderen_ad = match oda.get_member_no_sync(olay.sender()).await {
-        Ok(Some(u)) => u.display_name().map(str::to_owned).unwrap_or_else(|| olay.sender().localpart().to_owned()),
-        _ => olay.sender().localpart().to_owned(),
+    let (gonderen_ad, uye_avatar) = match oda.get_member_no_sync(olay.sender()).await {
+        Ok(Some(u)) => (
+            u.display_name().map(str::to_owned).unwrap_or_else(|| olay.sender().localpart().to_owned()),
+            u.avatar_url().map(ToOwned::to_owned),
+        ),
+        _ => (olay.sender().localpart().to_owned(), None),
     };
     let oda_ad = odalar::oda_adi(&oda);
     let zaman: u64 = olay.origin_server_ts().0.into();
@@ -133,7 +213,21 @@ async fn isle(app: AppHandle, bildirim: matrix_sdk::sync::Notification, oda: Roo
     } else if cfg!(target_os = "android") {
         let olay_id = olay.event_id().to_string();
         let o = oda_id.to_string();
-        let sonuc = tokio::task::spawn_blocking(move || android_jni::bildirim_goster(&o, &oda_ad, &gonderen_ad, &metin, zaman as i64, arama, &olay_id)).await;
+        let (gonderen_avatar, oda_avatar) = bildirim_avatarlari(&client, &oda, uye_avatar).await;
+        let sonuc = tokio::task::spawn_blocking(move || {
+            android_jni::bildirim_goster(
+                &o,
+                &oda_ad,
+                &gonderen_ad,
+                &metin,
+                zaman as i64,
+                arama,
+                &olay_id,
+                gonderen_avatar.as_deref(),
+                oda_avatar.as_deref(),
+            )
+        })
+        .await;
         match sonuc {
             Ok(Ok(())) => {}
             Ok(Err(e)) => warn!("bildirim gösterilemedi: {e}"),
@@ -142,9 +236,16 @@ async fn isle(app: AppHandle, bildirim: matrix_sdk::sync::Notification, oda: Roo
     } else {
         #[cfg(target_os = "linux")]
         {
+            let (gonderen_avatar, oda_avatar) = bildirim_avatarlari(&client, &oda, uye_avatar).await;
+            let simge = gonderen_avatar.or(oda_avatar);
             let (baslik, govde) = if oda_ad == gonderen_ad { (oda_ad, metin) } else { (oda_ad, format!("{gonderen_ad}: {metin}")) };
-            let _ = tokio::task::spawn_blocking(move || crate::masaustu_linux::bildirim_goster(oda_id.as_str(), &baslik, &govde)).await;
+            let _ = tokio::task::spawn_blocking(move || {
+                crate::masaustu_linux::bildirim_goster(oda_id.as_str(), &baslik, &govde, simge.as_deref())
+            })
+            .await;
         }
+        #[cfg(not(target_os = "linux"))]
+        let _ = uye_avatar;
     }
 }
 
@@ -259,7 +360,14 @@ pub extern "system" fn Java_dev_rubyyard_rubychat_YerelKoprusu_okundu(
             let id = RoomId::parse(&oda).map_err(|e| e.to_string())?;
             let olay_id: OwnedEventId = olay.parse().map_err(|e: matrix_sdk::IdParseError| e.to_string())?;
             let room = client.get_room(&id).ok_or("oda yok")?;
-            let makbuz = matrix_sdk::room::Receipts::new().fully_read_marker(olay_id.clone()).public_read_receipt(olay_id);
+            // Respect "Private read receipts": the notification's "Mark as read" must not leak a public receipt either.
+            // "Gizli okundu bilgisi"ne uy: bildirimdeki "Okundu işaretle" de herkese açık okundu bilgisi sızdırmamalı.
+            let makbuz = matrix_sdk::room::Receipts::new().fully_read_marker(olay_id.clone());
+            let makbuz = if crate::matrix::gizlilik::gizli_okundu() {
+                makbuz.private_read_receipt(olay_id)
+            } else {
+                makbuz.public_read_receipt(olay_id)
+            };
             room.send_multiple_receipts(makbuz).await.map_err(|e| e.to_string())?;
             Ok(())
         }

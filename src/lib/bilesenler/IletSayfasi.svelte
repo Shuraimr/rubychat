@@ -12,6 +12,7 @@
   import { bildirim } from "../durum/bildirim.svelte";
   import { odalar } from "../durum/odalar.svelte";
   import { tercihler } from "../durum/tercihler.svelte";
+  import { artanSinir } from "../ertele.svelte";
   import { hataBildir } from "../mesaj/eylemler";
   import { masaustuLinux } from "../pano";
   import { t } from "../i18n";
@@ -30,6 +31,8 @@
     const q = ara.trim().toLocaleLowerCase("tr");
     return odalar.liste.filter((o) => !o.davet && !o.alan && o.id !== odaId && (!q || o.ad.toLocaleLowerCase("tr").includes(q)));
   });
+  const sinir = artanSinir({ toplam: () => adaylar.length, ilk: 18, adim: 40, sure: "--sure-sayfa" });
+  const gorunen = $derived(adaylar.slice(0, Math.max(sinir.deger, secili + 4)));
 
   $effect(() => {
     if (adaylar.length === 0 || secili >= adaylar.length) secili = 0;
@@ -41,7 +44,7 @@
   onMount(() => {
     if (!masaustuMu) return;
     // Focus the search field on desktop so the user can filter and press Enter to forward. · Masaüstünde kullanıcı süzüp Enter ile iletebilsin diye arama kutusunu odakla.
-    requestAnimationFrame(() => araEl?.focus());
+    requestAnimationFrame(() => araEl?.focus({ preventScroll: true }));
   });
 
   async function gonder(hedef: string, ad: string) {
@@ -86,7 +89,7 @@
 <AltSayfa baslik={t("ilet.baslik")} {onkapat}>
   <label class="alan-kutu"><input bind:this={araEl} bind:value={ara} placeholder={t("ilet.ara")} aria-label={t("ilet.ara")} /></label>
   <div class="liste" bind:this={listeEl}>
-    {#each adaylar as o, i (o.id)}
+    {#each gorunen as o, i (o.id)}
       <button
         type="button"
         class="oda"
@@ -107,7 +110,7 @@
 
 <style>
   .liste { display: grid; }
-  .oda { min-height: 56px; display: flex; align-items: center; gap: 12px; text-align: left; border-radius: 12px; padding: 4px; transition: background var(--sure-hizli) var(--egri-cikis); }
+  .oda { content-visibility: auto; contain-intrinsic-size: auto 56px; min-height: 56px; display: flex; align-items: center; gap: 12px; text-align: left; border-radius: 12px; padding: 4px; transition: background var(--sure-hizli) var(--egri-cikis); }
   .oda.secili { background: var(--ton); color: var(--ton-ustu); }
   .oda:active { background: var(--yuzey-3); }
   .ad { font-size: .9375rem; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

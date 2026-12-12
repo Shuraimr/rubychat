@@ -7,12 +7,13 @@
    - Geniş ekran (gezinme.genis): capaKonumla ile zil düğmesinin yanına hizalanan 380px açılır panel; dışarı tıklama, Esc ve odak tuzağı ile.
 -->
 <script lang="ts">
-  import { capaKonumla, type AcilirKonum } from "../capa";
+  import { capaKonumla, sonCapaAyrinti, type AcilirKonum } from "../capa";
   import { bildirimMerkezi, type BildirimOgesi } from "../durum/bildirimMerkezi.svelte";
   import { gezinme } from "../durum/gezinme.svelte";
   import { guncelleme } from "../durum/guncelleme.svelte";
   import { istekler } from "../durum/istekler.svelte";
   import { kurulumRaporuAc } from "../durum/kurulum.svelte";
+  import { artanSinir } from "../ertele.svelte";
   import { menuCik, menuGir } from "../gecis";
   import { t } from "../i18n";
   import { goreliZaman } from "../zaman-bicim";
@@ -23,16 +24,27 @@
 
   const okunmamislar = $derived(bildirimMerkezi.ogeler.filter((o) => !o.okundu));
   const okunmuslar = $derived(bildirimMerkezi.ogeler.filter((o) => o.okundu));
+  const sinir = artanSinir({ toplam: () => (bildirimMerkezi.acik ? bildirimMerkezi.ogeler.length : 0), ilk: 12, adim: 30, sure: "--sure-menu" });
+  const gorunenOkunmamis = $derived(okunmamislar.slice(0, sinir.deger));
+  const gorunenOkunmus = $derived(okunmuslar.slice(0, Math.max(0, sinir.deger - gorunenOkunmamis.length)));
 
   let panelEl: HTMLDivElement | undefined = $state();
   let ekranW = $state(typeof window !== "undefined" ? window.innerWidth : 1280);
   let ekranH = $state(typeof window !== "undefined" ? window.innerHeight : 800);
+  let yenidenOlc = $state(false);
 
-  function konumOlc(vw = ekranW, vh = ekranH): AcilirKonum {
+  function konumOlc(vw = ekranW, vh = ekranH, tazele = false): AcilirKonum {
     const en = Math.min(380, vw - 24);
     const kaynak =
       (bildirimMerkezi.tetik?.isConnected ? bildirimMerkezi.tetik : null) ??
       document.querySelector<HTMLElement>('[data-zil-hedef="zil"]');
+    // Prefer the pointerdown anchor cached by capa.ts on initial open so frame 0 avoids synchronous getBoundingClientRect().
+    // İlk açılışta 0. karede senkron getBoundingClientRect() kaçınmak için capa.ts'in pointerdown'da yakaladığı çapayı yeğle.
+    const onbellek = !tazele ? sonCapaAyrinti() : null;
+    if (onbellek && (!kaynak || onbellek.oge === kaynak)) {
+      const k = capaKonumla(onbellek, en, vw, vh, false);
+      return { ...k, maxYukseklik: Math.min(540, k.maxYukseklik) };
+    }
     const r = kaynak?.getBoundingClientRect();
     if (r && r.width > 0 && r.height > 0) {
       const k = capaKonumla(
@@ -44,6 +56,7 @@
         en,
         vw,
         vh,
+        false,
       );
       return { ...k, maxYukseklik: Math.min(540, k.maxYukseklik) };
     }
@@ -59,31 +72,33 @@
     if (!bildirimMerkezi.acik || !gezinme.genis) {
       return { sol: 12, ust: 64, maxYukseklik: 480, kok: "left top" };
     }
-    return konumOlc(ekranW, ekranH);
+    return konumOlc(ekranW, ekranH, yenidenOlc);
   });
 
   // Wide-screen popover lifecycle: layer stack (Esc/back), anchor measurement, focus management & restoration.
   // Geniş ekran açılır panel yaşam döngüsü: katman yığını (Esc/geri), konum ölçümü, odak yönetimi ve odağı geri verme.
   $effect(() => {
     if (!bildirimMerkezi.acik || !gezinme.genis) return;
-    ekranW = window.innerWidth;
-    ekranH = window.innerHeight;
+    yenidenOlc = false;
+    if (ekranW !== window.innerWidth) ekranW = window.innerWidth;
+    if (ekranH !== window.innerHeight) ekranH = window.innerHeight;
     const oncekiOdak = bildirimMerkezi.tetik ?? (document.activeElement as HTMLElement | null);
     const katmanId = gezinme.katmanAc(() => {
       bildirimMerkezi.kapat();
     });
     const yeniden = () => {
+      yenidenOlc = true;
       ekranW = window.innerWidth;
       ekranH = window.innerHeight;
     };
     window.addEventListener("resize", yeniden);
     window.addEventListener("keydown", tus);
-    queueMicrotask(() => panelEl?.focus());
+    queueMicrotask(() => panelEl?.focus({ preventScroll: true }));
     return () => {
       window.removeEventListener("resize", yeniden);
       window.removeEventListener("keydown", tus);
       gezinme.katmanBirak(katmanId);
-      if (oncekiOdak && document.contains(oncekiOdak)) oncekiOdak.focus();
+      if (oncekiOdak && document.contains(oncekiOdak)) oncekiOdak.focus({ preventScroll: true });
     };
   });
 
@@ -180,17 +195,17 @@
     <BosDurum maskot="selam" boyut={96} baslik={t("bildirimMerkezi.bos")} metin={t("bildirimMerkezi.bosAlt")} />
   {:else}
     <div class="liste">
-      {#if okunmamislar.length > 0}
+      {#if gorunenOkunmamis.length > 0}
         <div class="ayrac" role="heading" aria-level="3">{t("bildirimMerkezi.yeni")}</div>
-        {#each okunmamislar as o (o.id)}
+        {#each gorunenOkunmamis as o (o.id)}
           {@render satir(o)}
         {/each}
       {/if}
-      {#if okunmuslar.length > 0}
-        {#if okunmamislar.length > 0}
+      {#if gorunenOkunmus.length > 0}
+        {#if gorunenOkunmamis.length > 0}
           <div class="ayrac eski" role="heading" aria-level="3">{t("bildirimMerkezi.onceki")}</div>
         {/if}
-        {#each okunmuslar as o (o.id)}
+        {#each gorunenOkunmus as o (o.id)}
           {@render satir(o)}
         {/each}
       {/if}
@@ -253,13 +268,14 @@
   .panel {
     position: fixed;
     z-index: 35;
+    contain: layout style;
     width: min(380px, calc(100vw - 24px));
     display: flex;
     flex-direction: column;
-    background: var(--yuzey-2);
+    background: var(--panel-zemin);
     color: var(--yazi);
     border-radius: 16px;
-    border: 1px solid var(--kenar-ince);
+    border: 1px solid color-mix(in srgb, var(--kenar) 65%, transparent);
     box-shadow: var(--kat-2);
     outline: none;
     overflow: hidden;

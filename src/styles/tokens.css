@@ -213,3 +213,15 @@
   --sure-hizli: 0ms; --sure-gecis: 0ms; --sure-menu: 0ms; --sure-orta: 0ms; --sure-bildirim: 0ms; --sure-bildirim-cik: 0ms;
   --sure-ekran: 0ms; --sure-sayfa: 0ms; --sure-cikis: 0ms; --sure-pop: 0ms; --sure-yavas: 0ms; --hareket: 0;
 }
+
+/* Floating panels (dock, folder strip, room header, sheets): how much of the content behind shows through. Set by Görünüm › Panel
+   saydamlığı through `data-panel-saydam` on <html>: kapali = solid, hafif (default) = 88 %, belirgin = 74 %. No blur (too costly on phones).
+   Yüzen paneller (dock, klasör şeridi, oda başlığı, sayfalar): arkadaki içeriğin ne kadar göründüğü. Görünüm › Panel saydamlığı,
+   <html> üzerindeki `data-panel-saydam` ile ayarlar: kapali = dolu, hafif (varsayılan) = %88, belirgin = %74. Bulanıklık yok (telefonda pahalı). */
+:root {
+  --panel-oran: 88%;
+  --panel-zemin: color-mix(in srgb, var(--yuzey-2) var(--panel-oran), transparent);
+  --panel-zemin-3: color-mix(in srgb, var(--yuzey-3) var(--panel-oran), transparent);
+}
+:root[data-panel-saydam="kapali"] { --panel-oran: 100%; }
+:root[data-panel-saydam="belirgin"] { --panel-oran: 74%; }

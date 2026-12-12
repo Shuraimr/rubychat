@@ -23,8 +23,9 @@
   import { rolAdi, uyeler } from "../durum/uyeler.svelte";
   import { varlik } from "../durum/varlik.svelte";
   import { zaman } from "../durum/zaman.svelte";
-  import { perdeCik, perdeGir } from "../gecis";
-  import { egri, sureMs } from "../hareket";
+  import { animasyonSonrasi } from "../ertele.svelte";
+  import { perdeCik, perdeGir, waapiOynat } from "../gecis";
+  import { egri, hareketVar, sureMs } from "../hareket";
   import { t } from "../i18n";
   import { panoyaYaz } from "../pano";
   import { goreliZaman } from "../zaman-bicim";
@@ -48,9 +49,10 @@
     onkapat: () => void;
   } = $props();
 
+  const ILK_DILIM = 18;
   const SAYFA = 60;
   let sorgu = $state("");
-  let gorunenLimit = $state(SAYFA);
+  let gorunenLimit = $state(hareketVar() ? ILK_DILIM : SAYFA);
   let yasakAcik = $state(false);
   let mesgul = $state(false);
   let panelEl: HTMLElement | undefined = $state();
@@ -61,20 +63,18 @@
     return (node: Element) => {
       const sure = sureMs("--sure-orta");
       if (sure > 0) {
-        const el = node as HTMLElement;
-        el.style.willChange = "transform";
-        const temizle = () => {
-          if (el.style.willChange === "transform") el.style.removeProperty("will-change");
-        };
         const dis = { transform: "translate3d(100%, 0, 0)" };
         const ic = { transform: "translate3d(0, 0, 0)" };
-        const a = node.animate(giris ? [dis, ic] : [ic, dis], {
-          duration: sure,
-          easing: egri(giris ? "--egri-ac" : "--egri-giris"),
-          fill: giris ? "backwards" : "forwards",
-        });
-        a.onfinish = temizle;
-        a.oncancel = temizle;
+        waapiOynat(
+          node,
+          giris ? [dis, ic] : [ic, dis],
+          {
+            duration: sure,
+            easing: egri(giris ? "--egri-ac" : "--egri-giris"),
+            fill: giris ? "backwards" : "forwards",
+          },
+          "transform",
+        );
       }
       return { duration: sure };
     };
@@ -82,21 +82,25 @@
   const gir = panelKay(true);
   const cik = panelKay(false);
 
-  // Load room members when the panel opens or switches rooms (reuses Uyeler cache).
-  // Panel açılınca ya da oda değişince üyeleri yükle (Uyeler önbelleğini yeniden kullanır).
+  // Load room members when the panel opens or switches rooms (reuses Uyeler cache); expand the initial viewport slice after the slide-in settles.
+  // Panel açılınca ya da oda değişince üyeleri yükle (Uyeler önbelleğini kullanır); giriş kayması bitince ilk ekran dilimini SAYFA'ya genişlet.
   $effect(() => {
     const id = odaId;
     sorgu = "";
-    gorunenLimit = SAYFA;
+    gorunenLimit = hareketVar() ? ILK_DILIM : SAYFA;
     yasakAcik = false;
     untrack(() => {
       const mevcut = uyeler.al(id);
       if (mevcut.liste.length === 0 && !mevcut.yukleniyor) void uyeler.yukle(id);
     });
+    if (!hareketVar()) return;
+    return animasyonSonrasi(() => {
+      if (gorunenLimit < SAYFA) gorunenLimit = SAYFA;
+    }, { sure: "--sure-orta" });
   });
 
   $effect(() => {
-    void sorgu;
+    if (!sorgu) return;
     gorunenLimit = SAYFA;
   });
 

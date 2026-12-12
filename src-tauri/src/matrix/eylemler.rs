@@ -56,6 +56,11 @@ pub async fn mesaj_duzenle(
 /// Yazıyor bildirimi: SDK tekrarlanan `true` çağrılarını kendisi seyreltir (~4 sn'de bir istek); arayüz her tuşta çağırabilir.
 #[tauri::command]
 pub async fn yaziyor_bildir(durum: State<'_, AppState>, oda_id: String, yaziyor: bool) -> Sonuc<()> {
+    // Never send outgoing typing=true when the user disabled typing notices; allow false to clear an active indicator.
+    // Kullanıcı yazıyor bildirimini kapattıysa giden typing=true yollama; etkin bir göstergeyi temizlemek için false geçebilir.
+    if yaziyor && crate::matrix::gizlilik::yaziyor_kapat() {
+        return Ok(());
+    }
     let client = durum.client().await?;
     let oda = oda_bul(&client, &oda_id)?;
     oda.typing_notice(yaziyor).await?;

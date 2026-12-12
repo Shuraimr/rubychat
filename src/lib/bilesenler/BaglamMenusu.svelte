@@ -49,12 +49,12 @@
   onMount(() => {
     oncekiOdak = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     katmanId = gezinme.katmanAc(() => onkapat());
-    // Move focus into the menu so ArrowUp / ArrowDown / Enter / Esc work right away · Odağı menüye al; Yukarı/Aşağı ok, Enter ve Esc hemen çalışsın
-    menuEl?.focus();
+    // Move focus into the menu without scrolling so frame 0 never triggers a scroll/layout pass. · Odağı kaydırmadan menüye al; 0. karede düzen/kaydırma hesabı zorlanmasın.
+    menuEl?.focus({ preventScroll: true });
   });
   onDestroy(() => {
     gezinme.katmanBirak(katmanId);
-    if (oncekiOdak?.isConnected) oncekiOdak.focus();
+    if (oncekiOdak?.isConnected) oncekiOdak.focus({ preventScroll: true });
   });
 
   /** Keyboard navigation across menu items (ArrowDown / ArrowUp / Home / End) · Menü öğeleri arasında klavye gezintisi (Aşağı/Yukarı/Home/End) */
@@ -78,10 +78,10 @@
     }
   }
 
-  // Place the menu next to the touch, kept inside the screen; open upwards when there is no room below. The size is MEASURED after the
-  // first paint (labels wrap and the text may be zoomed, so a guessed size would overflow); until then it stays invisible.
-  // Menüyü dokunmanın yanına koy, ekranın içinde tut; altta yer yoksa yukarı aç. Boyut ilk çizimden sonra ÖLÇÜLÜR (etiketler satır kırar,
-  // yazı büyütülmüş olabilir; tahmin taşardı); o ana dek görünmez kalır.
+  // Place the menu next to the touch, kept inside the screen; open upwards when there is no room below.
+  // Measuring once right before starting `menuGir` positions it on frame 0 with no invisible frame or ResizeObserver jump.
+  // Menüyü dokunmanın yanına koy, ekranın içinde tut; altta yer yoksa yukarı aç.
+  // `menuGir` başlamadan hemen önce tek kez ölçmek onu 0. karede tam yerine oturtur; görünmez kare veya ResizeObserver zıplaması olmaz.
   const karolar = $derived(eylemler.filter((e) => e.karo));
   const satirlar = $derived(eylemler.filter((e) => !e.karo));
   // The menu goes first: an action that opens a new layer must open it on top of the stack, not under the closing menu.
@@ -90,16 +90,25 @@
     gezinme.katmanKapat(katmanId);
     e.calistir();
   }
-  let w = $state(0);
-  let h = $state(0);
-  const gorunenH = $derived(typeof window !== "undefined" ? (window.visualViewport?.height ?? window.innerHeight) : 800);
-  const sol = $derived(Math.max(16, Math.min(x - 24, window.innerWidth - w - 16)));
-  const ustKonum = $derived(y + 12 + h > gorunenH - 8 ? Math.max(8, y - h - 12) : y + 12);
+
+  function konumlaVeGir(node: Element) {
+    const el = node as HTMLElement;
+    const vw = window.innerWidth;
+    const vh = window.visualViewport?.height ?? window.innerHeight;
+    const mw = el.offsetWidth;
+    const mh = el.offsetHeight;
+    const sol = Math.max(16, Math.min(x - 24, vw - mw - 16));
+    const ustKonum = y + 12 + mh > vh - 8 ? Math.max(8, y - mh - 12) : y + 12;
+    el.style.left = `${sol}px`;
+    el.style.top = `${ustKonum}px`;
+    el.style.transformOrigin = `${x - sol}px ${y - ustKonum}px`;
+    return menuGir(node);
+  }
 </script>
 
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 <div class="perde" onclick={() => gezinme.katmanKapat(katmanId)} oncontextmenu={(e) => e.preventDefault()} in:perdeGir|global out:perdeCik|global></div>
-<div class="menu" class:olculdu={w > 0} class:genis={!!ust} role="menu" tabindex="-1" bind:this={menuEl} onkeydown={klavye} bind:offsetWidth={w} bind:offsetHeight={h} style:left="{sol}px" style:top="{ustKonum}px" style:transform-origin="{x - sol}px {y - ustKonum}px" in:menuGir|global out:menuCik|global>
+<div class="menu" class:genis={!!ust} role="menu" tabindex="-1" bind:this={menuEl} onkeydown={klavye} in:konumlaVeGir|global out:menuCik|global>
   {#if ust}<div class="ust kart">{@render ust(() => gezinme.katmanKapat(katmanId))}</div>{/if}
   <div class="govde kart">
     {#if baslik}<div class="baslik">{@render baslik()}</div>{/if}
@@ -120,15 +129,14 @@
 <style>
   /* Keep below AltSayfa (30/31) so a sheet opened from the menu always rises cleanly above the closing menu. */
   /* AltSayfa'nın (30/31) altında kalır; menüden açılan sayfa kapanan menünün üstünde temizce açılır. */
-  .perde { position: fixed; inset: 0; z-index: 28; background: color-mix(in srgb, var(--zemin) 55%, transparent); }
+  .perde { position: fixed; inset: 0; z-index: 28; contain: layout style; background: color-mix(in srgb, var(--zemin) 55%, transparent); }
   /* Two surfaces: the reactions float above the actions (Material). · İki yüzey: tepkiler eylemlerin üstünde yüzer (Material). */
   .menu {
-    position: fixed; z-index: 29; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px;
+    position: fixed; z-index: 29; contain: layout style; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px;
     width: max-content; min-width: min(14.5rem, calc(100vw - 2rem)); max-width: min(20rem, calc(100vw - 2rem)); max-height: calc(var(--gorunen-yukseklik, 100vh) - 1rem); overflow-y: auto; scrollbar-width: none;
-    visibility: hidden; outline: none;
+    outline: none;
   }
   .menu::-webkit-scrollbar { display: none; }
-  .menu.olculdu { visibility: visible; }
   .menu.genis { width: min(20rem, calc(100vw - 2rem)); }
   .kart { background: var(--yuzey-3); border-radius: 1.75rem; box-shadow: var(--kat-2); }
   .ust { padding: .25rem .5rem; }

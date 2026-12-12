@@ -764,3 +764,51 @@ export interface OlayBilgisi {
   yanit: YanitBilgisi | null;
   okuyanlar: OkuyanKisi[];
 }
+
+// ---- Privacy & smart video compression (`matrix/gizlilik.rs`, `video_sikistir.rs`) · Gizlilik ve akıllı video sıkıştırma ----
+
+export interface GizlilikAyarlari {
+  /** Send read receipts as m.read.private · Okundu bilgisini m.read.private ile gönder */
+  gizliOkundu: boolean;
+  /** Suppress outgoing typing notices · Giden yazıyor bildirimlerini kapat */
+  yaziyorKapat: boolean;
+  /** Set presence to offline and avoid sending online/last-seen · Çevrimiçi durumunu gizle */
+  cevrimiciGizle: boolean;
+}
+
+export interface AkilliVideoIstegi {
+  /** Local id carried by `medya-ilerleme` events · `medya-ilerleme` olaylarının taşıdığı yerel kimlik */
+  yerelId: string;
+  kimlik: string;
+  /** "standart" | "yuksek" | "orijinal" */
+  kalite: "standart" | "yuksek" | "orijinal";
+  /** Target short-edge in px (0 = keep original) · Hedef kısa kenar (px; 0 = özgün) */
+  yukseklik: number;
+  /** Target video bitrate in bps (0 = keep original / remux) · Hedef video bit hızı (bps; 0 = özgün / remux) */
+  bitrateBps: number;
+  /** Max frame rate (30 or 60; 0 = keep original) · En çok kare hızı (30 ya da 60; 0 = özgün) */
+  maksFps: number;
+  /** Target 95% server upload budget in bytes · Sunucu yükleme sınırının %95'i (bayt) */
+  maksBoyut: number;
+  baslaMs: number;
+  /** 0 = until the end · 0 = sona kadar */
+  bitisMs: number;
+  sessiz: boolean;
+  /** Strip location, device, date and encoder tags · Konum, cihaz, tarih ve kodlayıcı etiketlerini sil */
+  ustveriSil: boolean;
+  /** Repackage without re-encoding when source already fits · Kaynak zaten sığıyorsa kodlamadan yeniden paketle */
+  yalnizRemux: boolean;
+}
+
+export interface AkilliVideoSonucu {
+  kimlik: string;
+  boyut: number;
+  genislik: number;
+  yukseklik: number;
+  sureMs: number;
+  mime: string;
+  /** True when Linux had no H.264 encoder and the original file fit within the limit · Linux'ta H.264 kodlayıcı yoksa ve özgün dosya sınıra sığdıysa true */
+  kodlayiciYok: boolean;
+  /** True when metadata could not be stripped (e.g. non-MP4 with no encoder) · Üstveri silinemediyse true */
+  ustveriSilinemedi: boolean;
+}

@@ -7,6 +7,7 @@ class Istekler {
   veri = $state.raw<Veri>({ gelen: [], giden: [], odalar: [] });
   acik = $state(false);
   yuklendi = $state(false);
+  yukleniyor = $state(false);
   /** Keys being answered right now · Şu an yanıtlanan anahtarlar */
   suren = $state<Record<string, true>>({});
   /** Everything that waits for MY answer · BENİM yanıtımı bekleyen her şey */
@@ -17,11 +18,14 @@ class Istekler {
     void this.yenile();
   }
   async yenile() {
+    this.yukleniyor = true;
     try {
       this.veri = (await istekleriAl()) ?? this.veri;
       this.yuklendi = true;
     } catch (e) {
       console.error(e);
+    } finally {
+      this.yukleniyor = false;
     }
   }
   async #yap(anahtar: string, f: () => Promise<void>) {
@@ -45,6 +49,7 @@ class Istekler {
     this.veri = { gelen: [], giden: [], odalar: [] };
     this.acik = false;
     this.yuklendi = false;
+    this.yukleniyor = false;
   }
 }
 export const istekler = new Istekler();

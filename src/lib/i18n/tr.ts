@@ -18,6 +18,12 @@ import { trAyarlar } from "./tr-ayarlar";
 import { trMedya } from "./tr-medya";
 import { trGezinti } from "./tr-gezinti";
 import { trMesajbilgi } from "./tr-mesajbilgi";
+import { trGorunum2 } from "./tr-gorunum2";
+import { trOda2 } from "./tr-oda2";
+import { trListe } from "./tr-liste";
+import { trMedya2 } from "./tr-medya2";
+import { trKesfet } from "./tr-kesfet";
+import { trGizlilik } from "./tr-gizlilik";
 
 export const tr = {
   // Login · Giriş
@@ -235,13 +241,7 @@ export const tr = {
   "gorunum.acik": "Açık",
   "gorunum.amoled": "AMOLED siyah",
   "gorunum.amoledAlt": "Koyu temada yüzeyler saf siyah olur; OLED ekranda pil tasarrufu sağlar.",
-  "gorunum.deneysel": "Deneysel",
-  "gorunum.saydam": "Saydamlık",
-  "gorunum.saydamAlt": "Uygulamanın zemini masaüstü duvar kâğıdını gösterir. Akıcılık biraz düşebilir.",
   "gorunum.saydamKapali": "Kapalı",
-  "gorunum.saydamOnayAlt": "Pencere saydamlığı yalnızca açılırken değişebilir. Onaylarsan rubychat kendini yeniden başlatacak.",
-  "gorunum.saydamOnay": "Onayla ve yeniden başlat",
-  "gorunum.saydamVazgec": "Vazgeç",
   "gorunum.saydamBaslatiliyor": "Yeniden başlatılıyor…",
   "gorunum.vurgu": "Vurgu rengi",
   "gorunum.ozelRenk": "Özel renk",
@@ -759,6 +759,12 @@ export const tr = {
   ...trMedya,
   ...trGezinti,
   ...trMesajbilgi,
+  ...trGorunum2,
+  ...trOda2,
+  ...trListe,
+  ...trMedya2,
+  ...trKesfet,
+  ...trGizlilik,
 } as const;
 
 export type Anahtar = keyof typeof tr;

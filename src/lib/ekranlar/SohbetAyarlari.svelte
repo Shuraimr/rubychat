@@ -49,7 +49,7 @@
       <h2>{t("ayarlar.bolumGenel")}</h2>
       <div class="ay-kart">
         <div class="ay-satir">
-          <span class="ay-simge" style:--r="var(--tas-safir)"><Ikon ad="sohbet" boyut={20} /></span>
+          <span class="ay-simge"><Ikon ad="sohbet" boyut={20} /></span>
           <span class="ay-metin"><strong>{t("ayar.enter")}</strong><span>{t("ayar.enterAlt")}</span></span>
           <Anahtar acik={tercihler.d.enterGonder} degis={(v) => tercihler.yaz("enterGonder", v)} etiket={t("ayar.enter")} />
         </div>
@@ -68,7 +68,7 @@
         <div class="ay-secici"><Secici secenekler={acma} deger={baglantiTercihi.genel} sec={(id) => baglantiTercihi.genelYaz(id)} etiket={t("ayar.baglantilar")} /></div>
         {#each Object.entries(baglantiTercihi.siteler) as [site, k] (site)}
           <div class="ay-satir">
-            <span class="ay-simge" style:--r="var(--tas-zumrut)"><Ikon ad="baglanti" boyut={20} /></span>
+            <span class="ay-simge"><Ikon ad="baglanti" boyut={20} /></span>
             <span class="ay-metin"><strong>{site}</strong><span>{k.ad}</span></span>
             <button type="button" class="simge-dugme kirmizi" aria-label={t("baglanti.kuralSil")} onclick={() => kuralSil(site)}>
               <Ikon ad="cop" boyut={20} />
@@ -84,7 +84,7 @@
       <div class="ay-kart">
         <div class="ay-secici"><Secici secenekler={onizlemeler} deger={tercihler.d.baglantiOnizleme} sec={(id) => tercihler.yaz("baglantiOnizleme", id)} etiket={t("ayar.onizleme")} /></div>
         <div class="ay-satir">
-          <span class="ay-simge" style:--r="var(--tas-ametist)"><Ikon ad="kilit" boyut={20} /></span>
+          <span class="ay-simge"><Ikon ad="kilit" boyut={20} /></span>
           <span class="ay-metin"><strong>{t("ayar.sifreliOnizle")}</strong><span>{t("ayar.sifreliOnizleAlt")}</span></span>
           <Anahtar acik={tercihler.d.sifreliOnizle} degis={(v) => tercihler.yaz("sifreliOnizle", v)} etiket={t("ayar.sifreliOnizle")} kilitli={tercihler.d.baglantiOnizleme === "kapali"} />
         </div>

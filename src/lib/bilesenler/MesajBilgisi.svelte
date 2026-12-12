@@ -14,7 +14,9 @@
   import { mesajaGit } from "../arama-mesaj/atla";
   import { bildirim } from "../durum/bildirim.svelte";
   import { kullaniciKartiAc } from "../durum/kullaniciKarti.svelte";
+  import { olayBilgisiOnbellekOku, olayBilgisiOnbellekYaz } from "../durum/odaAyarOnbellek";
   import { tercihler } from "../durum/tercihler.svelte";
+  import { artanSinir } from "../ertele.svelte";
   import { t, yerel, type Anahtar } from "../i18n";
   import { panoyaYaz } from "../pano";
   import { gunEtiketi, saatYaz, sureYaz } from "../zaman-bicim";
@@ -42,29 +44,44 @@
 
   let detay = $state<OlayBilgisi | null>(null);
   let yukleniyor = $state(false);
+  let iskeletGoster = $state(false);
 
   $effect(() => {
     const id = oge.olayId;
     const oda = odaId;
-    detay = null;
+    const onbellek = id ? olayBilgisiOnbellekOku(oda, id) : null;
+    detay = onbellek;
+    iskeletGoster = false;
     if (!id) {
       yukleniyor = false;
       return;
     }
     let gecerli = true;
-    yukleniyor = true;
+    yukleniyor = !onbellek;
+    let iskeletTimer: ReturnType<typeof setTimeout> | undefined;
+    if (!onbellek) {
+      iskeletTimer = setTimeout(() => {
+        if (gecerli && yukleniyor) iskeletGoster = true;
+      }, 400);
+    }
     void olayBilgisi(oda, id)
       .then((sonuc) => {
+        olayBilgisiOnbellekYaz(oda, id, sonuc);
         if (gecerli) detay = sonuc;
       })
       .catch(() => {
         /* Keep rendering from the timeline item already in memory · Bellekteki çizelge öğesiyle göstermeyi sürdür */
       })
       .finally(() => {
-        if (gecerli) yukleniyor = false;
+        clearTimeout(iskeletTimer);
+        if (gecerli) {
+          yukleniyor = false;
+          iskeletGoster = false;
+        }
       });
     return () => {
       gecerli = false;
+      clearTimeout(iskeletTimer);
     };
   });
 
@@ -132,6 +149,8 @@
     }
     return [...harita.values()].sort((a, b) => (b.zaman ?? -1) - (a.zaman ?? -1) || a.ad.localeCompare(b.ad, yerel));
   });
+  const okuyanSinir = artanSinir({ toplam: () => okuyanlar.length, ilk: 16, adim: 40, sure: "--sure-sayfa" });
+  const gorunenOkuyanlar = $derived(okuyanlar.slice(0, okuyanSinir.deger));
 
   function tamZaman(ms: number): string {
     return new Date(ms).toLocaleString(yerel, {
@@ -312,9 +331,20 @@
       </h3>
       <div class="kart okuyan-liste">
         {#if okuyanlar.length === 0}
-          <p class="bos">{yukleniyor ? t("mesajBilgi.yukleniyor") : t("mesajBilgi.okuyanYok")}</p>
+          {#if yukleniyor}
+            {#if iskeletGoster}
+              <div class="okuyan-iskelet" aria-busy="true" aria-label={t("mesajBilgi.yukleniyor")}>
+                <span class="ok-isk-av parilti"></span>
+                <span class="ok-isk-ad parilti"></span>
+              </div>
+            {:else}
+              <div class="okuyan-yer" aria-busy="true"></div>
+            {/if}
+          {:else}
+            <p class="bos">{t("mesajBilgi.okuyanYok")}</p>
+          {/if}
         {:else}
-          {#each okuyanlar as k (k.id)}
+          {#each gorunenOkuyanlar as k (k.id)}
             {@const okuma = okumaZamani(k.zaman)}
             <button
               type="button"
@@ -446,6 +476,8 @@
 
   .okuyan-liste { display: grid; }
   .okuyan-satir {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 48px;
     width: 100%;
     min-height: 48px;
     padding: 6px 12px;
@@ -460,6 +492,10 @@
   .okuyan-ad { flex: 1; min-width: 0; font-size: .875rem; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .okuyan-saat { flex: none; font-size: .75rem; color: var(--yazi-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .bos { margin: 0; padding: 12px 14px; font-size: .875rem; color: var(--yazi-2); }
+  .okuyan-yer { min-height: 48px; }
+  .okuyan-iskelet { min-height: 48px; padding: 6px 12px; display: flex; align-items: center; gap: 10px; }
+  .ok-isk-av { width: 36px; height: 36px; border-radius: 10px; flex: none; }
+  .ok-isk-ad { height: 12px; width: 45%; border-radius: 6px; }
 
   .kimlik-satir {
     display: flex;

@@ -131,12 +131,13 @@
   const yakalananCapa: CapaAyrinti | null = sonCapaAyrinti();
   let ekranW = $state(typeof window !== "undefined" ? window.innerWidth : 1280);
   let ekranH = $state(typeof window !== "undefined" ? window.innerHeight : 800);
+  let yenidenOlc = $state(false);
 
   const onizlemeAktif = $derived(genislet && genisEkran);
   const acilirMi = $derived(gezinme.genis && !!yakalananCapa);
   const konum = $derived.by(() => {
     if (!acilirMi || !yakalananCapa) return null;
-    const k = capaKonumla(yakalananCapa, onizlemeAktif ? 920 : 560, ekranW, ekranH);
+    const k = capaKonumla(yakalananCapa, onizlemeAktif ? 920 : 560, ekranW, ekranH, yenidenOlc);
     return { ...k, maxYukseklik: Math.min(600, k.maxYukseklik) };
   });
   const aktifKipBilgi = $derived(KIPLER.find((x) => x.id === kip) ?? KIPLER[0]);
@@ -152,12 +153,13 @@
     genisEkran = mq.matches;
     const guncelle = (e: MediaQueryListEvent) => (genisEkran = e.matches);
     const boyutYenile = () => {
+      yenidenOlc = true;
       ekranW = window.innerWidth;
       ekranH = window.innerHeight;
     };
     mq.addEventListener("change", guncelle);
     window.addEventListener("resize", boyutYenile);
-    alan?.focus();
+    alan?.focus({ preventScroll: true });
     return () => {
       mq.removeEventListener("change", guncelle);
       window.removeEventListener("resize", boyutYenile);

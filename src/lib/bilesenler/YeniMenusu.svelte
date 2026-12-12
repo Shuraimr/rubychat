@@ -11,9 +11,10 @@
 </script>
 
 <script lang="ts">
-  import { tick } from "svelte";
+  import { tick, untrack } from "svelte";
   import { gezinme } from "../durum/gezinme.svelte";
   import { istekler } from "../durum/istekler.svelte";
+  import { waapiOynat } from "../gecis";
   import { egri, sureMs } from "../hareket";
   import { t, type Anahtar } from "../i18n";
   import Ikon, { type IkonAdi } from "./Ikon.svelte";
@@ -126,8 +127,9 @@
       return;
     }
     if (!capaEl) return;
-    capaOlc();
-    if (!acik) return;
+    // Measure while mounted/resized, not synchronously on every open toggle, so opening the menu never stalls frame 0.
+    // Her açılışta senkron ölçmek yerine bağlanma/boyut değişiminde ölç; menü açılırken 0. kare takılmasın.
+    if (!untrack(() => capa)) capaOlc();
     const ro = new ResizeObserver(capaOlc);
     ro.observe(capaEl);
     window.addEventListener("resize", capaOlc);
@@ -172,14 +174,7 @@
    * Yalnızca birleştiricide çalışan WAAPI animasyonu oynatır ve bitince `will-change`i kaldırarak boşta GPU katmanı tutmaz.
    */
   function oynat(node: Element, kareler: Keyframe[], secenek: KeyframeAnimationOptions) {
-    const el = node as HTMLElement;
-    el.style.willChange = "transform, opacity";
-    const temizle = () => {
-      if (el.style.willChange === "transform, opacity") el.style.removeProperty("will-change");
-    };
-    const a = node.animate(kareler, secenek);
-    a.onfinish = temizle;
-    a.oncancel = temizle;
+    waapiOynat(node, kareler, secenek, "transform, opacity");
   }
 
   function icerikGir(node: Element) {

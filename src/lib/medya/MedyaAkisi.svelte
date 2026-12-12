@@ -42,7 +42,8 @@
   import { boyutYaz, m, sureYaz } from "./metin";
   import Oynatici from "./Oynatici.svelte";
   import { sesDosyasiMi } from "./oynatici";
-  import { kareler, metaOku, tahminiVideoBoyutu, videoAc, type VideoKalitesi } from "./video";
+  import { kareler, metaOku, videoAc, videoPlani, type VideoKalitesi } from "./video";
+  import { resimUstveriSilinebilirMi } from "./ustveri";
 
   /**
    */
@@ -85,6 +86,8 @@
   let gonderiliyor = $state(false);
   let aciklama = $state("");
   let kaliteMenusu = $state(false);
+  let ustveriOnayAcik = $state(false);
+  let ustveriKatman: ReturnType<typeof katmanAc> | undefined;
   let devredildi = false;
   let sayac = 0;
 
@@ -102,6 +105,8 @@
 
   const oge = $derived<Oge | undefined>(ogeler[secili]);
   const videoOlabilir = $derived(medya.yetenek.videoSikistirma);
+  const maksBayt = $derived(medya.hedefSinir);
+  const sinirMb = $derived(Math.max(1, Math.round(medya.yuklemeSiniri / 1_048_576)));
 
   // ---- Layer / back button · Katman / geri tuşu ----
   let katman: ReturnType<typeof katmanAc> | undefined;
@@ -132,6 +137,7 @@
     if (!dosyalar) window.addEventListener("focus", odakGeldi, { once: true });
     return () => {
       window.removeEventListener("focus", odakGeldi);
+      ustveriKatman?.birak();
       kirpKatman?.birak();
       katman?.birak();
       for (const o of ogeler) temizle(o);
@@ -227,7 +233,7 @@
       const v = await videoAc(url);
       const meta = metaOku(v);
       taban.videoEl = v;
-      taban.video = { sure: meta.sure, basla: 0, bitis: meta.sure, sessiz: false, kalite: "720", genislik: meta.genislik, yukseklik: meta.yukseklik };
+      taban.video = { sure: meta.sure, basla: 0, bitis: meta.sure, sessiz: false, kalite: "standart", genislik: meta.genislik, yukseklik: meta.yukseklik };
     }
     return taban;
   }
@@ -281,7 +287,7 @@
         return;
       }
       try {
-        const h = await resimUret(o.bitmap!, o.duz, o.kalite);
+        const h = await resimUret(o.bitmap!, o.duz, o.kalite, o.dosya.type || uzantidanTur(o.dosya.name));
         if (`${o.id}|${o.kalite}|${JSON.stringify(o.duz)}` === anahtar) o.gercekBoyut = h.blob.size;
       } catch {
         /* keep the estimate · tahmin kalsın */
@@ -470,7 +476,46 @@
 
   const v = $derived(oge?.video ?? null);
   const secilenSure = $derived(v ? v.bitis - v.basla : 0);
-  const videoBoyutu = $derived(oge && v ? (videoOlabilir ? tahminiVideoBoyutu(secilenSure, v.sure, oge.dosya.size, v.kalite, v.sessiz) : oge.dosya.size) : 0);
+  const videoPlan = $derived(
+    oge && v
+      ? videoPlani(secilenSure, v.sure, oge.dosya.size, v.kalite, v.sessiz, maksBayt, v.genislik, v.yukseklik)
+      : null,
+  );
+  const videoBoyutu = $derived(oge && v && videoPlan ? (videoOlabilir ? videoPlan.tahminiBoyut : oge.dosya.size) : 0);
+  const resimSinirAsiyor = $derived(oge?.tur === "resim" && !!oge.bitmap && resimBoyutu > maksBayt);
+  const orijinalSinirAsiyor = $derived(
+    ogeler.some((o) => {
+      if (o.tur !== "video" || !o.video || o.video.kalite !== "orijinal") return false;
+      return videoPlani(o.video.bitis - o.video.basla, o.video.sure, o.dosya.size, "orijinal", o.video.sessiz, maksBayt, o.video.genislik, o.video.yukseklik).siniriAsiyor;
+    }),
+  );
+  const ustveriSorunlu = $derived(
+    tercihler.d.gizlilikUstveriSil &&
+      ogeler.some((o) => {
+        if (o.tur === "resim") {
+          const tip = o.dosya.type || uzantidanTur(o.dosya.name);
+          return !AYNEN_GIDER.includes(tip) && !resimUstveriSilinebilirMi(o.bitmap, tip);
+        }
+        if (o.tur === "video") return !videoOlabilir;
+        return false;
+      }),
+  );
+  const mevcutUstveriSilinemez = $derived.by(() => {
+    if (!oge || !tercihler.d.gizlilikUstveriSil) return false;
+    if (oge.tur === "resim") {
+      const tip = oge.dosya.type || uzantidanTur(oge.dosya.name);
+      return !AYNEN_GIDER.includes(tip) && !resimUstveriSilinebilirMi(oge.bitmap, tip);
+    }
+    return oge.tur === "video" && !videoOlabilir;
+  });
+
+  function orijinaliSigdir() {
+    for (const o of ogeler) {
+      if (o.tur === "video" && o.video && o.video.kalite === "orijinal") {
+        o.video.kalite = "standart";
+      }
+    }
+  }
 
   function tutacBasla(e: PointerEvent, tur: "bas" | "son") {
     if (!v || !serit) return;
@@ -502,8 +547,29 @@
   }
 
   // ---- Sending · Gönderme ----
-  function gonder() {
-    if (!ogeler.length || okunuyor || devredildi || gonderiliyor) return;
+  function ustveriOnayAc() {
+    ustveriOnayAcik = true;
+    ustveriKatman = katmanAc("medya-ustveri", () => {
+      ustveriOnayAcik = false;
+      ustveriKatman = undefined;
+    });
+  }
+
+  function ustveriOnayKapat() {
+    ustveriKatman?.kapat();
+  }
+
+  function gonder(onaylandi = false) {
+    if (!ogeler.length || okunuyor || devredildi || gonderiliyor || orijinalSinirAsiyor) return;
+    if (!onaylandi && ustveriSorunlu) {
+      ustveriOnayAc();
+      return;
+    }
+    if (ustveriOnayAcik) {
+      ustveriOnayAcik = false;
+      ustveriKatman?.birak();
+      ustveriKatman = undefined;
+    }
     gonderiliyor = true;
     devredildi = true;
     // Plain objects (not $state proxies) go to the queue. · Kuyruğa düz nesneler ($state vekilleri değil) gider.
@@ -527,6 +593,12 @@
   }
 
   const KALITELER: ResimKalitesi[] = ["standart", "yuksek", "orijinal"];
+  const VIDEO_KALITELER: VideoKalitesi[] = ["standart", "yuksek", "orijinal"];
+  const VIDEO_KALITE_AD: Record<VideoKalitesi, "kaliteStandart" | "kaliteYuksek" | "kaliteOrijinal"> = {
+    standart: "kaliteStandart",
+    yuksek: "kaliteYuksek",
+    orijinal: "kaliteOrijinal",
+  };
   const ORANLAR: { ad: string; deger: number | null }[] = [
     { ad: "serbest", deger: null },
     { ad: "kare", deger: 1 },
@@ -550,7 +622,8 @@
     // Geri yığını bu Escape'i zaten kullandı (kırpmayı kapattı): bütün sayfayı da kapatmamalı.
     if (e.defaultPrevented || e.isComposing) return;
     if (e.key === "Escape") {
-      if (ekran === "kirp") kirpIptal();
+      if (ustveriOnayAcik) ustveriOnayKapat();
+      else if (ekran === "kirp") kirpIptal();
       else kapat();
       return;
     }
@@ -559,6 +632,8 @@
       tercihler.d.enterGonder &&
       ekran === "onizleme" &&
       !kaliteMenusu &&
+      !ustveriOnayAcik &&
+      !orijinalSinirAsiyor &&
       ogeler.length > 0 &&
       !okunuyor &&
       !gonderiliyor &&
@@ -644,7 +719,11 @@
         <button type="button" class="metin-dugme birincil" onclick={() => girdi.click()}>{m("dosyaSec")}</button>
       {:else if oge.tur === "resim"}
         <img class="onizleme" src={oge.onizlemeUrl} alt={oge.dosya.name} draggable="false" />
-        {#if !oge.duzenlenebilir}<p class="not">{m("duzenlenemez")}</p>{/if}
+        {#if mevcutUstveriSilinemez}
+          <p class="not uyari-not">{m("ustveriSilinemediNot")}</p>
+        {:else if !oge.duzenlenebilir}
+          <p class="not">{m("duzenlenemez")}</p>
+        {/if}
       {:else if oge.tur === "video" && v}
         <div class="video-kutu">
           {#key oge.id}
@@ -685,9 +764,18 @@
       <div class="kesme">
         <div class="zaman-satir">
           <span>{sureYaz(v.basla)}</span>
-          <span class="orta">{m("videoSecili", { sure: sureYaz(secilenSure), kalite: v.kalite === "orijinal" ? m("kaliteOrijinal") : `${v.kalite}p`, boyut: boyutYaz(videoBoyutu) })}</span>
+          <span class="orta">
+            {m("videoSecili", {
+              sure: sureYaz(secilenSure),
+              kalite: v.kalite === "orijinal" ? m("kaliteOrijinal") : `${m(VIDEO_KALITE_AD[v.kalite])} (${videoPlan?.yukseklik ?? 720}p)`,
+              boyut: boyutYaz(videoBoyutu),
+            })}
+          </span>
           <span>{sureYaz(v.sure)}</span>
         </div>
+        {#if v.kalite !== "orijinal" && videoPlan?.siniraSigdirildi}
+          <p class="sinir-ipucu">{m("sunucuSiniriSigdir", { mb: sinirMb })}</p>
+        {/if}
         <div class="serit" bind:this={serit}>
           <div class="kareler">
             {#each oge.kareler as k, i (i)}<img src={k} alt="" draggable="false" />{/each}
@@ -699,9 +787,9 @@
           <span class="oynatma" style:left="{(oynatmaZamani / v.sure) * 100}%"></span>
         </div>
         <div class="cipler" role="group" aria-label={m("kalite")}>
-          {#each ["480", "720", "orijinal"] as const as k (k)}
-            <button type="button" class="cip" class:acik={v.kalite === k} onclick={() => v && (v.kalite = k as VideoKalitesi)}>
-              {k === "orijinal" ? m("kaliteOrijinal") : `${k}p`}
+          {#each VIDEO_KALITELER as k (k)}
+            <button type="button" class="cip" class:acik={v.kalite === k} onclick={() => v && (v.kalite = k)}>
+              {m(VIDEO_KALITE_AD[k])}
             </button>
           {/each}
         </div>
@@ -715,6 +803,9 @@
             <Ikon ad="izgara" boyut={16} />
             {m(KALITE_AD[oge.kalite])} · {m("tahmini", { boyut: boyutYaz(resimBoyutu) })}
           </button>
+          {#if resimSinirAsiyor}
+            <span class="sinir-ipucu satir-ici">{m("sunucuSiniriSigdir", { mb: sinirMb })}</span>
+          {/if}
           {#if kaliteMenusu}
             <div class="menu" role="menu">
               {#each KALITELER as k (k)}
@@ -752,21 +843,47 @@
         </div>
       {/if}
 
-      <div class="yaz-satir">
-        <textarea
-          bind:this={aciklamaEl}
-          class="aciklama"
-          rows="1"
-          bind:value={aciklama}
-          onkeydown={aciklamaTus}
-          placeholder={m("aciklamaEkle")}
-          maxlength="1000"
-          enterkeyhint={masaustuMu && tercihler.d.enterGonder ? "send" : "enter"}
-        ></textarea>
-        <button type="button" class="gonder" onclick={gonder} disabled={!ogeler.length || okunuyor || gonderiliyor} aria-label={m("gonder")}>
-          <Ikon ad="yukari" />
-          <span>{ogeler.length}</span>
-        </button>
+      {#if orijinalSinirAsiyor}
+        <div class="sinir-uyari" role="alert">
+          <span class="sinir-uyari-metin">
+            <Ikon ad="uyari" boyut={18} />
+            <span>{m("orijinalSinirAsiyor", { mb: sinirMb })}</span>
+          </span>
+          <button type="button" class="metin-dugme birincil" onclick={orijinaliSigdir}>
+            {m("sigdir")}
+          </button>
+        </div>
+      {:else}
+        <div class="yaz-satir">
+          <textarea
+            bind:this={aciklamaEl}
+            class="aciklama"
+            rows="1"
+            bind:value={aciklama}
+            onkeydown={aciklamaTus}
+            placeholder={m("aciklamaEkle")}
+            maxlength="1000"
+            enterkeyhint={masaustuMu && tercihler.d.enterGonder ? "send" : "enter"}
+          ></textarea>
+          <button type="button" class="gonder" onclick={() => gonder()} disabled={!ogeler.length || okunuyor || gonderiliyor} aria-label={m("gonder")}>
+            <Ikon ad="yukari" />
+            <span>{ogeler.length}</span>
+          </button>
+        </div>
+      {/if}
+    </div>
+  {/if}
+
+  {#if ustveriOnayAcik}
+    <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+    <div class="onay-perde" onclick={ustveriOnayKapat}>
+      <div class="onay-kart" role="alertdialog" aria-modal="true" tabindex="-1" aria-label={m("ustveriSilinemediBaslik")} onclick={(e) => e.stopPropagation()}>
+        <h3>{m("ustveriSilinemediBaslik")}</h3>
+        <p>{m("ustveriSilinemediMetin")}</p>
+        <div class="onay-eylem">
+          <button type="button" class="metin-dugme ikincil" onclick={ustveriOnayKapat}>{m("vazgec")}</button>
+          <button type="button" class="metin-dugme birincil" onclick={() => gonder(true)}>{m("yineDeGonder")}</button>
+        </div>
       </div>
     </div>
   {/if}
@@ -1038,6 +1155,87 @@
   }
   .kalite-satir {
     position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .sinir-ipucu {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.35;
+    color: var(--bekliyor);
+    text-align: center;
+  }
+  .sinir-ipucu.satir-ici {
+    text-align: left;
+  }
+  .uyari-not {
+    color: var(--bekliyor);
+  }
+  .sinir-uyari {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: var(--yuzey-2);
+    border: 1px solid var(--kenar);
+  }
+  .sinir-uyari-metin {
+    flex: 1 1 180px;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--bekliyor);
+  }
+  .onay-perde {
+    position: fixed;
+    inset: 0;
+    z-index: 160;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: color-mix(in srgb, var(--zemin) 60%, transparent);
+  }
+  .onay-kart {
+    width: min(400px, 100%);
+    padding: 20px;
+    border-radius: 20px;
+    background: var(--panel-zemin);
+    border: 1px solid var(--kenar);
+    box-shadow: var(--kat-2);
+    display: grid;
+    gap: 12px;
+  }
+  .onay-kart h3 {
+    margin: 0;
+    font-size: 1.0625rem;
+    font-weight: 600;
+    color: var(--yazi);
+  }
+  .onay-kart p {
+    margin: 0;
+    font-size: 0.875rem;
+    line-height: 1.45;
+    color: var(--yazi-2);
+  }
+  .onay-eylem {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 4px;
+  }
+  .metin-dugme.ikincil {
+    background: var(--yuzey-2);
+    border: 1px solid var(--kenar);
   }
   .kalite {
     background: var(--yuzey-2);

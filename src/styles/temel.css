@@ -188,9 +188,12 @@ button.ay-satir:not(:disabled):active, .ay-satir.dugme:not(:disabled):active { b
 /* Large text: a chip / button that no longer fits beside the text drops under it. · Büyük yazı: metnin yanına sığmayan çip / düğme altına iner. */
 .ay-satir:has(> .cip), .ay-satir:has(> .buton) { flex-wrap: wrap; }
 .ay-satir:has(> .cip) > .ay-metin, .ay-satir:has(> .buton) > .ay-metin { flex-basis: 9rem; }
-/* 40px round icon, one tint per group (--r) · 40px yuvarlak simge, grup başına tek renk (--r) */
-.ay-simge { flex: none; width: 2.5rem; height: 2.5rem; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--r, var(--vurgu)); color: var(--zemin); }
+/* 40px round row icon: neutral by default; accent only when selected/active (.etkin), red only on destructive actions (.tehlike). */
+/* 40px yuvarlak satır simgesi: varsayılan nötr; vurgu yalnızca seçili/etkin durumda (.etkin), kırmızı yalnızca tehlikeli eylemde (.tehlike). */
+.ay-simge { flex: none; width: 2.5rem; height: 2.5rem; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--yuzey-3); color: var(--yazi-2); }
 .ay-simge.notr { background: var(--yuzey-3); color: var(--yazi-2); }
+.ay-simge.etkin { background: var(--ton); color: var(--ton-ustu); }
+.ay-satir.tehlike > .ay-simge, .ay-simge.tehlike { background: color-mix(in srgb, var(--hata) 16%, var(--zemin)); color: var(--hata); }
 .ay-secici { padding: .75rem; }
 /* Standard radio row inside .ay-kart (room settings, join rules) · .ay-kart içi standart radyo satırı */
 .ay-radyo { align-items: flex-start; padding-top: .875rem; padding-bottom: .875rem; }
@@ -243,7 +246,7 @@ button.ay-satir:not(:disabled):active, .ay-satir.dugme:not(:disabled):active { b
    No permanent will-change: closed cards must not pin idle GPU layers.
    Açılır kart (ek menüsü, emoji seçici, "Yeni"): sayfada hazır durur; açılmak yalnızca opaklık + dönüşümdür ve yarıda geri alınabilir.
    Kalıcı will-change yok: kapalı kartlar boşta GPU katmanı tutmamalı. */
-.acilir { contain: layout style; pointer-events: none; opacity: 0; transform: translate3d(0, 6px, 0) scale(.95); transition: opacity var(--sure-cikis) linear, transform var(--sure-cikis) var(--egri-cikis); background: var(--yuzey-3); border-radius: 1.25rem; box-shadow: var(--kat-2); }
+.acilir { contain: layout style; pointer-events: none; opacity: 0; transform: translate3d(0, 6px, 0) scale(.95); transition: opacity var(--sure-cikis) linear, transform var(--sure-cikis) var(--egri-cikis); background: var(--panel-zemin-3); border: 1px solid color-mix(in srgb, var(--kenar) 65%, transparent); border-radius: 1.25rem; box-shadow: var(--kat-2); }
 .acilir.acik { pointer-events: auto; opacity: 1; transform: none; transition: opacity var(--sure-hizli) linear, transform var(--sure-orta) var(--egri-ac); }
 .acilir-satir { width: 100%; min-height: 3rem; padding: .375rem .875rem; display: flex; align-items: center; gap: .875rem; border-radius: .875rem; text-align: left; font-size: .9375rem; line-height: 1.3; font-weight: 500; color: var(--yazi); }
 .acilir-satir:active { background: var(--yuzey-2); }

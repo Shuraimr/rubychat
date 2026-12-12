@@ -95,7 +95,7 @@
     /** Long press on a reaction chip: who reacted · Tepki çipine uzun basma: kimler tepki verdi */
     tepkiKimleri: (oge: ZamanOgesi, tepki: Tepki) => void;
     /** Tap on the read avatars · Okundu avatarlarına dokunma */
-    okuyanlarAc: (oge: ZamanOgesi) => void;
+    okuyanlarAc: (oge: ZamanOgesi, capa?: DOMRect) => void;
   } = $props();
 
   const ilkMi = $derived(konum === "tek" || konum === "ilk");
@@ -268,7 +268,7 @@
         <TepkiSatiri tepkiler={oge.tepkiler} tikla={(k) => void tepkiVer(oge, k)} uzun={(r) => tepkiKimleri(oge, r)} />
       {/if}
       {#if okuyanlar.length > 0}
-        <OkuyanAvatarlar kisiler={okuyanlar} kendi={oge.kendi} ac={() => okuyanlarAc(oge)} />
+        <OkuyanAvatarlar kisiler={okuyanlar} kendi={oge.kendi} ac={(capa) => okuyanlarAc(oge, capa)} />
       {/if}
     </div>
   </div>

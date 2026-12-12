@@ -52,8 +52,7 @@ use crate::{
     matrix::odalar::{bas_harf, oda_adi},
     tipler::{
         AnketBilgisi, AnketSecenegi, AramaSatiri, AramaSonucu, GonderimDurumu, KisiBilgisi, MedyaIlerleme, MesajGonderIstegi,
-        OdaBilgisi, OkuyanKisi, Tepki, YanitBilgisi, YaziyorGuncelleme, ZamanFark, ZamanGuncelleme, ZamanHazir, ZamanOgesi,
-        ZamanTuru,
+        OdaBilgisi, OkuyanKisi, Tepki, YanitBilgisi, ZamanFark, ZamanGuncelleme, ZamanHazir, ZamanOgesi, ZamanTuru,
     },
 };
 
@@ -61,15 +60,21 @@ pub const OLAY_ZAMAN: &str = "zaman-guncellendi";
 pub const OLAY_ZAMAN_FARK: &str = "zaman-fark";
 pub const OLAY_YAZIYOR: &str = "yaziyor-guncellendi";
 
-/// Events requested per backward pagination call (large enough to stay ahead of fast scrolling without stalling).
-/// Her geri sayfalama çağrısında istenen olay sayısı (hızlı kaydırmanın önünde kalacak kadar büyük, takılmayacak kadar ölçülü).
-const SAYFA_BOYU: u16 = 80;
-/// Minimum items targeted right after opening a room so the viewport and top buffer start full.
-/// Oda açıldıktan hemen sonra hedeflenen en az öğe sayısı; görünüm ve üst tampon dolu başlasın.
-const ILK_HEDEF: usize = 40;
-/// Extra backward pages `geri_sayfala` may fetch in one call when a page holds only filtered/aggregated events.
-/// Bir sayfa yalnızca süzülen/toplanan olayları içerdiğinde `geri_sayfala`'nın tek çağrıda deneyebileceği en fazla sayfa.
+/// Large initial backward page size so the first history load builds a deep scroll-up buffer in one round-trip.
+/// İlk geri sayfalama boyutu: ilk geçmiş yüklemesinin tek gidiş-dönüşte derin bir yukarı kaydırma tamponu kurması için büyük tutulur.
+const ILK_SAYFA_BOYU: u16 = 120;
+/// Events requested per subsequent backward pagination call (large enough to stay ahead of fast scrolling without stalling).
+/// Sonraki her geri sayfalama çağrısında istenen olay sayısı (hızlı kaydırmanın önünde kalacak kadar büyük, takılmayacak kadar ölçülü).
+const SAYFA_BOYU: u16 = 100;
+/// Minimum visible items targeted right after opening a room so the viewport and top buffer start full.
+/// Oda açıldıktan hemen sonra hedeflenen en az görünür öğe sayısı; görünüm ve üst tampon dolu başlasın.
+const ILK_HEDEF: usize = 60;
+/// Extra backward pages `geri_sayfala` may fetch in one call when a page holds mostly filtered/aggregated events.
+/// Bir sayfa çoğunlukla süzülen/toplanan olayları içerdiğinde `geri_sayfala`'nın tek çağrıda deneyebileceği en fazla sayfa.
 const BOS_SAYFA_DENEME: usize = 3;
+/// Minimum newly visible messages before `geri_sayfala` stops early (avoids tiny 1-2 message pages in reaction-heavy history).
+/// `geri_sayfala`'nın erken durması için gereken en az yeni görünür mesaj (tepki yoğun geçmişte 1-2 mesajlık küçük sayfaları önler).
+const MIN_YENI_GORUNUR: usize = 15;
 /// Rooms up to this member count include live read receipts on all loaded messages (DMs and small groups).
 /// Larger groups still include live read receipts on the newest messages without scanning old history.
 /// Bu üye sayısına kadar olan odalar yüklü tüm mesajlarda canlı okundu bilgisi taşır (DM ve küçük gruplar).
@@ -831,24 +836,21 @@ pub async fn ac(app: AppHandle, durum: &AppState, client: &Client, oda_id: &str)
         baslangic.len(),
         acilis_bas.elapsed().as_millis()
     );
-    // Typing notices of the OTHER people arrive on this channel; the guard keeps the event handler alive while the task runs.
-    // BAŞKALARININ yazıyor bildirimleri bu kanaldan gelir; koruma, görev çalıştığı sürece olay işleyicisini canlı tutar.
-    let (yazan_koruma, mut yazan_rx) = room.subscribe_to_typing_notifications();
-
+    // Typing notifications for ALL rooms (including this open one) are emitted once from `matrix::yazanlar`
+    // so there is no duplicate per-room subscription here.
+    // TÜM odaların (bu açık oda dahil) yazıyor bildirimleri `matrix::yazanlar`'dan tek kez yayınlanır;
+    // burada oda başına çift abonelik kurulmaz.
     let kilit = Arc::new(tokio::sync::Mutex::new(()));
     let yayin_duraklat = Arc::new(AtomicBool::new(false));
     let (yayin_iste, mut yayin_rx) = mpsc::unbounded_channel::<YayinIstegi>();
-    let (app2, oda_id2, zaman2, room2, kilit2, duraklat2) = (
+    let (app2, zaman2, room2, kilit2, duraklat2) = (
         app.clone(),
-        oda_id.to_owned(),
         zaman.clone(),
         room.clone(),
         kilit.clone(),
         yayin_duraklat.clone(),
     );
     let gorev = tokio::spawn(async move {
-        let _yazan_koruma = yazan_koruma;
-        let mut yazan_kapali = false;
         let mut yayin_kapali = false;
         let mut istenen_yanitlar: HashSet<String> = HashSet::new();
         let mut yayin_durumu = YayinDurumu::default();
@@ -858,11 +860,11 @@ pub async fn ac(app: AppHandle, durum: &AppState, client: &Client, oda_id: &str)
         // Load one deeper page of history up front based on VISIBLE items (not raw membership/state noise) so a fresh room
         // opens with a comfortable scroll-up buffer.
         // Yeni açılan oda rahat bir yukarı kaydırma tamponuyla başlasın diye GÖRÜNÜR öğe sayısına göre (ham üyelik/durum
-        // gürültüsü değil) en baştan bir sayfa geçmiş yükle.
+        // gürültüsü değil) en baştan büyük bir sayfa geçmiş yükle.
         if gorunur_sayisi(&liste) < ILK_HEDEF {
             let _kilit = kilit2.lock().await;
             let ilk_len = liste.len();
-            match zaman2.paginate_backwards(SAYFA_BOYU).await {
+            match zaman2.paginate_backwards(ILK_SAYFA_BOYU).await {
                 Ok(basa) => {
                     while let Some(Some(farklar)) = akis.next().now_or_never() {
                         for f in farklar {
@@ -1041,28 +1043,6 @@ pub async fn ac(app: AppHandle, durum: &AppState, client: &Client, oda_id: &str)
                 _ = uyandir.notified() => {
                     yayin_durumu.arama_surum += 1;
                 }
-                // Somebody started / stopped typing: tell the UI and leave the timeline alone. · Biri yazmaya başladı / bıraktı: arayüze söyle, çizelgeye dokunma.
-                yazanlar = yazan_rx.recv(), if !yazan_kapali => {
-                    match yazanlar {
-                        Ok(idler) => {
-                            let mut kisiler = Vec::with_capacity(idler.len());
-                            for k in idler {
-                                if let Some(b) = yayin_durumu.profiller.get(&k) {
-                                    kisiler.push(b.clone());
-                                } else {
-                                    let b = kisi_bilgisi(&room2, &k).await;
-                                    yayin_durumu.profiller.insert(k, b.clone());
-                                    kisiler.push(b);
-                                }
-                            }
-                            let _ = app2.emit(OLAY_YAZIYOR, YaziyorGuncelleme { oda_id: oda_id2.clone(), kisiler });
-                        }
-                        // Lagged = we missed some updates; the next one carries the full list anyway. · Lagged = bazıları kaçtı; sonraki zaten tam listeyi taşır.
-                        Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => {}
-                        Err(_) => yazan_kapali = true,
-                    }
-                    continue;
-                }
             }
             yayinla_durumlu(&app2, &room2, &liste, false, &mut yayin_durumu, false).await;
             eksik_yanitlari_iste(&zaman2, &liste, &mut istenen_yanitlar);
@@ -1150,9 +1130,13 @@ pub async fn geri_sayfala(app: AppHandle, durum: &AppState, oda_id: &str) -> Son
     let _durak = YayinDuraklat::baslat(&duraklat);
     let bas = Instant::now();
     let onceki_gorunur = gorunur_sayisi(&zaman.items().await);
+    let mut onceki_adim = onceki_gorunur;
     let mut basa = false;
     for _ in 0..BOS_SAYFA_DENEME {
-        basa = zaman.paginate_backwards(SAYFA_BOYU).await?;
+        // Keep the first backward history request large so scrolling up stays well ahead of the skeleton.
+        // İlk geri geçmiş isteğini büyük tut ki yukarı kaydırma iskeletin epey önünde kalsın.
+        let boy = if onceki_gorunur < ILK_HEDEF * 2 { ILK_SAYFA_BOYU } else { SAYFA_BOYU };
+        basa = zaman.paginate_backwards(boy).await?;
         if basa {
             break;
         }
@@ -1160,15 +1144,16 @@ pub async fn geri_sayfala(app: AppHandle, durum: &AppState, oda_id: &str) -> Son
         // returns: wait briefly for them instead of fetching more pages that were not needed.
         // Olay önbelleği sayfayı çizelgeye kendi görevinde verir; öğeler çağrı döndükten biraz sonra artabilir: gereksiz yeni
         // sayfalar çekmek yerine kısa bir süre onları bekle.
-        let mut buyudu = false;
+        let mut guncel = onceki_adim;
         for _ in 0..12 {
-            if gorunur_sayisi(&zaman.items().await) > onceki_gorunur {
-                buyudu = true;
+            guncel = gorunur_sayisi(&zaman.items().await);
+            if guncel > onceki_adim {
                 break;
             }
             tokio::time::sleep(Duration::from_millis(25)).await;
         }
-        if buyudu || bas.elapsed() >= Duration::from_secs(4) {
+        onceki_adim = guncel;
+        if guncel.saturating_sub(onceki_gorunur) >= MIN_YENI_GORUNUR || bas.elapsed() >= Duration::from_secs(4) {
             break;
         }
     }
@@ -1606,7 +1591,14 @@ pub async fn anket_bitir(durum: &AppState, oda_id: &str, anket_olay_id: &str) ->
 
 pub async fn okundu_isaretle(durum: &AppState, oda_id: &str) -> Sonuc<()> {
     let zaman = zaman_bul(durum, oda_id).await?;
-    zaman.mark_as_read(ReceiptType::Read).await?;
+    // Private receipts (`m.read.private`) update unread counts on the server without telling other room members.
+    // Gizli okundu (`m.read.private`), diğer oda üyelerine göstermeden sunucudaki okunmamış sayısını günceller.
+    let tur = if crate::matrix::gizlilik::gizli_okundu() {
+        ReceiptType::ReadPrivate
+    } else {
+        ReceiptType::Read
+    };
+    zaman.mark_as_read(tur).await?;
     // Also move the fully-read marker so the "new messages" divider is gone next time; failure is harmless.
     // Okundu işaretini de ilerlet ki sonraki açılışta "yeni mesajlar" ayırıcısı çıkmasın; hata zararsız.
     let _ = zaman.mark_as_read(ReceiptType::FullyRead).await;

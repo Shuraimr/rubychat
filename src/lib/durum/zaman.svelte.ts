@@ -5,7 +5,8 @@
 import { geriSayfala, mesajGonder, medyaGonderimiIptal, mesajYenidenDene, odayiAc, odayiKapat, okunduIsaretle } from "../api/komutlar";
 import { acilisOlc, onYukle } from "./onYukle.svelte";
 import { odalar } from "./odalar.svelte";
-import { yaziyorGuncellendi, zamanFark, zamanGuncellendi } from "../api/olaylar";
+import { yazanlar as yazanlarDurum } from "./yazanlar.svelte";
+import { zamanFark, zamanGuncellendi } from "../api/olaylar";
 import type { Hata, KisiBilgisi, OdaBilgisi, ZamanFark, ZamanGuncelleme, ZamanHazir, ZamanOgesi } from "../api/tipler";
 import { paylas } from "../paylas";
 
@@ -36,10 +37,9 @@ class Zaman {
   /** Event ids pinned in this room, and whether I may change them · Bu odada sabitli olay kimlikleri ve değiştirmeye yetkim olup olmadığı */
   sabitler = $state.raw<string[]>([]);
   sabitleyebilir = $state(false);
-  /** The OTHER people typing right now · Şu an yazan DİĞER kişiler */
-  yazanlar = $state.raw<KisiBilgisi[]>([]);
-
-  #aktifId: string | null = null;
+  /** The OTHER people typing right now, read from the shared client-wide typing store · Şu an yazan DİĞER kişiler; ortak istemci geneli yazanlar deposundan okunur */
+  #aktifId = $state<string | null>(null);
+  yazanlar = $derived<KisiBilgisi[]>(this.#aktifId ? yazanlarDurum.al(this.#aktifId) : []);
   #sayfaSira = 0;
   #olc: (() => void) | null = null;
   #dinleyiciler: Promise<void> | null = null;
@@ -50,9 +50,7 @@ class Zaman {
       this.#dinleyiciler = Promise.all([
         zamanGuncellendi((g) => this.#tamGuncelleme(g)),
         zamanFark((f) => this.#farkGuncelleme(f)),
-        yaziyorGuncellendi((g) => {
-          if (g.odaId === this.#aktifId) this.yazanlar = g.kisiler;
-        }),
+        yazanlarDurum.baslat(),
       ])
         .then(() => {})
         .catch((e) => {
@@ -118,7 +116,6 @@ class Zaman {
     this.ogeler = [];
     this.sabitler = [];
     this.sabitleyebilir = false;
-    this.yazanlar = [];
     this.basaUlasildi = false;
     this.yukleniyor = false;
     this.eskiYukleniyor = false;
@@ -245,6 +242,7 @@ class Zaman {
   /** Forget everything (logout) · Her şeyi unut (çıkış) */
   bellekSil() {
     bellek.clear();
+    yazanlarDurum.temizle();
   }
 
   async okundu() {

@@ -63,6 +63,12 @@ impl Drop for GorevBekcisi {
 /// Stores the client, starts syncing and the token watcher. Called after login, after restore and (with `parkli`) on return to an account.
 /// İstemciyi saklar, eşitlemeyi ve belirteç izleyiciyi başlatır. Girişten, geri yüklemeden ve (`parkli` ile) hesaba dönüşte çağrılır.
 async fn oturumu_baslat(app: &AppHandle, durum: &AppState, client: matrix_sdk::Client, parkli: &mut Option<ParkliOturum>) -> Sonuc<()> {
+    // Load saved privacy flags before starting sync so offline presence applies from the first request.
+    // Eşitleme başlamadan önce kayıtlı gizlilik bayraklarını yükle; çevrimdışı durum ilk istekten geçerli olsun.
+    crate::matrix::gizlilik::diskten_yukle(app);
+    if crate::matrix::gizlilik::cevrimici_gizle() {
+        crate::matrix::gizlilik::varlik_uygula(client.clone(), true);
+    }
     let veri = veri_dizini(app)?;
     let donus = parkli.is_some();
     // Event handlers live as long as the client: a returning one still has them. · Olay işleyicileri istemci kadar yaşar: dönen istemcide hâlâ var.
@@ -524,7 +530,7 @@ pub async fn dogrulama_durumu(app: AppHandle) -> Sonuc<DogrulamaDurumu> {
 
 #[tauri::command]
 pub fn medya_yetenekleri() -> MedyaYetenekleri {
-    MedyaYetenekleri { video_sikistirma: cfg!(target_os = "android"), sistem_bildirimi: cfg!(target_os = "android") }
+    MedyaYetenekleri { video_sikistirma: medya::video_sikistirma_var(), sistem_bildirimi: cfg!(target_os = "android") }
 }
 
 /// Appends one base64 chunk to a cache file; `kimlik: null` starts a new one. Returns the file id.

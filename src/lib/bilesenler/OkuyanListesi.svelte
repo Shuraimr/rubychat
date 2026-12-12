@@ -7,6 +7,7 @@
 <script lang="ts">
   import type { OkuyanKisi } from "../api/tipler";
   import { kullaniciKartiAc } from "../durum/kullaniciKarti.svelte";
+  import { artanSinir } from "../ertele.svelte";
   import { t, yerel } from "../i18n";
   import { gunEtiketi, saatYaz } from "../zaman-bicim";
   import AltSayfa from "./AltSayfa.svelte";
@@ -33,6 +34,8 @@
     }
     return [...harita.values()].sort((a, b) => (b.zaman ?? -1) - (a.zaman ?? -1) || a.ad.localeCompare(b.ad, yerel));
   });
+  const sinir = artanSinir({ toplam: () => liste.length, ilk: 18, adim: 40, sure: "--sure-sayfa" });
+  const gorunen = $derived(liste.slice(0, sinir.deger));
 
   function okumaZamaniYaz(ms: number | null): string {
     if (!ms) return "";
@@ -48,7 +51,7 @@
     <p class="bos">{t("okundu.okuyanYok")}</p>
   {:else}
     <div class="liste">
-      {#each liste as k (k.id)}
+      {#each gorunen as k (k.id)}
         {@const zamanMetni = okumaZamaniYaz(k.zaman)}
         <button type="button" class="kisi" data-dalga onclick={() => kullaniciKartiAc(k.id, odaId, k.ad, k.avatarMxc)}>
           <Avatar harf={k.ad.charAt(0).toUpperCase() || "#"} mxc={k.avatarMxc} boyut={40} anahtar={k.id} />
@@ -63,6 +66,8 @@
 <style>
   .liste { display: grid; gap: 2px; }
   .kisi {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 52px;
     min-height: 52px;
     width: 100%;
     min-width: 0;

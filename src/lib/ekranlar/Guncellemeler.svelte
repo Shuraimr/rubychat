@@ -78,7 +78,7 @@
       <h2>{t("ayarlar.bolumKanallar")}</h2>
       <div class="ay-kart">
         <div class="ay-satir">
-          <span class="ay-simge" style:--r="var(--tas-zumrut)"><Ikon ad="yenile" boyut={20} /></span>
+          <span class="ay-simge"><Ikon ad="yenile" boyut={20} /></span>
           <span class="ay-metin">
             <strong>{t("guncelleme.otomatik")}</strong>
             <span>{t("guncelleme.otomatikAlt")}</span>
@@ -92,7 +92,7 @@
         <!-- Beta channel is always active on prerelease builds; shown as an honest status chip instead of a no-op switch. -->
         <!-- Beta kanalı ön sürümlerde her zaman açıktır; işlevsiz bir anahtar yerine dürüst bir durum çipi olarak gösterilir. -->
         <div class="ay-satir">
-          <span class="ay-simge" style:--r="var(--tas-kehribar)"><Ikon ad="kilit" boyut={20} /></span>
+          <span class="ay-simge"><Ikon ad="kilit" boyut={20} /></span>
           <span class="ay-metin">
             <strong>{t("guncelleme.beta")}</strong>
             <span>{t("guncelleme.betaAlt")}</span>
@@ -106,7 +106,7 @@
       <h2>{t("ayarlar.bolumBilgi")}</h2>
       <div class="ay-kart">
         <div class="ay-satir">
-          <span class="ay-simge" style:--r="var(--tas-safir)"><Ikon ad="saat" boyut={20} /></span>
+          <span class="ay-simge"><Ikon ad="saat" boyut={20} /></span>
           <span class="ay-metin">
             <strong>{t("guncelleme.atlanan")}</strong>
             {#if tercihler.d.guncellemeAtlanan}
@@ -122,7 +122,7 @@
           {/if}
         </div>
         <button class="ay-satir dugme" type="button" data-dalga onclick={() => baglantiSayfasi(KAYNAK_URL)}>
-          <span class="ay-simge" style:--r="var(--tas-zumrut)"><Ikon ad="baglanti" boyut={20} /></span>
+          <span class="ay-simge"><Ikon ad="baglanti" boyut={20} /></span>
           <span class="ay-metin">
             <strong>{t("guncelleme.kaynak")}</strong>
             <span>github.com/Shuraimr/rubychat/releases</span>

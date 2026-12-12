@@ -42,7 +42,6 @@ export function geriKaydir(node: HTMLElement, secenek: Secenek) {
     ustte?.style.removeProperty("transform");
     ustte?.style.removeProperty("transition");
     ustte?.style.removeProperty("will-change");
-    ustte?.style.removeProperty("visibility");
     ustte = null;
   };
 
@@ -72,8 +71,6 @@ export function geriKaydir(node: HTMLElement, secenek: Secenek) {
       if (ustte) {
         ustte.style.transition = "none";
         ustte.style.willChange = "transform";
-        // A covered page may be hidden (see-through mode, styles/saydam.css); the gesture uncovers it. · Örtülü sayfa gizli olabilir (saydam kip, styles/saydam.css); hareket onu açığa çıkarır.
-        ustte.style.visibility = "visible";
       }
       // The rest of the gesture is ours, wherever the finger goes. · Hareketin kalanı bizim, parmak nereye giderse gitsin.
       try {
@@ -115,7 +112,6 @@ export function geriKaydir(node: HTMLElement, secenek: Secenek) {
         requestAnimationFrame(() => {
           u?.style.removeProperty("transform");
           u?.style.removeProperty("transition");
-          u?.style.removeProperty("visibility");
           if (node.isConnected) requestAnimationFrame(() => { if (node.isConnected && ayar.etkin()) temizle(); });
         });
       } else temizle();

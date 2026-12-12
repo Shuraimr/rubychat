@@ -85,7 +85,10 @@ pub async fn odalari_kesfet(
     if !sunucu.is_empty() {
         istek.server = Some(ServerName::parse(&sunucu).map_err(|_| Hata::Diger("sunucu adı".into()))?);
     }
-    istek.limit = Some(UInt::from(30u32));
+    // The unfiltered first page feeds every Discover section (popular, spaces, topics), so it is larger; later pages stay small.
+    // Süzgeçsiz ilk sayfa Keşfet'in bütün bölümlerini (popüler, alanlar, konular) besler, bu yüzden daha büyük; sonraki sayfalar küçük kalır.
+    let ilk_vitrin = sonraki.is_none() && sorgu.trim().is_empty() && tur.is_empty();
+    istek.limit = Some(UInt::from(if ilk_vitrin { 60u32 } else { 30u32 }));
     istek.since = sonraki;
     let mut suzgec = Filter::new();
     let sorgu = sorgu.trim();

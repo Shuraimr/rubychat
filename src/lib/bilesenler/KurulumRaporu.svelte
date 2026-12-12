@@ -31,6 +31,16 @@
   let kutu: HTMLDivElement | undefined = $state();
   let tepsiYardimAcik = $state(false);
   let gizli = $state(false);
+  let iskeletGoster = $state(false);
+
+  $effect(() => {
+    if (!(kurulum.acik && kurulum.yukleniyor && kurulum.satirlar.length === 0)) {
+      iskeletGoster = false;
+      return;
+    }
+    const z = setTimeout(() => (iskeletGoster = true), 400);
+    return () => clearTimeout(z);
+  });
 
   const gruplu = $derived(
     GRUPLAR.map((grup) => ({
@@ -49,7 +59,7 @@
     tepsiYardimAcik = false;
     gizli = false;
     const katmanId = untrack(() => gezinme.katmanAc(() => kurulumRaporuKapat()));
-    queueMicrotask(() => kutu?.focus());
+    queueMicrotask(() => kutu?.focus({ preventScroll: true }));
     return () => gezinme.katmanBirak(katmanId);
   });
 
@@ -132,10 +142,23 @@
         </header>
 
         {#if kurulum.yukleniyor && kurulum.satirlar.length === 0}
-          <div class="durum-alani">
-            <span class="yuklenme"></span>
-            <p>{t("kurulumRaporu.yukleniyor")}</p>
-          </div>
+          {#if iskeletGoster}
+            <div class="gruplar" aria-busy="true" aria-label={t("kurulumRaporu.yukleniyor")}>
+              <div class="kart">
+                {#each [0, 1, 2, 3] as i (i)}
+                  <div class="ay-iskelet">
+                    <span class="ay-iskelet-daire parilti"></span>
+                    <span class="ay-iskelet-metin">
+                      <span class="ay-iskelet-satir parilti" style:width="{46 + i * 11}%"></span>
+                      <span class="ay-iskelet-satir kisa parilti"></span>
+                    </span>
+                  </div>
+                {/each}
+              </div>
+            </div>
+          {:else}
+            <div class="durum-alani" aria-busy="true"></div>
+          {/if}
         {:else if kurulum.hata && kurulum.satirlar.length === 0}
           <div class="durum-alani">
             <p>{kurulum.hata}</p>

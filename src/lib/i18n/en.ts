@@ -17,6 +17,12 @@ import { enAyarlar } from "./en-ayarlar";
 import { enMedya } from "./en-medya";
 import { enGezinti } from "./en-gezinti";
 import { enMesajbilgi } from "./en-mesajbilgi";
+import { enGorunum2 } from "./en-gorunum2";
+import { enOda2 } from "./en-oda2";
+import { enListe } from "./en-liste";
+import { enMedya2 } from "./en-medya2";
+import { enKesfet } from "./en-kesfet";
+import { enGizlilik } from "./en-gizlilik";
 import type { Anahtar } from "./tr";
 
 export const en: Record<Anahtar, string> = {
@@ -287,13 +293,7 @@ export const en: Record<Anahtar, string> = {
   "gorunum.acik": "Light",
   "gorunum.amoled": "AMOLED black",
   "gorunum.amoledAlt": "In dark theme, surfaces become pure black; saves battery on OLED screens.",
-  "gorunum.deneysel": "Experimental",
-  "gorunum.saydam": "Transparency",
-  "gorunum.saydamAlt": "The app background lets the desktop wallpaper through. May cost some smoothness.",
   "gorunum.saydamKapali": "Off",
-  "gorunum.saydamOnayAlt": "Window transparency can only change when the window opens. If you confirm, rubychat will restart itself.",
-  "gorunum.saydamOnay": "Confirm and restart",
-  "gorunum.saydamVazgec": "Cancel",
   "gorunum.saydamBaslatiliyor": "Restarting…",
   "gorunum.vurgu": "Accent colour",
   "gorunum.ozelRenk": "Custom colour",
@@ -899,4 +899,10 @@ export const en: Record<Anahtar, string> = {
   ...enMedya,
   ...enGezinti,
   ...enMesajbilgi,
+  ...enGorunum2,
+  ...enOda2,
+  ...enListe,
+  ...enMedya2,
+  ...enKesfet,
+  ...enGizlilik,
 };

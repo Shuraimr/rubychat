@@ -75,7 +75,6 @@ export const enAyarlar: Record<keyof typeof trAyarlar, string> = {
   "ayarlar.betaKilitli": "Always on in beta",
   "ayarlar.izinYuklenemedi": "Couldn't check notification permission.",
   "ayarlar.bilgiYukleniyor": "Loading chat info…",
-  "ayarlar.saydamHata": "Couldn't apply transparency. Try again.",
   "ayarlar.odaAdiKaydet": "Save",
   "ayarlar.yukleniyor": "Loading…",
 };

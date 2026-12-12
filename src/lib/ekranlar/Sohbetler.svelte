@@ -14,10 +14,9 @@
   import BosDurum from "../bilesenler/BosDurum.svelte";
   import EsitlemeSeridi from "../bilesenler/EsitlemeSeridi.svelte";
   import Ikon from "../bilesenler/Ikon.svelte";
+  import Secici from "../bilesenler/Secici.svelte";
   import Zil from "../bilesenler/Zil.svelte";
-  import KlasorGostergesi from "../bilesenler/KlasorGostergesi.svelte";
   import KlasorSekmeleri, { type Sekme } from "../bilesenler/KlasorSekmeleri.svelte";
-  import { hareketVar } from "../hareket";
   import { tercihler } from "../durum/tercihler.svelte";
   import { klavye } from "../klavyeKisayol.svelte";
   import Maskot from "../bilesenler/Maskot.svelte";
@@ -34,7 +33,7 @@
   import { altKaydirma, kabuk } from "../durum/kabuk.svelte";
   import { istekler } from "../durum/istekler.svelte";
   import Avatar from "../bilesenler/Avatar.svelte";
-  import { odalar, type Suzgec } from "../durum/odalar.svelte";
+  import { odalar, type Siralama, type Suzgec } from "../durum/odalar.svelte";
   import { onYukle } from "../durum/onYukle.svelte";
   import { sohbetChipleri, type SekmeId } from "../durum/sohbetChipleri.svelte";
   import { t, type Anahtar as TrAnahtar } from "../i18n";
@@ -140,7 +139,7 @@
   let secili = $state<string>("tumu");
   /** Fractional folder position while the finger swipes (drives the tab indicator) · Parmak kaydırırken kesirli klasör konumu (sekme göstergesini sürer) */
   let ilerleme = $state(0);
-  /** True while the user is actively swiping horizontally between folders on phone · Telefonda kullanıcı klasörler arasında yatay kaydırırken true */
+  /** True while the finger drags between folders: the tab strip then follows the finger 1:1 · Parmak klasörler arasında sürüklerken true: sekme şeridi o sırada parmağı birebir izler */
   let klasorKaydiriliyor = $state(false);
 
   // Spaces are tabs only on phones: the rail already reaches "Alanlar" on the wider shapes (no repeated destinations).
@@ -157,7 +156,6 @@
     }
     return sonuc;
   });
-  const gostergeAcik = $derived(telefon && sohbetChipleri.klasorKaydir && sekmeler.length > 1 && klasorKaydiriliyor);
   // A tab that disappeared (hidden, space left) falls back to "Tümü". · Kaybolan sekme "Tümü"ne düşer.
   $effect(() => {
     if (!sekmeler.some((s) => s.id === secili)) secili = "tumu";
@@ -188,6 +186,20 @@
 
   const hata = $derived(odalar.esitleme.durum === "hata" && !odalar.ilkListeGeldi);
   const cevrimdisiBos = $derived(odalar.esitleme.durum === "cevrimdisi" && !odalar.ilkListeGeldi);
+
+  // Sort options shared across all folders (shown at the top of the folder editor). · Tüm klasörler için ortak sıralama seçenekleri (klasör düzenleyicisinin üstünde gösterilir).
+  const siralamalar = $derived<{ id: Siralama; ad: string }[]>([
+    { id: "son", ad: t("liste.siraSon") },
+    { id: "ad", ad: t("liste.siraAd") },
+    { id: "okunmamis", ad: t("liste.siraOkunmamis") },
+  ]);
+  const siralamaAciklama = $derived(
+    odalar.siralama === "ad"
+      ? t("liste.siraAdAlt")
+      : odalar.siralama === "okunmamis"
+        ? t("liste.siraOkunmamisAlt")
+        : t("liste.siraSonAlt"),
+  );
 </script>
 
 <div class="sohbetler">
@@ -212,22 +224,17 @@
         </header>
       </div>
       <div class="klasor-bolgesi">
-        <div class="tepsi" class:gosterge-gizli={gostergeAcik} inert={gostergeAcik}>
+        <div class="tepsi">
           <!-- Editing the folders lives at the end of the folder strip itself (it used to be a sliders icon in the title row, far from
                what it edits). Holding a tab opens the same editor.
                Klasörleri düzenlemek klasör şeridinin kendi sonunda (eskiden başlık satırında, düzenlediği şeyden uzakta bir ayar simgesiydi).
                Bir sekmeyi basılı tutmak da aynı düzenleyiciyi açar. -->
           <div class="tepsi-satir">
-            <KlasorSekmeleri {sekmeler} {secili} {ilerleme} sec={sekmeSec} duzenle={() => (cipDuzenle = true)} />
+            <KlasorSekmeleri {sekmeler} {secili} {ilerleme} kayiyor={klasorKaydiriliyor} sec={sekmeSec} duzenle={() => (cipDuzenle = true)} />
             <button class="klasor-duzenle" aria-label={t("sohbetler.cipEkle")} title={t("sohbetler.cipEkle")} onclick={() => (cipDuzenle = true)}><Ikon ad="kalem" boyut={18} /></button>
           </div>
           {#if !telefon}<EsitlemeSeridi />{/if}
         </div>
-        {#if telefon && sekmeler.length > 1}
-          <div class="gosterge-yer" aria-hidden="true">
-            <KlasorGostergesi toplam={sekmeler.length} {ilerleme} gorunur={gostergeAcik} />
-          </div>
-        {/if}
       </div>
       {#if telefon}<div class="esitleme-sar"><EsitlemeSeridi /></div>{/if}
     </div>
@@ -240,7 +247,7 @@
       {secili}
       sec={sekmeSec}
       ilerle={(f) => (ilerleme = f)}
-      kaydirmaDegis={(aktif) => (klasorKaydiriliyor = aktif && hareketVar())}
+      kaydirmaDegis={(aktif) => (klasorKaydiriliyor = aktif)}
       kilitli={telefon && !sohbetChipleri.klasorKaydir}
       sinirli={telefon && sohbetChipleri.klasorKaydir}
     >
@@ -308,27 +315,36 @@
 
 {#if cipDuzenle}
   <AltSayfa baslik={t("sohbetler.cipBaslik")} onkapat={() => (cipDuzenle = false)}>
-    <p class="cip-alt">{t("sohbetler.cipAlt")}</p>
-    <div class="cip-liste">
-      {#each sohbetChipleri.sira as id, i (id)}
+    <section class="siralama-bolum" aria-labelledby="siralama-baslik">
+      <h3 id="siralama-baslik" class="cip-baslik">{t("liste.siralama")}</h3>
+      <Secici secenekler={siralamalar} deger={odalar.siralama} sec={(v) => odalar.siralamaYaz(v)} etiket={t("liste.siralama")} />
+      <p class="cip-alt">{siralamaAciklama}</p>
+    </section>
+    <div class="cip-ayirici" aria-hidden="true"></div>
+    <section class="klasor-duzen-bolum" aria-labelledby="klasorler-baslik">
+      <h3 id="klasorler-baslik" class="cip-baslik">{t("liste.klasorler")}</h3>
+      <p class="cip-alt">{t("sohbetler.cipAlt")}</p>
+      <div class="cip-liste">
+        {#each sohbetChipleri.sira as id, i (id)}
+          <div class="cip-satir">
+            <span class="cip-ad">{t(adlar[id])}</span>
+            <button class="simge-dugme" aria-label={t("sohbetler.yukari")} disabled={i < 2} onclick={() => sohbetChipleri.tasi(id, -1)}><Ikon ad="yukari" boyut={20} /></button>
+            <button class="simge-dugme" aria-label={t("sohbetler.asagi")} disabled={i === 0 || i === sohbetChipleri.sira.length - 1} onclick={() => sohbetChipleri.tasi(id, 1)}><Ikon ad="asagi" boyut={20} /></button>
+            <Anahtar acik={!sohbetChipleri.gizli.includes(id)} degis={(v) => sohbetChipleri.goster(id, v)} etiket={t(adlar[id])} kilitli={id === "tumu"} />
+          </div>
+        {/each}
         <div class="cip-satir">
-          <span class="cip-ad">{t(adlar[id])}</span>
-          <button class="simge-dugme" aria-label={t("sohbetler.yukari")} disabled={i < 2} onclick={() => sohbetChipleri.tasi(id, -1)}><Ikon ad="yukari" boyut={20} /></button>
-          <button class="simge-dugme" aria-label={t("sohbetler.asagi")} disabled={i === 0 || i === sohbetChipleri.sira.length - 1} onclick={() => sohbetChipleri.tasi(id, 1)}><Ikon ad="asagi" boyut={20} /></button>
-          <Anahtar acik={!sohbetChipleri.gizli.includes(id)} degis={(v) => sohbetChipleri.goster(id, v)} etiket={t(adlar[id])} kilitli={id === "tumu"} />
+          <span class="cip-ad cip-metinli"><strong>{t("sohbetler.alanSekmeleri")}</strong><small>{t("sohbetler.alanSekmeleriAlt")}</small></span>
+          <Anahtar acik={sohbetChipleri.alanSekmeleri} degis={(v) => sohbetChipleri.alanSekmeleriYaz(v)} etiket={t("sohbetler.alanSekmeleri")} />
         </div>
-      {/each}
-      <div class="cip-satir">
-        <span class="cip-ad cip-metinli"><strong>{t("sohbetler.alanSekmeleri")}</strong><small>{t("sohbetler.alanSekmeleriAlt")}</small></span>
-        <Anahtar acik={sohbetChipleri.alanSekmeleri} degis={(v) => sohbetChipleri.alanSekmeleriYaz(v)} etiket={t("sohbetler.alanSekmeleri")} />
+        {#if telefon}
+          <div class="cip-satir">
+            <span class="cip-ad cip-metinli"><strong>{t("sohbetler.klasorKaydir")}</strong><small>{t("gezinti.klasorKaydirAlt")}</small></span>
+            <Anahtar acik={sohbetChipleri.klasorKaydir} degis={(v) => sohbetChipleri.klasorKaydirYaz(v)} etiket={t("sohbetler.klasorKaydir")} />
+          </div>
+        {/if}
       </div>
-      {#if telefon}
-        <div class="cip-satir">
-          <span class="cip-ad cip-metinli"><strong>{t("sohbetler.klasorKaydir")}</strong><small>{t("gezinti.klasorKaydirAlt")}</small></span>
-          <Anahtar acik={sohbetChipleri.klasorKaydir} degis={(v) => sohbetChipleri.klasorKaydirYaz(v)} etiket={t("sohbetler.klasorKaydir")} />
-        </div>
-      {/if}
-    </div>
+    </section>
   </AltSayfa>
 {/if}
 
@@ -355,9 +371,7 @@
   @media (hover: hover) { .klasor-duzenle:hover { color: var(--yazi); background: color-mix(in srgb, var(--yuzey-3) 60%, transparent); } }
   .ust-eylemler { flex: none; display: inline-flex; align-items: center; gap: 8px; }
   .klasor-bolgesi { position: relative; }
-  .tepsi { margin: 0 12px 8px; overflow: hidden; border-radius: 28px; background: var(--yuzey-2); box-shadow: var(--kat-2); transition: opacity var(--sure-orta) var(--egri-cikis), transform var(--sure-orta) var(--egri-ac); }
-  .tepsi.gosterge-gizli { opacity: 0; transform: scale3d(.78, .86, 1); pointer-events: none; transition-duration: var(--sure-cikis); }
-  .gosterge-yer { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+  .tepsi { margin: 0 12px 8px; overflow: hidden; border-radius: 28px; background: var(--panel-zemin); box-shadow: var(--kat-2); transition: opacity var(--sure-orta) var(--egri-cikis), transform var(--sure-orta) var(--egri-ac); }
   /* The sync strip is the tray's lower storey. · Eşitleme şeridi tepsinin alt katıdır. */
   .tepsi :global(.serit) { border-bottom: 0; border-top: 1px solid var(--kenar-ince); }
 
@@ -407,7 +421,7 @@
     pointer-events: auto;
     margin: 0;
     border-radius: 24px;
-    background: color-mix(in srgb, var(--yuzey-2) 88%, transparent);
+    background: var(--panel-zemin);
     border: 1px solid color-mix(in srgb, var(--kenar) 65%, transparent);
     box-shadow: inset 0 1px 0 var(--yuzen-parlak), inset 0 0 0 1px var(--yuzen-ic), var(--kat-1), var(--kat-2);
   }
@@ -439,6 +453,9 @@
   .i-cizgiler { flex: 1; display: grid; gap: .5rem; }
   .i-cizgiler span { height: .75rem; border-radius: .375rem; }
 
+  .siralama-bolum, .klasor-duzen-bolum { display: grid; gap: 8px; min-width: 0; }
+  .cip-baslik { font-size: .8125rem; font-weight: 600; color: var(--yazi-2); letter-spacing: .01em; }
+  .cip-ayirici { height: 1px; background: var(--kenar-ince); }
   .cip-alt { font-size: .875rem; color: var(--yazi-2); }
   .cip-liste { display: grid; }
   .cip-satir { display: flex; align-items: center; gap: 4px; min-height: 3.5rem; border-bottom: 1px solid var(--kenar-ince); }

@@ -4,10 +4,18 @@
   Ben › Güvenlik (tasarım bölüm 12d): cihaz doğrulama, kurtarma anahtarı, anahtar yedeği, gizli bilgilerin yeri ve etkin oturumlar.
   Ortak Material ayar gruplarını, onaylı tehlikeli eylemleri (anahtar yenileme, oturum kapatma) ve satır içi hata kurtarmayı kullanır.
 -->
-<script lang="ts">
-  import { onDestroy, onMount } from "svelte";
-  import { cihazCikis, cihazYenidenAdlandir, kurtarmaSifirla, oturumlarListele, yedekAyarla } from "../api/komutlar";
+<script lang="ts" module>
   import type { OturumCihazi } from "../api/tipler";
+
+  // Per-account SWR cache so reopening Güvenlik renders known devices on frame 0 and refreshes quietly.
+  // Hesap başına SWR önbelleği: Güvenlik yeniden açılınca bilinen cihazlar 0. karede çizilir ve arkada tazelenir.
+  let cihazSahip = "";
+  let cihazOnbellek: OturumCihazi[] | null = null;
+</script>
+
+<script lang="ts">
+  import { onDestroy, onMount, untrack } from "svelte";
+  import { cihazCikis, cihazYenidenAdlandir, kurtarmaSifirla, oturumlarListele, yedekAyarla } from "../api/komutlar";
   import AltSayfa from "../bilesenler/AltSayfa.svelte";
   import Anahtar from "../bilesenler/Anahtar.svelte";
   import Baslik from "../bilesenler/Baslik.svelte";
@@ -68,8 +76,13 @@
   }
 
   // ---- My sessions (devices) · Oturumlarım (cihazlar) ----
-  let cihazlar = $state<OturumCihazi[] | null>(null);
-  let cihazYukleniyor = $state(true);
+  const hesapId = untrack(() => oturum.ben?.kullaniciId ?? "");
+  if (cihazSahip !== hesapId) {
+    cihazSahip = hesapId;
+    cihazOnbellek = null;
+  }
+  let cihazlar = $state<OturumCihazi[] | null>(cihazOnbellek);
+  let cihazYukleniyor = $state(!cihazOnbellek);
   let cihazIskelet = $state(false);
   let cihazHata = $state<FormHata | null>(null);
   let iskeletTimer: ReturnType<typeof setTimeout> | undefined;
@@ -85,9 +98,10 @@
     }
     try {
       const sonuc = await zamanAsimli(oturumlarListele());
+      if (cihazSahip === hesapId) cihazOnbellek = sonuc;
       if (!kapandi) cihazlar = sonuc;
     } catch (e) {
-      if (!kapandi) cihazHata = hataCoz(e);
+      if (!kapandi && !cihazlar) cihazHata = hataCoz(e);
     } finally {
       clearTimeout(iskeletTimer);
       if (!kapandi) {
@@ -200,7 +214,7 @@
             ton={g.yedek === "acik" ? "tamam" : g.yedek === "yukleniyor" ? "bekliyor" : "notr"}
           />
           <div class="ay-satir">
-            <span class="ay-simge" style:--r="var(--tas-ametist)"><Ikon ad="bulut" boyut={20} /></span>
+            <span class="ay-simge"><Ikon ad="bulut" boyut={20} /></span>
             <span class="ay-metin"><strong>{t("guvenlik.yedekAc")}</strong><span>{t("guvenlik.yedekAcAlt")}</span></span>
             <Anahtar acik={g.yedek !== "kapali"} degis={(v) => void yedekDegis(v)} etiket={t("guvenlik.yedekAc")} kilitli={yedekMesgul || g.kurtarma === "kapali"} />
           </div>
@@ -211,7 +225,7 @@
           />
           {#if g.kurtarma === "hazir"}
             <div class="ay-satir">
-              <span class="ay-simge" style:--r="var(--tas-kehribar)"><Ikon ad="anahtar" boyut={20} /></span>
+              <span class="ay-simge"><Ikon ad="anahtar" boyut={20} /></span>
               <span class="ay-metin"><strong>{t("guvenlik.anahtarSifirla")}</strong><span>{t("guvenlik.anahtarSifirlaAlt")}</span></span>
               <button type="button" class="buton cizgili kucuk" disabled={sifirlaMesgul} onclick={() => (sifirlaOnay = true)}>
                 {#if sifirlaMesgul}<span class="yuklenme"></span>{/if}{t("guvenlik.sifirla")}
@@ -247,14 +261,14 @@
               </div>
             {/each}
           {:else}
-            <p class="ay-not">{t("guvenlik.oturumlarYukleniyor")}</p>
+            <div class="cihaz-yer" aria-busy="true" aria-label={t("guvenlik.oturumlarYukleniyor")}></div>
           {/if}
         {:else if cihazlar.length === 0}
           <BosDurum maskot="kilit" boyut={80} baslik={t("ayarlar.oturumlarBos")} metin={t("ayarlar.oturumlarBosAlt")} />
         {:else}
           {#each cihazlar as c (c.cihazId)}
             <div class="cihaz">
-              <span class="ay-simge" class:notr={!c.buCihaz} style:--r={c.buCihaz ? "var(--tas-safir)" : undefined}><Ikon ad="cihaz" boyut={20} /></span>
+              <span class="ay-simge" class:etkin={c.buCihaz}><Ikon ad="cihaz" boyut={20} /></span>
               <div class="cihaz-metin">
                 <strong>{c.ad ?? c.cihazId}{#if c.buCihaz} <span class="cip ton sade">{t("guvenlik.buCihaz")}</span>{/if}</strong>
                 <small class="mono">{c.cihazId}</small>
@@ -358,6 +372,7 @@
 
 <style>
   .cihaz { display: flex; align-items: flex-start; gap: 1rem; padding: .875rem 1rem; }
+  .cihaz-yer { min-height: 12.75rem; }
   .cihaz-metin { flex: 1; min-width: 0; display: grid; gap: 3px; justify-items: start; }
   .cihaz-metin strong { font-size: .9375rem; font-weight: 600; overflow-wrap: anywhere; }
   .cihaz-metin small { font-size: .8125rem; color: var(--yazi-2); }

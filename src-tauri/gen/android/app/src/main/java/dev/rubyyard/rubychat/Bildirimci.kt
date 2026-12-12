@@ -8,8 +8,12 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.BitmapShader
 import android.graphics.Canvas
+import android.graphics.Matrix
 import android.graphics.Paint
+import android.graphics.Shader
 import android.media.AudioAttributes
 import android.media.RingtoneManager
 import android.os.Build
@@ -45,11 +49,14 @@ object Bildirimci {
   private const val ZEMIN = 0xFF1F2A4D.toInt() // --ton
   private const val YAZI = 0xFFD6DFFF.toInt() // --ton-ustu
   private const val VURGU = 0xFF9DB4FF.toInt() // --vurgu
+  private const val AVATAR_BOYUT = 96
+  private const val AVATAR_YARICAP = 24f // 25% rounded square matching Avatar.svelte · Avatar.svelte ile eşleşen %25 yuvarlatılmış kare
 
-  private class Mesaj(val gonderen: String?, val metin: String, val zaman: Long, val olayId: String)
+  private class Mesaj(val gonderen: String?, val metin: String, val zaman: Long, val olayId: String, val avatar: Bitmap?)
 
   private val gecmis = HashMap<String, MutableList<Mesaj>>()
   private val odaAdlari = HashMap<String, String>()
+  private val odaAvatarlari = HashMap<String, Bitmap>()
   private val ana = Handler(Looper.getMainLooper())
 
   @Volatile private var onPlanda = false
@@ -141,20 +148,65 @@ object Bildirimci {
     nm.createNotificationChannels(listOf(mesajlar, aramalar))
   }
 
-  /** Round-cornered letter avatar in the app's own colours (the room avatar image is not sent to native code). */
-  /** Uygulamanın kendi renklerinde yuvarlak köşeli harf avatarı (oda avatar resmi yerel koda gönderilmiyor). */
+  /** Round-cornered letter avatar fallback in the app's own colours. */
+  /** Uygulamanın kendi renklerinde yuvarlak köşeli harf avatarı yedeği. */
   private fun harfAvatar(ad: String): Bitmap {
-    val b = Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888)
+    val b = Bitmap.createBitmap(AVATAR_BOYUT, AVATAR_BOYUT, Bitmap.Config.ARGB_8888)
     val c = Canvas(b)
     val boya = Paint(Paint.ANTI_ALIAS_FLAG)
     boya.color = ZEMIN
-    c.drawRoundRect(0f, 0f, 96f, 96f, 24f, 24f, boya)
+    c.drawRoundRect(0f, 0f, AVATAR_BOYUT.toFloat(), AVATAR_BOYUT.toFloat(), AVATAR_YARICAP, AVATAR_YARICAP, boya)
     boya.color = YAZI
-    boya.textSize = 48f
+    boya.textSize = AVATAR_BOYUT / 2f
     boya.textAlign = Paint.Align.CENTER
     val harf = ad.trim().firstOrNull { it.isLetterOrDigit() }?.uppercaseChar()?.toString() ?: "?"
-    c.drawText(harf, 48f, 48f - (boya.descent() + boya.ascent()) / 2f, boya)
+    c.drawText(harf, AVATAR_BOYUT / 2f, AVATAR_BOYUT / 2f - (boya.descent() + boya.ascent()) / 2f, boya)
     return b
+  }
+
+  /**
+   * Decodes thumbnail bytes into a centre-cropped, anti-aliased rounded-square bitmap matching the app's avatar shape.
+   * Returns null on missing / corrupt / unsupported bytes so callers fall back to [harfAvatar].
+   * Küçük resim baytlarını uygulamanın avatar biçimine uygun, ortadan kırpılmış, yumuşak köşeli yuvarlatılmış kareye çözer.
+   * Eksik / bozuk / desteklenmeyen baytlarda null döner; çağıranlar [harfAvatar] yedeğine düşer.
+   */
+  private fun resimAvatar(bayt: ByteArray?): Bitmap? {
+    if (bayt == null || bayt.isEmpty()) return null
+    val ham = try {
+      val olcu = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+      BitmapFactory.decodeByteArray(bayt, 0, bayt.size, olcu)
+      if (olcu.outWidth <= 0 || olcu.outHeight <= 0) return null
+      var ornek = 1
+      while (olcu.outWidth / (ornek * 2) >= AVATAR_BOYUT && olcu.outHeight / (ornek * 2) >= AVATAR_BOYUT) {
+        ornek *= 2
+      }
+      BitmapFactory.decodeByteArray(bayt, 0, bayt.size, BitmapFactory.Options().apply { inSampleSize = ornek })
+    } catch (_: Throwable) {
+      null
+    } ?: return null
+    try {
+      val cikti = Bitmap.createBitmap(AVATAR_BOYUT, AVATAR_BOYUT, Bitmap.Config.ARGB_8888)
+      val c = Canvas(cikti)
+      // BitmapShader + drawRoundRect gives smooth anti-aliased corners (Canvas.clipPath produces jagged edges on software bitmaps).
+      // BitmapShader + drawRoundRect yumuşak köşeler verir (Canvas.clipPath yazılım bitmaplerinde tırtıklı kenar bırakır).
+      val kenar = minOf(ham.width, ham.height).toFloat()
+      val olcek = AVATAR_BOYUT / kenar
+      val matris = Matrix().apply {
+        setTranslate(-(ham.width - kenar) / 2f, -(ham.height - kenar) / 2f)
+        postScale(olcek, olcek)
+      }
+      val boya = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
+        shader = BitmapShader(ham, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply {
+          setLocalMatrix(matris)
+        }
+      }
+      c.drawRoundRect(0f, 0f, AVATAR_BOYUT.toFloat(), AVATAR_BOYUT.toFloat(), AVATAR_YARICAP, AVATAR_YARICAP, boya)
+      return cikti
+    } catch (_: Throwable) {
+      return null
+    } finally {
+      ham.recycle()
+    }
   }
 
   private fun odayiAcNiyeti(ctx: Context, odaId: String): PendingIntent {
@@ -174,15 +226,31 @@ object Bildirimci {
 
   @JvmStatic
   @SuppressLint("MissingPermission")
-  fun goster(ctx: Context, odaId: String, odaAd: String, gonderen: String, metin: String, zaman: Long, arama: Boolean, olayId: String) {
+  fun goster(
+    ctx: Context,
+    odaId: String,
+    odaAd: String,
+    gonderen: String,
+    metin: String,
+    zaman: Long,
+    arama: Boolean,
+    olayId: String,
+    gonderenAvatar: ByteArray?,
+    odaAvatar: ByteArray?,
+  ) {
     if (!izinVar(ctx)) return
     val uygulama = ctx.applicationContext
     kanallariKur(uygulama)
+    val gonderenResim = resimAvatar(gonderenAvatar)
+    val odaResim = resimAvatar(odaAvatar)
     if (arama) {
-      aramaBildirimi(uygulama, odaId, gonderen, olayId)
+      aramaBildirimi(uygulama, odaId, gonderen, olayId, gonderenResim ?: odaResim)
     } else {
       synchronized(odaAdlari) { odaAdlari[odaId] = odaAd }
-      mesajEkle(odaId, Mesaj(gonderen, metin, zaman, olayId))
+      if (odaResim != null) {
+        synchronized(odaAvatarlari) { odaAvatarlari[odaId] = odaResim }
+      }
+      mesajEkle(odaId, Mesaj(gonderen, metin, zaman, olayId, gonderenResim))
       mesajBildirimi(uygulama, odaId, odaAd)
     }
   }
@@ -201,9 +269,10 @@ object Bildirimci {
     if (liste.isEmpty()) return
     val ben = Person.Builder().setName(Dil.sec(ctx, "Sen", "You")).build()
     val stil = NotificationCompat.MessagingStyle(ben)
-    // DM: the sender is the room name. Group: show the room as the conversation title.
-    // DM: gönderen oda adıdır. Grup: odayı konuşma başlığı olarak göster.
-    val grup = liste.any { it.gonderen != null && it.gonderen != odaAd }
+    val odaResim = synchronized(odaAvatarlari) { odaAvatarlari[odaId] }
+    // DM: the sender is the room name. Group: show the room as the conversation title and its avatar as the conversation icon.
+    // DM: gönderen oda adıdır. Grup: odayı konuşma başlığı, oda resmini de konuşma simgesi olarak göster.
+    val grup = odaResim != null || liste.any { it.gonderen != null && it.gonderen != odaAd }
     if (grup) {
       // Explicit calls: these builder-style setters return the style, so Kotlin does not treat them as property setters.
       // Açık çağrılar: bu kurucu tarzı ayarlayıcılar stili döndürür; Kotlin bunları özellik ayarlayıcısı saymaz.
@@ -211,10 +280,15 @@ object Bildirimci {
       stil.setGroupConversation(true)
     }
     for (m in liste) {
-      val kisi = m.gonderen?.let { Person.Builder().setName(it).setIcon(IconCompat.createWithBitmap(harfAvatar(it))).build() }
+      val kisi = m.gonderen?.let {
+        val simge = m.avatar ?: harfAvatar(it)
+        Person.Builder().setName(it).setIcon(IconCompat.createWithBitmap(simge)).build()
+      }
       stil.addMessage(NotificationCompat.MessagingStyle.Message(m.metin, m.zaman, kisi))
     }
     val son = liste.last()
+    val sonGonderenResim = liste.lastOrNull { it.avatar != null }?.avatar
+    val buyukSimge = if (grup) odaResim ?: harfAvatar(odaAd) else sonGonderenResim ?: harfAvatar(odaAd)
     val yanit = NotificationCompat.Action.Builder(R.drawable.ic_bildirim, Dil.sec(ctx, "Yanıtla", "Reply"), eylemNiyeti(ctx, EYLEM_YANIT, odaId, son.olayId, true))
       .addRemoteInput(RemoteInput.Builder(YANIT_ANAHTARI).setLabel(Dil.sec(ctx, "Yanıtla", "Reply")).build())
       .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_REPLY)
@@ -226,6 +300,7 @@ object Bildirimci {
       .build()
     val bildirim = NotificationCompat.Builder(ctx, KANAL_MESAJ)
       .setSmallIcon(R.drawable.ic_bildirim)
+      .setLargeIcon(buyukSimge)
       .setColor(VURGU)
       .setStyle(stil)
       .setCategory(NotificationCompat.CATEGORY_MESSAGE)
@@ -243,10 +318,11 @@ object Bildirimci {
   }
 
   @SuppressLint("MissingPermission")
-  private fun aramaBildirimi(ctx: Context, odaId: String, arayan: String, olayId: String) {
+  private fun aramaBildirimi(ctx: Context, odaId: String, arayan: String, olayId: String, arayanResim: Bitmap?) {
     val ac = odayiAcNiyeti(ctx, odaId)
     val yapi = NotificationCompat.Builder(ctx, KANAL_ARAMA)
       .setSmallIcon(R.drawable.ic_bildirim)
+      .setLargeIcon(arayanResim ?: harfAvatar(arayan))
       .setColor(VURGU)
       .setContentTitle(arayan)
       .setContentText(Dil.sec(ctx, "Gelen sesli arama", "Incoming voice call"))
@@ -273,6 +349,7 @@ object Bildirimci {
   fun temizle(ctx: Context, odaId: String) {
     synchronized(gecmis) { gecmis.remove(odaId) }
     synchronized(odaAdlari) { odaAdlari.remove(odaId) }
+    synchronized(odaAvatarlari) { odaAvatarlari.remove(odaId) }
     val nm = NotificationManagerCompat.from(ctx)
     nm.cancel(odaId.hashCode())
     nm.cancel(odaId.hashCode() + 1)
@@ -284,6 +361,7 @@ object Bildirimci {
   fun hepsiniTemizle(ctx: Context) {
     synchronized(gecmis) { gecmis.clear() }
     synchronized(odaAdlari) { odaAdlari.clear() }
+    synchronized(odaAvatarlari) { odaAvatarlari.clear() }
     NotificationManagerCompat.from(ctx).cancelAll()
   }
 
@@ -291,7 +369,7 @@ object Bildirimci {
   /** Satır içi yanıttan sonra: kendi satırımızı ekle; kart onu göstersin ve yanıt dönen simgesi dursun. */
   fun yanitEklendi(ctx: Context, odaId: String, metin: String) {
     val odaAd = synchronized(odaAdlari) { odaAdlari[odaId] } ?: ""
-    mesajEkle(odaId, Mesaj(null, metin, System.currentTimeMillis(), ""))
+    mesajEkle(odaId, Mesaj(null, metin, System.currentTimeMillis(), "", null))
     kanallariKur(ctx)
     mesajBildirimi(ctx.applicationContext, odaId, odaAd)
   }

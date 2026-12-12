@@ -26,3 +26,5 @@ pub mod uyeler;
 pub mod yerel_arama;
 pub mod zaman;
 pub mod olay_bilgisi;
+pub mod yazanlar;
+pub mod gizlilik;

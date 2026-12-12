@@ -5,11 +5,12 @@
 //!  - tek çalışan kopya: aynı şifreleme deposundaki iki süreç birbirinin anahtarlarını bozardı; ikinci açılış ilk pencereyi gösterir.
 //!  - masaüstü portalıyla sistem bildirimi; Flatpak içinde ek izin istemez.
 
+use gtk::gdk_pixbuf::Pixbuf;
 use tauri::{AppHandle, Emitter, Manager};
 use tracing::warn;
 use webkit2gtk::{
-    gio::{self, BusType, Cancellable, DBusCallFlags, DBusConnection, DBusNodeInfo, DBusSignalFlags},
-    glib::{self, ToVariant, Variant, VariantDict},
+    gio::{self, BusType, Cancellable, DBusCallFlags, DBusConnection, DBusNodeInfo, DBusSignalFlags, MemoryInputStream},
+    glib::{self, Bytes, ToVariant, Variant, VariantDict},
 };
 
 const KIMLIK: &str = "dev.rubyyard.rubychat";
@@ -284,14 +285,47 @@ fn portal(yontem: &str, arg: &Variant) -> Result<(), glib::Error> {
         .map(|_| ())
 }
 
+/// Ensures portal notification icon bytes are PNG or JPEG (converting WebP/GIF/etc. to PNG so every daemon accepts them).
+/// Portal bildirim simgesi baytlarının PNG ya da JPEG olmasını sağlar (WebP/GIF vb. PNG'ye çevrilir; her bildirim servisi kabul etsin).
+fn bildirim_simgesi_hazirla(bayt: &[u8]) -> Option<Vec<u8>> {
+    if bayt.is_empty() {
+        return None;
+    }
+    if bayt.starts_with(&[0x89, b'P', b'N', b'G']) || bayt.starts_with(&[0xFF, 0xD8]) {
+        return Some(bayt.to_vec());
+    }
+    let akis = MemoryInputStream::from_bytes(&Bytes::from(bayt));
+    let pb = Pixbuf::from_stream(&akis, Cancellable::NONE).ok()?;
+    pb.save_to_bufferv("png", &[("compression", "1")]).ok()
+}
+
 /// One notification per room: a newer message replaces it. · Oda başına bir bildirim: yeni mesaj eskisinin yerine geçer.
-pub fn bildirim_goster(oda_id: &str, baslik: &str, metin: &str) {
-    let d = VariantDict::new(None);
-    d.insert("title", baslik);
-    d.insert("body", metin);
-    d.insert("default-action", "ac");
-    let arg = Variant::tuple_from_iter([oda_id.to_variant(), d.end()]);
-    match portal("AddNotification", &arg) {
+pub fn bildirim_goster(oda_id: &str, baslik: &str, metin: &str, simge: Option<&[u8]>) {
+    let hazir_simge = simge.and_then(bildirim_simgesi_hazirla);
+    let yolla = |ikon: Option<&Vec<u8>>| {
+        let d = VariantDict::new(None);
+        d.insert("title", baslik);
+        d.insert("body", metin);
+        d.insert("default-action", "ac");
+        if let Some(bayt) = ikon {
+            // Serialized GBytesIcon: `(sv)` with tag `"bytes"` and `ay` image payload, per org.freedesktop.portal.Notification.
+            // `insert_value` inserts `(sv)` directly into `a{sv}` without double-boxing it as `v`.
+            // Serileştirilmiş GBytesIcon: org.freedesktop.portal.Notification gereği `"bytes"` etiketi ve `ay` resim verisiyle `(sv)`.
+            // `insert_value`, `(sv)` değerini `v` içine iki kez sarmadan doğrudan `a{sv}` sözlüğüne koyar.
+            let gicon = Variant::tuple_from_iter(["bytes".to_variant(), Variant::from_variant(&bayt.to_variant())]);
+            d.insert_value("icon", &gicon);
+        }
+        let arg = Variant::tuple_from_iter([oda_id.to_variant(), d.end()]);
+        portal("AddNotification", &arg)
+    };
+    let sonuc = match yolla(hazir_simge.as_ref()) {
+        Ok(()) => Ok(()),
+        // If a portal rejects the bytes icon (e.g. older daemon), fall back to showing the notification without an icon.
+        // Portal bayt simgesini reddederse (ör. eski servis), bildirimi simgesiz göstermeye düş.
+        Err(_) if hazir_simge.is_some() => yolla(None),
+        Err(e) => Err(e),
+    };
+    match sonuc {
         Ok(_) => {
             GOSTERILEN.lock().unwrap_or_else(|e| e.into_inner()).insert(oda_id.to_owned());
         }

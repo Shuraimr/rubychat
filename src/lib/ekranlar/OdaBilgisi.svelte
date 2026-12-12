@@ -15,7 +15,7 @@
   import Avatar from "../bilesenler/Avatar.svelte";
   import Baslik from "../bilesenler/Baslik.svelte";
   import BildirimSayfasi from "../bilesenler/BildirimSayfasi.svelte";
-  import BosDurum, { hataCoz, zamanAsimli, type FormHata } from "../bilesenler/BosDurum.svelte";
+  import { hataCoz, zamanAsimli, type FormHata } from "../bilesenler/BosDurum.svelte";
   import Ikon from "../bilesenler/Ikon.svelte";
   import KareKirp from "../bilesenler/KareKirp.svelte";
   import Maskot from "../bilesenler/Maskot.svelte";
@@ -24,6 +24,12 @@
   import { gezinme } from "../durum/gezinme.svelte";
   import { istekler } from "../durum/istekler.svelte";
   import { kullaniciKartiAc } from "../durum/kullaniciKarti.svelte";
+  import {
+    odaAyarOnbellekOku,
+    odaAyarOnbellekYaz,
+    odaBildirimOnbellekOku,
+    odaBildirimOnbellekYaz,
+  } from "../durum/odaAyarOnbellek";
   import { odalar } from "../durum/odalar.svelte";
   import { zaman } from "../durum/zaman.svelte";
   import { kayCik, kayGir } from "../gecis";
@@ -46,7 +52,7 @@
   let sabitAcik = $state(false);
   let medyaAcik = $state(false);
   let bildirimAcik = $state(false);
-  let bildirimModu = $state<OdaBildirimModu | null>(null);
+  let bildirimModu = $state<OdaBildirimModu | null>(odaBildirimOnbellekOku(buOda));
   let kapandi = false;
 
   // Kept while the page is leaving (see Oda.svelte). · Sayfa giderken tutulur (bkz. Oda.svelte).
@@ -54,14 +60,15 @@
   const b = $derived.by(() => (son = zaman.bilgi?.id === buOda ? zaman.bilgi : son));
   const aranabilir = $derived(!!b && b.uyeSayisi === 2 && !!b.karsiKullanici);
 
-  // One settings fetch provides topic, canonical alias and edit permissions together.
-  // Tek ayar çağrısı konuyu, kanonik takma adı ve düzenleme izinlerini bir arada verir.
-  let ayar = $state<OdaAyarBilgisi | null>(null);
+  // One settings fetch provides topic, canonical alias and edit permissions together; seed from SWR cache for frame-0 paint.
+  // Tek ayar çağrısı konuyu, kanonik takma adı ve düzenleme izinlerini verir; 0. kare çizimi için SWR önbellekten başlar.
+  let ayar = $state<OdaAyarBilgisi | null>(odaAyarOnbellekOku(buOda));
   const konu = $derived(ayar?.konu.trim() ?? "");
 
   async function ayarlariYukle() {
     try {
       const sonuc = await odaAyarlari(buOda);
+      odaAyarOnbellekYaz(buOda, sonuc);
       if (!kapandi) ayar = sonuc;
     } catch {
       // Quietly ignore: room info still renders from timeline metadata. · Sessizce yoksay: oda bilgisi zaman çizelgesi üstverisinden yine de çizilir.
@@ -71,6 +78,7 @@
   async function bildirimYukle() {
     try {
       const sonuc = await odaBildirimModu(buOda);
+      odaBildirimOnbellekYaz(buOda, sonuc);
       if (!kapandi) bildirimModu = sonuc;
     } catch {
       // Quietly ignore: the Notifications row still shows with an empty value. · Sessizce yoksay: Bildirimler satırı yine görünür, değer boş kalır.
@@ -136,7 +144,10 @@
       const id = await zamanAsimli(dosyaYukle(blob, mime.includes("webp") ? "webp" : "jpg"));
       const mxc = (await zamanAsimli(odaAvatarAyarla(buOda, id, mime))) || null;
       if (kapandi) return;
-      if (ayar) ayar.avatarMxc = mxc;
+      if (ayar) {
+        ayar.avatarMxc = mxc;
+        odaAyarOnbellekYaz(buOda, { ...ayar });
+      }
       acikOdayiGuncelle({ avatarMxc: mxc });
       bildirim.goster(t("profil.avatarKaydedildi"), 3000, { tur: "tamam" });
     } catch (e) {
@@ -211,7 +222,10 @@
     try {
       await zamanAsimli(odaAyarlariniYaz(buOda, { ad: yeni }));
       if (kapandi) return;
-      if (ayar) ayar.ad = yeni;
+      if (ayar) {
+        ayar.ad = yeni;
+        odaAyarOnbellekYaz(buOda, { ...ayar });
+      }
       acikOdayiGuncelle({ ad: yeni, avatarHarf: yeni.charAt(0).toUpperCase() || "#" });
       adDuzenle = false;
       bildirim.goster(t("ayarlar.degisiklikKaydedildi"), 2500, { tur: "tamam" });
@@ -367,14 +381,14 @@
         <h2>{t("ayarlar.bolumGenel")}</h2>
         <div class="ay-kart">
           <button type="button" class="ay-satir dugme" data-dalga onclick={uyelerAc}>
-            <span class="ay-simge" style:--r="var(--tas-safir)"><Ikon ad="kisi" boyut={20} /></span>
+            <span class="ay-simge"><Ikon ad="kisi" boyut={20} /></span>
             <span class="ay-metin"><strong>{t("odaBilgi.kisiler")}</strong></span>
             <span class="deger">{b.uyeSayisi}</span>
             <Ikon ad="sagOk" boyut={20} />
           </button>
           {#if kapida > 0}
             <button type="button" class="ay-satir dugme" data-dalga onclick={() => istekler.ac()}>
-              <span class="ay-simge" style:--r="var(--tas-kehribar)"><Ikon ad="zil" boyut={20} /></span>
+              <span class="ay-simge"><Ikon ad="zil" boyut={20} /></span>
               <span class="ay-metin"><strong>{t("istek.baslik")}</strong><span>{t("istek.bekleyenKisi", { n: kapida })}</span></span>
               <span class="rozet">{kapida}</span>
               <Ikon ad="sagOk" boyut={20} />
@@ -382,30 +396,30 @@
           {/if}
           {#if zaman.sabitler.length > 0}
             <button type="button" class="ay-satir dugme" data-dalga onclick={() => (sabitAcik = true)}>
-              <span class="ay-simge" style:--r="var(--tas-zumrut)"><Ikon ad="sabitle" boyut={20} /></span>
+              <span class="ay-simge"><Ikon ad="sabitle" boyut={20} /></span>
               <span class="ay-metin"><strong>{t("odaBilgi.sabitMesajlar")}</strong></span>
               <span class="deger">{zaman.sabitler.length}</span>
               <Ikon ad="sagOk" boyut={20} />
             </button>
           {/if}
           <button type="button" class="ay-satir dugme" data-dalga onclick={() => (medyaAcik = true)}>
-            <span class="ay-simge" style:--r="var(--tas-safir)"><Ikon ad="galeri" boyut={20} /></span>
+            <span class="ay-simge"><Ikon ad="galeri" boyut={20} /></span>
             <span class="ay-metin"><strong>{t("odaBilgi.medyaDosyalar")}</strong></span>
             <Ikon ad="sagOk" boyut={20} />
           </button>
           <button type="button" class="ay-satir dugme" data-dalga onclick={() => (bildirimAcik = true)}>
-            <span class="ay-simge" style:--r="var(--tas-kehribar)"><Ikon ad="zil" boyut={20} /></span>
+            <span class="ay-simge"><Ikon ad="zil" boyut={20} /></span>
             <span class="ay-metin"><strong>{t("odaBilgi.bildirimler")}</strong></span>
             {#if bildirimDeger}<span class="deger">{bildirimDeger}</span>{/if}
             <Ikon ad="sagOk" boyut={20} />
           </button>
           <button type="button" class="ay-satir dugme" data-dalga onclick={gorunumAc}>
-            <span class="ay-simge" style:--r="var(--tas-ametist)"><Ikon ad="palet" boyut={20} /></span>
+            <span class="ay-simge"><Ikon ad="palet" boyut={20} /></span>
             <span class="ay-metin"><strong>{t("bilgi.gorunum")}</strong></span>
             <Ikon ad="sagOk" boyut={20} />
           </button>
           <button type="button" class="ay-satir dugme" data-dalga onclick={() => gezinme.odaAyarAc({ odaId: buOda, degisti: () => void ayarlariYukle() })}>
-            <span class="ay-simge" style:--r="var(--tas-kehribar)"><Ikon ad="disli" boyut={20} /></span>
+            <span class="ay-simge"><Ikon ad="disli" boyut={20} /></span>
             <span class="ay-metin"><strong>{t("alanYonet.odaAyarlari")}</strong></span>
             <Ikon ad="sagOk" boyut={20} />
           </button>
@@ -416,14 +430,30 @@
         <h2>{t("ayarlar.bolumTehlike")}</h2>
         <div class="ay-kart">
           <button type="button" class="ay-satir dugme tehlike" data-dalga disabled={mesgul} onclick={() => (ayrilOnay = true)}>
-            <span class="ay-simge" style:--r="var(--hata)"><Ikon ad="cikis" boyut={20} /></span>
+            <span class="ay-simge"><Ikon ad="cikis" boyut={20} /></span>
             <span class="ay-metin"><strong>{t("bilgi.ayril")}</strong></span>
             {#if mesgul}<span class="yuklenme"></span>{/if}
           </button>
         </div>
       </section>
     {:else}
-      <BosDurum maskot="yukleniyor" boyut={96} baslik={t("ayarlar.bilgiYukleniyor")} />
+      <div class="kimlik" aria-busy="true" aria-label={t("ayarlar.bilgiYukleniyor")}>
+        <span class="isk-avatar parilti"></span>
+        <span class="isk-baslik parilti"></span>
+        <span class="isk-cip parilti"></span>
+      </div>
+      <section class="ay-bolum" aria-hidden="true">
+        <div class="ay-kart">
+          {#each [0, 1, 2, 3] as i (i)}
+            <div class="ay-iskelet">
+              <span class="ay-iskelet-daire parilti"></span>
+              <span class="ay-iskelet-metin">
+                <span class="ay-iskelet-satir parilti" style:width="{46 + i * 11}%"></span>
+              </span>
+            </div>
+          {/each}
+        </div>
+      </section>
     {/if}
   </div>
 </div>
@@ -502,8 +532,12 @@
     font-size: min(.8125rem, 14px); font-weight: 600; text-align: center; line-height: 1.2; overflow: hidden;
     transition: background-color var(--sure-hizli) var(--egri-cikis);
   }
+  .eylem > :global(svg) { color: var(--yazi-2); }
   .eylem > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   @media (hover: hover) { .eylem:hover { background: var(--yuzey-3); } }
   .eylem:active { background: var(--yuzey-3); }
   .deger { flex: none; max-width: 50%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .875rem; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--yazi-2); }
+  .isk-avatar { width: 96px; height: 96px; border-radius: 26px; }
+  .isk-baslik { width: 10rem; height: 1.5rem; border-radius: .75rem; }
+  .isk-cip { width: 11rem; height: 2rem; border-radius: 1rem; }
 </style>
