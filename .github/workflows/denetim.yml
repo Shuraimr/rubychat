@@ -1,0 +1,24 @@
+# Every push to main and every pull request: type check and production build of the interface (fast, no Rust).
+# A broken push shows up on GitHub at once instead of at release time.
+# main'e her push ve her çekme isteği: arayüzün tip denetimi ve yayın derlemesi (hızlı, Rust yok).
+# Bozuk bir push sürüm anında değil, hemen GitHub'da görünür.
+name: Denetim
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  on-yuz:
+    name: Ön yüz (svelte-check + vite build)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm run build

@@ -189,22 +189,7 @@
         return;
       }
       yon = null;
-      const w = kap.clientWidth;
-      const taban = Math.round(sol0 / w);
-      const gidilen = sol0 - kap.scrollLeft;
-      let hedef = taban;
-      // A quarter of the width, or a flick (px/ms), moves one page; never more than one per swipe.
-      // Genişliğin dörtte biri ya da bir savurma (px/ms) bir sayfa götürür; bir kaydırmada asla birden fazla değil.
-      if (Math.abs(gidilen) > w * 0.25 || Math.abs(hiz) > 0.35) hedef = taban + (gidilen > 0 || (Math.abs(gidilen) <= w * 0.25 && hiz > 0) ? -1 : 1);
-      hedef = Math.max(0, Math.min(sayfalar.length - 1, hedef));
-      kap.scrollTo({ left: hedef * w, behavior: hareketVar() ? "smooth" : "instant" });
-      // Snap comes back once the strip has settled (it would fight the smooth scroll). · Şerit oturunca yapışma geri gelir (yumuşak kaydırmayla çatışırdı).
-      const geri = () => {
-        kap.style.scrollSnapType = "";
-        kap.removeEventListener("scrollend", geri);
-      };
-      kap.addEventListener("scrollend", geri);
-      setTimeout(geri, 600);
+      otur(kap, sol0, kap.scrollLeft, hiz);
     };
     kap.addEventListener("touchstart", basla, { passive: true });
     kap.addEventListener("touchmove", oyna, { passive: false });
@@ -218,6 +203,120 @@
       kap.style.scrollSnapType = "";
     };
   });
+
+  // ---- Mouse drag (desktop) · Fareyle sürükleme (masaüstü) ----
+  // A mouse cannot "swipe", and a wheel only scrolls vertically, so on desktop the folder pages could not be changed by hand. A clearly
+  // sideways drag with the left button now moves the strip exactly like a finger: 1:1, then it settles on one page (a quarter of the
+  // width or a flick). Vertical drags and text selection are untouched; a drag never ends in a click on the row under the pointer.
+  // Fare "kaydıramaz", tekerlek de yalnızca dikey kaydırır; bu yüzden masaüstünde klasör sayfaları elle değiştirilemiyordu. Sol tuşla
+  // açıkça yana sürükleme artık şeridi parmak gibi taşır: birebir, sonra bir sayfaya oturur (genişliğin dörtte biri ya da savurma).
+  // Dikey sürükleme ve metin seçimi etkilenmez; sürükleme hiçbir zaman imlecin altındaki satıra tıklamayla bitmez.
+  let fareSurukluyor = $state(false);
+  $effect(() => {
+    const kap = el;
+    if (!kap) return;
+    let id = -1;
+    let x0 = 0;
+    let y0 = 0;
+    let sol0 = 0;
+    let yon: "x" | "y" | null = null;
+    let sonX = 0;
+    let sonT = 0;
+    let hiz = 0;
+    const tikYut = (e: MouseEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    const basla = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse" || e.button !== 0 || kilitli || sayfalar.length <= 1) return;
+      // Inputs, sliders and the like keep their own drag. · Giriş alanları, kaydırıcılar vb. kendi sürüklemesini korur.
+      if ((e.target as Element | null)?.closest("input, textarea, select, [contenteditable], [data-surukleme-yok]")) return;
+      id = e.pointerId;
+      x0 = sonX = e.clientX;
+      y0 = e.clientY;
+      sonT = e.timeStamp;
+      hiz = 0;
+      sol0 = kap.scrollLeft;
+      yon = null;
+    };
+    const oyna = (e: PointerEvent) => {
+      if (e.pointerId !== id || yon === "y") return;
+      const dx = e.clientX - x0;
+      const dy = e.clientY - y0;
+      if (yon === null) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) < 8) return;
+        yon = Math.abs(dx) > Math.abs(dy) * 1.2 ? "x" : "y";
+        if (yon === "y") return;
+        kap.setPointerCapture(id);
+        kap.style.scrollSnapType = "none";
+        window.getSelection()?.removeAllRanges();
+        fareSurukluyor = true;
+        parmakta = true;
+        baslangicSol = sol0;
+        programli = false;
+        clearTimeout(programliZ);
+        clearTimeout(bitisZ);
+      }
+      e.preventDefault();
+      const dt = e.timeStamp - sonT;
+      if (dt > 0) hiz = 0.7 * ((e.clientX - sonX) / dt) + 0.3 * hiz;
+      sonX = e.clientX;
+      sonT = e.timeStamp;
+      const enCok = (sayfalar.length - 1) * kap.clientWidth;
+      kap.scrollLeft = Math.max(0, Math.min(enCok, sol0 - dx));
+    };
+    const bitir = (e: PointerEvent) => {
+      if (e.pointerId !== id) return;
+      id = -1;
+      if (yon !== "x") {
+        yon = null;
+        return;
+      }
+      yon = null;
+      fareSurukluyor = false;
+      parmakta = false;
+      // The click that follows this pointerup would open the row under the pointer: swallow exactly that one.
+      // Bu pointerup'ın ardından gelen tıklama imlecin altındaki satırı açardı: yalnızca o birini yut.
+      kap.addEventListener("click", tikYut, { capture: true, once: true });
+      setTimeout(() => kap.removeEventListener("click", tikYut, { capture: true }), 0);
+      otur(kap, sol0, kap.scrollLeft, hiz);
+    };
+    kap.addEventListener("pointerdown", basla);
+    kap.addEventListener("pointermove", oyna);
+    kap.addEventListener("pointerup", bitir);
+    kap.addEventListener("pointercancel", bitir);
+    return () => {
+      kap.removeEventListener("pointerdown", basla);
+      kap.removeEventListener("pointermove", oyna);
+      kap.removeEventListener("pointerup", bitir);
+      kap.removeEventListener("pointercancel", bitir);
+    };
+  });
+
+  /** Settles on one page after a hand-driven drag (finger or mouse) · Elle sürüklemeden (parmak ya da fare) sonra bir sayfaya oturur */
+  function otur(kap: HTMLDivElement, sol0: number, simdi: number, hiz: number) {
+    const w = kap.clientWidth;
+    const taban = Math.round(sol0 / w);
+    const gidilen = sol0 - simdi;
+    let hedef = taban;
+    // A quarter of the width, or a flick (px/ms), moves one page; never more than one per swipe.
+    // Genişliğin dörtte biri ya da bir savurma (px/ms) bir sayfa götürür; bir kaydırmada asla birden fazla değil.
+    if (Math.abs(gidilen) > w * 0.25 || Math.abs(hiz) > 0.35) hedef = taban + (gidilen > 0 || (Math.abs(gidilen) <= w * 0.25 && hiz > 0) ? -1 : 1);
+    hedef = Math.max(0, Math.min(sayfalar.length - 1, hedef));
+    kap.scrollTo({ left: hedef * w, behavior: hareketVar() ? "smooth" : "instant" });
+    // Snap comes back once the strip has settled (it would fight the smooth scroll). · Şerit oturunca yapışma geri gelir (yumuşak kaydırmayla çatışırdı).
+    const geri = () => {
+      kap.style.scrollSnapType = "";
+      kap.removeEventListener("scrollend", geri);
+    };
+    kap.addEventListener("scrollend", geri);
+    setTimeout(geri, 600);
+    // Without further scroll events (already on a page) settle now. · Başka kaydırma olayı gelmeyecekse (zaten sayfadaysa) hemen otur.
+    if (Math.abs(kap.scrollLeft - hedef * w) < 1) {
+      clearTimeout(yedekZ);
+      yedekZ = setTimeout(durdu, 40);
+    }
+  }
 
   function kaydi() {
     if (!el || !el.clientWidth) return;
@@ -260,7 +359,7 @@
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions (only tracks the finger) -->
-<div class="sayfalayici" class:kilitli class:sinirli bind:this={el} onscroll={kaydi} onscrollend={durdu} ontouchstart={dokunBasla} ontouchend={dokunBitti} ontouchcancel={dokunBitti}>
+<div class="sayfalayici" class:kilitli class:sinirli class:fare-surukluyor={fareSurukluyor} bind:this={el} onscroll={kaydi} onscrollend={durdu} ontouchstart={dokunBasla} ontouchend={dokunBitti} ontouchcancel={dokunBitti}>
   {#each sayfalar as id (id)}
     <div class="yaprak" inert={id !== secili && sayfalar[yakin] !== id}>
       {#if cizilen[id] || id === secili}{@render sayfa(id)}{/if}
@@ -273,6 +372,7 @@
   .sayfalayici.sinirli { overscroll-behavior-x: contain; }
   .sayfalayici::-webkit-scrollbar { display: none; }
   .sayfalayici.kilitli { overflow-x: hidden; }
+  .sayfalayici.fare-surukluyor { cursor: grabbing; user-select: none; }
   .yaprak { flex: 0 0 100%; width: 100%; min-width: 0; min-height: 0; display: flex; flex-direction: column; scroll-snap-align: start; scroll-snap-stop: always; }
   /* Pages beside the visible one must not spin their loaders (frames spent there show here). Only the looping classes are named: a
      universal `*` here made every inert toggle at a swipe's start and end restyle the whole page (hundreds of rows), a visible hitch.

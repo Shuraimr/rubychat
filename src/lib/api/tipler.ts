@@ -596,6 +596,13 @@ export interface BulunanKisi {
   ad: string | null;
   avatarMxc: string | null;
 }
+/** A person's profile + my existing DM with them (kesif.rs KisiProfili) · Bir kişinin profili + onunla var olan DM'im (kesif.rs KisiProfili) */
+export interface KisiProfili {
+  kullaniciId: string;
+  ad: string | null;
+  avatarMxc: string | null;
+  dmOda: string | null;
+}
 /** A public room from a server's directory (kesif.rs) · Bir sunucunun dizininden herkese açık oda (kesif.rs) */
 export interface BulunanOda {
   odaId: string;

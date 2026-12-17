@@ -19,5 +19,13 @@ pub async fn masaustu_arka_plan(acik: bool, acilista: bool) {
 /// Gerçekten çıkar (Ctrl+Q, ayarlardaki düğme): arka planda çalışırken pencerenin kapatma düğmesi yalnızca gizler.
 #[tauri::command]
 pub fn uygulamadan_cik(app: AppHandle) {
+    // The window disappears at once; closing the sync loop and the stores (exit's own clean-up) then happens out of sight, so
+    // quitting never looks frozen. Nothing is cut short: exit still waits for the same clean-up as before.
+    // Pencere hemen kaybolur; eşitleme döngüsünün ve depoların kapanması (exit'in kendi temizliği) sonra görünmeden olur, böylece
+    // çıkış hiçbir zaman donmuş görünmez. Hiçbir şey yarıda kesilmez: exit yine önceki temizliği bekler.
+    #[cfg(target_os = "linux")]
+    if let Some(p) = tauri::Manager::get_webview_window(&app, "main") {
+        let _ = p.hide();
+    }
     app.exit(0);
 }

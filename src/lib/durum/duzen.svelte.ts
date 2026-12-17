@@ -63,6 +63,9 @@ class Duzen {
     // Without a room/settings the list already fills the window, and Explore is a permanent column.
     // Oda/ayar yokken liste zaten pencereyi doldurur; Keşfet ise kalıcı sütundur.
     if (this.cekmece || gezinme.sekme === "kesfet" || (!gezinme.acikOdaId && !gezinme.odaAyar)) return;
+    // Two overlays on both sides of the room at once is never wanted: the People overlay gives way to the list drawer.
+    // Odanın iki yanında aynı anda iki kaplama hiç istenmez: Kişiler kaplaması liste çekmecesine yer açar.
+    if (this.kisilerKaplama) this.kisilerKapat();
     this.cekmece = true;
     this.#katman = gezinme.katmanAc(() => {
       this.#katman = 0;
@@ -98,6 +101,8 @@ class Duzen {
 
   kisilerAc() {
     if (!gezinme.genis || !gezinme.acikOdaId) return;
+    // Same rule the other way: opening People closes the compact list drawer. · Aynı kural ters yönde: Kişiler açılınca kompakt liste çekmecesi kapanır.
+    this.cekmeceKapat();
     if (!tercihler.d.kisilerPaneli) tercihler.yaz("kisilerPaneli", true);
   }
   kisilerKapat() {

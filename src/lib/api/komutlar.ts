@@ -44,6 +44,7 @@ import type {
   VideoSikistirIstegi,
   VideoSonucu,
   BulunanKisi,
+  KisiProfili,
   BulunanOda,
   KesifSayfasi,
   GuncellemeBilgisi,
@@ -279,6 +280,8 @@ export const cihazGirisiIptal = () => cagir<void>("cihaz_girisi_iptal");
 export const kayitPenceresiAc = (adres: string, baslik: string) => cagir<void>("kayit_penceresi_ac", { adres, baslik });
 export const kayitPenceresiKapat = () => cagir<void>("kayit_penceresi_kapat");
 export const kullaniciAra = (sorgu: string) => cagir<BulunanKisi[]>("kullanici_ara", { sorgu });
+/** Profile + existing DM, creates nothing · Profil + var olan DM, hiçbir şey oluşturmaz */
+export const kullaniciProfili = (kullaniciId: string) => cagir<KisiProfili>("kullanici_profili", { kullaniciId });
 export const odalariKesfet = (sunucu: string, sorgu: string, tur: "" | "oda" | "alan", sonraki: string | null) =>
   cagir<KesifSayfasi>("odalari_kesfet", { sunucu, sorgu, tur, sonraki });
 

@@ -296,6 +296,7 @@ pub fn run() {
             matrix::alan_yonetimi::oda_avatar_ayarla,
             matrix::alan_yonetimi::oda_avatar_kaldir,
             matrix::kesif::kullanici_ara,
+            matrix::kesif::kullanici_profili,
             matrix::kesif::odalari_kesfet,
             matrix::yerel_arama::yerel_arama_var,
             matrix::yerel_arama::yerel_arama_baslat,

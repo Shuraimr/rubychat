@@ -13,7 +13,7 @@
   import { gezinme } from "../durum/gezinme.svelte";
   import { guncelleme } from "../durum/guncelleme.svelte";
   import { ustBildirim } from "../durum/ustBildirim.svelte";
-  import { ustCik, ustGir } from "../gecis";
+  import { ustCik, ustGir, ustGirOdada } from "../gecis";
   import { egri, hareketVar } from "../hareket";
   import { t } from "../i18n";
   import Avatar from "./Avatar.svelte";
@@ -228,7 +228,23 @@
     ustBildirim.sur();
   }
 
-  const cikis = (node: Element) => (cikisAtla ? { duration: 0 } : ustCik(node));
+  // The card's key is written on its node when it enters: transition params are read lazily, so at exit time `k` is already the NEW card.
+  // Kartın anahtarı girerken düğümüne yazılır: geçiş parametreleri geç okunur; çıkış anında `k` zaten YENİ karttır.
+  // Under a room header the card only fades into place (measured here, before the first frame); at the top of the window it drops in
+  // from above the edge as before.
+  // Oda başlığının altında kart yalnızca yerinde belirir (ilk kareden önce burada ölçülür); pencerenin üstündeyse eskisi gibi kenarın
+  // üstünden iner.
+  function giris(node: Element) {
+    (node as HTMLElement).dataset.kart = ustBildirim.kart?.anahtar ?? "";
+    konumOlc();
+    return yerKonum ? ustGirOdada(node) : ustGir(node);
+  }
+  // Replaced by a card for another room: leave at once, so the old card does not fly up through the new one dropping into the same spot.
+  // Başka bir odanın kartıyla değişti: hemen git; eski kart aynı yere inen yeninin içinden yukarı uçmasın.
+  function cikis(node: Element) {
+    const yenisiVar = !!ustBildirim.kart && ustBildirim.kart.anahtar !== (node as HTMLElement).dataset.kart;
+    return cikisAtla || yenisiVar ? { duration: 0 } : ustCik(node);
+  }
 </script>
 
 {#if k}{#key k.anahtar}
@@ -238,7 +254,7 @@
     style:top={yerKonum ? `${yerKonum.top}px` : undefined}
     style:left={yerKonum ? `${yerKonum.left}px` : undefined}
     style:width={yerKonum ? `${yerKonum.width}px` : undefined}
-    in:ustGir
+    in:giris
     out:cikis
     role="status"
   >

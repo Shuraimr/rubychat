@@ -10,7 +10,7 @@
 -->
 <script lang="ts">
   import { panoyaYaz } from "../pano";
-  import { dmAc } from "../api/komutlar";
+  import { dmAc, kullaniciProfili } from "../api/komutlar";
   import { arama } from "../durum/arama.svelte";
   import { bildirim } from "../durum/bildirim.svelte";
   import { gezinme } from "../durum/gezinme.svelte";
@@ -22,8 +22,8 @@
   import { hareketVar } from "../hareket";
   import { t } from "../i18n";
   import AltSayfa from "./AltSayfa.svelte";
-  import Avatar from "./Avatar.svelte";
   import Ikon from "./Ikon.svelte";
+  import ProfilAvatar from "./ProfilAvatar.svelte";
   import YasaklaPenceresi from "./YasaklaPenceresi.svelte";
 
   const hedef = $derived(kullaniciKarti.hedef);
@@ -33,6 +33,20 @@
   const ben = $derived(hedef?.kullaniciId === oturum.ben?.kullaniciId);
   const ad = $derived(uye?.ad ?? hedef?.ad ?? (hedef?.kullaniciId ?? "").replace(/^@/, "").split(":")[0]);
   const avatarMxc = $derived(uye?.avatarMxc ?? hedef?.avatarMxc ?? null);
+
+  // Whether a DM already exists decides the button: "Mesaj" opens it, "İstek gönder" invites (it used to invite without saying so).
+  // DM'in zaten olup olmadığı düğmeyi belirler: "Mesaj" onu açar, "İstek gönder" davet eder (eskiden söylemeden davet ediyordu).
+  let dmOda = $state<string | null | undefined>(undefined);
+  $effect(() => {
+    const kimlik = hedef?.kullaniciId;
+    dmOda = undefined;
+    if (!kimlik) return;
+    let gecerli = true;
+    kullaniciProfili(kimlik)
+      .then((p) => gecerli && (dmOda = p.dmOda))
+      .catch(() => gecerli && (dmOda = null));
+    return () => (gecerli = false);
+  });
 
   let yasakAcik = $state(false);
   let ozelAcik = $state(false);
@@ -84,7 +98,7 @@
     if (!hedef || mesgul) return;
     mesgul = true;
     try {
-      const id = await dmAc(hedef.kullaniciId);
+      const id = dmOda ?? (await dmAc(hedef.kullaniciId));
       kapat();
       gezinme.odaAc(id);
     } catch (e) {
@@ -134,7 +148,7 @@
 {#if hedef}
   <AltSayfa baslik={ad} onkapat={kapat}>
     <div class="kimlik">
-      <Avatar harf={ad.charAt(0).toUpperCase() || "#"} mxc={avatarMxc} boyut={72} anahtar={hedef.kullaniciId} />
+      <ProfilAvatar harf={ad.charAt(0).toUpperCase() || "#"} mxc={avatarMxc} boyut={72} anahtar={hedef.kullaniciId} />
       <div class="adlar">
         <strong>{ad}</strong>
         <button class="mxid" onclick={kopyala} aria-label={t("kart.kimlikKopyala")}>{hedef.kullaniciId}<Ikon ad="kopya" boyut={14} /></button>
@@ -144,7 +158,7 @@
 
     {#if !ben}
       <div class="eylemler">
-        <button class="eylem" onclick={mesajGonder} disabled={mesgul} data-dalga><Ikon ad="sohbet" boyut={22} />{t("kart.mesaj")}</button>
+        <button class="eylem" onclick={mesajGonder} disabled={mesgul || dmOda === undefined} data-dalga><Ikon ad="sohbet" boyut={22} />{t(dmOda === null ? "kart.istek" : "kart.mesaj")}</button>
         {#if odaId}<button class="eylem" onclick={bahset} data-dalga><Ikon ad="kisi" boyut={22} />{t("kart.bahset")}</button>{/if}
       </div>
     {/if}
@@ -190,7 +204,7 @@
 {/if}
 
 <style>
-  .kimlik { display: flex; align-items: center; gap: 16px; }
+  .kimlik { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
   .adlar { display: grid; gap: 4px; min-width: 0; justify-items: start; }
   .adlar strong { font-family: var(--baslik-tipi); font-size: 1.25rem; line-height: 1.3; }
   .mxid { min-height: 32px; display: inline-flex; align-items: center; gap: 6px; font-family: var(--mono-tipi); font-size: .8125rem; color: var(--yazi-2); max-width: 100%; overflow-wrap: anywhere; text-align: left; }

@@ -315,7 +315,8 @@ Element Call webview'u yerine Android'de de aynı motor çalışır (`yerel-aram
   masaüstünde ayrı pencere (`kayit_penceresi.rs`, IPC yetkisi yok), Android'de tam ekran WebView (`KayitPenceresi.kt`). Aynı sunucuda `/login`'e
   ilk sıçrayış `/register`'a çevrilir; kişi izin verince giriş kendiliğinden tamamlanır ve pencere kapanır.
 - **Yeni sohbet** (`YeniSohbet.svelte`): yazdıkça kullanıcı dizini aranır (`kesif::kullanici_ara`), "ad" → `@ad:benim-sunucum` önerilir, boşken
-  son DM'ler listelenir. Geniş ekranda (dock "Yeni" menüsü yokken) sayfa Keşfet / Grup / Alan kısayollarını taşır.
+  son DM'ler listelenir. Bir kişi seçilince önce profil kartı açılır (`kesif::kullanici_profili`: ad, avatar ve varsa mevcut DM odası;
+  hiçbir şey oluşturmaz); davet ancak "Mesaj isteği gönder" ile `dm_ac` üzerinden gider. Geniş ekranda (dock "Yeni" menüsü yokken) sayfa Keşfet / Grup / Alan kısayollarını taşır.
 - **Odaları keşfet** (`OdaKesfet.svelte`, eski "Adresle odaya katıl"ın yerine): sunucunun herkese açık oda dizini (`kesif::odalari_kesfet`),
   arama, Hepsi/Odalar/Alanlar, sunucu seçimi (benimki, matrix.org, yazılan). Katıl = `alana_katil` (via = dizinin sunucusu), kapı çalınan oda →
   katılma isteği, zaten üyesi olunan oda → aç. Alanlar boşken "Alan keşfet".
@@ -378,3 +379,11 @@ Element Call webview'u yerine Android'de de aynı motor çalışır (`yerel-aram
   sözcük (sonda boşluk) ve tek harfli sözcükler tam eşleşir. Oda içi arama: sayaç anında, sohbetin atlaması yazma durulunca (450 ms)
   ya da Enter / ˄ ˅ ile; yalnızca eşleşen balonlar vurgulanır (eskiden arama açıkken BÜTÜN biçimli mesajlar düz metne dönüyordu);
   vurgu Türkçe harf katlamasını izler (`katlamaDeseni`); oda içi sonuç sınırı 200.
+
+## Tembel ekranlar ve sürüm yayını (2026-12-17)
+
+- `src/lib/tembel.ts`: ayar alt sayfaları, Ben, oda ayarları, arama, tur, kısayol yardımı ve oda paleti `import()` ile ayrı dosya. `Tembel.svelte`
+  hazırsa aynı karede çizer, değilse iskelet (`AyarIskeleti.svelte`) gösterip solarak geçer; açılıştan 2,5 sn sonra boşta birer birer ön yüklenir.
+- Sürüm: `git tag vX.Y.Z && git push --tags` → `surum.yml` etiketin `guncelleme.rs` `SURUM`'una eşitliğini denetler, Flatpak'ı derler, GitHub
+  sürümünü açar (sürümde "-" varsa ön sürüm). Notlar `docs/surum-notlari/<etiket>.md` varsa oradan, yoksa otomatik. `denetim.yml` main'e her
+  push'ta check + build.

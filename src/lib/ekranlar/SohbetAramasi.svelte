@@ -256,7 +256,7 @@
       aria-haspopup="menu"
       onclick={yeniDegis}
       disabled={aramaModu}
-    ><span class="cevir"><Ikon ad="artik" boyut={24} /></span></button>
+    ><span class="cevir">{#if yeniAcik}<Ikon ad="kapat" boyut={22} />{:else}<Ikon ad="kalem" boyut={22} />{/if}</span></button>
   </span>{/if}
 </div>
 
@@ -292,11 +292,17 @@
   .alt-cubuk.gizli > * { pointer-events: none; }
   .yeni-perde { position: absolute; inset: 0; z-index: 3; background: transparent; }
   .yeni-menu-kap { display: contents; }
-  .fab { width: 48px; height: 48px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--vurgu); color: var(--vurgu-ustu); box-shadow: var(--kat-2); transition: opacity var(--sure-hizli) var(--egri-cikis); }
+  /* Next to an open room this bar sat beside the composer's own round "+" and pill: two identical pairs side by side (user,
+     2026-12-17). So "new chat" is a rounded-square pencil (compose, not attach) and the search field is outlined, not filled.
+     Açık bir odanın yanında bu çubuk yazma alanının kendi yuvarlak "+"sı ve hapının yanında duruyordu: yan yana iki aynı ikili
+     (kullanıcı, 2026-12-17). Bu yüzden "yeni sohbet" köşeli kalemdir (ekle değil, yaz) ve arama alanı dolgulu değil çerçevelidir. */
+  .fab { width: 48px; height: 48px; border-radius: 16px; display: inline-flex; align-items: center; justify-content: center; background: var(--vurgu); color: var(--vurgu-ustu); box-shadow: var(--kat-2); transition: opacity var(--sure-hizli) var(--egri-cikis); }
   .fab:active { opacity: .82; }
   .cevir { display: inline-flex; transition: transform var(--sure-orta) var(--egri-ac); }
-  .fab.acik .cevir { transform: rotate(135deg); }
-  .arama-hapi { background: var(--yuzey-3); box-shadow: var(--kat-2); pointer-events: auto; flex: 1; min-width: 0; min-height: 3rem; display: flex; align-items: center; border-radius: 1.5rem; overflow: hidden; view-transition-name: arama-hapi; }
+  .fab.acik .cevir { animation: fab-don var(--sure-orta) var(--egri-ac); }
+  @keyframes fab-don { from { transform: rotate(-90deg); opacity: 0; } }
+  .arama-hapi { background: var(--zemin); box-shadow: inset 0 0 0 1px var(--kenar); pointer-events: auto; flex: 1; min-width: 0; min-height: 3rem; display: flex; align-items: center; border-radius: 1.5rem; overflow: hidden; view-transition-name: arama-hapi; }
+  .arama-hapi.odakta { box-shadow: inset 0 0 0 2px var(--vurgu); }
   .ara-simge { flex: none; width: 3rem; min-height: 3rem; display: inline-flex; align-items: center; justify-content: center; color: var(--yazi-2); }
   .arama-hapi input { flex: 1; min-width: 0; min-height: 3rem; padding-right: .875rem; background: none; border: 0; outline: none; color: var(--yazi); font-size: 1rem; text-overflow: ellipsis; }
   .arama-hapi input.dolu { padding-right: 0; }

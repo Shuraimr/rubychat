@@ -1,0 +1,115 @@
+# Release: pushing a tag like v0.1.0-beta.16 builds the desktop Flatpak on GitHub and publishes the release with it.
+# The in-app updater (src-tauri/src/guncelleme.rs) reads these releases, so the asset names below must not change:
+# "*-x86_64.flatpak" for desktop and "*.apk" for Android.
+# Sürüm: v0.1.0-beta.16 gibi bir etiket push'lanınca masaüstü Flatpak'i GitHub'da derlenir ve sürüm onunla yayınlanır.
+# Uygulama içi güncelleyici (src-tauri/src/guncelleme.rs) bu sürümleri okur; bu yüzden aşağıdaki dosya adları değişmemeli:
+# masaüstü için "*-x86_64.flatpak", Android için "*.apk".
+#
+# The APK is NOT built here: it is signed with the local key, and a different key would make every phone refuse the update.
+# Upload it to the finished release by hand (gh release upload) until a signing key is stored as a repository secret.
+# APK burada derlenMEZ: yerel anahtarla imzalanır; farklı bir anahtar her telefonun güncellemeyi reddetmesine yol açar.
+# İmza anahtarı depo sırrı olarak saklanana dek APK'yi biten sürüme elle yükle (gh release upload).
+name: Sürüm
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: surum-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  denetle:
+    name: Sürüm numarası ve ön yüz denetimi
+    runs-on: ubuntu-24.04
+    outputs:
+      surum: ${{ steps.surum.outputs.surum }}
+    steps:
+      - uses: actions/checkout@v4
+      # The tag, the updater's SURUM constant and the release notes must agree, otherwise the app would offer itself as an update forever.
+      # Etiket, güncelleyicinin SURUM sabiti ve sürüm notu aynı olmalı; yoksa uygulama kendini sonsuza dek güncelleme olarak sunar.
+      - id: surum
+        name: Etiket = SURUM
+        run: |
+          etiket="${GITHUB_REF_NAME#v}"
+          kod=$(sed -n 's/^pub const SURUM: &str = "\(.*\)";/\1/p' src-tauri/src/guncelleme.rs)
+          if [ "$etiket" != "$kod" ]; then
+            echo "::error::Etiket ($etiket) guncelleme.rs SURUM ($kod) ile aynı değil"; exit 1
+          fi
+          echo "surum=$etiket" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm run build
+
+  flatpak:
+    name: Masaüstü Flatpak (x86_64)
+    needs: denetle
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Flatpak ve GNOME SDK
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y flatpak
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak install --user -y --noninteractive flathub org.gnome.Sdk//51 org.gnome.Platform//51 org.freedesktop.Sdk.Extension.llvm23//26.08
+      # Crates are cached between releases; derle.sh builds offline, so they are fetched once here.
+      # Crate'ler sürümler arasında önbellekte kalır; derle.sh çevrimdışı derler, bu yüzden burada bir kez indirilir.
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            src-tauri/target/flatpak/hedef
+          key: flatpak-${{ hashFiles('src-tauri/Cargo.lock') }}
+          restore-keys: flatpak-
+      - run: cargo fetch --locked --manifest-path src-tauri/Cargo.toml
+      - run: npm ci
+      - name: Derle
+        env:
+          CARGO_BUILD_JOBS: 4
+        run: |
+          export RUST_BIN="$(rustc --print sysroot)/bin"
+          ./flatpak/derle.sh "$PWD/rubychat-${{ needs.denetle.outputs.surum }}-x86_64.flatpak"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flatpak
+          path: rubychat-*-x86_64.flatpak
+          if-no-files-found: error
+
+  yayinla:
+    name: Sürümü yayınla
+    needs: [denetle, flatpak]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: flatpak
+      # Notes come from docs/surum-notlari/<tag>.md when it exists (written in Turkish, with the update command);
+      # otherwise GitHub lists the commits. A version with a "-" (beta, rc) is a prerelease: the updater only offers it with Beta on.
+      # Notlar varsa docs/surum-notlari/<etiket>.md'den gelir (Türkçe, güncelleme komutuyla); yoksa GitHub commit'leri listeler.
+      # "-" içeren sürüm (beta, rc) ön sürümdür: güncelleyici onu yalnızca Beta açıkken sunar.
+      - name: Yayınla
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          surum="${{ needs.denetle.outputs.surum }}"
+          notlar="docs/surum-notlari/${GITHUB_REF_NAME}.md"
+          bayrak=()
+          case "$surum" in *-*) bayrak+=(--prerelease);; esac
+          if [ -f "$notlar" ]; then bayrak+=(--notes-file "$notlar"); else bayrak+=(--generate-notes); fi
+          gh release create "$GITHUB_REF_NAME" --title "rubychat $surum" "${bayrak[@]}" rubychat-*-x86_64.flatpak

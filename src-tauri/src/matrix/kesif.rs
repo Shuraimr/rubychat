@@ -44,6 +44,37 @@ pub async fn kullanici_ara(durum: State<'_, AppState>, sorgu: String) -> Sonuc<V
         .collect())
 }
 
+/// A person's public profile plus the DM I already have with them, if any (the profile preview before starting a chat).
+/// Bir kişinin herkese açık profili ve varsa onunla zaten olan DM'im (sohbet başlatmadan önceki profil önizlemesi).
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct KisiProfili {
+    pub kullanici_id: String,
+    pub ad: Option<String>,
+    pub avatar_mxc: Option<String>,
+    /// Existing DM room id: "open chat" instead of "send request" · Var olan DM oda kimliği: "istek gönder" yerine "sohbeti aç"
+    pub dm_oda: Option<String>,
+}
+
+/// Looks a person up WITHOUT creating anything: tapping a search result used to call `dm_ac`, which invites them at once.
+/// Some servers hide profiles from strangers; then only the DM check answers and the name / avatar stay empty.
+/// Bir kişiye hiçbir şey oluşturMADAN bakar: arama sonucuna dokunmak eskiden `dm_ac`'yi çağırıp kişiyi hemen davet ediyordu.
+/// Bazı sunucular profili yabancılardan gizler; o zaman yalnızca DM denetimi cevap verir, ad / avatar boş kalır.
+#[tauri::command]
+pub async fn kullanici_profili(durum: State<'_, AppState>, kullanici_id: String) -> Sonuc<KisiProfili> {
+    let hedef = matrix_sdk::ruma::UserId::parse(kullanici_id.trim()).map_err(|e| Hata::Diger(e.to_string()))?;
+    let client = durum.client().await?;
+    let dm_oda = client.get_dm_room(&hedef).map(|o| o.room_id().to_string());
+    let (ad, avatar_mxc) = match client.account().fetch_user_profile_of(&hedef).await {
+        Ok(p) => (
+            p.get("displayname").and_then(|v| v.as_str()).map(str::to_owned),
+            p.get("avatar_url").and_then(|v| v.as_str()).map(str::to_owned),
+        ),
+        Err(_) => (None, None),
+    };
+    Ok(KisiProfili { kullanici_id: hedef.to_string(), ad, avatar_mxc, dm_oda })
+}
+
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct BulunanOda {

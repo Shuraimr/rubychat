@@ -34,16 +34,11 @@
   import { geriKaydir } from "../geriKaydir";
   import { kayCik, kayGir } from "../gecis";
   import { t } from "../i18n";
-  import BildirimAyarlari from "./BildirimAyarlari.svelte";
-  import GizlilikAyarlari from "./GizlilikAyarlari.svelte";
-  import Gorunum from "./Gorunum.svelte";
-  import Guncellemeler from "./Guncellemeler.svelte";
-  import Guvenlik from "./Guvenlik.svelte";
-  import Hakkinda from "./Hakkinda.svelte";
-  import Hesap from "./Hesap.svelte";
-  import KlavyeAyarlari from "./KlavyeAyarlari.svelte";
-  import ProfilDuzenle from "./ProfilDuzenle.svelte";
-  import SohbetAyarlari from "./SohbetAyarlari.svelte";
+  // Sub-pages load on first use (src/lib/tembel.ts); hovering / focusing a row starts it early, so the skeleton is rarely seen.
+  // Alt sayfalar ilk kullanımda yüklenir (src/lib/tembel.ts); satıra fare gelmesi / odak erken başlatır, iskelet nadiren görünür.
+  import AyarIskeleti from "../bilesenler/AyarIskeleti.svelte";
+  import Tembel from "../bilesenler/Tembel.svelte";
+  import { bostaOnYukle, tembelYukle, type TembelAd } from "../tembel";
 
   const gorunenAd = $derived(oturum.profil?.ad ?? null);
   let kenar = $state(false);
@@ -56,6 +51,19 @@
   });
 
   // Open immediately on the tap frame (no artificial delay before the slide-in starts). · Dokunuşla aynı karede aç (kayma geçişi öncesi yapay gecikme yok).
+  // Every sub-page name is also its lazy-load name; anything unknown falls back to Güvenlik as before.
+  // Her alt sayfa adı aynı zamanda tembel yükleme adıdır; bilinmeyen her şey eskisi gibi Güvenlik'e düşer.
+  const ALTLAR = ["gorunum", "sohbet", "bildirimler", "klavye", "gizlilik", "guncellemeler", "hakkinda", "profil", "hesap", "guvenlik"] as const satisfies readonly TembelAd[];
+  function altAd(ad: string | null): TembelAd {
+    return (ALTLAR as readonly string[]).includes(ad ?? "") ? (ad as TembelAd) : "guvenlik";
+  }
+  // Pointer over / focus on a row: fetch its page now. · Satıra fare / odak gelince: sayfasını şimdi getir.
+  function onYukleSatir(e: Event) {
+    const ad = (e.target as Element | null)?.closest<HTMLElement>("[data-alt]")?.dataset.alt;
+    if (ad) void tembelYukle(altAd(ad)).catch(() => {});
+  }
+  onMount(() => bostaOnYukle([...ALTLAR], 1500));
+
   function altAc(ad: Parameters<typeof gezinme.benAltAc>[0]) {
     titret("tik");
     gezinme.benAltAc(ad);
@@ -131,10 +139,11 @@
 <div class="ben">
   <div class="ana" class:itildi={!!gezinme.benAlt} inert={!!gezinme.benAlt} bind:this={ana}>
     <Baslik baslik={raySiz ? t("profil.baslik") : t("ben.baslik")} {kenar} />
-    <div class="ay-icerik ay-iki ben-icerik" use:altKaydirma onscroll={(e) => (kenar = e.currentTarget.scrollTop > 0)}>
+    <!-- svelte-ignore a11y_no_static_element_interactions (pointer/focus only prefetch the row's page; the rows themselves are buttons) -->
+    <div class="ay-icerik ay-iki ben-icerik" use:altKaydirma onscroll={(e) => (kenar = e.currentTarget.scrollTop > 0)} onpointerover={onYukleSatir} onfocusin={onYukleSatir}>
       <section class="ay-bolum ay-tam">
         <div class="ay-kart">
-          <button type="button" class="ay-satir dugme kimlik" data-dalga onclick={() => altAc("profil")} aria-label={t("profil.baslik")}>
+          <button type="button" class="ay-satir dugme kimlik" data-dalga data-alt="profil" onclick={() => altAc("profil")} aria-label={t("profil.baslik")}>
             <Avatar harf={ad.replace(/^@/, "").charAt(0).toUpperCase() || "#"} boyut={56} mxc={oturum.profil?.avatarMxc ?? null} />
             <span class="ay-metin"><strong class="ad">{gorunenAd ?? oturum.ben?.kullaniciId}</strong>{#if gorunenAd}<span>{oturum.ben?.kullaniciId}</span>{/if}</span>
             <Ikon ad="kalem" boyut={20} />
@@ -146,17 +155,17 @@
       <section class="ay-bolum">
         <h2>{t("ayarlar.bolumHesap")}</h2>
         <div class="ay-kart">
-          <button type="button" class="ay-satir dugme" data-dalga onclick={() => altAc("hesap")}>
+          <button type="button" class="ay-satir dugme" data-dalga data-alt="hesap" onclick={() => altAc("hesap")}>
             <span class="ay-simge"><Ikon ad="anahtar" boyut={20} /></span>
             <span class="ay-metin"><strong>{t("hesap.baslik")}</strong><span>{t("ben.hesapAlt")}</span></span>
             <Ikon ad="sagOk" boyut={20} />
           </button>
-          <button type="button" class="ay-satir dugme" data-dalga onclick={() => altAc("guvenlik")}>
+          <button type="button" class="ay-satir dugme" data-dalga data-alt="guvenlik" onclick={() => altAc("guvenlik")}>
             <span class="ay-simge"><Ikon ad="kalkan" boyut={20} /></span>
             <span class="ay-metin"><strong>{t("guvenlik.baslikAnahtarlar")}</strong><span class="durum {guvenlikCipi.ton}">{guvenlikCipi.ad}</span></span>
             <Ikon ad="sagOk" boyut={20} />
           </button>
-          <button type="button" class="ay-satir dugme" data-dalga onclick={() => altAc("gizlilik")}>
+          <button type="button" class="ay-satir dugme" data-dalga data-alt="gizlilik" onclick={() => altAc("gizlilik")}>
             <span class="ay-simge"><Ikon ad="gozKapali" boyut={20} /></span>
             <span class="ay-metin"><strong>{t("gizlilik.baslik")}</strong><span>{t("gizlilik.benAlt")}</span></span>
             <Ikon ad="sagOk" boyut={20} />
@@ -168,24 +177,24 @@
         <h2>{t("ayarlar.bolumTercihler")}</h2>
         <div class="ay-kart">
           {#if gorunumBurada}
-            <button type="button" class="ay-satir dugme" data-dalga onclick={() => altAc("gorunum")}>
+            <button type="button" class="ay-satir dugme" data-dalga data-alt="gorunum" onclick={() => altAc("gorunum")}>
               <span class="ay-simge"><Ikon ad="palet" boyut={20} /></span>
               <span class="ay-metin"><strong>{t("gorunum.baslik")}</strong><span>{t("ben.gorunumAlt", { tema: temaAdi })}</span></span>
               <Ikon ad="sagOk" boyut={20} />
             </button>
           {/if}
-          <button type="button" class="ay-satir dugme" data-dalga onclick={() => altAc("sohbet")}>
+          <button type="button" class="ay-satir dugme" data-dalga data-alt="sohbet" onclick={() => altAc("sohbet")}>
             <span class="ay-simge"><Ikon ad="sohbet" boyut={20} /></span>
             <span class="ay-metin"><strong>{t("ayar.sohbet")}</strong><span>{t("ben.sohbetAlt")}</span></span>
             <Ikon ad="sagOk" boyut={20} />
           </button>
-          <button type="button" class="ay-satir dugme" data-dalga onclick={() => altAc("bildirimler")}>
+          <button type="button" class="ay-satir dugme" data-dalga data-alt="bildirimler" onclick={() => altAc("bildirimler")}>
             <span class="ay-simge"><Ikon ad="zil" boyut={20} /></span>
             <span class="ay-metin"><strong>{t("ayar.bildirimler")}</strong><span>{t("ben.bildirimAlt")}</span></span>
             <Ikon ad="sagOk" boyut={20} />
           </button>
           {#if masaustu}
-            <button type="button" class="ay-satir dugme" data-dalga onclick={() => altAc("klavye")}>
+            <button type="button" class="ay-satir dugme" data-dalga data-alt="klavye" onclick={() => altAc("klavye")}>
               <span class="ay-simge"><Ikon ad="klavye" boyut={20} /></span>
               <span class="ay-metin"><strong>{t("klavye.kisayollar")}</strong><span>{tercihler.d.ctrlKisayol ? t("klavye.acik") : t("klavye.kapali")}</span></span>
               <Ikon ad="sagOk" boyut={20} />
@@ -212,7 +221,7 @@
       <section class="ay-bolum">
         <h2>{t("ayarlar.bolumSistem")}</h2>
         <div class="ay-kart">
-          <button type="button" class="ay-satir dugme" data-dalga onclick={() => altAc("guncellemeler")}>
+          <button type="button" class="ay-satir dugme" data-dalga data-alt="guncellemeler" onclick={() => altAc("guncellemeler")}>
             <span class="ay-simge"><Ikon ad="indir" boyut={20} /></span>
             <span class="ay-metin">
               <strong>{t("ayar.guncellemeler")}</strong>
@@ -227,7 +236,7 @@
             <span class="ay-metin"><strong>{t("kurulumRaporu.baslik")}</strong><span>{t("kurulumRaporu.benAlt")}</span></span>
             <Ikon ad="sagOk" boyut={20} />
           </button>
-          <button type="button" class="ay-satir dugme" data-dalga onclick={() => altAc("hakkinda")}>
+          <button type="button" class="ay-satir dugme" data-dalga data-alt="hakkinda" onclick={() => altAc("hakkinda")}>
             <span class="ay-simge"><Ikon ad="bilgi" boyut={20} /></span>
             <span class="ay-metin"><strong>{t("ayar.hakkinda")}</strong><span>{t("ben.hakkindaAlt")}</span></span>
             <Ikon ad="sagOk" boyut={20} />
@@ -278,7 +287,7 @@
   <!-- Sub-pages slide in over this screen; they take no taps until they have arrived. · Alt sayfalar bu ekranın üstüne kayar; yerine oturana kadar dokunuş almaz. -->
   {#if gezinme.benAlt}
     <div class="alt-sayfa" class:yolda in:kayGir out:kayCik onintrostart={() => (yolda = true)} onintroend={() => (yolda = false)} onoutrostart={() => (yolda = true)} onoutroend={() => (yolda = false)} use:geriKaydir={{ etkin: () => raySiz && gezinme.ustKatmanMi("benAlt"), geri: () => gezinme.benAltKapat(), altta: () => ana }}>
-      {#if gezinme.benAlt === "gorunum"}<Gorunum />{:else if gezinme.benAlt === "sohbet"}<SohbetAyarlari />{:else if gezinme.benAlt === "bildirimler"}<BildirimAyarlari />{:else if gezinme.benAlt === "klavye"}<KlavyeAyarlari />{:else if gezinme.benAlt === "gizlilik"}<GizlilikAyarlari />{:else if gezinme.benAlt === "guncellemeler"}<Guncellemeler />{:else if gezinme.benAlt === "hakkinda"}<Hakkinda />{:else if gezinme.benAlt === "profil"}<ProfilDuzenle />{:else if gezinme.benAlt === "hesap"}<Hesap />{:else}<Guvenlik />{/if}
+      <Tembel ad={altAd(gezinme.benAlt)}>{#snippet iskelet()}<AyarIskeleti />{/snippet}</Tembel>
     </div>
   {/if}
 </div>

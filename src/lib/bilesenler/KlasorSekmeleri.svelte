@@ -79,7 +79,55 @@
     sekmeler;
     tick().then(olc);
   });
+  // Desktop: the strip is wider than the column once there are more than ~4 folders, and a mouse wheel only scrolls vertically, so the
+  // last folders could not be reached. The wheel now scrolls the strip sideways (only when it overflows), and a left-button drag moves it
+  // like a finger (the click after a drag is swallowed so it does not switch folders by accident).
+  // Masaüstü: ~4'ten fazla klasörde şerit sütundan geniştir ve fare tekerleği yalnızca dikey kaydırır; son klasörlere ulaşılamıyordu.
+  // Tekerlek artık şeridi yana kaydırır (yalnızca taşıyorsa); sol tuşla sürükleme onu parmak gibi taşır (sürüklemenin ardından gelen
+  // tıklama yutulur, yanlışlıkla klasör değişmesin).
+  let surukluyor = $state(false);
+  function tekerlek(e: WheelEvent) {
+    if (!serit || serit.scrollWidth <= serit.clientWidth + 1) return;
+    // A trackpad's own sideways scroll stays native. · Dokunmatik yüzeyin kendi yatay kaydırması yerel kalır.
+    if (Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return;
+    e.preventDefault();
+    const satir = e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? serit.clientWidth : 1;
+    serit.scrollLeft += e.deltaY * satir;
+  }
+  let surukle: { id: number; x0: number; sol0: number; gecti: boolean } | null = null;
+  function tikYut(e: MouseEvent) {
+    e.preventDefault();
+    e.stopPropagation();
+  }
+  function basla(e: PointerEvent) {
+    if (e.pointerType !== "mouse" || e.button !== 0 || !serit || serit.scrollWidth <= serit.clientWidth + 1) return;
+    surukle = { id: e.pointerId, x0: e.clientX, sol0: serit.scrollLeft, gecti: false };
+  }
+  function oyna(e: PointerEvent) {
+    if (!surukle || e.pointerId !== surukle.id || !serit) return;
+    const dx = e.clientX - surukle.x0;
+    if (!surukle.gecti) {
+      if (Math.abs(dx) < 5) return;
+      surukle.gecti = true;
+      surukluyor = true;
+      serit.setPointerCapture(e.pointerId);
+    }
+    serit.scrollLeft = surukle.sol0 - dx;
+  }
+  function birak(e: PointerEvent) {
+    if (!surukle || e.pointerId !== surukle.id) return;
+    const gecti = surukle.gecti;
+    surukle = null;
+    surukluyor = false;
+    if (gecti && serit) {
+      serit.addEventListener("click", tikYut, { capture: true, once: true });
+      setTimeout(() => serit?.removeEventListener("click", tikYut, { capture: true }), 0);
+    }
+  }
+
   onMount(() => {
+    // Wheel must be non-passive to stop the page scrolling vertically. · Sayfanın dikey kaymasını durdurmak için tekerlek pasif olmamalı.
+    serit?.addEventListener("wheel", tekerlek, { passive: false });
     // Font size / window size changes move the tabs: measure again. · Yazı boyutu / pencere değişimi sekmeleri kaydırır: yeniden ölç.
     const g = new ResizeObserver(() => olc());
     if (serit) g.observe(serit);
@@ -88,11 +136,13 @@
     return () => {
       g.disconnect();
       window.removeEventListener("resize", olc);
+      serit?.removeEventListener("wheel", tekerlek);
     };
   });
 </script>
 
-<div class="sekmeler" role="tablist" aria-label={t("sohbetler.suzgec")} bind:this={serit}>
+<!-- svelte-ignore a11y_interactive_supports_focus (pointer handlers only drag-scroll the strip; the tabs inside are the focusable controls) -->
+<div class="sekmeler" class:surukluyor role="tablist" aria-label={t("sohbetler.suzgec")} bind:this={serit} onpointerdown={basla} onpointermove={oyna} onpointerup={birak} onpointercancel={birak}>
   <span class="gosterge" class:hazir={gosterge.hazir} style:transform="translate3d({gosterge.x}px, 0, 0)" style:width="{gosterge.w}px" aria-hidden="true"></span>
   {#each sekmeler as s, i (s.id)}
     <button class="sekme" class:aktif={secili === s.id} style:--yakin={yakinlik(i)} role="tab" aria-selected={secili === s.id} bind:this={dugmeler[s.id]} onclick={() => sec(s.id)} use:uzunBasma={{ ac: () => duzenle?.(), etkin: !!duzenle, sure: 450 }}>
@@ -106,6 +156,7 @@
 <style>
   .sekmeler { position: relative; display: flex; align-items: center; gap: 2px; padding: 4px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; contain: content; }
   .sekmeler::-webkit-scrollbar { display: none; }
+  .sekmeler.surukluyor { cursor: grabbing; user-select: none; }
   /* The pill: a tonal rounded rectangle behind the selected tab; no permanent will-change so idle layers stay free. */
   /* Hap: seçili sekmenin arkasında tonlu yuvarlak dikdörtgen; boşta katman tutulmasın diye kalıcı will-change yok. */
   .gosterge { contain: layout style; position: absolute; left: 0; top: 4px; bottom: 4px; border-radius: 24px; background: var(--ton); pointer-events: none; opacity: 0; }

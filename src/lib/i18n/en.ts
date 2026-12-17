@@ -23,6 +23,7 @@ import { enListe } from "./en-liste";
 import { enMedya2 } from "./en-medya2";
 import { enKesfet } from "./en-kesfet";
 import { enGizlilik } from "./en-gizlilik";
+import { enMasaustu } from "./en-masaustu";
 import type { Anahtar } from "./tr";
 
 export const en: Record<Anahtar, string> = {
@@ -905,4 +906,5 @@ export const en: Record<Anahtar, string> = {
   ...enMedya2,
   ...enKesfet,
   ...enGizlilik,
+  ...enMasaustu,
 };

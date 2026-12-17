@@ -101,6 +101,26 @@ export function bildirimCik(node: Element) {
   return { duration: sure };
 }
 
+/** Banner tucked under the open room's header card: it must not slide down THROUGH that card (it used to start 130% higher, over
+ *  the header), so it only fades in while dropping a few pixels into its place.
+ *  Açık odanın başlık kartının altına yerleşen şerit: o kartın İÇİNDEN geçerek inmemeli (eskiden %130 yukarıdan, başlığın üstünden
+ *  başlıyordu); bu yüzden yalnızca birkaç piksel inerek yerinde belirir. */
+export function ustGirOdada(node: Element) {
+  const sure = sureMs("--sure-orta");
+  if (sure > 0) waapiOynat(node, [{ transform: "translate3d(0, -10px, 0)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: sure, easing: egriOku("--egri-ac"), fill: "backwards" }, "transform, opacity");
+  return { duration: sure };
+}
+
+/** Switching the side rail section (Sohbetler / Alanlar / Keşfet / Ben): the new list rises a touch and fades in, so the change reads
+ *  as one motion instead of a hard cut. Enter only: the old section is already gone, nothing is drawn twice.
+ *  Yan ray bölümü değişimi (Sohbetler / Alanlar / Keşfet / Ben): yeni liste hafifçe yükselip belirir; değişim sert bir kesme yerine tek
+ *  hareket gibi okunur. Yalnızca giriş: eski bölüm zaten gitmiştir, hiçbir şey iki kez çizilmez. */
+export function sekmeGir(node: Element) {
+  const sure = sureMs("--sure-orta");
+  if (sure > 0) waapiOynat(node, [{ transform: "translate3d(0, 8px, 0)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: sure, easing: egriOku("--egri-ac"), fill: "backwards" }, "transform, opacity");
+  return { duration: sure };
+}
+
 /** In-app message banner: drops from behind the top edge with a soft spring and goes back up. · Uygulama içi mesaj şeridi: üst kenarın arkasından yumuşak yayla iner, yukarı geri çıkar. */
 export function ustGir(node: Element) {
   const sure = sureMs("--sure-sayfa");

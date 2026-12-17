@@ -24,6 +24,7 @@ import { trListe } from "./tr-liste";
 import { trMedya2 } from "./tr-medya2";
 import { trKesfet } from "./tr-kesfet";
 import { trGizlilik } from "./tr-gizlilik";
+import { trMasaustu } from "./tr-masaustu";
 
 export const tr = {
   // Login · Giriş
@@ -765,6 +766,7 @@ export const tr = {
   ...trMedya2,
   ...trKesfet,
   ...trGizlilik,
+  ...trMasaustu,
 } as const;
 
 export type Anahtar = keyof typeof tr;

@@ -787,6 +787,11 @@ function isleyici(komut: string, payload?: InvokeArgs): unknown {
       return 0;
     case "oda_olustur":
       return veri.odalar[0]?.id ?? `!yeni:${veri.sunucu}`;
+    case "kullanici_profili": {
+      const kisi = String(arg.kullaniciId ?? "");
+      const dm = Object.values(veri.bilgiler).find((b) => b.karsiKullanici === kisi);
+      return { kullaniciId: kisi, ad: null, avatarMxc: null, dmOda: dm?.id ?? null };
+    }
     case "dm_ac": {
       const kisi = String(arg.kullaniciId ?? "");
       const dm = Object.values(veri.bilgiler).find((b) => b.karsiKullanici === kisi);

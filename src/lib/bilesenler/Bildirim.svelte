@@ -8,10 +8,24 @@
   import { bildirimCik, bildirimGir } from "../gecis";
   import { bildirim } from "../durum/bildirim.svelte";
   import Ikon from "./Ikon.svelte";
+
+  // A toast replaced by a newer one leaves at once: fading the old one out in the very spot the new one grows into drew two toasts
+  // over each other for a moment (the "rough" opening). Only the last toast fades out normally. Its number is written on the node when
+  // it enters, because transition params are read lazily (at exit time they would already be the new toast's).
+  // Yenisiyle değiştirilen bildirim hemen gider: eskisini yenisinin büyüdüğü yerde soldurmak bir an iki bildirimi üst üste çiziyordu
+  // ("kaba" açılış). Yalnızca son bildirim normal şekilde solar. Sırası girerken düğüme yazılır; geçiş parametreleri geç okunur
+  // (çıkış anında yeni bildirimin olurdu).
+  function giris(node: Element) {
+    (node as HTMLElement).dataset.sira = String(bildirim.sira);
+    return bildirimGir(node);
+  }
+  function cikis(node: Element) {
+    return bildirim.metin && String(bildirim.sira) !== (node as HTMLElement).dataset.sira ? { duration: 0 } : bildirimCik(node);
+  }
 </script>
 
 {#if bildirim.metin}{#key bildirim.sira}
-  <div class="bildirim {bildirim.tur}" role="status" in:bildirimGir out:bildirimCik>
+  <div class="bildirim {bildirim.tur}" role="status" in:giris out:cikis>
     <span class="simge"><Ikon ad={bildirim.tur === "tamam" ? "onay" : bildirim.tur === "hata" ? "uyari" : "bilgi"} boyut={20} /></span>
     <span class="metin">{bildirim.metin}</span>
     {#if bildirim.eylem}

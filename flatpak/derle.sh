@@ -14,7 +14,11 @@ D="$PWD/src-tauri/target/flatpak"
 CIKTI="${1:-$D/rubychat.flatpak}"
 # A libwebrtc already on disk saves the ~100 MB download. · Diskteki hazır libwebrtc, ~100 MB'lık indirmeyi önler.
 WEBRTC="${LK_CUSTOM_WEBRTC:-}"; [ -d "$D/webrtc" ] && WEBRTC="$D/webrtc"
-RUST="$(dirname "$(readlink -f "$(command -v rustc)")")"
+# RUST_BIN lets CI (rustup) pass its toolchain's own bin folder; locally the Nix rustc decides. · RUST_BIN, CI'nin (rustup) kendi araç
+# zinciri bin klasörünü vermesini sağlar; yerelde Nix'in rustc'si belirler.
+RUST="${RUST_BIN:-$(dirname "$(readlink -f "$(command -v rustc)")")}"
+# /nix is only shared when it exists (it does not on CI runners). · /nix yalnızca varsa paylaşılır (CI makinelerinde yok).
+NIX=""; [ -d /nix ] && NIX="--filesystem=/nix:ro"
 mkdir -p "$D"
 
 npm run build
@@ -27,7 +31,7 @@ if [ -d "$D/app/export" ]; then
   flatpak build-init "$D/app" --sdk-extension=org.freedesktop.Sdk.Extension.llvm23 $KIMLIK org.gnome.Sdk//$SURUM org.gnome.Platform//$SURUM
 fi
 
-nice -n 19 ionice -c3 flatpak build --filesystem=/nix:ro --filesystem=home --share=network \
+nice -n 19 ionice -c3 flatpak build $NIX --filesystem=home --share=network \
   --env=PATH="$RUST:/usr/lib/sdk/llvm23/bin:/usr/bin:/bin" ${WEBRTC:+--env=LK_CUSTOM_WEBRTC=$WEBRTC} --env=CC=clang --env=CXX=clang++ --env=CARGO_HOME="$HOME/.cargo" --env=CARGO_TARGET_DIR="$D/hedef" --env=CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-3}" \
   "$D/app" cargo build --release --locked --offline --features tauri/custom-protocol,yerel-arama --bin rubychat --manifest-path "$PWD/src-tauri/Cargo.toml"
 

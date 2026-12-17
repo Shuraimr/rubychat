@@ -40,7 +40,6 @@
   import BildirimPaneli from "./lib/bilesenler/BildirimPaneli.svelte";
   import GuncellemeSayfasi from "./lib/bilesenler/GuncellemeSayfasi.svelte";
   import KurulumRaporu from "./lib/bilesenler/KurulumRaporu.svelte";
-  import Tur from "./lib/bilesenler/Tur.svelte";
   import SifrelemeKatmani from "./lib/bilesenler/SifrelemeKatmani.svelte";
   import AltDock from "./lib/bilesenler/AltDock.svelte";
   import Sayfalayici from "./lib/bilesenler/Sayfalayici.svelte";
@@ -48,19 +47,19 @@
   import { geriKaydir } from "./lib/geriKaydir";
   import OdaSeridi from "./lib/bilesenler/OdaSeridi.svelte";
   import Ikon from "./lib/bilesenler/Ikon.svelte";
-  import OdaPaleti from "./lib/bilesenler/OdaPaleti.svelte";
-  import KlavyeYardim from "./lib/bilesenler/KlavyeYardim.svelte";
   import { duzen } from "./lib/durum/duzen.svelte";
   import { klavye, klavyeBaslat } from "./lib/klavyeKisayol.svelte";
-  import { perdeCik, perdeGir } from "./lib/gecis";
+  import { perdeCik, perdeGir, sekmeGir } from "./lib/gecis";
   import Ray from "./lib/bilesenler/Ray.svelte";
-  import Arama from "./lib/ekranlar/Arama.svelte";
   import Alanlar from "./lib/ekranlar/Alanlar.svelte";
-  import Ben from "./lib/ekranlar/Ben.svelte";
   import Giris from "./lib/ekranlar/Giris.svelte";
   import Oda from "./lib/ekranlar/Oda.svelte";
-  import OdaAyarlari from "./lib/ekranlar/OdaAyarlari.svelte";
   import Sohbetler from "./lib/ekranlar/Sohbetler.svelte";
+  // Screens most sessions open rarely or late load on demand (src/lib/tembel.ts) and are preloaded once the app is idle.
+  // Çoğu oturumun seyrek ya da geç açtığı ekranlar istenince yüklenir (src/lib/tembel.ts) ve uygulama boşalınca ön yüklenir.
+  import Tembel from "./lib/bilesenler/Tembel.svelte";
+  import AyarIskeleti from "./lib/bilesenler/AyarIskeleti.svelte";
+  import { bostaOnYukle } from "./lib/tembel";
   import { alanlar } from "./lib/durum/alanlar.svelte";
   import { arama } from "./lib/durum/arama.svelte";
   import { ayarlar } from "./lib/durum/ayarlar.svelte";
@@ -188,6 +187,9 @@
     }
   }
 
+  // Rare screens are fetched while idle after start, so even their first opening rarely shows a skeleton.
+  // Seyrek ekranlar açılıştan sonra boştayken getirilir; ilk açılışlarında bile iskelet nadiren görünür.
+  onMount(() => bostaOnYukle(["ben", "odaAyarlari", "arama", "odaPaleti", "klavyeYardim", "tur"], 2500));
   onMount(() => {
     // Register keyboard shortcuts before gezinme so Esc drops message selection before closing a room on narrow viewports.
     // Klavye kısayollarını gezinme'den önce kaydet; dar ekranda Esc odayı kapatmadan önce mesaj seçimini bıraksın.
@@ -351,7 +353,7 @@
   <!-- Splash (fades over the app once it is drawn) only while the saved session is restored; cached rooms never wait behind it. · Açılış ekranı yalnızca kayıtlı oturum geri yüklenirken; önbellekteki odalar onun arkasında beklemez. -->
   <Acilis />
 {:else if !oturum.ben && !tercihler.d.turGoruldu}
-  <Tur onbitir={ilkTurBitir} />
+  <Tembel ad="tur" onbitir={ilkTurBitir} />
 {:else if !oturum.ben}
   <Giris />
 {:else}
@@ -390,15 +392,20 @@
                 <Ikon ad="yanPanel" boyut={20} />
               </button>
             {/if}
-            {#if gezinme.sekme === "sohbetler"}
-              <Sohbetler />
-            {:else if gezinme.sekme === "alanlar"}
-              <Alanlar />
-            {:else if gezinme.sekme === "kesfet"}
-              <OdaKesfet gomulu seciliId={kesfetSecili?.oda.odaId ?? null} onsec={(oda, sunucu) => (kesfetSecili = { oda, sunucu })} />
-            {:else}
-              <Ben />
-            {/if}
+            <!-- One short enter motion per rail section change (gecis.ts sekmeGir) · Ray bölümü her değiştiğinde tek kısa giriş hareketi (gecis.ts sekmeGir) -->
+            {#key gezinme.sekme}
+              <div class="sekme-icerik" in:sekmeGir>
+                {#if gezinme.sekme === "sohbetler"}
+                  <Sohbetler />
+                {:else if gezinme.sekme === "alanlar"}
+                  <Alanlar />
+                {:else if gezinme.sekme === "kesfet"}
+                  <OdaKesfet gomulu seciliId={kesfetSecili?.oda.odaId ?? null} onsec={(oda, sunucu) => (kesfetSecili = { oda, sunucu })} />
+                {:else}
+                  <Tembel ad="ben">{#snippet iskelet()}<AyarIskeleti kartlar={[4, 4, 3]} />{/snippet}</Tembel>
+                {/if}
+              </div>
+            {/key}
           </section>
         {/if}
         <section class="oda-sutunu" class:yok={doluListe}>
@@ -420,9 +427,9 @@
             <div class="bos"><p>{t("oda.sec")}</p></div>
           {/if}
           {#if gezinme.odaAyar}
-            {#key gezinme.odaAyar.odaId}<OdaAyarlari hedef={gezinme.odaAyar} />{/key}
+            {#key gezinme.odaAyar.odaId}<Tembel ad="odaAyarlari" hedef={gezinme.odaAyar}>{#snippet iskelet()}<AyarIskeleti />{/snippet}</Tembel>{/key}
           {/if}
-          {#if arama.gorunur && arama.ekranAcik}<Arama />{/if}
+          {#if arama.gorunur && arama.ekranAcik}<Tembel ad="arama" />{/if}
         </section>
       </div>
     {:else if gezinme.yatay}
@@ -438,7 +445,7 @@
           {:else if gezinme.sekme === "kesfet"}
             <OdaKesfet gomulu />
           {:else}
-            <Ben />
+            <Tembel ad="ben">{#snippet iskelet()}<AyarIskeleti kartlar={[4, 4, 3]} />{/snippet}</Tembel>
           {/if}
         </section>
         <section class="oda-sutunu yatay-oda">
@@ -449,11 +456,11 @@
             </div>
           {/if}
           {#if gezinme.odaAyar}
-            {#key gezinme.odaAyar.odaId}<OdaAyarlari hedef={gezinme.odaAyar} />{/key}
+            {#key gezinme.odaAyar.odaId}<Tembel ad="odaAyarlari" hedef={gezinme.odaAyar}>{#snippet iskelet()}<AyarIskeleti />{/snippet}</Tembel>{/key}
           {/if}
         </section>
       </div>
-      {#if arama.gorunur && arama.ekranAcik}<Arama />{/if}
+      {#if arama.gorunur && arama.ekranAcik}<Tembel ad="arama" />{/if}
     {:else}
       <!-- Portrait phone: the list stays underneath (moves 25% left); the room slides in over it from the right and a swipe to the right closes it. -->
       <!-- Dikey telefon: liste altta kalır (%25 sola kayar); oda üstüne sağdan girer, sağa kaydırınca kapanır. -->
@@ -463,7 +470,7 @@
           <!-- Dikey telefon: klasör kaydırması açıkken (varsayılan) yatay kaydırma klasörlerindir ve ana sayfalar dock'tan geçilir; kapalıyken kaydırma ana sayfaları değiştirir. -->
           <Sayfalayici sayfalar={ANA} secili={gezinme.sekme} sec={(id) => { gezinme.sekmeSec(id as Sekme); kabuk.altGizli = false; titret(6); }} ilerle={(f) => (kabuk.ilerleme = f)} kilitli={sohbetChipleri.klasorKaydir || !!gezinme.benAlt || !!gezinme.odaAyar || kabuk.aramaOdakta || (gezinme.sekme === "alanlar" && alanlar.yigin.length > 0)}>
             {#snippet sayfa(id)}
-              {#if id === "sohbetler"}<Sohbetler />{:else if id === "alanlar"}<Alanlar />{:else}<Ben />{/if}
+              {#if id === "sohbetler"}<Sohbetler />{:else if id === "alanlar"}<Alanlar />{:else}<Tembel ad="ben">{#snippet iskelet()}<AyarIskeleti kartlar={[4, 4, 3]} />{/snippet}</Tembel>{/if}
             {/snippet}
           </Sayfalayici>
           <SohbetAramasi dock />
@@ -475,10 +482,10 @@
           </div>
         {/if}
         {#if gezinme.odaAyar}
-          {#key gezinme.odaAyar.odaId}<OdaAyarlari hedef={gezinme.odaAyar} />{/key}
+          {#key gezinme.odaAyar.odaId}<Tembel ad="odaAyarlari" hedef={gezinme.odaAyar}>{#snippet iskelet()}<AyarIskeleti />{/snippet}</Tembel>{/key}
         {/if}
       </div>
-      {#if arama.gorunur && arama.ekranAcik}<Arama />{/if}
+      {#if arama.gorunur && arama.ekranAcik}<Tembel ad="arama" />{/if}
     {/if}
   </div>
 {/if}
@@ -502,11 +509,11 @@
 {/if}
 <BaglantiOnay />
 {#if oturum.ben}<HizliGecis />{/if}
-{#if oturum.ben && klavye.palet}<OdaPaleti />{/if}
-{#if klavye.yardim}<KlavyeYardim />{/if}
+{#if oturum.ben && klavye.palet}<Tembel ad="odaPaleti" />{/if}
+{#if klavye.yardim}<Tembel ad="klavyeYardim" />{/if}
 {#if oturum.ben}<BildirimPaneli />{/if}
 {#if oturum.ben}<UstBildirim />{/if}
-{#if kurulum.turAcik}<Tur tekrar onbitir={() => kurulum.turKapat()} />{/if}
+{#if kurulum.turAcik}<Tembel ad="tur" tekrar onbitir={() => kurulum.turKapat()} />{/if}
 <KurulumRaporu />
 <GuncellemeSayfasi />
 <Bildirim />
@@ -527,6 +534,7 @@
   :global([data-yogunluk="kompakt"]) .liste-sutunu.sohbet-cekmece > .cekmece-kapat { top: calc(env(safe-area-inset-top) + .5rem); }
   @keyframes cekmece-gel { from { transform: translate3d(-32px, 0, 0); opacity: 0; } }
   .liste-sutunu.dolu { flex: 1; width: auto; border-right: 0; }
+  .sekme-icerik { flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; }
   /* Compact Explore: permanent 400px directory column beside the strip (never a drawer). · Kompakt Keşfet: şeridin yanında kalıcı 400px dizin sütunu (çekmece değil). */
   .liste-sutunu.kesfet-sabit { width: min(400px, 46vw); }
   /* Wide Explore: the directory is a card gallery, so it gets room for 3 columns; the room preview still opens on the right.

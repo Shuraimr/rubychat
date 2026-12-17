@@ -489,7 +489,18 @@ function panelOynat(adim: number) {
 }
 
 function solaGec() {
-  if (paneldeMi()) {
+  // The right People panel always closes before the left list opens: both sides open at once crowded the room (user, 2026-12-17).
+  // From inside the panel, h steps one column (to the composer); from anywhere else the same press closes the panel and goes to the list.
+  // Sol liste açılmadan önce sağdaki Kişiler paneli hep kapanır: iki yanın aynı anda açık olması odayı sıkıştırıyordu (kullanıcı, 2026-12-17).
+  // Panelin içindeyken h bir sütun geçer (yazma alanına); başka her yerde aynı basış paneli kapatıp listeye gider.
+  if (duzen.kisilerAcik) {
+    const paneldeydi = paneldeMi();
+    duzen.kisilerKapat();
+    if (paneldeydi) {
+      void yazmayaGec();
+      return;
+    }
+  } else if (paneldeMi()) {
     void yazmayaGec();
     return;
   }
