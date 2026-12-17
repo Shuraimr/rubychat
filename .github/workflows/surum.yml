@@ -119,7 +119,10 @@ jobs:
           key: apk-${{ hashFiles('src-tauri/Cargo.lock') }}
           restore-keys: apk-
       - name: Derle
+        # The runner exports ANDROID_NDK_HOME for its own (removed) NDK and apk.sh would keep it; drop it so the Nix NDK is used.
+        # Makine kendi (silinen) NDK'sı için ANDROID_NDK_HOME verir ve apk.sh onu korurdu; Nix NDK'sı kullanılsın diye kaldırılır.
         run: |
+          unset ANDROID_NDK_HOME ANDROID_NDK ANDROID_NDK_ROOT ANDROID_NDK_LATEST_HOME
           nix develop -c npm ci
           nix develop -c sh araclar/apk.sh
       - name: Hizala ve imzala
