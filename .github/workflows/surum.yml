@@ -1,19 +1,23 @@
-# Release: pushing a tag like v0.1.0-beta.16 builds the desktop Flatpak on GitHub and publishes the release with it.
-# The in-app updater (src-tauri/src/guncelleme.rs) reads these releases, so the asset names below must not change:
+# Release: pushing a tag like v0.1.0-beta.17 builds the desktop Flatpak AND the Android APK on GitHub and publishes the release with both.
+# The in-app updater (src-tauri/src/guncelleme.rs) reads these releases, so the asset names must not change:
 # "*-x86_64.flatpak" for desktop and "*.apk" for Android.
-# Sürüm: v0.1.0-beta.16 gibi bir etiket push'lanınca masaüstü Flatpak'i GitHub'da derlenir ve sürüm onunla yayınlanır.
-# Uygulama içi güncelleyici (src-tauri/src/guncelleme.rs) bu sürümleri okur; bu yüzden aşağıdaki dosya adları değişmemeli:
+# Sürüm: v0.1.0-beta.17 gibi bir etiket push'lanınca masaüstü Flatpak'i VE Android APK'si GitHub'da derlenir, sürüm ikisiyle yayınlanır.
+# Uygulama içi güncelleyici (src-tauri/src/guncelleme.rs) bu sürümleri okur; bu yüzden dosya adları değişmemeli:
 # masaüstü için "*-x86_64.flatpak", Android için "*.apk".
 #
-# The APK is NOT built here: it is signed with the local key, and a different key would make every phone refuse the update.
-# Upload it to the finished release by hand (gh release upload) until a signing key is stored as a repository secret.
-# APK burada derlenMEZ: yerel anahtarla imzalanır; farklı bir anahtar her telefonun güncellemeyi reddetmesine yol açar.
-# İmza anahtarı depo sırrı olarak saklanana dek APK'yi biten sürüme elle yükle (gh release upload).
+# The APK is signed with the SAME key as every earlier APK (repository secrets ANDROID_KEYSTORE_B64 / ANDROID_KEYSTORE_PASS):
+# Android only accepts an update signed by the key the installed app was signed with.
+# APK, önceki bütün APK'lerle AYNI anahtarla imzalanır (depo sırları ANDROID_KEYSTORE_B64 / ANDROID_KEYSTORE_PASS):
+# Android güncellemeyi yalnızca kurulu uygulamayı imzalayan anahtarla imzalanmışsa kabul eder.
+#
+# "Run workflow" (workflow_dispatch) builds both without publishing: a dry run, the files stay as downloadable artifacts.
+# "Run workflow" (workflow_dispatch) ikisini yayınlamadan derler: deneme çalışması, dosyalar indirilebilir yapıt olarak kalır.
 name: Sürüm
 
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -35,8 +39,9 @@ jobs:
       - id: surum
         name: Etiket = SURUM
         run: |
-          etiket="${GITHUB_REF_NAME#v}"
           kod=$(sed -n 's/^pub const SURUM: &str = "\(.*\)";/\1/p' src-tauri/src/guncelleme.rs)
+          # A dry run has no tag: the code's own number names the files. · Deneme çalışmasında etiket yok: dosyaları kodun numarası adlandırır.
+          etiket="${GITHUB_REF_NAME#v}"; [ "$GITHUB_REF_TYPE" = tag ] || etiket="$kod"
           if [ "$etiket" != "$kod" ]; then
             echo "::error::Etiket ($etiket) guncelleme.rs SURUM ($kod) ile aynı değil"; exit 1
           fi
@@ -90,15 +95,65 @@ jobs:
           path: rubychat-*-x86_64.flatpak
           if-no-files-found: error
 
+  apk:
+    name: Android APK (arm64)
+    needs: denetle
+    runs-on: ubuntu-24.04
+    steps:
+      # The runner's own Android SDK and toolchains are not used (the Nix shell brings the exact local ones); removing them frees
+      # the disk the NDK build needs. · Makinenin kendi Android SDK'sı ve araçları kullanılmaz (Nix kabuğu yereldekilerin aynısını getirir);
+      # silmek NDK derlemesinin ihtiyaç duyduğu diski açar.
+      - name: Disk aç
+        run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+      - uses: actions/checkout@v4
+      # Same flake as on the developer machine: same Rust, NDK, JDK, SDK and cargo-tauri, so the CI APK equals a local one.
+      # Geliştirici makinesindekiyle aynı flake: aynı Rust, NDK, JDK, SDK ve cargo-tauri; CI APK'si yerelde yapılanla aynı olur.
+      - uses: cachix/install-nix-action@v31
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            src-tauri/target/webrtc
+            src-tauri/target/aarch64-linux-android
+          key: apk-${{ hashFiles('src-tauri/Cargo.lock') }}
+          restore-keys: apk-
+      - name: Derle
+        run: |
+          nix develop -c npm ci
+          nix develop -c sh araclar/apk.sh
+      - name: Hizala ve imzala
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+        run: |
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/anahtar.keystore"
+          ham=$(ls src-tauri/gen/android/app/build/outputs/apk/*/release/*-release-unsigned.apk | head -1)
+          cikti="rubychat-${{ needs.denetle.outputs.surum }}.apk"
+          nix develop -c sh -c "
+            \$ANDROID_HOME/build-tools/36.0.0/zipalign -p -f 4 '$ham' hizali.apk &&
+            \$ANDROID_HOME/build-tools/36.0.0/apksigner sign --ks '$RUNNER_TEMP/anahtar.keystore' --ks-pass env:KS_PASS --v4-signing-enabled false --out '$cikti' hizali.apk &&
+            \$ANDROID_HOME/build-tools/36.0.0/apksigner verify --print-certs '$cikti'"
+          rm -f "$RUNNER_TEMP/anahtar.keystore" hizali.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: rubychat-*.apk
+          if-no-files-found: error
+
   yayinla:
     name: Sürümü yayınla
-    needs: [denetle, flatpak]
+    needs: [denetle, flatpak, apk]
+    if: github.ref_type == 'tag'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: flatpak
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk
       # Notes come from docs/surum-notlari/<tag>.md when it exists (written in Turkish, with the update command);
       # otherwise GitHub lists the commits. A version with a "-" (beta, rc) is a prerelease: the updater only offers it with Beta on.
       # Notlar varsa docs/surum-notlari/<etiket>.md'den gelir (Türkçe, güncelleme komutuyla); yoksa GitHub commit'leri listeler.
@@ -112,4 +167,4 @@ jobs:
           bayrak=()
           case "$surum" in *-*) bayrak+=(--prerelease);; esac
           if [ -f "$notlar" ]; then bayrak+=(--notes-file "$notlar"); else bayrak+=(--generate-notes); fi
-          gh release create "$GITHUB_REF_NAME" --title "rubychat $surum" "${bayrak[@]}" rubychat-*-x86_64.flatpak
+          gh release create "$GITHUB_REF_NAME" --title "rubychat $surum" "${bayrak[@]}" rubychat-*-x86_64.flatpak rubychat-*.apk
