@@ -104,6 +104,30 @@
   let oncekiSonId: string | null = null;
   let oncekiBasa = false;
   let oncekiYukseklik = 0;
+  /** Number of placeholder rows above the history; sized from the viewport so there is always something to scroll into (about 2 screens, at least 1200px).
+   *  Geçmişin üstündeki yer tutucu satır sayısı; görünüm yüksekliğinden hesaplanır, kaydırılacak bir şey hep olsun (yaklaşık 2 ekran, en az 1200px). */
+  let iskeletSayisi = $state(26);
+  /** Average skeleton row height in px (bubble + gap), only used to size the count · Ortalama iskelet satır yüksekliği (balon + boşluk), yalnızca sayıyı ölçmek için */
+  const ISKELET_SATIR_PX = 52;
+  // Fixed cycles with coprime lengths: the pattern looks irregular but is identical on every render (nothing flickers or shifts).
+  // Uzunlukları aralarında asal sabit döngüler: desen düzensiz görünür ama her çizimde aynıdır (titreme ya da kayma olmaz).
+  const ISKELET_TARAF = [0, 1, 0, 0, 1, 1, 0, 1, 0, 0, 0, 1, 1];
+  const ISKELET_GENISLIK = [58, 42, 66, 36, 52, 70, 46, 62, 34, 56, 48];
+  const ISKELET_YUKSEKLIK = [2.75, 2.35, 3.5, 2.35, 2.75, 4.6, 2.35];
+  /** Row `i` of the history skeleton: side, whether the left avatar shows (last of a left run), and size.
+   *  Geçmiş iskeletinin `i`. satırı: taraf, sol avatarın görünüp görünmediği (sol dizinin sonuncusu) ve boyut. */
+  function iskeletSatiri(i: number) {
+    const sag = ISKELET_TARAF[i % ISKELET_TARAF.length] === 1;
+    const sonrakiSag = ISKELET_TARAF[(i + 1) % ISKELET_TARAF.length] === 1;
+    const oncekiAyni = i > 0 && ISKELET_TARAF[(i - 1) % ISKELET_TARAF.length] === (sag ? 1 : 0);
+    return {
+      sag,
+      avatar: !sag && (sonrakiSag || i === iskeletSayisi - 1),
+      grup: oncekiAyni,
+      g: ISKELET_GENISLIK[(i * 3) % ISKELET_GENISLIK.length],
+      y: ISKELET_YUKSEKLIK[(i * 5) % ISKELET_YUKSEKLIK.length],
+    };
+  }
   /** Visible timeline snapshot rendered into DOM; older-page prepends are buffered briefly during a high-speed momentum flick. */
   /** DOM'a çizilen görünür zaman çizelgesi; hızlı savurma (momentum) sırasında başa eklenen eski sayfalar kısa süre tamponlanır. */
   let gorunenOgeler = $state.raw<ZamanOgesi[]>([]);
@@ -212,7 +236,11 @@
   }
 
   /** First message row visible below the floating header and its `offsetTop` inside `kutu`.
-   *  Üst başlığın altında görünür ilk mesaj satırı ve `kutu` içindeki `offsetTop` konumu. */
+   *  When the viewport shows only the top skeleton, every row is below it, so this returns the topmost row in the DOM: that is the anchor
+   *  that keeps the user's distance from the old first message after older pages are inserted.
+   *  Üst başlığın altında görünür ilk mesaj satırı ve `kutu` içindeki `offsetTop` konumu.
+   *  Görünümde yalnızca üstteki iskelet varsa bütün satırlar onun altındadır; bu durumda DOM'daki en üst satır döner: eski sayfalar
+   *  eklenince kullanıcının eski ilk mesaja olan uzaklığını koruyan çapa budur. */
   function ilkGorunurOlay(): { olayId: string; offsetTop: number } | null {
     if (!kutu) return null;
     const satirlar = kutu.querySelectorAll<HTMLElement>("[data-olay-id]");
@@ -400,6 +428,8 @@
         const fark = icerikUst(el) - anlikCapa.offsetTop;
         if (Math.abs(fark) > 0.5) kaydirAyarla(kutu.scrollTop + fark);
       } else {
+        // No anchor row existed (empty list before): the height delta is the only reference left.
+        // Çapa satır yoktu (önceki liste boştu): geriye yalnızca yükseklik farkı kalır.
         kaydirAyarla(kutu.scrollTop + (kutu.scrollHeight - oncekiYukseklik));
       }
     } else if (altaYapisik) {
@@ -430,6 +460,9 @@
     const g = new ResizeObserver(() => {
       if (!kutu) return;
       kutuBoyu = kutu.clientHeight - altYuk;
+      // Grow the skeleton with the viewport (never shrink below the default) so a tall screen still has ~2 screens to scroll into.
+      // İskeleti görünümle birlikte büyüt (varsayılanın altına inmez); uzun ekranda da kaydırılacak ~2 ekran kalsın.
+      iskeletSayisi = Math.max(26, Math.ceil(Math.max(1200, kutu.clientHeight * 2.2) / ISKELET_SATIR_PX));
       if (altaYapisik) {
         kaydirAyarla(kutu.scrollHeight);
         capaTut();
@@ -1135,10 +1168,15 @@
               aria-label={zaman.eskiYukleniyor ? t("oda.eskiYukleniyor") : undefined}
               aria-hidden={!zaman.eskiYukleniyor ? "true" : undefined}
             >
-              <div class="iskelet"><span class="iskelet-av parilti"></span><span class="iskelet-balon parilti" style:width="60%" style:height="2.75em"></span></div>
-              <div class="iskelet sag"><span class="iskelet-balon parilti" style:width="44%" style:height="2.35em"></span></div>
-              <div class="iskelet"><span class="iskelet-av parilti"></span><span class="iskelet-balon parilti" style:width="52%" style:height="3.5em"></span></div>
-              <div class="iskelet sag"><span class="iskelet-balon parilti" style:width="36%" style:height="2.35em"></span></div>
+              <!-- Tall enough to keep scrolling while a page loads; real rows take its place and the anchor keeps the view still. -->
+              <!-- Sayfa yüklenirken kaydırmaya devam etmeye yetecek uzunlukta; gerçek satırlar yerine geçer, çapa görünümü yerinde tutar. -->
+              {#each { length: iskeletSayisi } as _, i (i)}
+                {@const r = iskeletSatiri(i)}
+                <div class="iskelet" class:sag={r.sag} class:grup={r.grup}>
+                  {#if !r.sag}<span class="iskelet-av parilti" class:gizli={!r.avatar}></span>{/if}
+                  <span class="iskelet-balon parilti" style:width="{r.g}%" style:height="{r.y}em"></span>
+                </div>
+              {/each}
             </div>
           {/if}
 
@@ -1537,6 +1575,9 @@
   .gecmis-iskelet { display: flex; flex-direction: column; gap: .5em; padding: .25em 0 .75em; }
   .iskelet { display: flex; align-items: flex-end; gap: .5em; margin-top: 10px; }
   .gecmis-iskelet .iskelet { margin-top: 0; }
+  /* Same-side runs sit closer, like grouped messages; hidden avatar keeps the bubble column aligned · Aynı taraftaki dizi gruplanmış mesajlar gibi yakın durur; gizli avatar balon sütununu hizalı tutar */
+  .gecmis-iskelet .iskelet.grup { margin-top: -.25em; }
+  .iskelet-av.gizli { visibility: hidden; }
   .iskelet.sag { justify-content: flex-end; }
   .iskelet-av { width: var(--sohbet-avatar, 2em); height: var(--sohbet-avatar, 2em); border-radius: calc(var(--sohbet-avatar, 2em) * 0.25); flex: none; }
   .iskelet span:not(.iskelet-av) { height: 40px; border-radius: var(--balon-r, 1.25em); }

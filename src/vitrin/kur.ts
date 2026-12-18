@@ -265,10 +265,68 @@ function zamanYuk(odaId: string): ZamanGuncelleme {
     // A deep copy, like the real IPC: the mock edits its items in place, and `paylas` would take a mutated object for an unchanged one.
     // Gerçek IPC gibi derin kopya: sahte veri öğelerini yerinde değiştirir, `paylas` da değişmiş nesneyi değişmemiş sanırdı.
     ogeler: structuredClone(veri.zamanlar[odaId] ?? []),
-    basaUlasildi: true,
+    // Like a real server: the start of the room is reached only after a few older pages were fetched. · Gerçek sunucu gibi: odanın başına ancak birkaç eski sayfa çekilince ulaşılır.
+    basaUlasildi: (gecmisSayfasi[odaId] ?? 0) >= GECMIS_SAYFA_SAYISI,
     sabitler: (veri.sabitler[odaId] ?? []).map((s) => s.olayId),
     sabitleyebilir: true,
   };
+}
+
+/** How many older pages each room has served so far, and how many exist before its start · Her odanın şimdiye dek sunduğu eski sayfa sayısı ve başına kadar kaç sayfa olduğu */
+const gecmisSayfasi: Record<string, number> = {};
+const GECMIS_SAYFA_SAYISI = 4;
+const GECMIS_GONDERENLER = ["Deniz", "Mert", "Aylin", "Kaan"];
+const GECMIS_METINLER = [
+  "Tamam.",
+  "Dün akşam toplantıdan sonra notları paylaşmayı unuttum, şimdi ekliyorum.",
+  "Bence bunu cuma gününe bırakalım, herkes biraz nefes alsın.",
+  "Haklısın! Ben de aynısını düşünüyordum.",
+  "Şu son taslakta renkler biraz fazla soluk duruyor, bir de koyu temada bakar mısın? Açıkta güzel görünüyor ama gece okuyunca gözü yoruyor.",
+  "Olur, bakarım.",
+  "Kahve molası?",
+  "Sürümü etiketledim, derleme bitince haber veririm. Bu arada değişiklik listesine de göz atın, bir iki madde eksik olabilir.",
+];
+
+/** Prepends one page of generated older text messages to a room (newest of them just before the current oldest). */
+/** Bir odanın başına üretilmiş eski metin mesajlarından bir sayfa ekler (en yenisi mevcut en eskinin hemen öncesine denk gelir). */
+function eskiSayfaEkle(odaId: string) {
+  const liste = (veri.zamanlar[odaId] ??= []);
+  const adet = 20;
+  const sayfa = gecmisSayfasi[odaId] ?? 0;
+  let zaman = (liste[0]?.zaman ?? Date.now()) - 60_000;
+  const yeniler: ZamanOgesi[] = [];
+  for (let i = 0; i < adet; i++) {
+    const n = sayfa * adet + i;
+    const gonderen = GECMIS_GONDERENLER[(n * 7) % GECMIS_GONDERENLER.length];
+    const id = `$vitrin-eski-${odaId}-${n}`;
+    // Built from a neighbouring item so every required field exists without repeating the whole shape.
+    // Bütün zorunlu alanlar tekrar yazılmadan var olsun diye komşu bir öğeden türetilir.
+    yeniler.unshift({
+      ...(liste.find((o) => o.tur === "metin") as ZamanOgesi),
+      id,
+      olayId: id,
+      gonderen: `@${gonderen.toLowerCase()}:${veri.sunucu}`,
+      gonderenAd: gonderen,
+      gonderenAvatarMxc: null,
+      kendi: false,
+      zaman,
+      tur: "metin",
+      metin: GECMIS_METINLER[(n * 5 + 3) % GECMIS_METINLER.length],
+      html: null,
+      durum: "gonderildi",
+      duzenlendi: false,
+      tepkiler: [],
+      yanit: null,
+      okuyanlar: [],
+      sabit: false,
+      medya: null,
+      anket: null,
+      arama: null,
+    });
+    zaman -= 45_000 + ((n * 37) % 20) * 60_000;
+  }
+  liste.unshift(...yeniler);
+  gecmisSayfasi[odaId] = sayfa + 1;
 }
 
 function zamanYayinla(odaId: string) {
@@ -583,8 +641,18 @@ function isleyici(komut: string, payload?: InvokeArgs): unknown {
       zamanYayinla(odaId);
       return bilgi;
     }
+    case "geri_sayfala": {
+      // Simulates a slow server: the call returns after the page was published, as the real one does. · Yavaş sunucuyu taklit eder: gerçeği gibi, çağrı sayfa yayınlandıktan sonra döner.
+      const odaId = String(arg.odaId ?? "");
+      return new Promise<null>((coz) => {
+        setTimeout(() => {
+          if ((gecmisSayfasi[odaId] ?? 0) < GECMIS_SAYFA_SAYISI) eskiSayfaEkle(odaId);
+          zamanYayinla(odaId);
+          coz(null);
+        }, 1500);
+      });
+    }
     case "odayi_kapat":
-    case "geri_sayfala":
     case "yaziyor_bildir":
     case "mesaj_yeniden_dene":
     case "anket_olustur":
