@@ -33,7 +33,7 @@ import { odaKomut, odaSistemiKur } from "./ek-odalar";
 import { bildirimYolla, vitrinGuncelleme, vitrinKurulum } from "./ek-bildirim";
 
 /** `&surum=0.2.0-beta.1` shows the app as that version. · `&surum=0.2.0-beta.1` uygulamayı o sürümmüş gibi gösterir. */
-const SURUM = new URLSearchParams(location.search).get("surum") ?? "0.1.1";
+const SURUM = new URLSearchParams(location.search).get("surum") ?? "0.2.0";
 
 const SIFRELEME_HAZIR: SifrelemeDurumu = {
   caprazImza: "hazir",

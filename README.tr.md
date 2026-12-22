@@ -31,7 +31,7 @@ rubychat, açık ve merkezsiz mesajlaşma ağı [Matrix](https://matrix.org) iç
 | Fedora, openSUSE | `rubychat-<sürüm>-x86_64.rpm` | `sudo dnf install ./rubychat-<sürüm>-x86_64.rpm` ya da `sudo zypper install --allow-unsigned-rpm ./rubychat-<sürüm>-x86_64.rpm` |
 | Linux, kurmadan | `rubychat-<sürüm>-x86_64.AppImage` | Çalıştırma izni ver ve aç. |
 
-Bütün paketler [Releases](https://github.com/Shuraimr/rubychat/releases) sayfasında, SHA-256 değerleriyle birlikte. Bir kez kurman yeter: yeni sürüm çıkınca rubychat sana sorar, dosyayı doğrular ve güncellemeyi kendisi kurar. .deb ve .rpm'de sistem parolanı sorar. rubychat'i 0.1.1 ya da öncesinde Flatpak dosyasından kurduysan yukarıdaki komutu `--reinstall` ekleyerek bir kez çalıştır; hesabın ve mesajların yerinde kalır. .deb ve .rpm için en az Ubuntu 22.04, Debian 12 ya da Fedora 36 gerekir. Uygulama içi aramalar Windows sürümünde henüz yok.
+Bütün paketler [Releases](https://github.com/Shuraimr/rubychat/releases) sayfasında, SHA-256 değerleriyle birlikte. Bir kez kurman yeter: yeni sürüm çıkınca rubychat sana sorar, dosyayı doğrular ve güncellemeyi kendisi kurar. .deb ve .rpm'de sistem parolanı sorar. rubychat'i 0.1.1 ya da öncesinde Flatpak dosyasından kurduysan şunu bir kez çalıştır: `flatpak remote-add --user --if-not-exists rubychat https://shuraimr.github.io/rubychat/rubychat.flatpakrepo && flatpak install --user --reinstall rubychat dev.rubyyard.rubychat`; hesabın ve mesajların yerinde kalır. .deb ve .rpm için en az Ubuntu 22.04, Debian 12 ya da Fedora 36 gerekir. Uygulama içi aramalar Windows sürümünde henüz yok.
 
 ## Ekranlar
 

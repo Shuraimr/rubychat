@@ -32,7 +32,7 @@ use crate::{
 /// without that part: Android takes versionCode from it and refuses a lower one. surum.yml checks that they agree.
 /// Uygulamanın gerçek sürümü, ön sürüm parçasıyla ("0.2.0-beta.1"). tauri.conf.json, Cargo.toml ve package.json aynı numarayı o parça
 /// olmadan taşır: Android versionCode'u oradan alır ve düşüğünü kurmaz. Uyuştuklarını surum.yml denetler.
-pub const SURUM: &str = "0.1.1";
+pub const SURUM: &str = "0.2.0";
 
 const SURUMLER_URL: &str = "https://api.github.com/repos/Shuraimr/rubychat/releases?per_page=15";
 const INDIRME_ONEKI: &str = "https://github.com/Shuraimr/rubychat/releases/download/";
