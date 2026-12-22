@@ -351,6 +351,7 @@ export const tr = {
   "hata.ag": "Ağ hatası. Bağlantını kontrol et.",
   "hata.giris": "Kullanıcı adı ya da şifre hatalı.",
   "hata.yetki": "Bu işlem için yetkin yok.",
+  "hata.hesap_var": "Bu hesap bu cihazda zaten ekli.",
   "hata.cok_sik": "Çok sık istek gönderildi. Birkaç saniye bekleyip yeniden dene.",
   "hata.sunucu_bulunamadi": "Bu sunucu bulunamadı. Adresi kontrol et.",
   "hata.oturum_yok": "Oturum bulunamadı. Yeniden giriş yap.",

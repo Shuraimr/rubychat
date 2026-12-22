@@ -205,6 +205,15 @@ pub async fn hesap_degistir(app: AppHandle, durum: State<'_, AppState>, id: Opti
     h.yaz_async(kok).await
 }
 
+/// Who signed in is known only after the server said yes. If that account is here already, the new session is given back.
+/// Kimin girdiği ancak sunucu kabul edince belli olur. O hesap zaten buradaysa yeni oturum geri verilir.
+async fn ikizse_birak(app: &AppHandle, veri: &std::path::Path, client: &matrix_sdk::Client, ben: &Ben) -> Sonuc<()> {
+    let hesaplar = Hesaplar::oku(&kok_dizin(app)?);
+    let Some(yer) = hesaplar.baska_yeri(&ben.kullanici_id) else { return Ok(()) };
+    oturum::cikis(veri, client).await;
+    Err(Hata::HesapVar(yer.to_owned()))
+}
+
 #[tauri::command]
 pub async fn giris(app: AppHandle, durum: State<'_, AppState>, istek: GirisIstegi) -> Sonuc<Ben> {
     let _kilit = durum.kilit.lock().await;
@@ -213,6 +222,7 @@ pub async fn giris(app: AppHandle, durum: State<'_, AppState>, istek: GirisIsteg
     }
     let veri = veri_dizini(&app)?;
     let (client, ben) = oturum::sifreyle_giris(&veri, &istek.sunucu, &istek.kullanici, &istek.sifre).await?;
+    ikizse_birak(&app, &veri, &client, &ben).await?;
     // A phone login still waiting would otherwise go on asking the server. · Yoksa bekleyen telefonla giriş sunucuya sormayı sürdürürdü.
     cihaz_giris::iptal();
     oturumu_baslat(&app, &durum, client, &mut None).await?;
@@ -244,6 +254,7 @@ pub async fn cihaz_girisi_bekle(app: AppHandle, durum: State<'_, AppState>) -> S
     }
     let veri = veri_dizini(&app)?;
     let (client, ben) = cihaz_giris::bitir(&veri, onay).await?;
+    ikizse_birak(&app, &veri, &client, &ben).await?;
     oturumu_baslat(&app, &durum, client, &mut None).await?;
     hesabi_kaydet_async(&app, ben.clone()).await;
     Ok(ben)

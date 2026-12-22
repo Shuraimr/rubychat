@@ -528,9 +528,12 @@ function isleyici(komut: string, payload?: InvokeArgs): unknown {
       // `&oturum=hata`: the screen for a saved session that cannot be opened · kayıtlı oturumun açılamadığı ekran
       if (new URLSearchParams(location.search).get("oturum") === "hata") throw { tur: "depolama", mesaj: "vitrin" };
       return veri.ben;
-    case "ben":
     case "giris":
     case "cihaz_girisi_bekle":
+      // `&giris=var`: the account signed in to is on this device already · girilen hesap bu cihazda zaten var
+      if (new URLSearchParams(location.search).get("giris") === "var") throw { tur: "hesap_var", mesaj: "vitrin-ece" };
+      return veri.ben;
+    case "ben":
       return veri.ben;
     case "hesaplari_al":
       return {

@@ -28,6 +28,10 @@ pub enum Hata {
     /// The invitation was withdrawn, or answered elsewhere · Davet geri çekilmiş ya da başka yerde yanıtlanmış
     #[error("{}", sec("davet artık geçerli değil", "the invitation is no longer valid"))]
     DavetBitti,
+    /// The person is signed in on this device already; carries the place of that account, the UI turns to it.
+    /// Kişi bu cihazda zaten girişli; o hesabın yerini taşır, arayüz ona döner.
+    #[error("{0}")]
+    HesapVar(String),
     #[error("{on}: {0}", on = sec("sunucu bulunamadı", "server not found"))]
     SunucuBulunamadi(String),
     #[error("{}", sec("kayıtlı oturum yok", "no saved session"))]
@@ -60,6 +64,7 @@ impl Hata {
             Hata::CokSik(_) => "cok_sik",
             Hata::AdresDolu(_) => "adres_dolu",
             Hata::DavetBitti => "davet_bitti",
+            Hata::HesapVar(_) => "hesap_var",
             Hata::SunucuBulunamadi(_) => "sunucu_bulunamadi",
             Hata::OturumYok => "oturum_yok",
             Hata::OdaBulunamadi => "oda_bulunamadi",

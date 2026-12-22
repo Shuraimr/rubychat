@@ -154,11 +154,20 @@ class Oturum {
     try {
       this.ben = await komutlar.giris(istek);
       benYaz(this.ben);
-    } catch (e) {
-      this.hata = e as Hata;
-    } finally {
       this.mesgul = false;
+    } catch (e) {
+      this.mesgul = false;
+      if (!this.zatenEkli(e)) this.hata = e as Hata;
     }
+  }
+
+  /** Signing in to an account that is on this device already (`mesaj` = its place) opens that one instead of adding a twin. True = taken care of.
+   *  Bu cihazda zaten olan bir hesaba girmek (`mesaj` = yeri) ikizini eklemek yerine onu açar. true = ilgilenildi. */
+  zatenEkli(e: unknown): boolean {
+    const h = e as Partial<Hata> | undefined;
+    if (h?.tur !== "hesap_var") return false;
+    void this.hesapDegistir(h.mesaj ?? "").catch((x) => (this.hata = x as Hata));
+    return true;
   }
 
   /** Signed in by the phone flow · Telefon akışıyla girildi */

@@ -103,6 +103,10 @@
       oturum.girildi(ben);
     } catch (e) {
       if (bitti || bu !== tur || (e as Hata).mesaj === "iptal") return;
+      if (oturum.zatenEkli(e)) {
+        bitti = true;
+        return sayfayiKapat();
+      }
       console.error(e);
       sayfayiKapat();
       hata = hataAnahtari(e);

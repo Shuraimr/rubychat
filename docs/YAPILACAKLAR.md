@@ -14,6 +14,9 @@ Ayrıntı: `docs/MIMARI.md` "Cila turu". Kutular yalnızca telefonda ya da masa�
 - [ ] Android: yanıtlanan bildirim ikinci kez ses çıkarmıyor; yedeklemeye uygulama verisi girmiyor
 - [ ] Yan şeritte Sohbetler klasörü, "+" menüsü ve zil kartının açılışı
 - [ ] Telefon yatayken grup araması: kutular üst üste binmiyor
+- [ ] Uzun ve geniş fotoğraf gönderme, kırpma, çevirme; görüntüleyicinin zemini
+- [ ] Zaten ekli hesapla yeniden giriş (şifreyle ve telefonla): ikizi eklenmiyor, o hesap açılıyor
+- [ ] İki sohbette aynı anda video yollama; bekleyeni iptal edince süren durmuyor
 
 Sonraki aşama için öneriler (önce Figma, onay): sesli mesaj, konu dizileri. Figma'da olmayan görsel farklar: yan şeritteki Sohbetler klasörü
 (16:648), kişi kartı (22/07), oda önizleme sayfası.

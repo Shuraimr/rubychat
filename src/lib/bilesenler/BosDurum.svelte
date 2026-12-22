@@ -31,9 +31,10 @@
     "dosya_buyuk",
     "adres_dolu",
     "davet_bitti",
+    "hesap_var",
   ]);
   /** The answer is final; asking again changes nothing. Checked first, because their text also carries words searched below. · Yanıt kesindir, yeniden sormak bir şey değiştirmez. Metinleri aşağıda aranan sözcükleri de taşıdığı için önce bakılır. */
-  const KESIN_TURLER = new Set(["adres_dolu", "davet_bitti"]);
+  const KESIN_TURLER = new Set(["adres_dolu", "davet_bitti", "hesap_var"]);
 
   /**
    * Maps any thrown command error (offline, timeout, Matrix errcodes, permission, alias in use, server 5xx) to a clear localised message

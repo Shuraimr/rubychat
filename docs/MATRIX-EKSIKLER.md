@@ -25,12 +25,11 @@ anahtarlarını dosyaya dışa/içe aktarma, QR ile doğrulama, başkalarını d
 
 ## Bilinen arka uç sınırları
 - `sifreleme.rs` `izleyici` şifreleme durumunu 20 sn'de bir de yoklar (akışların kaçırdığı durum için).
-- Aynı hesap iki kez eklenebilir (`hesaplar.rs` aynı kişiyi denetlemez).
-- Android'de aynı anda birden çok video sıkıştırma sıraya girmez.
 
 ## 2026-12-22 turunda eklenenler
 Engelleme listesi, mesaj şikâyeti, okunmadı işaretle, kalıcı taslaklar, salt okunur oda ve taşınmış odadan yenisine geçiş, oda olayı satırları
-(katıldı, ayrıldı, ad değişti…), ortak odalar, ayrılma uyarıları, adresin boş olup olmadığı, odayı adresle ya da bağlantıyla açma.
+(katıldı, ayrıldı, ad değişti…), ortak odalar, ayrılma uyarıları, adresin boş olup olmadığı, odayı adresle ya da bağlantıyla açma. Cihazda zaten ekli bir hesaba girilince
+ikizi eklenmez, o hesap açılır; videolar bütün sohbetlerde tek sırada sıkıştırılır.
 
 ## Önceden var
 Mesaj gönder/düzenle/sil/ilet/sabitle, bahsetme, tepki, yanıt, anket, çıkartma ve paketleri, okundu bilgisi, yazıyor, varlık, DM, davet/istek,

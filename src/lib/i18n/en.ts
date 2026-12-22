@@ -401,6 +401,7 @@ export const en: Record<Anahtar, string> = {
   "hata.ag": "Network error. Check your connection.",
   "hata.giris": "Wrong username or password.",
   "hata.yetki": "You don't have permission to do this.",
+  "hata.hesap_var": "This account is already on this device.",
   "hata.cok_sik": "Too many requests. Wait a few seconds and try again.",
   "hata.sunucu_bulunamadi": "Server not found. Check the address.",
   "hata.oturum_yok": "No session found. Sign in again.",

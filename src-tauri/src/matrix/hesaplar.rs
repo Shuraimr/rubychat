@@ -118,6 +118,12 @@ impl Hesaplar {
         }
     }
 
+    /// The other place where this person is signed in already. Twice would be two devices syncing the same chats.
+    /// Bu kişinin zaten girişli olduğu öteki yer. İki kez olsa aynı sohbetleri eşitleyen iki cihaz olurdu.
+    pub fn baska_yeri(&self, kullanici_id: &str) -> Option<&str> {
+        self.liste.iter().find(|h| h.id != self.aktif && h.kullanici_id == kullanici_id).map(|h| h.id.as_str())
+    }
+
     /// Forgets the account in use and turns to another one, if any. · Kullanımdaki hesabı unutur, varsa başkasına döner.
     pub fn aktifi_sil(&mut self) {
         let aktif = std::mem::take(&mut self.aktif);
@@ -156,6 +162,17 @@ mod testler {
 
     fn ben(id: &str) -> Ben {
         Ben { kullanici_id: id.into(), cihaz_id: String::new(), gorunen_ad: None, avatar_mxc: None, sunucu: "s".into(), gizli_depo: "dosya".into() }
+    }
+
+    #[test]
+    fn ayni_kisi_ikinci_kez_eklenmez() {
+        let mut h = Hesaplar::default();
+        h.kaydet(&ben("@a:s"));
+        // Signing in again at the same place is no twin (the session had ended). · Aynı yerde yeniden giriş ikiz değildir (oturum bitmişti).
+        assert_eq!(h.baska_yeri("@a:s"), None);
+        h.yeni_yer();
+        assert_eq!(h.baska_yeri("@a:s"), Some(""));
+        assert_eq!(h.baska_yeri("@b:s"), None);
     }
 
     #[test]

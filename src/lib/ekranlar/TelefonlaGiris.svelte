@@ -51,6 +51,7 @@
       oturum.girildi(ben);
     } catch (e) {
       if (bitti || bu !== tur || (e as Hata).mesaj === "iptal") return;
+      if (oturum.zatenEkli(e)) return void (bitti = true);
       console.error(e);
       hata = hataAnahtari(e);
     }

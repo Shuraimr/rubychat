@@ -6,9 +6,9 @@ import type { BahisKaydi } from "../bicim/bahis";
 
 /** Error sent by every failing command · Başarısız her komutun döndürdüğü hata */
 export interface Hata {
-  /** "giris" = wrong name or password; "yetki" = the server refuses this action; "cok_sik" = rate limit; "davet_bitti" = the invitation is no longer there
-   *  "giris" = ad ya da şifre yanlış; "yetki" = sunucu bu işleme izin vermiyor; "cok_sik" = istek sınırı; "davet_bitti" = davet artık yok */
-  tur: "ag" | "giris" | "yetki" | "cok_sik" | "sunucu_bulunamadi" | "oturum_yok" | "oda_bulunamadi" | "oda_turu" | "adres_dolu" | "davet_bitti" | "depolama" | "matrix" | "sifreleme" | "dosya_buyuk" | "diger";
+  /** "giris" = wrong name or password; "yetki" = the server refuses this action; "cok_sik" = rate limit; "davet_bitti" = the invitation is no longer there; "hesap_var" = this account is on this device already (`mesaj` = its place)
+   *  "giris" = ad ya da şifre yanlış; "yetki" = sunucu bu işleme izin vermiyor; "cok_sik" = istek sınırı; "davet_bitti" = davet artık yok; "hesap_var" = bu hesap bu cihazda zaten var (`mesaj` = yeri) */
+  tur: "ag" | "giris" | "yetki" | "cok_sik" | "sunucu_bulunamadi" | "oturum_yok" | "oda_bulunamadi" | "oda_turu" | "adres_dolu" | "davet_bitti" | "hesap_var" | "depolama" | "matrix" | "sifreleme" | "dosya_buyuk" | "diger";
   mesaj: string;
 }
 
