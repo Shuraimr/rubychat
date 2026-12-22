@@ -177,21 +177,12 @@ pub(crate) async fn parki_kapat(p: ParkliOturum) {
     }
 }
 
-/// Closes it and waits until nothing uses its files any more: a second client on the same store must not meet the first one.
-/// False when something still holds on to it after five seconds. · Kapatır ve dosyalarını kullanan kalmayana dek bekler: aynı depodaki
-/// ikinci istemci birincisiyle karşılaşmamalı. Beş saniye sonra hâlâ tutan varsa false.
+/// Closes it for good, files included: another client is about to use the same folder. · Dosyalarıyla birlikte kalıcı olarak kapatır: aynı
+/// klasörü başka bir istemci kullanmak üzere.
 pub(crate) async fn parki_bitir(p: ParkliOturum) -> bool {
-    use tokio::sync::broadcast::error::RecvError;
-    // The client and its sending tasks own this channel together: it closes when the last of them is gone.
-    // Bu kanalın sahibi istemci ile gönderim görevleridir: sonuncusu da gidince kapanır.
-    let mut kanal = p.client.send_queue().subscribe();
+    let client = p.client.clone();
     parki_kapat(p).await;
-    let bitti = async { while !matches!(kanal.recv().await, Err(RecvError::Closed)) {} };
-    let bitti = tokio::time::timeout(std::time::Duration::from_secs(5), bitti).await.is_ok();
-    if !bitti {
-        warn!("kapatılan oturum beş saniyede bırakılmadı");
-    }
-    bitti
+    oturum::dosyalari_birak(&client).await
 }
 
 #[tauri::command]
