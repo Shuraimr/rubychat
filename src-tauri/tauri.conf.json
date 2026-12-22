@@ -35,6 +35,8 @@
         "installMode": "currentUser",
         "languages": ["English", "Turkish"],
         "installerIcon": "icons/icon.ico",
+        "sidebarImage": "../paket/kurucu-yan.bmp",
+        "headerImage": "../paket/kurucu-ust.bmp",
         "installerHooks": "../paket/windows.nsh"
       }
     }

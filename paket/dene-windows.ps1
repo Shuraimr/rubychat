@@ -63,18 +63,28 @@ try {
 
   # ---- First start; the extra port only lets this script talk to the page · İlk açılış; ek kapı yalnızca bu betik sayfayla konuşsun diye ----
   Kopyalar | Stop-Process -Force -ErrorAction SilentlyContinue
-  $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9222 --remote-allow-origins=*'
+  # As a policy, because this machine runs everything as administrator and there the environment variable did nothing.
+  # İlke olarak yazılır: bu makine her şeyi yönetici olarak çalıştırıyor ve orada ortam değişkeni işe yaramadı.
+  $ilke = 'HKLM:\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments'
+  New-Item $ilke -Force | Out-Null
+  foreach ($ad in 'rubychat.exe', 'dev.rubyyard.rubychat') { Set-ItemProperty $ilke $ad '--remote-debugging-port=9222 --remote-allow-origins=*' }
   $env:RUST_BACKTRACE = '1'
   $bas = Get-Date
   $p = Start-Process $program -PassThru
   Bak (Bekle { (Kopyalar | Where-Object MainWindowHandle).Count -gt 0 }) 'pencere açıldı'
-  Bak (Bekle { SayfaHazir }) 'sayfa yüklendi'
+  $hazir = Bekle { SayfaHazir }
+  Bak $hazir 'sayfa yüklendi'
+  if (-not $hazir) {
+    Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" | Select-Object -First 2 | ForEach-Object { Write-Host "  webview: $($_.CommandLine)" }
+    Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue | Where-Object LocalPort -eq 9222 | ForEach-Object { Write-Host "  9222: $($_.LocalAddress)" }
+  }
   Write-Host "  pencere ve sayfa: $([int]((Get-Date) - $bas).TotalMilliseconds) ms"
   Start-Sleep 6; Cek '3-acildi'
   if ($p.HasExited) { Kotu "program kapandı (çıkış kodu $($p.ExitCode))" }
   Sayfa 'acilis' 'ilk açılış denetimleri'
   Cek '4-giris'
-  if ($Sunucu) { Sayfa 'giris' 'giriş ve yazışma'; Cek '4-sohbet' }
+  $girdi = $false
+  if ($Sunucu -and $hazir) { Sayfa 'giris' 'giriş ve yazışma'; $girdi = $LASTEXITCODE -eq 0; Cek '4-sohbet' }
 
   # ---- A link while it runs goes to the same window · Açıkken gelen bağlantı aynı pencereye gider ----
   Start-Process $program -ArgumentList 'matrix:r/matrix:matrix.org'
@@ -82,13 +92,14 @@ try {
   Bak ((Kopyalar).Count -eq 1) 'ikinci açılış yeni kopya bırakmadı' "($((Kopyalar).Count) kopya)"
   Cek '5-baglanti'
 
-  # ---- Closing the window keeps it next to the clock · Pencereyi kapatınca saatin yanında kalır ----
+  # ---- Closing the window keeps it next to the clock; without an account there is nothing to wait for and it ends ----
+  # ---- Pencereyi kapatınca saatin yanında kalır; hesap yoksa bekleyecek bir şey de yoktur, kapanır ----
   Kopyalar | ForEach-Object { [void]$_.CloseMainWindow() }
   Start-Sleep 3
-  Bak ((Kopyalar).Count -eq 1) 'pencere kapanınca arka planda kalıyor'
+  if ($girdi) { Bak ((Kopyalar).Count -eq 1) 'pencere kapanınca arka planda kalıyor' } else { Bak ((Kopyalar).Count -eq 0) 'hesap yokken kapatınca bitiyor' }
   Bak (-not (Kopyalar | Where-Object MainWindowHandle)) 'pencere gizlendi'
   Cek '6-arka-plan'
-  if ($Sunucu) { node "$PSScriptRoot\dene-sayfa.mjs" $Cikti yaz $Sunucu; Start-Sleep 3; Cek '6-bildirim' }
+  if ($girdi) { node "$PSScriptRoot\dene-sayfa.mjs" $Cikti yaz $Sunucu; Start-Sleep 3; Cek '6-bildirim' }
   Start-Process $program; Start-Sleep 3
   Bak ([bool](Kopyalar | Where-Object MainWindowHandle)) 'yeniden açınca aynı pencere geliyor'
   Cek '7-geri-geldi'
@@ -98,7 +109,7 @@ try {
   $k = Start-Process $Kurucu -ArgumentList '/P', '/R', '/UPDATE' -PassThru
   Bak ($k.WaitForExit(180000) -and $k.ExitCode -eq 0) 'güncelleme kuruldu' "(çıkış kodu $($k.ExitCode))"
   Bak (Bekle { $y = Kopyalar; $y.Count -eq 1 -and $y[0].Id -ne $eski -and $y[0].MainWindowHandle -ne 0 } 40) 'güncellemeden sonra kendiliğinden açıldı'
-  if ($Sunucu -and (Bekle { SayfaHazir })) { Sayfa 'yeniden' 'güncellemeden sonra oturum' }
+  if ($girdi -and (Bekle { SayfaHazir })) { Sayfa 'yeniden' 'güncellemeden sonra oturum' }
   Start-Sleep 3; Cek '8-guncelleme-sonrasi'
 
   # ---- Removing it · Kaldırma ----

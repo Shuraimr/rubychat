@@ -19,7 +19,8 @@ use sha2::{Digest, Sha256};
 use tauri::{
     menu::{Menu, MenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
-    AppHandle,
+    window::Color,
+    AppHandle, Manager, PhysicalPosition, PhysicalSize,
 };
 use tokio::{
     io::AsyncReadExt,
@@ -158,6 +159,47 @@ async fn boruyu_dinle(app: AppHandle, mut boru: NamedPipeServer) {
             }
         });
     }
+}
+
+/// Windows puts a new window anywhere, even half under the taskbar, and shows it white until the page is there. So it starts hidden
+/// (tauri.windows.conf.json), is made to fit the free part of the screen, gets the colour of the opening screen, and only then appears.
+/// Windows yeni pencereyi herhangi bir yere, yarısı görev çubuğunun altında bile koyar ve sayfa gelene dek beyaz gösterir. Bu yüzden gizli
+/// başlar (tauri.windows.conf.json), ekranın boş kısmına sığdırılır, açılış ekranının rengini alır, ancak sonra görünür.
+pub fn ilk_pencere(app: &AppHandle, gizli: bool) {
+    if let Some(p) = app.get_webview_window("main") {
+        if let Err(e) = yerlestir(&p) {
+            warn!("pencere yerleştirilemedi: {e}");
+        }
+        // Same colours as in index.html · index.html'dekiyle aynı renkler
+        let zemin = if matches!(p.theme(), Ok(tauri::Theme::Light)) { Color(0xE9, 0xEE, 0xF5, 255) } else { Color(0x12, 0x12, 0x12, 255) };
+        let _ = p.set_background_color(Some(zemin));
+    }
+    if !gizli {
+        pencereyi_goster(app);
+    }
+}
+
+fn yerlestir(p: &tauri::WebviewWindow) -> tauri::Result<()> {
+    let ekran = match p.current_monitor()? {
+        Some(e) => Some(e),
+        None => p.primary_monitor()?,
+    };
+    let Some(ekran) = ekran else { return Ok(()) };
+    let alan = ekran.work_area();
+    let (dis, ic) = (p.outer_size()?, p.inner_size()?);
+    let (dis_g, ic_g) = sigdir(dis.width, ic.width, alan.size.width);
+    let (dis_y, ic_y) = sigdir(dis.height, ic.height, alan.size.height);
+    p.set_size(PhysicalSize::new(ic_g, ic_y))?;
+    p.set_position(PhysicalPosition::new(
+        alan.position.x + (alan.size.width.saturating_sub(dis_g) / 2) as i32,
+        alan.position.y + (alan.size.height.saturating_sub(dis_y) / 2) as i32,
+    ))
+}
+
+/// One side of the window: (with its frame, without it), never longer than the free space. · Pencerenin bir kenarı: (çerçeveli, çerçevesiz); boş yerden uzun olamaz.
+fn sigdir(dis: u32, ic: u32, bos: u32) -> (u32, u32) {
+    let sigan = dis.min(bos);
+    (sigan, ic.saturating_sub(dis - sigan))
 }
 
 /// Called once at start, on the main thread. · Açılışta bir kez, ana iş parçacığında çağrılır.
@@ -443,6 +485,12 @@ mod testler {
         assert!(x.contains("<text>&lt;/text&gt;&lt;action/&gt;&quot;</text>"));
         let belge = XmlDocument::new().unwrap();
         belge.LoadXml(&HSTRING::from(x)).unwrap();
+    }
+
+    #[test]
+    fn pencere_ekrana_sigar() {
+        assert_eq!(sigdir(791, 760, 852), (791, 760)); // fits · sığıyor
+        assert_eq!(sigdir(791, 760, 720), (720, 689)); // the frame stays, the inside gets shorter · çerçeve kalır, içi kısalır
     }
 
     #[test]

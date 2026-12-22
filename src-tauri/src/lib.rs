@@ -187,7 +187,11 @@ pub fn run() {
             // Started by the autostart entry: hide the window before the main loop ever draws it.
             // Otomatik başlatma kaydıyla açıldı: pencereyi ana döngü onu hiç çizmeden gizle.
             #[cfg(any(target_os = "linux", windows))]
-            if std::env::args().any(|a| a == masaustu::GIZLI_BASLAT) {
+            let gizli = std::env::args().any(|a| a == masaustu::GIZLI_BASLAT);
+            #[cfg(windows)]
+            masaustu::ilk_pencere(app.handle(), gizli);
+            #[cfg(any(target_os = "linux", windows))]
+            if gizli {
                 masaustu::pencereyi_gizle(app.handle());
             }
             // Desktop: restore the session while the webview is still starting. Android waits for the page (its keystore and TLS
