@@ -1209,11 +1209,9 @@ pub async fn geri_sayfala(durum: &AppState, oda_id: &str, adet: u16) -> Sonuc<()
     // Bir sayfada gösterilecek hiçbir şey olmayabilir (tepkiler, katılmalar): o zaman hemen sonraki gelir.
     for _ in 0..BOS_SAYFA_DENEME {
         basa = yer.zaman.paginate_backwards(adet).await?;
-        if basa {
-            break;
-        }
+        // The first messages of the room, too, may come a moment after "that was the start". · Odanın ilk mesajları da "başı buydu"dan bir an sonra gelebilir.
         simdi = artisi_bekle(&yer.zaman, simdi).await;
-        if simdi.saturating_sub(ilk) >= MIN_YENI_GORUNUR.min(adet as usize) || bas.elapsed() >= Duration::from_secs(4) {
+        if basa || simdi.saturating_sub(ilk) >= MIN_YENI_GORUNUR.min(adet as usize) || bas.elapsed() >= Duration::from_secs(4) {
             break;
         }
     }

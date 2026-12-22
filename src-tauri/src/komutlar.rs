@@ -335,6 +335,12 @@ pub async fn cikis(app: AppHandle, durum: State<'_, AppState>) -> Sonuc<()> {
     let _kilit = durum.kilit.lock().await;
     let kok = kok_dizin(&app)?;
     let veri = veri_dizini(&app)?;
+    // While the session still runs, so the screen behind stays whole. Not `durum.client()`: a restore waiting for our lock would block it.
+    // Oturum hâlâ çalışırken; arkadaki ekran bozulmasın. `durum.client()` değil: kilidimizi bekleyen bir geri yükleme onu durdururdu.
+    let client = durum.oturum.read().await.as_ref().map(|o| o.client.clone());
+    if let Some(c) = client {
+        oturum::yedek_bitsin(&c).await;
+    }
     let acik = oturumu_birak(&durum).await;
     let p = match acik {
         Some(p) => Some(p),

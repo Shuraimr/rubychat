@@ -630,7 +630,7 @@ const YEDEK_BEKLEME: Duration = Duration::from_secs(30);
 /// then sign out" is just what the sign-out sheet suggests. Offline it gives up at once.
 /// Anahtar yedeği arka planda yürür. Bitmeden çıkmak o mesajları sonraki her cihazda kilitler; "anahtar oluştur, sonra çık" ise tam da
 /// çıkış sayfasının önerdiği şey. Çevrimdışıyken hemen vazgeçer.
-async fn yedek_bitsin(client: &Client) {
+pub async fn yedek_bitsin(client: &Client) {
     let yedek = client.encryption().backups();
     if !yedek.are_enabled().await {
         return;
@@ -645,7 +645,6 @@ async fn yedek_bitsin(client: &Client) {
 /// Server logout (best effort) and wipe everything on disk.
 /// Sunucudan çıkış (elinden geleni yapar) ve diskteki her şeyi siler.
 pub async fn cikis(veri: &Path, client: &Client) {
-    yedek_bitsin(client).await;
     match tokio::time::timeout(CIKIS_BEKLEME, client.logout()).await {
         Ok(Ok(_)) => {}
         Ok(Err(e)) => warn!("sunucudan çıkış başarısız (yerel veri yine de silinecek): {e}"),

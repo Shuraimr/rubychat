@@ -16,10 +16,12 @@ use std::{
 
 use base64::Engine;
 use matrix_sdk::{
+    encryption::verification::{SasVerification, VerificationRequestState},
     room::MessagesOptions,
     ruma::{
         api::client::room::{create_room::v3 as kur, upgrade_room},
         events::{
+            key::verification::request::ToDeviceKeyVerificationRequestEvent,
             reaction::ReactionEventContent,
             relation::Annotation,
             room::{
@@ -55,7 +57,8 @@ use crate::{
     hata::{Hata, Sonuc},
     komutlar,
     tipler::{
-        AnketIstegi, CaprazImza, EsitlemeDurumuAdi, GirisIstegi, KurtarmaDurumu, MedyaGonderIstegi, MesajGonderIstegi, OdaOzeti, SifrelemeDurumu, Taslak,
+        AnketIstegi, CaprazImza, DogrulamaAsamasi, EsitlemeDurumuAdi, GirisIstegi, KurtarmaDurumu, MedyaGonderIstegi, MesajGonderIstegi, OdaOzeti,
+        SifrelemeDurumu, Taslak, YedekDurumu,
     },
 };
 
@@ -915,7 +918,77 @@ async fn yeni_cihaz(app: &AppHandle, ekran: &Ekran, d: &mut Defter, o: &Odalar, 
     d.bak("eski resim açılıyor", resim_aciliyor(app, ekran, &o.gizli).await);
     d.al("yeni cihazdan yazdım", yaz(app, &o.gizli, "yeni cihazdayım").await);
     d.bak("o da gitti", olana_dek(|| async { ekran.sonuncu(&o.gizli, "yeni cihazdayım") }).await);
+}
+
+async fn asama(app: &AppHandle, beklenen: DogrulamaAsamasi) -> bool {
+    olana_dek(|| async { komutlar::dogrulama_durumu(app.clone()).await.is_ok_and(|s| s.asama == beklenen) }).await
+}
+
+async fn emojiler(app: &AppHandle, d: &mut Defter, oteki: Option<SasVerification>) {
+    let Some(oteki) = oteki else { return d.bak("emoji doğrulaması başlamadı", false) };
+    let ayni = || async {
+        let bende = komutlar::dogrulama_durumu(app.clone()).await.map(|s| s.emojiler).unwrap_or_default();
+        oteki.emoji().is_some_and(|onda| bende.len() == 7 && onda.iter().zip(&bende).all(|(o, b)| o.symbol == b.simge))
+    };
+    d.bak("iki cihazda aynı yedi emoji", olana_dek(ayni).await);
+    d.al("eşleşiyor dedim", komutlar::dogrulama_onayla(app.clone()).await);
+    d.bak("öteki cihaz da onayladı", oteki.confirm().await.is_ok());
+    d.bak("doğrulama iki yanda da bitti", asama(app, DogrulamaAsamasi::Bitti).await && olana_dek(|| async { oteki.is_done() }).await);
+    d.al("sonuç kapatıldı", komutlar::dogrulama_iptal(app.clone()).await);
+}
+
+/// The same person's other device, an ordinary client. First it asks this one, then a new sign-in here asks it: after the emojis the
+/// history must open without the recovery key.
+/// Aynı kişinin öteki cihazı, sıradan bir istemci. Önce o bundan ister, sonra buradaki yeni giriş ondan: emojilerden sonra geçmiş
+/// kurtarma anahtarı olmadan açılmalı.
+async fn emojiyle_dogrulama(app: &AppHandle, ekran: &Ekran, d: &mut Defter, sunucu: &str, o: &Odalar, giris: impl Fn(&str) -> GirisIstegi) {
+    let oteki = Kisi::gir(sunucu, "rakun").await;
+    let gelen: Arc<Mutex<Option<String>>> = Arc::default();
+    let g = gelen.clone();
+    oteki.c.add_event_handler(move |ev: ToDeviceKeyVerificationRequestEvent| {
+        *g.lock().unwrap() = Some(ev.content.transaction_id.to_string());
+        std::future::ready(())
+    });
+    let sifreleme = oteki.c.encryption();
+    let Ok(Some(kimligim)) = sifreleme.request_user_identity(oteki.id()).await else { return d.bak("öteki cihaz kimliğimi bulamadı", false) };
+    let Ok(istek) = kimligim.request_verification().await else { return d.bak("öteki cihaz isteyemedi", false) };
+    d.bak("öteki cihazın isteği geldi", asama(app, DogrulamaAsamasi::GelenIstek).await);
+    d.al("kabul ettim", komutlar::dogrulama_kabul_et(app.clone()).await);
+    d.bak("öteki cihaz hazır", olana_dek(|| async { istek.is_ready() }).await);
+    emojiler(app, d, istek.start_sas().await.ok().flatten()).await;
+    let dogrulandi = || async { sifreleme.get_own_device().await.is_ok_and(|c| c.is_some_and(|c| c.is_verified())) };
+    d.bak("öteki cihaz doğrulandı", olana_dek(dogrulandi).await);
+    d.bak("öteki cihaz yedeğin anahtarını aldı", olana_dek(|| sifreleme_yedegi(&oteki)).await);
+
     d.al("çıkış yapıldı", komutlar::cikis(app.clone(), durum(app)).await);
+    ekran.0.lock().unwrap().clear();
+    d.al("bir daha girildi", komutlar::giris(app.clone(), durum(app), giris(SIFRE)).await);
+    d.bak("odalar geldi", olana_dek(|| listede(app, &o.gizli, |_| true)).await);
+    d.al("şifreli oda açıldı", komutlar::odayi_ac(app.clone(), durum(app), o.gizli.clone()).await);
+    d.bak("eski mesajlar kilitli", ekran.satir(&o.gizli, |o| o["tur"] == "sifre_cozulemedi", |_| true).await);
+    *gelen.lock().unwrap() = None;
+    d.al("öteki cihazdan onay istedim", komutlar::dogrulama_baslat(app.clone(), durum(app)).await);
+    d.bak("isteğim öteki cihaza ulaştı", olana_dek(|| async { gelen.lock().unwrap().is_some() }).await);
+    let akis = gelen.lock().unwrap().clone().unwrap_or_default();
+    let Some(istek) = sifreleme.get_verification_request(oteki.id(), &akis).await else { return d.bak("öteki cihaz isteği bulamadı", false) };
+    d.bak("öteki cihaz kabul etti", istek.accept().await.is_ok());
+    let basladi = || match istek.state() {
+        VerificationRequestState::Transitioned { verification } => verification.sas(),
+        _ => None,
+    };
+    d.bak("emoji adımına geçildi", olana_dek(|| async { basladi().is_some() }).await);
+    if let Some(sas) = basladi() {
+        d.bak("öteki cihaz emojileri istedi", sas.accept().await.is_ok());
+    }
+    emojiler(app, d, basladi()).await;
+    let tamam = || async { komutlar::sifreleme_durumu(durum(app)).await.is_ok_and(|s| s.cihaz_dogrulandi && s.yedek == YedekDurumu::Acik) };
+    d.bak("cihaz doğrulandı, yedek açıldı", olana_dek(tamam).await);
+    d.bak("eski mesajlar anahtarsız açıldı", ekran.satir(&o.gizli, |o| o["metin"] == "yanıtım", |_| true).await);
+    d.al("çıkış yapıldı", komutlar::cikis(app.clone(), durum(app)).await);
+}
+
+async fn sifreleme_yedegi(kisi: &Kisi) -> bool {
+    kisi.c.encryption().backups().are_enabled().await
 }
 
 /// The picture as the screen asks for it, down to the last byte · Resim, ekranın istediği yoldan, son baytına kadar
@@ -956,6 +1029,7 @@ async fn hepsi(app: &AppHandle, ekran: &Ekran, sunucu: &str, d: &mut Defter) {
     engel_ve_taslak(app, d, &o, &ben, &mehmet).await;
     hesaplar(app, d, &o, &giris).await;
     yeni_cihaz(app, ekran, d, &o, &giris).await;
+    emojiyle_dogrulama(app, ekran, d, sunucu, &o, &giris).await;
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]

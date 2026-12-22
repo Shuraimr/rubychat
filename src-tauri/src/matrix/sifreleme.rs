@@ -319,10 +319,10 @@ async fn izlemeyi_baslat(app: &AppHandle, istek: VerificationRequest) {
 /// Bir doğrulama isteğini "oluştu/istendi"den "bitti/iptal"e kadar izler. SAS'ı yalnızca isteği biz yaptıysak biz başlatırız;
 /// öteki taraf istediyse yöntemi o seçer, biz izleriz (yalnızca SAS emoji sunarız).
 async fn istegi_izle(app: AppHandle, istek: VerificationRequest) {
-    // `changes()` may not repeat the current state, so we start from `state()` ourselves.
-    // `changes()` güncel durumu tekrarlamayabilir; bu yüzden `state()`ten kendimiz başlarız.
-    let mut siradaki = Some(istek.state());
+    // `changes()` may not repeat the current state, so we start from `state()` ourselves; subscribed first, or a change between the two is lost.
+    // `changes()` güncel durumu tekrarlamayabilir; bu yüzden `state()`ten kendimiz başlarız. Önce abone olunur, yoksa ikisinin arasındaki değişim kaçar.
     let mut akis = Box::pin(istek.changes());
+    let mut siradaki = Some(istek.state());
     let mut sas_istendi = false;
     loop {
         let d = match siradaki.take() {
@@ -405,8 +405,8 @@ async fn sas_izle(app: &AppHandle, sas: SasVerification) {
             a.sas = Some(sas.clone());
         }
     }
-    let mut siradaki = Some(sas.state());
     let mut akis = Box::pin(sas.changes());
+    let mut siradaki = Some(sas.state());
     loop {
         let s = match siradaki.take() {
             Some(s) => s,
