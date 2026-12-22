@@ -140,6 +140,7 @@ durumu `lib/durum/sifreleme.svelte.ts`, sayfalar `bilesenler/SifrelemeKatmani.sv
    anahtarları içe aktarılır (cihaz doğrulanır) ve istemci `BackupDownloadStrategy::OneShot` ile ayarlı olduğundan yedek anahtarı gelince TÜM eski oda
    anahtarları indirilir; zaman çizelgesi çözemediği mesajları yeniden dener. `recover_and_fix_backup` BİLEREK kullanılmaz (uyuşmazlıkta eski yedeği siler).
 4. *Çıkış uyarısı*: `kurtarma != hazir` ise Ben'deki "Çıkış yap" önce "Kurtarma anahtarın yok…" sayfasını gösterir ("Önce anahtar oluştur / gir" ya da "Yine de çık").
+   Çıkış, anahtar yedeğinin bitmesini en çok 30 sn bekler (`yedek_bitsin`): anahtarı oluşturup hemen çıkanın geçmişi kilitli kalmasın.
 5. *Arayüz*: Ben › Güvenlik (cihaz doğrulama, kurtarma anahtarı, anahtar yedeği, gizli bilgilerin yeri); Ben sekmesinde (alt menü ve ray) cihaz doğrulanmamış
    ya da kurtarma eksikse vurgu renginde nokta; ilk girişte (cihaz başına bir kez, `localStorage`) eksik varsa "Şifrelemeyi tamamla" sayfası ("Sonra" ile
    geçilir, nokta kalır); çözülemeyen mesajda kurtarma `eksik` ise "Kurtarma anahtarı gir" bağlantısı.
@@ -292,6 +293,7 @@ Svelte EcKatman (iframe: ec://localhost/element-call/index.html#?...)
 
 - SDK bir hatadan sonra odanın kuyruğunu kapatır; "wedged" (takılan) mesaj (dosya çok büyük, yasak…) arkasındaki her şeyi bekletir.
   `kuyruk::izle` geçici hatalarda kuyruğu artan beklemeyle yeniden açar ve önceki çalışmadan kalan gönderimleri sürdürür.
+  Eşitleme bağlanınca `kuyruk::baglandi` bütün kuyrukları hemen açar; yoksa bekleyen mesaj o aralığın (en çok 60 sn) dolmasını beklerdi.
 - Dosya göndermeden önce `boyut_denetle` sunucunun yükleme sınırına bakar (`m.upload.size`): sınırı aşan dosya kuyruğa HİÇ girmez.
 - Takılan mesaja dokununca `GonderilemediSayfasi` açılır: **Tekrar dene** ya da **Sil** (`vazgec`: yerel yankıyı kaldırır, kuyruğu açar).
   Böylece bir dosyanın başarısızlığı sonraki mesajları kilitlemez.

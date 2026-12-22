@@ -35,7 +35,7 @@ use tracing::{info, warn};
 
 use crate::{
     hata::{Hata, Sonuc},
-    matrix::odalar,
+    matrix::{kuyruk, odalar},
     tipler::{EsitlemeDurumu, EsitlemeDurumuAdi, OdaListeFarki, OdaOzeti},
 };
 
@@ -429,7 +429,10 @@ pub async fn baslat(app: AppHandle, client: Client, veri: PathBuf) -> Sonuc<(Opt
                 let dustu = matches!(d, State::Error(_) | State::Terminated);
                 match d {
                     State::Idle => durum_yayinla(&app2, EsitlemeDurumuAdi::Basliyor, None),
-                    State::Running => durum_yayinla(&app2, EsitlemeDurumuAdi::Calisiyor, None),
+                    State::Running => {
+                        durum_yayinla(&app2, EsitlemeDurumuAdi::Calisiyor, None);
+                        kuyruk::baglandi(&client2).await;
+                    }
                     State::Offline | State::Terminated => durum_yayinla(&app2, EsitlemeDurumuAdi::Cevrimdisi, None),
                     State::Error(e) => durum_yayinla(&app2, EsitlemeDurumuAdi::Hata, Some(e.to_string())),
                 }
@@ -460,6 +463,7 @@ pub async fn baslat(app: AppHandle, client: Client, veri: PathBuf) -> Sonuc<(Opt
                 match ilk {
                     Ok(yanit) => {
                         durum_yayinla(&app2, EsitlemeDurumuAdi::Calisiyor, None);
+                        kuyruk::baglandi(&c).await;
                         odalari_yayinla(&app2, &c).await;
                         let mut sonraki = yanit.next_batch;
                         loop {

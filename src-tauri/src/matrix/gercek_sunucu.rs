@@ -9,10 +9,12 @@
 use std::{
     collections::HashMap,
     future::Future,
+    net::SocketAddr,
     sync::{Arc, Mutex},
     time::{Duration, Instant},
 };
 
+use base64::Engine;
 use matrix_sdk::{
     room::MessagesOptions,
     ruma::{
@@ -36,7 +38,11 @@ use matrix_sdk::{
 };
 use matrix_sdk_ui::sync_service::SyncService;
 use serde_json::Value;
-use tauri::{AppHandle, Listener, Manager, State};
+use tauri::{http::Request, AppHandle, Listener, Manager, State};
+use tokio::{
+    net::{TcpListener, TcpStream},
+    task::{JoinHandle, JoinSet},
+};
 
 use super::{
     alan_yonetimi::{self, AyarDegisikligi},
@@ -48,11 +54,15 @@ use crate::{
     durum::AppState,
     hata::{Hata, Sonuc},
     komutlar,
-    tipler::{AnketIstegi, EsitlemeDurumuAdi, GirisIstegi, MesajGonderIstegi, OdaOzeti, Taslak},
+    tipler::{
+        AnketIstegi, CaprazImza, EsitlemeDurumuAdi, GirisIstegi, KurtarmaDurumu, MedyaGonderIstegi, MesajGonderIstegi, OdaOzeti, SifrelemeDurumu, Taslak,
+    },
 };
 
 const SIFRE: &str = "deneme-parolasi";
 const SUNUCU_ADI: &str = "deneme.yerel";
+/// A PNG of one dot · Tek noktalık bir PNG
+const RESIM: &str = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
 
 // ---- Helpers · Yardımcılar ----
 
@@ -116,6 +126,47 @@ fn ozet(sayilar: &[u32]) -> String {
     match (sayilar.first(), sayilar.last()) {
         (Some(a), Some(b)) => format!("m{a}..m{b}, {} mesaj", sayilar.len()),
         _ => "boş".into(),
+    }
+}
+
+/// The cable between the app and the server: pulled out, open connections drop and new ones are refused.
+/// Uygulama ile sunucu arasındaki kablo: çekilince açık bağlantılar kopar, yenileri reddedilir.
+struct Kablo {
+    adres: SocketAddr,
+    sunucu: String,
+    takili: Option<JoinHandle<()>>,
+}
+
+impl Kablo {
+    async fn yeni(sunucu: &str) -> Kablo {
+        let sunucu = sunucu.trim_start_matches("http://").trim_end_matches('/').to_owned();
+        let mut k = Kablo { adres: SocketAddr::from(([127, 0, 0, 1], 0)), sunucu, takili: None };
+        k.tak().await;
+        k
+    }
+
+    async fn tak(&mut self) {
+        let dinleyici = TcpListener::bind(self.adres).await.expect("bağlantı noktası açılamadı");
+        self.adres = dinleyici.local_addr().expect("adres");
+        let sunucu = self.sunucu.clone();
+        self.takili = Some(tokio::spawn(async move {
+            let mut baglantilar = JoinSet::new();
+            while let Ok((mut uygulama, _)) = dinleyici.accept().await {
+                let sunucu = sunucu.clone();
+                baglantilar.spawn(async move {
+                    if let Ok(mut s) = TcpStream::connect(sunucu).await {
+                        let _ = tokio::io::copy_bidirectional(&mut uygulama, &mut s).await;
+                    }
+                });
+            }
+        }));
+    }
+
+    async fn cek(&mut self) {
+        if let Some(t) = self.takili.take() {
+            t.abort();
+            let _ = t.await;
+        }
     }
 }
 
@@ -607,6 +658,28 @@ async fn mesaj_isleri(app: &AppHandle, ekran: &Ekran, d: &mut Defter, o: &Odalar
     d.bak("oyum sayıldı", ekran.satir(&oda, |o| o["olayId"] == anket.as_str(), |o| o["anket"]["toplamOy"] == 1 && o["anket"]["secenekler"][1]["benim"] == true).await);
 
     d.bak("Ayşe yanıtı ve anketi görüyor", olana_dek(|| ayse.okudu(&oda, "Nerede?")).await);
+
+    let dosya = komutlar::medya_parca_yaz(app.clone(), None, "png".into(), RESIM.into()).await;
+    let istek = MedyaGonderIstegi {
+        oda_id: oda.clone(),
+        tur: "resim".into(),
+        kimlik: d.al("resim hazırlandı", dosya).unwrap_or_default(),
+        dosya_adi: "nokta.png".into(),
+        mime: "image/png".into(),
+        genislik: Some(1),
+        yukseklik: Some(1),
+        sure_ms: None,
+        kucuk_kimlik: None,
+        kucuk_mime: None,
+        kucuk_genislik: None,
+        kucuk_yukseklik: None,
+        aciklama: Some("bir nokta".into()),
+    };
+    d.al("resim yolladım", komutlar::medya_gonder(app.clone(), durum(app), istek).await);
+    d.bak("resim açıklamasıyla gitti", ekran.satir(&oda, |o| o["tur"] == "resim", |o| o["durum"] == "gonderildi" && o["metin"] == "bir nokta").await);
+    d.bak("resim açılıyor", resim_aciliyor(app, ekran, &oda).await);
+    d.bak("Ayşe resmi görüyor", olana_dek(|| ayse.okudu(&oda, "nokta.png")).await);
+
     let yanit = ekran.olay(&oda, |o| o["metin"] == "yanıtım");
     d.al("yanıtı açık odaya ilettim", eylemler::mesaj_ilet(durum(app), oda.clone(), yanit, o.kediler.clone()).await);
     d.bak("Mehmet iletileni okudu", olana_dek(|| mehmet.okudu(&o.kediler, "yanıtım")).await);
@@ -649,7 +722,7 @@ async fn basa_dek(app: &AppHandle, ekran: &Ekran, d: &mut Defter, oda: &str) {
     d.bak("odanın başına ulaşılamadı", false);
 }
 
-async fn mesaj_yukleme(app: &AppHandle, ekran: &Ekran, d: &mut Defter, mehmet: &Kisi) {
+async fn mesaj_yukleme(app: &AppHandle, ekran: &Ekran, d: &mut Defter, mehmet: &Kisi) -> Room {
     let oda = mehmet.oda_kur("Uzun oda", JoinRule::Public, false).await;
     let id = oda.room_id().to_string();
     let mut olaylar = Vec::new();
@@ -725,6 +798,63 @@ async fn mesaj_yukleme(app: &AppHandle, ekran: &Ekran, d: &mut Defter, mehmet: &
     d.bak(&format!("hiçbir güncelleme yanlış liste göstermedi: {:?}", &kusurlar[..kusurlar.len().min(6)]), kusurlar.is_empty());
     let bulundu = || async { komutlar::mesaj_ara(durum(app), "m362".into(), Some(id.clone()), None).await.is_ok_and(|s| !s.is_empty()) };
     d.bak("mesaj aramada bulundu", olana_dek(bulundu).await);
+    oda
+}
+
+async fn baglanti(beklenen: EsitlemeDurumuAdi) -> bool {
+    olana_dek(|| async { esitleme::son_durum().is_some_and(|s| s.durum == beklenen) }).await
+}
+
+async fn kopma(app: &AppHandle, ekran: &Ekran, d: &mut Defter, kablo: &mut Kablo, oda: &Room) {
+    let id = oda.room_id().to_string();
+    let bekliyor = |metin: &'static str| ekran.satir(&id, move |o| o["metin"] == metin, |o| o["durum"] == "bekliyor");
+    kablo.cek().await;
+    d.bak("kopunca çevrimdışı deniyor", baglanti(EsitlemeDurumuAdi::Cevrimdisi).await);
+    d.al("bağlantısız yazdım", yaz(app, &id, "bağlantısızken").await);
+    d.bak("mesaj bekliyor görünüyor", bekliyor("bağlantısızken").await);
+    for n in 363..=402 {
+        yolla(oda, n).await;
+    }
+    let bas = Instant::now();
+    kablo.tak().await;
+    d.bak("bağlantı kendiliğinden geldi", baglanti(EsitlemeDurumuAdi::Calisiyor).await);
+    let geldi = bas.elapsed();
+    let gitti = olana_dek(|| async { ekran.sonuncu(&id, "bağlantısızken") }).await;
+    let fark = bas.elapsed().saturating_sub(geldi);
+    d.bak(&format!("bekleyen mesaj hemen gitti: bağlantı {} ms, mesaj {} ms sonra", geldi.as_millis(), fark.as_millis()), gitti && fark < Duration::from_secs(3));
+    d.bak("arada yazılanlar geldi", olana_dek(|| async { ekran.sayilar(&id).last() == Some(&402) }).await);
+
+    // Closed without a connection, opened without one: everything must come from the device · Bağlantısız kapandı, bağlantısız açıldı: her şey cihazdan gelmeli
+    kablo.cek().await;
+    d.bak("yine koptu", baglanti(EsitlemeDurumuAdi::Cevrimdisi).await);
+    d.al("kapanmadan yazdım", yaz(app, &id, "kapanmadan önce").await);
+    d.bak("o da bekliyor", bekliyor("kapanmadan önce").await);
+    match komutlar::oturumu_birak(&durum(app)).await {
+        Some(p) => komutlar::parki_kapat(p).await,
+        None => d.bak("kapatılacak oturum yok", false),
+    }
+    ekran.0.lock().unwrap().clear();
+    for n in 403..=422 {
+        yolla(oda, n).await;
+    }
+    let bas = Instant::now();
+    d.bak("uygulama bağlantısız açıldı", matches!(komutlar::geri_yukle(app.clone()).await, Ok(Some(_))));
+    d.bak("sohbetler duruyor", olana_dek(|| listede(app, &id, |o| o.ad == "Uzun oda")).await);
+    println!("        liste {} ms sonra", bas.elapsed().as_millis());
+    let bas = Instant::now();
+    d.al("oda bağlantısız açıldı", komutlar::odayi_ac(app.clone(), durum(app), id.clone()).await);
+    d.bak("mesajlar cihazdan geldi", olana_dek(|| async { ekran.sayilar(&id).last() == Some(&402) }).await);
+    println!("        {} ms sonra: {}", bas.elapsed().as_millis(), ozet(&ekran.sayilar(&id)));
+    d.bak("yazdığım hâlâ bekliyor", bekliyor("kapanmadan önce").await);
+    kablo.tak().await;
+    d.bak("açıkken bağlantı geldi", baglanti(EsitlemeDurumuAdi::Calisiyor).await);
+    d.bak("kapanmadan yazdığım gitti", olana_dek(|| async { ekran.sonuncu(&id, "kapanmadan önce") }).await);
+    d.bak("kapalıyken gelenler geldi", olana_dek(|| async { ekran.sayilar(&id).last() == Some(&422) }).await);
+    basa_dek(app, ekran, d, &id).await;
+    let s = ekran.sayilar(&id);
+    d.bak(&format!("geçmiş yine eksiksiz: {}", ozet(&s)), s == (1..=422).collect::<Vec<_>>());
+    let kusurlar = ekran.oku(&id, |l| l.kusurlar.clone());
+    d.bak(&format!("kopukken de yanlış liste görünmedi: {:?}", &kusurlar[..kusurlar.len().min(6)]), kusurlar.is_empty());
 }
 
 async fn engel_ve_taslak(app: &AppHandle, d: &mut Defter, o: &Odalar, ben: &UserId, mehmet: &Kisi) {
@@ -756,12 +886,54 @@ async fn hesaplar(app: &AppHandle, d: &mut Defter, o: &Odalar, giris: impl Fn(&s
     d.al("var olan hesaba dönüldü", komutlar::hesap_degistir(app.clone(), durum(app), Some(yer.unwrap_or_default())).await);
     d.bak("oturum kaldığı yerden sürüyor", matches!(komutlar::geri_yukle(app.clone()).await, Ok(Some(_))));
     d.bak("odaları duruyor", olana_dek(|| listede(app, &o.gizli, |_| true)).await);
-    d.al("çıkış yapıldı", komutlar::cikis(app.clone(), durum(app)).await);
+}
+
+/// Signs out and in again: the old device's keys are gone, only the recovery key opens the encrypted history.
+/// Çıkıp yeniden girer: eski cihazın anahtarları gitti, şifreli geçmişi yalnızca kurtarma anahtarı açar.
+async fn yeni_cihaz(app: &AppHandle, ekran: &Ekran, d: &mut Defter, o: &Odalar, giris: impl Fn(&str) -> GirisIstegi) {
+    let sifreleme = |uyar: fn(&SifrelemeDurumu) -> bool| async move { komutlar::sifreleme_durumu(durum(app)).await.is_ok_and(|s| uyar(&s)) };
+    d.bak("çapraz imza kurulu", olana_dek(|| sifreleme(|s| s.capraz_imza == CaprazImza::Hazir)).await);
+    let Some(anahtar) = d.al("kurtarma anahtarı oluşturuldu", komutlar::kurtarma_olustur(app.clone(), durum(app)).await) else { return };
+    // At once, as the sign-out sheet suggests: the key backup must still be complete · Çıkış sayfasının önerdiği gibi hemen: anahtar yedeği yine de tam olmalı
+    let bas = Instant::now();
+    d.al("hemen çıkış yapıldı", komutlar::cikis(app.clone(), durum(app)).await);
+    println!("        {} ms sürdü", bas.elapsed().as_millis());
     d.bak("oturum kapandı", matches!(durum(app).client().await, Err(Hata::OturumYok)));
+
+    ekran.0.lock().unwrap().clear();
+    d.al("yeniden girildi", komutlar::giris(app.clone(), durum(app), giris(SIFRE)).await);
+    d.bak("odalar geldi", olana_dek(|| listede(app, &o.gizli, |_| true)).await);
+    d.al("şifreli oda açıldı", komutlar::odayi_ac(app.clone(), durum(app), o.gizli.clone()).await);
+    d.bak("eski mesajlar kilitli", ekran.satir(&o.gizli, |o| o["tur"] == "sifre_cozulemedi", |_| true).await);
+    let yanlis = komutlar::kurtarma_kurtar(app.clone(), durum(app), "EsTc yanl isan ahta r".into()).await;
+    d.bak("yanlış anahtar kabul edilmiyor", yanlis.is_err());
+    d.al("kurtarma anahtarı girildi", komutlar::kurtarma_kurtar(app.clone(), durum(app), anahtar).await);
+    d.bak("cihaz doğrulandı", olana_dek(|| sifreleme(|s| s.cihaz_dogrulandi && s.kurtarma == KurtarmaDurumu::Hazir)).await);
+    d.bak("eski mesajlar açıldı", ekran.satir(&o.gizli, |o| o["metin"] == "yanıtım", |_| true).await);
+    let kilitli = || async { ekran.oku(&o.gizli, |l| l.sira.iter().filter_map(|id| l.ogeler.get(id)).any(|o| o["tur"] == "sifre_cozulemedi")) };
+    d.bak("kilitli mesaj kalmadı", olana_dek(|| async { !kilitli().await }).await);
+    d.bak("eski resim açılıyor", resim_aciliyor(app, ekran, &o.gizli).await);
+    d.al("yeni cihazdan yazdım", yaz(app, &o.gizli, "yeni cihazdayım").await);
+    d.bak("o da gitti", olana_dek(|| async { ekran.sonuncu(&o.gizli, "yeni cihazdayım") }).await);
+    d.al("çıkış yapıldı", komutlar::cikis(app.clone(), durum(app)).await);
+}
+
+/// The picture as the screen asks for it, down to the last byte · Resim, ekranın istediği yoldan, son baytına kadar
+async fn resim_aciliyor(app: &AppHandle, ekran: &Ekran, oda: &str) -> bool {
+    let asil = base64::engine::general_purpose::STANDARD.decode(RESIM).expect("base64");
+    olana_dek(|| async {
+        let kaynak = ekran.oku(oda, |l| l.ogeler.values().find(|o| o["tur"] == "resim").map(|o| yazi(&o["medya"]["kaynakId"])));
+        let Some(kaynak) = kaynak else { return false };
+        let istek = Request::get(format!("medya://localhost/m/{kaynak}")).body(Vec::new()).expect("istek");
+        crate::medya::sun(app, istek).await.body() == &asil
+    })
+    .await
 }
 
 async fn hepsi(app: &AppHandle, ekran: &Ekran, sunucu: &str, d: &mut Defter) {
-    let giris = |sifre: &str| GirisIstegi { sunucu: sunucu.into(), kullanici: "rakun".into(), sifre: sifre.into() };
+    let mut kablo = Kablo::yeni(sunucu).await;
+    let adres = format!("http://{}", kablo.adres);
+    let giris = |sifre: &str| GirisIstegi { sunucu: adres.clone(), kullanici: "rakun".into(), sifre: sifre.into() };
     d.bak("yanlış şifreye 'yanlış şifre' deniyor", matches!(komutlar::giris(app.clone(), durum(app), giris("yanlis")).await, Err(Hata::Giris(_))));
     let Some(ben) = d.al("giriş yapıldı", komutlar::giris(app.clone(), durum(app), giris(SIFRE)).await) else { return };
     let calisiyor = || async { esitleme::son_durum().is_some_and(|s| s.durum == EsitlemeDurumuAdi::Calisiyor) };
@@ -778,10 +950,12 @@ async fn hepsi(app: &AppHandle, ekran: &Ekran, sunucu: &str, d: &mut Defter) {
     uye_isleri(app, d, &o, &mehmet).await;
     ozel_sohbet(app, ekran, d, &ayse).await;
     mesaj_isleri(app, ekran, d, &o, &ayse, &mehmet).await;
-    mesaj_yukleme(app, ekran, d, &mehmet).await;
+    let uzun = mesaj_yukleme(app, ekran, d, &mehmet).await;
+    kopma(app, ekran, d, &mut kablo, &uzun).await;
     tasinan_oda(app, ekran, d, &ayse).await;
     engel_ve_taslak(app, d, &o, &ben, &mehmet).await;
-    hesaplar(app, d, &o, giris).await;
+    hesaplar(app, d, &o, &giris).await;
+    yeni_cihaz(app, ekran, d, &o, &giris).await;
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]

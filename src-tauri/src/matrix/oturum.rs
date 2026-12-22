@@ -622,10 +622,30 @@ pub async fn geri_yukle(veri: &Path) -> Sonuc<Option<(Client, Ben)>> {
 /// Çıkışın sunucuyu bekleme süresi; yerel veri her durumda gider. Sınır yokken çevrimdışı çıkış SDK'nın kendi denemelerinde takılıyor,
 /// öteki bütün oturum komutları da arkasında bekliyordu.
 const CIKIS_BEKLEME: Duration = Duration::from_secs(8);
+/// Longer than the logout itself: whoever has just made a recovery key sends the keys of the whole history now.
+/// Çıkışın kendisinden uzun: kurtarma anahtarını yeni oluşturan, bütün geçmişin anahtarlarını şimdi yollar.
+const YEDEK_BEKLEME: Duration = Duration::from_secs(30);
+
+/// The key backup runs behind the scenes. Leaving before it is done locks those messages on every later device, and "create a key,
+/// then sign out" is just what the sign-out sheet suggests. Offline it gives up at once.
+/// Anahtar yedeği arka planda yürür. Bitmeden çıkmak o mesajları sonraki her cihazda kilitler; "anahtar oluştur, sonra çık" ise tam da
+/// çıkış sayfasının önerdiği şey. Çevrimdışıyken hemen vazgeçer.
+async fn yedek_bitsin(client: &Client) {
+    let yedek = client.encryption().backups();
+    if !yedek.are_enabled().await {
+        return;
+    }
+    match tokio::time::timeout(YEDEK_BEKLEME, async { yedek.wait_for_steady_state().await }).await {
+        Ok(Ok(())) => {}
+        Ok(Err(e)) => warn!("çıkışta anahtar yedeği tamamlanamadı: {e}"),
+        Err(_) => warn!("çıkışta anahtar yedeği {} sn'de bitmedi", YEDEK_BEKLEME.as_secs()),
+    }
+}
 
 /// Server logout (best effort) and wipe everything on disk.
 /// Sunucudan çıkış (elinden geleni yapar) ve diskteki her şeyi siler.
 pub async fn cikis(veri: &Path, client: &Client) {
+    yedek_bitsin(client).await;
     match tokio::time::timeout(CIKIS_BEKLEME, client.logout()).await {
         Ok(Ok(_)) => {}
         Ok(Err(e)) => warn!("sunucudan çıkış başarısız (yerel veri yine de silinecek): {e}"),

@@ -138,7 +138,7 @@ async fn oturumu_baslat(app: &AppHandle, durum: &AppState, client: matrix_sdk::C
 }
 
 /// Closes everything tied to the account in use and hands out what is left of it. · Kullanımdaki hesaba bağlı her şeyi kapatır, ondan kalanı verir.
-async fn oturumu_birak(durum: &AppState) -> Option<ParkliOturum> {
+pub(crate) async fn oturumu_birak(durum: &AppState) -> Option<ParkliOturum> {
     zaman::hepsini_kapat(durum).await;
     // A running Element Call widget must not outlive the session. · Süren Element Call widget'ı oturumdan uzun yaşamamalı.
     crate::matrix::ec::hepsini_kapat();
@@ -166,7 +166,7 @@ async fn aktif_parki_al(app: &AppHandle, durum: &AppState) -> Option<ParkliOturu
     durum.parklar.lock().await.remove(&aktif)
 }
 
-async fn parki_kapat(p: ParkliOturum) {
+pub(crate) async fn parki_kapat(p: ParkliOturum) {
     for g in p.kalici {
         g.abort();
     }

@@ -55,6 +55,12 @@ pub fn izle(client: Client) -> JoinHandle<()> {
     })
 }
 
+/// The connection is back: what waits goes out now, not when the pause after its last failed try ends (that can take a minute).
+/// Bağlantı geldi: bekleyenler, son başarısız denemenin arası dolunca değil (bir dakikayı bulabilir) şimdi gider.
+pub async fn baglandi(client: &Client) {
+    client.send_queue().set_enabled(true).await;
+}
+
 /// Removes a message that was not sent (or stops one that is being sent) and lets the ones behind it go.
 /// Gönderilmemiş mesajı kaldırır (ya da gönderilmekte olanı durdurur) ve arkasındakilerin önünü açar.
 pub async fn vazgec(client: &Client, zaman: &Arc<Timeline>, oda_id: &str, oge_id: &str) -> Sonuc<()> {
