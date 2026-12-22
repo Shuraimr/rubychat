@@ -83,7 +83,7 @@ const adi = (veri: VitrinVerisi, id: string): KisiBilgisi => {
 
 const TAM_YETKI = {
   guc: 100, atmaEsigi: 50, yasaklamaEsigi: 50, davetEsigi: 0, yazmaEsigi: 0, varsayilanGuc: 0, gucEsigi: 100,
-  atabilir: true, yasaklayabilir: true, davetEdebilir: true, gucDegistirebilir: true, odayiBildirebilir: true,
+  atabilir: true, yasaklayabilir: true, davetEdebilir: true, mesajSilebilir: true, gucDegistirebilir: true, odayiBildirebilir: true,
 };
 
 function tamAyar(istek: Pick<YeniOda, "ad" | "konu" | "alan" | "katilim" | "istekDe" | "dizinde" | "sifreli" | "duyuru" | "ustAlan">, takma: string | null): OdaAyarlari {
@@ -402,8 +402,10 @@ export function odaKomut(veri: VitrinVerisi, komut: string, arg: Record<string, 
       sayiyiYaz();
       olay(yasak ? "yasaklandi" : u?.uyelik === "invite" ? "davet_geri_alindi" : "cikarildi", k);
       yayin.zaman(odaId);
-      return yasak ? 0 : null;
+      return null;
     }
+    case "mesajlarini_sil":
+      return bekle(2500).then(() => 3);
     case "yasak_kaldir":
       veri.uyeler[odaId] = uyeler().filter((x) => x.kullaniciId !== kisi);
       olay("yasagi_kalkti", adi(veri, kisi));

@@ -601,6 +601,8 @@ export interface BenimYetkilerim {
   atabilir: boolean;
   yasaklayabilir: boolean;
   davetEdebilir: boolean;
+  /** May delete other people's messages · Başkalarının mesajını silebilir */
+  mesajSilebilir: boolean;
   gucDegistirebilir: boolean;
   /** May notify the whole room (`@room`) · Tüm odayı bildirebilir (`@room`) */
   odayiBildirebilir: boolean;

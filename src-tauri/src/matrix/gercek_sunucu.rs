@@ -493,8 +493,9 @@ async fn uye_isleri(app: &AppHandle, d: &mut Defter, o: &Odalar, mehmet: &Kisi) 
             let _ = oda.send(RoomMessageEventContent::text_plain("silinecek")).await;
         }
     }
-    let silinen = uyeler::uye_yasakla(durum(app), oda.clone(), kim.clone(), None, true).await;
-    d.bak(&format!("yasaklandı, mesajları silindi: {silinen:?}"), silinen.as_ref().is_ok_and(|s| *s >= 3));
+    d.al("Mehmet yasaklandı", uyeler::uye_yasakla(durum(app), oda.clone(), kim.clone(), None).await);
+    let silinen = uyeler::mesajlarini_sil(durum(app), oda.clone(), kim.clone()).await;
+    d.bak(&format!("yazdığı dört mesaj silindi, katılması sayılmadı: {silinen:?}"), matches!(silinen, Ok(4)));
     d.bak("yasaklı giremiyor", !mehmet.katil(&oda).await);
     d.al("yasak kaldırıldı", uyeler::yasak_kaldir(durum(app), oda.clone(), kim).await);
     d.bak("yasağı kalkan girebiliyor", mehmet.katil(&oda).await);

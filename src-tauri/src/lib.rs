@@ -261,6 +261,7 @@ pub fn run() {
             matrix::uyeler::uye_davet_et,
             matrix::uyeler::uye_cikar,
             matrix::uyeler::uye_yasakla,
+            matrix::uyeler::mesajlarini_sil,
             matrix::uyeler::yasak_kaldir,
             matrix::uyeler::guc_ayarla,
             matrix::uyeler::ortak_odalar,

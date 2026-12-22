@@ -841,6 +841,7 @@ export function vitrinVerisiOlustur(): VitrinVerisi {
     atabilir: false,
     yasaklayabilir: false,
     davetEdebilir: true,
+    mesajSilebilir: true,
     gucDegistirebilir: false,
     odayiBildirebilir: false,
   };

@@ -19,6 +19,7 @@
   let sebep = $state("");
   let mesajlariSil = $state(false);
   let mesgul = $state(false);
+  const silebilir = $derived(uyeler.al(odaId).yetki?.mesajSilebilir ?? false);
   let katman = 0;
   onMount(() => {
     katman = gezinme.katmanAc(() => {
@@ -31,8 +32,7 @@
   async function yasakla() {
     mesgul = true;
     try {
-      const n = await uyeler.yasakla(odaId, kullaniciId, sebep.trim() || undefined, mesajlariSil);
-      bildirim.goster(n > 0 ? t("yasakla.bittiSilinen", { n }) : t("yasakla.bitti"), 3000, { tur: "tamam" });
+      await uyeler.yasakla(odaId, kullaniciId, sebep.trim() || undefined, mesajlariSil && silebilir);
       mesgul = false;
       gezinme.katmanKapat(katman);
       onbitti?.();
@@ -51,7 +51,7 @@
     <h2>{t("yasakla.baslik", { ad })}</h2>
     <p class="alt">{t("yasakla.alt")}</p>
     <label class="alan-kutu sebep"><input bind:value={sebep} placeholder={t("yasakla.sebep")} maxlength="200" /></label>
-    <div class="satir"><span>{t("yasakla.mesajlariSil")}</span><Anahtar acik={mesajlariSil} degis={(v) => (mesajlariSil = v)} etiket={t("yasakla.mesajlariSil")} /></div>
+    {#if silebilir}<div class="satir"><span>{t("yasakla.mesajlariSil")}</span><Anahtar acik={mesajlariSil} degis={(v) => (mesajlariSil = v)} etiket={t("yasakla.mesajlariSil")} /></div>{/if}
     <div class="form-eylem">
       <button class="buton cizgili" onclick={() => gezinme.katmanKapat(katman)} disabled={mesgul}>{t("eylem.iptal")}</button>
       <button class="buton tehlike" onclick={yasakla} disabled={mesgul}>{#if mesgul}<span class="yuklenme"></span>{/if}{t("yasakla.onayla")}</button>

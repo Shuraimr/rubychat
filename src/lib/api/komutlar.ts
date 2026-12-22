@@ -236,9 +236,10 @@ export const uyeleriListele = (odaId: string) => cagir<Uye[]>("uyeleri_listele",
 export const benimYetkilerim = (odaId: string) => cagir<BenimYetkilerim>("benim_yetkilerim", { odaId });
 export const uyeDavetEt = (odaId: string, kullaniciId: string) => cagir<void>("uye_davet_et", { odaId, kullaniciId });
 export const uyeCikar = (odaId: string, kullaniciId: string, sebep?: string) => cagir<void>("uye_cikar", { odaId, kullaniciId, sebep: sebep ?? null });
-/** Returns how many of the person's recent messages were deleted · Kişinin silinen son mesajlarının sayısını döndürür */
-export const uyeYasakla = (odaId: string, kullaniciId: string, sebep: string | undefined, mesajlariSil: boolean) =>
-  cagir<number>("uye_yasakla", { odaId, kullaniciId, sebep: sebep ?? null, mesajlariSil });
+export const uyeYasakla = (odaId: string, kullaniciId: string, sebep?: string) => cagir<void>("uye_yasakla", { odaId, kullaniciId, sebep: sebep ?? null });
+/** Deletes what a person wrote here in the last 24 hours; returns how many messages went. Can take minutes: servers slow deletions down.
+ *  Kişinin burada son 24 saatte yazdıklarını siler; silinen mesaj sayısını döndürür. Dakikalar sürebilir: sunucular silmeyi yavaşlatır. */
+export const mesajlariniSil = (odaId: string, kullaniciId: string) => cagir<number>("mesajlarini_sil", { odaId, kullaniciId });
 export const yasakKaldir = (odaId: string, kullaniciId: string) => cagir<void>("yasak_kaldir", { odaId, kullaniciId });
 export const gucAyarla = (odaId: string, kullaniciId: string, guc: number) => cagir<void>("guc_ayarla", { odaId, kullaniciId, guc });
 /** Ids of the rooms we are both in; may miss one, so empty does not mean "none" · İkimizin de olduğu odaların kimlikleri; eksik kalabilir, boş olması "yok" demek değildir */

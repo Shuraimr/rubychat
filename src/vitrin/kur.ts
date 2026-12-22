@@ -831,6 +831,7 @@ function isleyici(komut: string, payload?: InvokeArgs): unknown {
         atabilir: false,
         yasaklayabilir: false,
         davetEdebilir: true,
+        mesajSilebilir: false,
         gucDegistirebilir: false,
         odayiBildirebilir: false,
       };

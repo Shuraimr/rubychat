@@ -2,8 +2,10 @@
 // this only decides what the UI shows (buttons the user may not use are HIDDEN, not disabled).
 // Üye listeleri ve kendi yetkilerim, oda başına önbellekli (üyeler ekranı, kullanıcı kartı ve yasaklama penceresi paylaşır). Gerçek denetimi
 // arka uç yapar; bu yalnızca arayüzün neyi göstereceğine karar verir (kullanıcının kullanamayacağı düğmeler devre dışı değil GİZLENİR).
-import { benimYetkilerim, gucAyarla, uyeCikar, uyeleriListele, uyeYasakla, yasakKaldir } from "../api/komutlar";
+import { benimYetkilerim, gucAyarla, mesajlariniSil, uyeCikar, uyeleriListele, uyeYasakla, yasakKaldir } from "../api/komutlar";
 import type { BenimYetkilerim, Uye } from "../api/tipler";
+import { t } from "../i18n";
+import { bildirim } from "./bildirim.svelte";
 
 interface OdaUyeleri {
   liste: Uye[];
@@ -79,10 +81,21 @@ class Uyeler {
     await uyeCikar(odaId, id, sebep);
     await this.yukle(odaId);
   }
-  async yasakla(odaId: string, id: string, sebep: string | undefined, mesajlariSil: boolean): Promise<number> {
-    const n = await uyeYasakla(odaId, id, sebep, mesajlariSil);
+  async yasakla(odaId: string, id: string, sebep: string | undefined, mesajlariSil: boolean) {
+    await uyeYasakla(odaId, id, sebep);
+    bildirim.goster(t(mesajlariSil ? "yasakla.siliniyor" : "yasakla.bitti"), 3000, { tur: "tamam" });
+    if (mesajlariSil) void this.#mesajlariniSil(odaId, id);
     await this.yukle(odaId);
-    return n;
+  }
+  /** Runs behind the closed window: the ban is done, and servers slow a long row of deletions down.
+   *  Kapanmış pencerenin arkasında yürür: yasak bitti, sunucular uzun bir silme dizisini yavaşlatır. */
+  async #mesajlariniSil(odaId: string, id: string) {
+    try {
+      const n = await mesajlariniSil(odaId, id);
+      bildirim.goster(n > 0 ? t("yasakla.bittiSilinen", { n }) : t("yasakla.bitti"), 3000, { tur: "tamam" });
+    } catch (e) {
+      bildirim.goster(t("yasakla.silinemedi", { mesaj: (e as { mesaj?: string }).mesaj ?? "" }), 5000, { tur: "hata" });
+    }
   }
   async yasagiKaldir(odaId: string, id: string) {
     await yasakKaldir(odaId, id);

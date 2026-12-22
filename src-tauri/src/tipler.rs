@@ -874,6 +874,8 @@ pub struct BenimYetkilerim {
     pub atabilir: bool,
     pub yasaklayabilir: bool,
     pub davet_edebilir: bool,
+    /// May delete other people's messages · Başkalarının mesajını silebilir
+    pub mesaj_silebilir: bool,
     pub guc_degistirebilir: bool,
     /// May notify the whole room (`@room`) · Tüm odayı bildirebilir (`@room`)
     pub odayi_bildirebilir: bool,

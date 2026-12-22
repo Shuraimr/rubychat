@@ -105,6 +105,7 @@ pub async fn benim_yetkilerim(durum: State<'_, AppState>, oda_id: String) -> Son
         atabilir: pl.user_can_kick(ben),
         yasaklayabilir: pl.user_can_ban(ben),
         davet_edebilir: pl.user_can_invite(ben),
+        mesaj_silebilir: pl.user_can_redact_event_of_other(ben),
         guc_degistirebilir: pl.user_can_send_state(ben, StateEventType::RoomPowerLevels),
         odayi_bildirebilir: pl.user_can_trigger_room_notification(ben),
     })
@@ -136,18 +137,9 @@ pub async fn uye_cikar(durum: State<'_, AppState>, oda_id: String, kullanici_id:
     Ok(())
 }
 
-/// Ban the person; with `mesajlari_sil` also redact their messages from the last 24 hours (up to 5 pages of 100 events).
-/// Returns how many messages were deleted. A failed deletion never undoes the ban.
-/// Kişiyi yasakla; `mesajlari_sil` ile son 24 saatteki mesajlarını da sil (en çok 5 sayfa x 100 olay). Silinen mesaj sayısını döndürür.
-/// Silme başarısız olursa yasak geri alınmaz.
+/// Ban the person. What they wrote stays; `mesajlarini_sil` takes that away. · Kişiyi yasakla. Yazdıkları durur; onları `mesajlarini_sil` kaldırır.
 #[tauri::command]
-pub async fn uye_yasakla(
-    durum: State<'_, AppState>,
-    oda_id: String,
-    kullanici_id: String,
-    sebep: Option<String>,
-    mesajlari_sil: bool,
-) -> Sonuc<u32> {
+pub async fn uye_yasakla(durum: State<'_, AppState>, oda_id: String, kullanici_id: String, sebep: Option<String>) -> Sonuc<()> {
     let client = durum.client().await?;
     let oda = oda_bul(&client, &oda_id)?;
     let hedef = kullanici(&kullanici_id)?;
@@ -155,42 +147,62 @@ pub async fn uye_yasakla(
     if !pl.user_can_ban_user(oda.own_user_id(), &hedef) {
         return Err(Hata::Yetki(sec("bu kişiyi yasaklama yetkin yok", "you have no permission to ban this person").into()));
     }
-    let sebep = sebep_temizle(&sebep);
-    oda.ban_user(&hedef, sebep.as_deref()).await?;
+    oda.ban_user(&hedef, sebep_temizle(&sebep).as_deref()).await?;
+    uyelik_yansisin(&oda, &hedef, &[MembershipState::Ban]).await;
+    Ok(())
+}
 
-    let mut silinen = 0u32;
-    if mesajlari_sil && pl.user_can_redact_event_of_other(oda.own_user_id()) {
-        let simdi = u64::from(MilliSecondsSinceUnixEpoch::now().0);
-        let sinir = simdi.saturating_sub(24 * 60 * 60 * 1000);
-        let mut belirtec: Option<String> = None;
-        'sayfalar: for _ in 0..5 {
-            let mut secenek = MessagesOptions::backward();
-            secenek.limit = UInt::from(100u32);
-            secenek.from = belirtec.clone();
-            let Ok(sayfa) = oda.messages(secenek).await else { break };
-            if sayfa.chunk.is_empty() {
-                break;
+/// What goes when a banned person's messages are deleted. `None` stays: a state event ("joined"), something already deleted, a deletion of their own.
+/// `Some(true)` is a message people read, `Some(false)` goes along uncounted (a reaction, an edit).
+/// Yasaklanan kişinin mesajları silinirken ne gider. `None` kalır: durum olayı ("katıldı"), zaten silinmiş olan, kendi yaptığı silme.
+/// `Some(true)` insanların okuduğu mesajdır, `Some(false)` sayılmadan gider (tepki, düzenleme).
+fn silinecek(olay: &serde_json::Value) -> Option<bool> {
+    if olay.get("state_key").is_some() || olay.pointer("/unsigned/redacted_because").is_some() || olay["type"] == "m.room.redaction" {
+        return None;
+    }
+    let mesaj = ["m.room.message", "m.room.encrypted", "m.sticker", "m.poll.start", "org.matrix.msc3381.poll.start"].iter().any(|t| olay["type"] == *t);
+    Some(mesaj && olay.pointer("/content/m.relates_to/rel_type").is_none_or(|r| r != "m.replace"))
+}
+
+/// Deletes what a person wrote in the room in the last 24 hours (up to 5 pages of 100 events) and returns how many messages went.
+/// Its own command, apart from the ban: servers allow only a few deletions a second, so this can take minutes and nobody should have to wait.
+/// Kişinin odada son 24 saatte yazdıklarını siler (en çok 5 sayfa x 100 olay); silinen mesaj sayısını döndürür.
+/// Yasaktan ayrı bir komut: sunucular saniyede yalnızca birkaç silmeye izin verir, bu iş dakikalar sürebilir ve kimse beklememeli.
+#[tauri::command]
+pub async fn mesajlarini_sil(durum: State<'_, AppState>, oda_id: String, kullanici_id: String) -> Sonuc<u32> {
+    let client = durum.client().await?;
+    let oda = oda_bul(&client, &oda_id)?;
+    let hedef = kullanici(&kullanici_id)?;
+    let pl = oda.power_levels().await.map_err(|e| Hata::Matrix(e.to_string()))?;
+    if !pl.user_can_redact_event_of_other(oda.own_user_id()) {
+        return Err(Hata::Yetki(sec("başkalarının mesajını silme yetkin yok", "you have no permission to delete other people's messages").into()));
+    }
+    let sinir = u64::from(MilliSecondsSinceUnixEpoch::now().0).saturating_sub(24 * 60 * 60 * 1000);
+    let mut belirtec: Option<String> = None;
+    let mut silinen = 0;
+    for _ in 0..5 {
+        let mut secenek = MessagesOptions::backward();
+        secenek.limit = UInt::from(100u32);
+        secenek.from = belirtec;
+        let sayfa = oda.messages(secenek).await?;
+        for olay in &sayfa.chunk {
+            if olay.timestamp().is_some_and(|z| u64::from(z.0) < sinir) {
+                return Ok(silinen); // older than 24 h: the rest is older still · 24 saatten eski: kalanı daha da eski
             }
-            for olay in &sayfa.chunk {
-                let Some(zaman) = olay.timestamp() else { continue };
-                if u64::from(zaman.0) < sinir {
-                    break 'sayfalar; // older than 24 h: the rest is older still · 24 saatten eski: kalanı daha da eski
-                }
-                if olay.sender().as_deref() != Some(&*hedef) {
-                    continue;
-                }
-                let Some(id) = olay.event_id() else { continue };
-                if oda.redact(id, Some(sec("yasaklandı", "banned")), None).await.is_ok() {
-                    silinen += 1;
-                }
+            if olay.sender().as_deref() != Some(&*hedef) {
+                continue;
             }
-            belirtec = sayfa.end;
-            if belirtec.is_none() {
-                break;
+            let Some(mesaj) = serde_json::from_str(olay.raw().json().get()).ok().and_then(|o| silinecek(&o)) else { continue };
+            let Some(id) = olay.event_id() else { continue };
+            if oda.redact(id, Some(sec("yasaklandı", "banned")), None).await.is_ok() && mesaj {
+                silinen += 1;
             }
         }
+        belirtec = sayfa.end;
+        if belirtec.is_none() {
+            break;
+        }
     }
-    uyelik_yansisin(&oda, &hedef, &[MembershipState::Ban]).await;
     Ok(silinen)
 }
 
@@ -337,5 +349,26 @@ pub async fn oda_ayril(durum: State<'_, AppState>, oda_id: String) -> Sonuc<()> 
     match client.get_room(&RoomId::parse(&oda_id)?) {
         Some(oda) if oda.state() != RoomState::Left => Ok(oda.leave().await?),
         _ => Ok(()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::silinecek;
+
+    #[test]
+    fn silinecekler() {
+        let mesaj = json!({ "type": "m.room.message", "content": { "body": "x" } });
+        let yanit = json!({ "type": "m.room.message", "content": { "body": "x", "m.relates_to": { "m.in_reply_to": { "event_id": "$a" } } } });
+        let duzenleme = json!({ "type": "m.room.message", "content": { "m.relates_to": { "rel_type": "m.replace", "event_id": "$a" } } });
+        let tepki = json!({ "type": "m.reaction", "content": { "m.relates_to": { "rel_type": "m.annotation", "event_id": "$a", "key": "x" } } });
+        let katildi = json!({ "type": "m.room.member", "state_key": "@a:b", "content": { "membership": "join" } });
+        let silinmis = json!({ "type": "m.room.message", "content": {}, "unsigned": { "redacted_because": {} } });
+        let silme = json!({ "type": "m.room.redaction", "redacts": "$a", "content": {} });
+        assert_eq!([mesaj, yanit].iter().map(silinecek).collect::<Vec<_>>(), [Some(true); 2]);
+        assert_eq!([duzenleme, tepki].iter().map(silinecek).collect::<Vec<_>>(), [Some(false); 2]);
+        assert_eq!([katildi, silinmis, silme].iter().map(silinecek).collect::<Vec<_>>(), [None; 3]);
     }
 }

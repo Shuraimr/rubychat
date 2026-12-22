@@ -428,7 +428,8 @@ Rust ve Kotlin tarafı ilk kez GitHub Actions'ta derlenir; arayüz vitrin kipind
   söylenir (`OnizlemeSorunu`); var olmayan odaya "Katıl" önerilmez.
 - **Özel sohbet kuralı** yalnızca Rust'ta (`odalar.rs` `dm_mi`): iki kişilik adlı grup özel sohbet sayılmaz.
 - **Kişi kartı** (`KullaniciKarti.svelte`): geri alınamayan ya da karşı tarafın hissedeceği iş önce sorar (`SilOnay`). Engelleme yalnızca buradadır ve
-  yasaklamadan ayrıdır. "Susturulmuş" = yetkisi odanın varsayılanının altında.
+  yasaklamadan ayrıdır. "Susturulmuş" = yetkisi odanın varsayılanının altında. Yasaklananın son 24 saatini silmek de ayrı komuttur (`mesajlarini_sil`):
+  sunucu silmeyi yavaşlatır, pencere onu beklemez.
 - **Ayrılma** (`AyrilOnay.svelte`, `ayrilma_bilgisi`): içeride kimse kalmayacaksa, yönetici kalmayacaksa ya da davetsiz dönülemeyecekse söyler.
 
 ### Oda olayları
