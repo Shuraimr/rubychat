@@ -489,6 +489,9 @@
       return videoPlani(o.video.bitis - o.video.basla, o.video.sure, o.dosya.size, "orijinal", o.video.sessiz, maksBayt, o.video.genislik, o.video.yukseklik).siniriAsiyor;
     }),
   );
+  /** With an encoder every video is written anew; without one (Windows) only the MP4 family can be cleaned.
+   *  Kodlayıcı varken her video yeniden yazılır; yokken (Windows) yalnızca MP4 ailesi temizlenebilir. */
+  const videoTemizlenir = (d: File) => videoOlabilir || /^video\/(mp4|quicktime|x-m4v|3gpp)$/.test(d.type || uzantidanTur(d.name));
   const ustveriSorunlu = $derived(
     tercihler.d.gizlilikUstveriSil &&
       ogeler.some((o) => {
@@ -496,7 +499,7 @@
           const tip = o.dosya.type || uzantidanTur(o.dosya.name);
           return !AYNEN_GIDER.includes(tip) && !resimUstveriSilinebilirMi(o.bitmap, tip);
         }
-        if (o.tur === "video") return !videoOlabilir;
+        if (o.tur === "video") return !videoTemizlenir(o.dosya);
         return false;
       }),
   );
@@ -506,7 +509,7 @@
       const tip = oge.dosya.type || uzantidanTur(oge.dosya.name);
       return !AYNEN_GIDER.includes(tip) && !resimUstveriSilinebilirMi(oge.bitmap, tip);
     }
-    return oge.tur === "video" && !videoOlabilir;
+    return oge.tur === "video" && !videoTemizlenir(oge.dosya);
   });
 
   function orijinaliSigdir() {
