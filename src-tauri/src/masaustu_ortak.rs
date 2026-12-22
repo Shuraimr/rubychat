@@ -83,6 +83,9 @@ pub fn pencereyi_goster_ana_iplikte(app: &AppHandle) {
 
 /// Toggles the main window for the tray icon: hide if visible and focused, otherwise show and focus.
 /// Tepsi simgesi için ana pencereyi değiştirir: görünür ve odaktaysa gizle, değilse göster ve odakla.
+/// Not on Windows: a click there takes the focus away first, so the window always comes to the front.
+/// Windows'ta yok: orada tıklama önce odağı alır; pencere hep öne gelir.
+#[cfg(target_os = "linux")]
 pub fn pencereyi_gecis(app: &AppHandle) {
     let gorunur_ve_odakta = app
         .get_webview_window("main")

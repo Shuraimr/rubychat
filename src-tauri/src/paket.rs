@@ -83,11 +83,13 @@ pub fn tur() -> Paket {
     *TUR.get_or_init(bul)
 }
 
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 pub fn flatpak_mi() -> bool {
     tur() == Paket::Flatpak
 }
 
 /// The AppImage file itself (the running program is inside the image it mounts). · AppImage dosyasının kendisi (çalışan program onun bağladığı görüntünün içindedir).
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 pub fn appimage_yolu() -> Option<std::path::PathBuf> {
     let yol = std::path::PathBuf::from(std::env::var_os("APPIMAGE")?);
     // The variable is inherited: a terminal that is an AppImage itself would pass its own on. · Değişken miras kalır: kendisi AppImage olan bir uçbirim kendininkini aktarırdı.

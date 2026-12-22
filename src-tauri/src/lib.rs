@@ -1,6 +1,8 @@
 //! rubychat backend: a thin Tauri shell around matrix-rust-sdk.
 //! rubychat arka ucu: matrix-rust-sdk'nın etrafında ince bir Tauri kabuğu.
 
+// Windows has neither the calls nor the encoder that use half of it. · Yarısını kullanan aramalar da kodlayıcı da Windows'ta yok.
+#[cfg_attr(windows, allow(dead_code))]
 mod android_jni;
 mod bildirim;
 mod dil;
