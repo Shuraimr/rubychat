@@ -304,7 +304,8 @@
                   </div>
                 {/if}
               {:else if satirlar.length === 0}
-                {#if odalar.liste.length === 0}
+                <!-- An invite is not a chat yet: a newcomer who only has one is still welcomed. · Davet henüz sohbet değildir: yalnızca daveti olan yeni gelen de karşılanır. -->
+                {#if odalar.liste.length === odalar.davetler.length}
                   <BosDurum maskot="selam" baslik={t("sohbetler.bos")} metin={t("sohbetler.bosAlt")} eylem={t("sohbetler.yeniSohbet")} onEylem={() => (yeniSayfa = "kisi")} />
                 {:else}
                   <BosDurum maskot="arama" boyut={96} baslik={t("sohbetler.sonucYok")} />
