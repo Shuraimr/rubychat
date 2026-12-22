@@ -11,6 +11,8 @@ pub mod engelleme;
 pub mod esitleme;
 pub mod eylemler;
 pub mod galeri;
+#[cfg(all(test, target_os = "linux"))]
+mod gercek_sunucu;
 pub mod hesaplar;
 pub mod kuyruk;
 pub mod medya;

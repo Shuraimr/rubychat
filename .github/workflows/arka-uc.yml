@@ -51,6 +51,41 @@ jobs:
       # Cargo.toml optimizes the dependencies of dev builds; here compiling fast matters more. · Cargo.toml geliştirme derlemelerinde bağımlılıkları iyileştirir; burada hızlı derlemek daha önemli.
       - id: derle
         run: cargo test --locked --lib --manifest-path src-tauri/Cargo.toml --config 'profile.dev.package."*".opt-level=0' --config 'profile.dev.debug=false'
+      # The app's own commands against a real, empty server: rooms, invitations, spaces, message loading (src/matrix/gercek_sunucu.rs).
+      # Uygulamanın kendi komutları gerçek, boş bir sunucuya karşı: odalar, davetler, alanlar, mesaj yükleme (src/matrix/gercek_sunucu.rs).
+      - name: Deneme sunucusunu aç (Synapse)
+        env:
+          IMAJ: ghcr.io/element-hq/synapse:latest
+        run: |
+          VERI="$RUNNER_TEMP/synapse"
+          mkdir -p "$VERI" && chmod 777 "$VERI"
+          docker run --rm -v "$VERI:/data" -e SYNAPSE_SERVER_NAME=deneme.yerel -e SYNAPSE_REPORT_STATS=no "$IMAJ" generate
+          # No rate limits: the test does in a minute what people do in a day. · Hız sınırı yok: deneme, insanların bir günde yaptığını bir dakikada yapar.
+          sudo tee -a "$VERI/homeserver.yaml" > /dev/null <<'YAML'
+          rc_message: &serbest { per_second: 10000, burst_count: 10000 }
+          rc_admin_redaction: *serbest
+          rc_joins_per_room: *serbest
+          rc_room_creation: *serbest
+          rc_login: { address: *serbest, account: *serbest, failed_attempts: *serbest }
+          rc_joins: { local: *serbest, remote: *serbest }
+          rc_invites: { per_room: *serbest, per_user: *serbest, per_issuer: *serbest }
+          user_directory: { enabled: true, search_all_users: true }
+          room_list_publication_rules: [{ action: allow }]
+          YAML
+          docker run -d --name synapse -p 8008:8008 -v "$VERI:/data" "$IMAJ"
+          timeout 60 bash -c 'until curl -sf http://localhost:8008/health; do sleep 1; done'
+          for ad in rakun ayse mehmet; do
+            docker exec synapse register_new_matrix_user -u "$ad" -p deneme-parolasi --no-admin -c /data/homeserver.yaml http://localhost:8008
+          done
+          curl -s http://localhost:8008/_matrix/federation/v1/version
+      - name: Gerçek sunucuda deneme
+        env:
+          RUBYCHAT_DENEME_SUNUCU: http://localhost:8008
+          XDG_DATA_HOME: ${{ runner.temp }}/veri
+        run: xvfb-run -a cargo test --locked --lib --manifest-path src-tauri/Cargo.toml --config 'profile.dev.package."*".opt-level=0' --config 'profile.dev.debug=false' gercek_sunucu -- --nocapture
+      - name: Sunucunun günlüğü
+        if: ${{ failure() }}
+        run: docker logs synapse 2>&1 | grep -v " - INFO - " | tail -40 || true
       - uses: actions/cache/save@v4
         if: ${{ !cancelled() && steps.derle.outcome != 'skipped' && steps.onbellek.outputs.cache-hit != 'true' }}
         with:

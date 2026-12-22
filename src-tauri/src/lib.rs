@@ -109,6 +109,12 @@ pub fn calisma_suresi_ms() -> u128 {
     BASLANGIC.get().map(|b| b.elapsed().as_millis()).unwrap_or(0)
 }
 
+/// tauri.conf.json and the built interface, compiled in. In one place because the real-server test starts the app too (matrix/gercek_sunucu.rs).
+/// tauri.conf.json ve derlenmiş arayüz, ikiliye gömülü. Tek yerde; çünkü gerçek sunucu denemesi de uygulamayı başlatır (matrix/gercek_sunucu.rs).
+fn baglam() -> tauri::Context {
+    tauri::generate_context!()
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     BASLANGIC.get_or_init(std::time::Instant::now);
@@ -357,6 +363,6 @@ pub fn run() {
             matrix::gizlilik::yukleme_siniri,
             matrix::medya::video_akilli_sikistir,
         ])
-        .run(tauri::generate_context!())
+        .run(baglam())
         .expect("rubychat başlatılamadı");
 }

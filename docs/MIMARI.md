@@ -456,7 +456,7 @@ Sayfa kapanınca (`onkapat`) aldığı değerler boşalır: gerekeni kapatmadan 
 
 ### Denemeler ve denetim
 - `npm test` = `araclar/deneme.mjs`: `araclar/denemeler/*.mjs` içindeki saf modül denemeleri, saniyeler sürer, `denetim.yml`de de çalışır.
-- `.github/workflows/arka-uc.yml`: Rust değişince masaüstü derlemesi + birim denemeleri. Kotlin'i yalnızca `surum.yml`nin deneme çalışması derler.
+- `.github/workflows/arka-uc.yml`: Rust değişince masaüstü derlemesi + birim denemeleri + gerçek sunucu denemesi. Kotlin'i yalnızca `surum.yml`nin deneme çalışması derler.
 - Vitrin (`npm run dev` → `/?vitrin`) artık durum tutan sahte bir sunucudur (`src/vitrin/ek-odalar.ts`, `ek-gecmis.ts`, `ek-bildirim.ts`): oda kur, davet et,
   ayrıl, engelle. Parametreler: `gecmis=N` `gecikme=ms` `yerel=N` `gecmisHata` · `istekler` `olaylar` `bildirim` `guncelleme[=hata]` ·
   `yazma=kapali|tasindi` `katil` `ayarHata=…` `oturum=hata` · `arama=izgara|izleme|paylasim|koptu` `medya` `liste` `dil=en`.
