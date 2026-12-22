@@ -25,6 +25,7 @@
   import { t, yerel } from "../i18n";
   import { sureYaz } from "../zaman-bicim";
   import { ec } from "./ec.svelte";
+  import { dizilim } from "./izgara";
   import { sesAyarlari } from "./sesAyarlari.svelte";
   import type { YerelKatilimci, YerelSes } from "./tipler";
   import SesAyarlariSayfasi from "./SesAyarlariSayfasi.svelte";
@@ -63,7 +64,14 @@
   const yiginKisiler = $derived(kisiler.slice(0, 3));
   const yiginFazla = $derived(Math.max(0, kisiler.length - 3));
   const kutuSayisi = $derived(kisiler.length + (d?.onizleme ? 1 : 0));
-  const sutunSayisi = $derived(genis ? Math.min(3, Math.max(1, kutuSayisi)) : kutuSayisi > 2 ? 2 : 1);
+  /** Free space of the tiles; the note under a lonely tile takes its share · Kutuların boş yeri; tek kalınca alttaki not payını alır */
+  let ortaEn = $state(0);
+  let ortaBoy = $state(0);
+  const izgara = $derived(dizilim(kutuSayisi, ortaEn, ortaBoy - (digerleri.length ? 0 : 48)));
+  /** Too small for the full label and the large face · Uzun etikete ve büyük yüze yetmeyecek kadar küçük */
+  const darKutu = $derived(izgara.kutu < 200);
+  /** Here the name would cover the face: the face shrinks and moves up · Burada ad yüzün üstüne binerdi: yüz küçülür ve yukarı kayar */
+  const minikKutu = $derived(izgara.kutu < 160);
 
   const altYazi = $derived.by(() => {
     if (!d || d.asama === "baglaniyor") return t("arama.baglaniyor");
@@ -181,7 +189,7 @@
     {:else}
       <Avatar
         harf={k.ad.charAt(0).toUpperCase()}
-        boyut={kucuk ? (genis ? 48 : 40) : !genis && kutuSayisi > 2 ? 48 : 88}
+        boyut={kucuk ? (genis ? 48 : 40) : minikKutu ? 36 : darKutu ? 48 : 88}
         mxc={k.avatarMxc}
         anahtar={k.ben ? null : k.kullaniciId}
       />
@@ -189,7 +197,7 @@
     {#if k.sorun}
       <span class="sorun-cip" title={t(`yerel.sorun.${k.sorun}`)}>
         <Ikon ad="uyari" boyut={14} />
-        {#if kucuk || (!genis && kutuSayisi > 2)}
+        {#if kucuk || darKutu}
           <span class="gizli-metin">{t(`yerel.sorun.${k.sorun}`)}</span>
         {:else}
           <span class="sorun-metin">{t(`yerel.sorun.${k.sorun}`)}</span>
@@ -197,7 +205,7 @@
       </span>
     {/if}
     <span class="etiket">
-      {#if k.susturulmus}<span class="kirmizi"><Ikon ad="mikrofonKapali" boyut={14} /></span>{/if}
+      {#if k.susturulmus}<span class="sessiz-simge"><Ikon ad="mikrofonKapali" boyut={14} /></span>{/if}
       <span class="ad">{k.ben ? t("yerel.ben") : k.ad}</span>
     </span>
   </div>
@@ -218,7 +226,7 @@
         <span>{t("yerel.paylasimiDurdur")}</span>
       </button>
       <div class="onizleme-alt-sar">
-        {#if !kucuk && d.paylasilan.length}
+        {#if !kucuk && !minikKutu && d.paylasilan.length}
           <span class="ses-cipi" title={t("yerel.sesCipi", { adlar: d.paylasilan.join(", ") })}>
             {t("yerel.sesCipi", { adlar: d.paylasilan.join(", ") })}
           </span>
@@ -231,7 +239,7 @@
           title={yayinMetni}
         >
           <span class="nokta" class:yesil={yayinDurum === "yayinda"} class:hata={yayinDurum === "gitmiyor"} aria-hidden="true"></span>
-          <span class="onizleme-metin">{kucuk ? kisaYayinMetni : yayinMetni}</span>
+          <span class="onizleme-metin">{kucuk || minikKutu ? kisaYayinMetni : yayinMetni}</span>
         </div>
       </div>
     </section>
@@ -312,7 +320,7 @@
   {/if}
 
   <div class="govde">
-    <div class="orta" class:izleme-genis={!!sahne?.ekran && genis && !tam} class:izleme-dar={!!sahne?.ekran && !genis && !tam} class:tam>
+    <div class="orta" class:izgarali={!sahne?.ekran} class:izleme-genis={!!sahne?.ekran && genis && !tam} class:izleme-dar={!!sahne?.ekran && !genis && !tam} class:tam bind:clientWidth={ortaEn} bind:clientHeight={ortaBoy}>
       {#if sahne?.ekran}
         {#if genis}
           <div class="sahne">
@@ -356,7 +364,7 @@
           </div>
         {/if}
       {:else}
-        <div class="izgara" style:--sutun={sutunSayisi}>
+        <div class="izgara" class:minik={minikKutu} style:--sutun={izgara.sutun} style:--kutu="{izgara.kutu}px">
           {#if d?.onizleme}{@render onizlemeKutu(false)}{/if}
           {#each kisiler as k (k.uye)}{@render kutu(k, false)}{/each}
         </div>
@@ -628,11 +636,12 @@
   .orta.izleme-genis { flex-direction: row; align-items: stretch; justify-content: flex-start; }
   .orta.izleme-dar { justify-content: flex-start; }
   .orta.tam { justify-content: stretch; }
-  .izgara { display: grid; gap: 12px; grid-template-columns: repeat(var(--sutun), minmax(0, 360px)); justify-content: center; overflow-y: auto; }
+  .orta.izgarali { overflow-y: auto; }
+  .izgara { flex: none; display: grid; gap: 12px; grid-template-columns: repeat(var(--sutun), var(--kutu)); justify-content: center; }
   .kutu { position: relative; display: grid; place-items: center; min-height: 160px; aspect-ratio: 4 / 3; border-radius: 16px; background: var(--yuzey-1); box-shadow: inset 0 0 0 1px var(--kenar-ince); overflow: hidden; }
-  /* Grid tiles follow the column width; the 160px floor only made sense with 360px columns and pushed phone tiles over each other.
-     Izgara kutuları sütun genişliğine uyar; 160px taban yalnızca 360px sütunlarda anlamlıydı, telefonda kutuları üst üste bindiriyordu. */
+  /* Their size comes from the free space (izgara.ts); a floor of their own pushed them over each other. · Boyları boş yerden gelir (izgara.ts); kendi tabanları kutuları üst üste bindiriyordu. */
   .izgara .kutu { width: 100%; min-height: 0; }
+  .izgara.minik .kutu > :global(.avatar) { margin-bottom: 1.25rem; }
   .kutu.konusuyor { box-shadow: inset 0 0 0 2px var(--vurgu); }
   .sorun-cip {
     position: absolute; top: 8px; right: 8px; z-index: 2; max-width: calc(100% - 16px);
@@ -643,7 +652,7 @@
   .sorun-metin { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .etiket { position: absolute; left: 8px; bottom: 8px; z-index: 2; max-width: calc(100% - 16px); display: flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 10px; background: var(--yuzey-3); font-size: .8125rem; }
   .ad { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .kirmizi { color: var(--hata); display: inline-flex; flex: none; }
+  .sessiz-simge { color: var(--hata); display: inline-flex; flex: none; }
   .gizli-metin { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
   .sahne { position: relative; flex: 1; min-width: 0; min-height: 120px; border-radius: 16px; overflow: hidden; background: var(--yuzey-1); }
@@ -655,6 +664,8 @@
   /* Own screen-share tile: inset ring via ::after so the WebGL canvas never paints over it. */
   /* Kendi ekran paylaşım kutusu: WebGL tuvali kenarı örtmesin diye iç halka ::after ile çizilir. */
   .onizleme-kutu::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 2px var(--cozum); pointer-events: none; z-index: 2; }
+  /* The picture stands at the top: the free part stays under it, where the strip is, instead of a band above · Görüntü üstte durur: boş kalan yer üstte bant olmak yerine altta, şeridin yanında kalır */
+  .onizleme-kutu :global(canvas) { object-position: top; }
   .onizleme-kutu.paylasim-hata::after { box-shadow: inset 0 0 0 2px var(--hata); }
   .onizleme-kutu :global(p) { font-size: .75rem; padding: 8px; text-align: center; }
   /* Compact red chip inside a >=44px hit target so phones can tap Stop without covering the preview. */
@@ -762,7 +773,7 @@
 
   /* Share sheet · Paylaş kartı */
   .paylas-bolum { display: grid; gap: 8px; }
-  .bolum-baslik { text-transform: uppercase; letter-spacing: .06em; font-size: .75rem; font-weight: 600; color: var(--yazi-2); }
+  .bolum-baslik { font-family: var(--yazi-tipi); font-size: .8125rem; font-weight: 600; color: var(--yazi-2); }
   .uygulama { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 12px; border-radius: 12px; background: var(--yuzey-2); }
   .ana { width: 100%; min-height: 48px; padding: 0 16px; border-radius: 14px; background: var(--vurgu); color: var(--vurgu-ustu); font-weight: 600; white-space: nowrap; }
   .ana.tehlike { background: var(--hata); color: var(--zemin); }

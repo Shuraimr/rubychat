@@ -10,4 +10,12 @@ export const trListe = {
   "liste.siraOkunmamisAlt": "Okunmamışlar üstte; her iki grup kendi içinde son mesaja göre.",
   "liste.klasorler": "Klasörler",
   "liste.sifreliMesaj": "Şifreli mesaj",
+  "liste.sen": "Sen",
+  "liste.sessiz": "Sessizde",
+  "liste.gonderiliyor": "Gönderiliyor",
+  "liste.gonderilemedi": "Gönderilemedi",
+  "liste.isaretli": "Okunmadı olarak işaretli",
+  "liste.okunmadiYap": "Okunmadı say",
+  "liste.sessizeAl": "Sessize al",
+  "liste.sesiAc": "Sesini aç",
 } as const;

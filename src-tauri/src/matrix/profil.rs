@@ -9,7 +9,6 @@
 use matrix_sdk::{
     encryption::{backups::BackupState, recovery::RecoveryState},
     ruma::{
-        api::client::uiaa::{AuthData, AuthType, MatrixUserIdentifier, Password, UserIdentifier},
         events::GlobalAccountDataEventType,
         thirdparty::Medium,
         serde::Raw,
@@ -20,9 +19,10 @@ use serde_json::{json, Value};
 use tauri::{AppHandle, State};
 
 use crate::{
+    dil::sec,
     durum::AppState,
     hata::{Hata, Sonuc},
-    matrix::{medya, sifreleme},
+    matrix::{medya, onay, sifreleme},
     tipler::{EpostaAdresi, HesapBilgisi, OturumCihazi},
 };
 
@@ -42,9 +42,9 @@ pub(crate) async fn gecici_oku(app: &AppHandle, kimlik: &str) -> Sonuc<Vec<u8>> 
 pub(crate) fn mime_coz(m: &str) -> Sonuc<mime::Mime> {
     // Only images are accepted here: an avatar / sticker must never be some other file type.
     // Burada yalnızca resim kabul edilir: avatar / çıkartma başka bir dosya türü olamaz.
-    let mime: mime::Mime = m.parse().map_err(|_| Hata::Diger("geçersiz MIME".into()))?;
+    let mime: mime::Mime = m.parse().map_err(|_| Hata::Diger(sec("geçersiz dosya türü", "invalid file type").into()))?;
     if mime.type_() != mime::IMAGE {
-        return Err(Hata::Diger("yalnızca resim".into()));
+        return Err(Hata::Diger(sec("yalnızca resim seçilebilir", "only images can be used").into()));
     }
     Ok(mime)
 }
@@ -59,7 +59,7 @@ pub async fn profil_ad_ayarla(durum: State<'_, AppState>, ad: Option<String>) ->
     let client = durum.client().await?;
     let ad = ad.map(|a| a.trim().to_owned()).filter(|a| !a.is_empty());
     if ad.as_deref().is_some_and(|a| a.chars().count() > 255) {
-        return Err(Hata::Diger("ad çok uzun".into()));
+        return Err(Hata::Diger(sec("ad çok uzun", "the name is too long").into()));
     }
     client.account().set_display_name(ad.as_deref()).await?;
     Ok(())
@@ -147,25 +147,22 @@ pub async fn cihaz_cikis(durum: State<'_, AppState>, cihaz_id: String, parola: O
     let Some(kullanici) = client.user_id().map(|u| u.to_string()) else { return Err(Hata::OturumYok) };
     let id: OwnedDeviceId = cihaz_id.as_str().into();
     if client.device_id().is_some_and(|d| d.as_str() == id.as_str()) {
-        return Err(Hata::Diger("bu cihazdan çıkış 'Çıkış yap' ile yapılır".into()));
+        return Err(Hata::Diger(sec("bu cihazdan çıkış 'Çıkış yap' ile yapılır", "use 'Sign out' to leave this device").into()));
     }
     let hedefler = [id];
     match client.delete_devices(&hedefler, None).await {
         Ok(_) => Ok(()),
         Err(e) => {
             let Some(bilgi) = e.as_uiaa_response() else { return Err(e.into()) };
-            if !bilgi.flows.iter().any(|f| f.stages.contains(&AuthType::Password)) {
-                return Err(Hata::Diger("sunucu şifreyle onay kabul etmiyor (tarayıcıda onay gerekebilir)".into()));
+            if !onay::parola_kabul(bilgi) {
+                return Err(onay::parola_yetmiyor());
             }
             let Some(parola) = parola.filter(|p| !p.is_empty()) else { return Err(Hata::Diger("parola_gerekli".into())) };
-            let mut p = Password::new(UserIdentifier::Matrix(MatrixUserIdentifier::new(kullanici)), parola);
-            p.session = bilgi.session.clone();
-            match client.delete_devices(&hedefler, Some(AuthData::Password(p))).await {
-                Ok(_) => Ok(()),
-                // Still a UIA response = the password was wrong. · Hâlâ UIA yanıtı = şifre yanlış.
-                Err(e2) if e2.as_uiaa_response().is_some() => Err(Hata::Giris("şifre kabul edilmedi".into())),
-                Err(e2) => Err(e2.into()),
-            }
+            let yanit = onay::parola_yaniti(&kullanici, parola, bilgi);
+            client.delete_devices(&hedefler, Some(yanit)).await.map(|_| ()).map_err(|e2| match e2.as_uiaa_response() {
+                Some(b) => onay::parola_sonrasi(b),
+                None => e2.into(),
+            })
         }
     }
 }
@@ -198,7 +195,7 @@ pub async fn kurtarma_sifirla(app: AppHandle, durum: State<'_, AppState>) -> Son
     let client = durum.client().await?;
     let enc = client.encryption();
     if enc.recovery().state() != RecoveryState::Enabled {
-        return Err(Hata::Sifreleme("kurtarma açık değil".into()));
+        return Err(Hata::Sifreleme(sec("kurtarma açık değil", "recovery is not set up").into()));
     }
     let yeni = enc.recovery().reset_key().await.map_err(sifre_hatasi)?;
     sifreleme::yayinla(&app, &client).await;
@@ -227,7 +224,7 @@ pub async fn cikartma_paketine_ekle(
     let mime = mime_coz(&mime)?;
     let veri = gecici_oku(&app, &kimlik).await?;
     let boyut = veri.len();
-    let yukleme = client.media().upload(&mime, veri, None).await.map_err(|e| Hata::Matrix(e.to_string()))?;
+    let yukleme = client.media().upload(&mime, veri, None).await?;
 
     let tur = GlobalAccountDataEventType::from("im.ponies.user_emotes");
     let mevcut: Value = match client.account().account_data_raw(tur.clone()).await {
@@ -285,33 +282,24 @@ pub async fn hesap_bilgisi(durum: State<'_, AppState>) -> Sonuc<HesapBilgisi> {
     Ok(HesapBilgisi { sunucu, oidc, hesap_url, eylemler, surumler, sliding_sync })
 }
 
-/// Legacy (non-OIDC) servers: runs a UIA request, first without auth, then once with the password stage. Never stores the password.
-/// Eski (OIDC olmayan) sunucular: önce kimliksiz, sonra şifre aşamasıyla bir kez UIA isteği çalıştırır. Şifreyi saklamaz.
-fn parola_yetkisi(kullanici: &str, parola: String, oturum: Option<String>) -> AuthData {
-    let mut p = Password::new(UserIdentifier::Matrix(MatrixUserIdentifier::new(kullanici.to_owned())), parola);
-    p.session = oturum;
-    AuthData::Password(p)
-}
-
 /// Changes the password (legacy servers). The server asks for the old password through UIA. · Şifreyi değiştirir (eski sunucular). Sunucu eski şifreyi UIA ile ister.
 #[tauri::command]
 pub async fn sifre_degistir(durum: State<'_, AppState>, eski: String, yeni: String) -> Sonuc<()> {
     let client = durum.client().await?;
     let Some(kullanici) = client.user_id().map(|u| u.to_string()) else { return Err(Hata::OturumYok) };
     if yeni.chars().count() < 8 {
-        return Err(Hata::Diger("yeni şifre en az 8 karakter olmalı".into()));
+        return Err(Hata::Diger(sec("yeni şifre en az 8 karakter olmalı", "the new password needs at least 8 characters").into()));
     }
     let hesap = client.account();
     match hesap.change_password(&yeni, None).await {
         Ok(_) => Ok(()),
         Err(e) => {
             let Some(bilgi) = e.as_uiaa_response() else { return Err(e.into()) };
-            let oturum = bilgi.session.clone();
-            match hesap.change_password(&yeni, Some(parola_yetkisi(&kullanici, eski, oturum))).await {
-                Ok(_) => Ok(()),
-                Err(e2) if e2.as_uiaa_response().is_some() => Err(Hata::Giris("eski şifre kabul edilmedi".into())),
-                Err(e2) => Err(e2.into()),
-            }
+            let yanit = onay::parola_yaniti(&kullanici, eski, bilgi);
+            hesap.change_password(&yeni, Some(yanit)).await.map(|_| ()).map_err(|e2| match e2.as_uiaa_response() {
+                Some(b) => onay::parola_sonrasi(b),
+                None => e2.into(),
+            })
         }
     }
 }
@@ -349,12 +337,11 @@ pub async fn hesap_kapat(durum: State<'_, AppState>, parola: String, veriyi_sil:
         Ok(_) => Ok(()),
         Err(e) => {
             let Some(bilgi) = e.as_uiaa_response() else { return Err(e.into()) };
-            let oturum = bilgi.session.clone();
-            match hesap.deactivate(None, Some(parola_yetkisi(&kullanici, parola, oturum)), veriyi_sil).await {
-                Ok(_) => Ok(()),
-                Err(e2) if e2.as_uiaa_response().is_some() => Err(Hata::Giris("şifre kabul edilmedi".into())),
-                Err(e2) => Err(e2.into()),
-            }
+            let yanit = onay::parola_yaniti(&kullanici, parola, bilgi);
+            hesap.deactivate(None, Some(yanit), veriyi_sil).await.map(|_| ()).map_err(|e2| match e2.as_uiaa_response() {
+                Some(b) => onay::parola_sonrasi(b),
+                None => e2.into(),
+            })
         }
     }
 }

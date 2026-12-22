@@ -35,7 +35,7 @@
         <span class="hap">
           <span class="zemin-hap"></span>
           <span class="simge"><Ikon ad={o.ikon} boyut={22} dolu={aktif} /></span>
-          {#if o.sekme === "sohbetler" && odalar.okunmamisOda > 0}<span class="rozet sayac" aria-label={t("sohbetler.okunmamisSayi", { n: odalar.okunmamisOda })}>{odalar.okunmamisOda > 99 ? "99+" : odalar.okunmamisOda}</span>{/if}
+          {#if o.sekme === "sohbetler" && odalar.okunmamisOda > 0}<span class="rozet kose" aria-label={t("sohbetler.okunmamisSayi", { n: odalar.okunmamisOda })}>{odalar.okunmamisOda > 99 ? "99+" : odalar.okunmamisOda}</span>{/if}
         </span>
         <span class="etiket">{t(o.etiket)}</span>
       </button>
@@ -99,12 +99,11 @@
   .aktif .simge { color: var(--ton-ustu); }
   .avatar-hap { height: 40px; }
   .kompakt .avatar-hap { height: 28px; }
-  .sayac { position: absolute; top: -2px; right: 4px; min-width: 18px; height: 18px; padding: 0 5px; font-size: .6875rem; border: 2px solid var(--yuzey-2); box-sizing: content-box; }
-  .kompakt .sayac { top: -4px; right: 6px; }
   .nokta { position: absolute; top: 2px; right: 10px; width: 8px; height: 8px; border-radius: 4px; background: var(--vurgu); border: 2px solid var(--yuzey-2); box-sizing: content-box; }
   .kompakt .nokta { top: -1px; right: 12px; }
-  .etiket { font-size: .75rem; line-height: 1.33; max-width: 100%; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .kompakt .etiket { font-size: .6875rem; line-height: 1.2; }
+  /* The size of the strip's labels: the longest one ("Notifications") just fits. · Şeridin etiketleriyle aynı boy: en uzunu ("Notifications") tam sığar. */
+  .etiket { font-size: .6875rem; line-height: 1.33; max-width: 100%; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .kompakt .etiket { line-height: 1.2; }
   .aktif { color: var(--yazi); }
   .aktif .etiket { font-weight: 600; }
 </style>

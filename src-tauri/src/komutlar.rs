@@ -10,7 +10,7 @@ use crate::{
     bildirim,
     durum::{AktifOturum, AppState, ParkliOturum},
     hata::{Hata, Sonuc},
-    matrix::{arama, cihaz_giris, dizin, esitleme, hesaplar::Hesaplar, medya, odalar, oturum, sifreleme, zaman},
+    matrix::{arama, cihaz_giris, dizin, engelleme, esitleme, hesaplar::Hesaplar, medya, odalar, oturum, sifreleme, zaman},
     tipler::{
         AramaGonderIstegi, Ben, DizinDurumu, DogrulamaDurumu, MesajAramaSonucu, GirisIstegi, MedyaGonderIstegi, MedyaYetenekleri, MesajGonderIstegi, OdaBilgisi, OdaOzeti, SifrelemeDurumu,
         TurnSunucu, VideoSikistirIstegi, VideoSonucu,
@@ -18,14 +18,14 @@ use crate::{
 };
 
 /// Data folder of the app (all accounts) · Uygulamanın veri klasörü (bütün hesaplar)
-fn kok_dizin(app: &AppHandle) -> Sonuc<PathBuf> {
+pub(crate) fn kok_dizin(app: &AppHandle) -> Sonuc<PathBuf> {
     let d = app.path().app_data_dir()?;
     let ek = crate::profil_eki();
     Ok(if ek.is_empty() { d } else { d.join(format!("profil{ek}")) })
 }
 
 /// Data folder of the account in use · Kullanımdaki hesabın veri klasörü
-fn veri_dizini(app: &AppHandle) -> Sonuc<PathBuf> {
+pub(crate) fn veri_dizini(app: &AppHandle) -> Sonuc<PathBuf> {
     let kok = kok_dizin(app)?;
     Ok(Hesaplar::oku(&kok).klasor(&kok))
 }
@@ -77,7 +77,7 @@ async fn oturumu_baslat(app: &AppHandle, durum: &AppState, client: matrix_sdk::C
         crate::matrix::ec::kaydet(app.clone(), &client);
         bildirim::kaydet(app.clone(), &client);
     }
-    let (servis, mut gorevler) = esitleme::baslat(app.clone(), client.clone()).await?;
+    let (servis, mut gorevler) = esitleme::baslat(app.clone(), client.clone(), veri.clone()).await?;
     gorevler.extend(sifreleme::baslat(app.clone(), client.clone(), !donus));
     // Taken only now: had syncing failed, the parked account would stay whole. · Ancak şimdi alınır: eşitleme başlamasaydı park edilmiş hesap bütün kalırdı.
     let (dizin, kalici, dizin_ac) = match parkli.take() {
@@ -414,8 +414,18 @@ pub async fn odayi_kapat(durum: State<'_, AppState>, oda_id: String) -> Sonuc<()
 }
 
 #[tauri::command]
-pub async fn geri_sayfala(app: AppHandle, durum: State<'_, AppState>, oda_id: String) -> Sonuc<()> {
-    zaman::geri_sayfala(app, &durum, &oda_id).await
+pub async fn geri_sayfala(durum: State<'_, AppState>, oda_id: String, adet: u16) -> Sonuc<()> {
+    zaman::geri_sayfala(&durum, &oda_id, adet).await
+}
+
+#[tauri::command]
+pub async fn ileri_sayfala(durum: State<'_, AppState>, oda_id: String) -> Sonuc<()> {
+    zaman::ileri_sayfala(&durum, &oda_id).await
+}
+
+#[tauri::command]
+pub async fn canliya_don(durum: State<'_, AppState>, oda_id: String) -> Sonuc<()> {
+    zaman::canliya_don(&durum, &oda_id).await
 }
 
 /// Message search. `sinir` defaults to 50. Returns an empty list when the index is not ready.
@@ -425,7 +435,14 @@ pub async fn mesaj_ara(durum: State<'_, AppState>, sorgu: String, oda_id: Option
     let d = durum.dizin.lock().unwrap_or_else(|e| e.into_inner()).clone();
     let Some(d) = d else { return Ok(Vec::new()) };
     let sinir = sinir.unwrap_or(50) as usize;
-    tokio::task::spawn_blocking(move || d.ara(&sorgu, oda_id.as_deref(), sinir)).await.map_err(|e| Hata::Diger(e.to_string()))?
+    let mut sonuclar = tokio::task::spawn_blocking(move || d.ara(&sorgu, oda_id.as_deref(), sinir)).await.map_err(|e| Hata::Diger(e.to_string()))??;
+    // Messages of somebody blocked later are still in the index; lifting the block brings them back.
+    // Sonradan engellenen birinin mesajları dizinde durur; engel kalkınca geri gelirler.
+    if let Ok(client) = durum.client().await {
+        let engellenen = engelleme::engellenen_kume(&client).await;
+        sonuclar.retain(|s| !engellenen.contains(s.gonderen.as_str()));
+    }
+    Ok(sonuclar)
 }
 
 #[tauri::command]
@@ -434,8 +451,8 @@ pub fn dizin_durumu(durum: State<'_, AppState>) -> DizinDurumu {
     DizinDurumu { belge_sayisi: d.as_ref().map(|d| d.belge_sayisi()).unwrap_or(0), dolduruluyor: d.is_some_and(|d| d.dolduruluyor()) }
 }
 
-/// Loads history until `olay_id` is in the open room's timeline (jump to a search result). `false` = not found within the limit.
-/// `olay_id` açık odanın çizelgesine girene dek geçmişi yükler (arama sonucuna atlama). `false` = sınır içinde bulunamadı.
+/// Makes the open room show `olay_id` (search result, reply quote, pinned message, link). `false` = there is no such message.
+/// Açık odanın `olay_id`yi göstermesini sağlar (arama sonucu, yanıt alıntısı, sabit mesaj, bağlantı). `false` = böyle bir mesaj yok.
 #[tauri::command]
 pub async fn olaya_git(app: AppHandle, durum: State<'_, AppState>, oda_id: String, olay_id: String) -> Sonuc<bool> {
     zaman::olaya_git(app, &durum, &oda_id, &olay_id).await
@@ -448,7 +465,17 @@ pub async fn mesaj_gonder(durum: State<'_, AppState>, istek: MesajGonderIstegi) 
 
 #[tauri::command]
 pub async fn okundu_isaretle(durum: State<'_, AppState>, oda_id: String) -> Sonuc<()> {
-    zaman::okundu_isaretle(&durum, &oda_id).await
+    let client = durum.client().await?;
+    zaman::okundu_isaretle(&client, &durum, &oda_id).await
+}
+
+/// Marks a room as unread by hand ("I will come back to this"): `m.marked_unread`, so it follows the account. Opening the room clears it.
+/// Odayı elle okunmadı yapar ("buna döneceğim"): `m.marked_unread`, hesapla birlikte gider. Odayı açmak onu kaldırır.
+#[tauri::command]
+pub async fn okunmadi_isaretle(durum: State<'_, AppState>, oda_id: String) -> Sonuc<()> {
+    let client = durum.client().await?;
+    let oda = client.get_room(&matrix_sdk::ruma::RoomId::parse(&oda_id)?).ok_or(Hata::OdaBulunamadi)?;
+    Ok(oda.set_unread_flag(true).await?)
 }
 
 #[tauri::command]

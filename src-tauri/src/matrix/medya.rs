@@ -35,6 +35,7 @@ use tauri::{AppHandle, Emitter, Manager};
 use tracing::{info, warn};
 
 use crate::{
+    dil::sec,
     android_jni,
     durum::{AppState, MedyaKaynagi},
     hata::{Hata, Sonuc},
@@ -242,7 +243,7 @@ fn temiz_kimlik(s: &str) -> bool {
 
 pub fn dosya_yolu(app: &AppHandle, kimlik: &str) -> Sonuc<PathBuf> {
     if !temiz_kimlik(kimlik) {
-        return Err(Hata::Diger("geçersiz dosya kimliği".into()));
+        return Err(Hata::Diger(sec("geçersiz dosya kimliği", "invalid file id").into()));
     }
     Ok(gecici_dizin_yolu(app)?.join(kimlik))
 }
@@ -318,11 +319,10 @@ pub async fn temizle_async(app: &AppHandle, kimlikler: Vec<String>) {
 /// The open timeline of a room, or a fresh one (the attach flow may run while the room view is closing).
 /// Bir odanın açık zaman çizelgesi, yoksa yenisi (ek akışı oda görünümü kapanırken çalışabilir).
 async fn zaman_al(durum: &AppState, client: &Client, oda_id: &str) -> Sonuc<Arc<Timeline>> {
-    let id = RoomId::parse(oda_id)?;
-    if let Some(a) = durum.zamanlar.lock().await.get(&id) {
-        return Ok(a.zaman.clone());
+    if let Ok(z) = crate::matrix::zaman::gonderim_zamani(durum, oda_id).await {
+        return Ok(z);
     }
-    let room = client.get_room(&id).ok_or(Hata::OdaBulunamadi)?;
+    let room = client.get_room(&RoomId::parse(oda_id)?).ok_or(Hata::OdaBulunamadi)?;
     Ok(Arc::new(room.timeline().await?))
 }
 
@@ -452,7 +452,7 @@ pub async fn video_sikistir(app: &AppHandle, istek: VideoSikistirIstegi) -> Sonu
         _ => {
             let _ = tokio::fs::remove_file(&cikti).await;
             warn!("video sıkıştırma başarısız: {metin}");
-            Err(Hata::Diger(format!("video sıkıştırılamadı: {}", parcalar.get(1).copied().unwrap_or("bilinmeyen"))))
+            Err(Hata::Diger(format!("{}: {}", sec("video sıkıştırılamadı", "the video could not be compressed"), parcalar.get(1).copied().unwrap_or("bilinmeyen"))))
         }
     }
 }
@@ -582,7 +582,7 @@ pub async fn video_akilli_sikistir(app: AppHandle, istek: AkilliVideoIstegi) -> 
             _ => {
                 let _ = tokio::fs::remove_file(&cikti).await;
                 warn!("Android video sıkıştırma başarısız: {metin}");
-                Err(Hata::Diger(format!("video sıkıştırılamadı: {}", parcalar.get(1).copied().unwrap_or("bilinmeyen"))))
+                Err(Hata::Diger(format!("{}: {}", sec("video sıkıştırılamadı", "the video could not be compressed"), parcalar.get(1).copied().unwrap_or("bilinmeyen"))))
             }
         };
     }
@@ -744,16 +744,16 @@ pub async fn video_akilli_sikistir(app: AppHandle, istek: AkilliVideoIstegi) -> 
         };
         return match sonuc {
             Ok(v) => Ok(v),
-            Err(crate::video_sikistir::VideoHata::Iptal) => Err(Hata::Diger("iptal edildi".into())),
+            Err(crate::video_sikistir::VideoHata::Iptal) => Err(Hata::Diger(sec("iptal edildi", "cancelled").into())),
             Err(crate::video_sikistir::VideoHata::KodlayiciYok(m)) => Err(Hata::Diger(format!("kodlayici_yok:{m}"))),
-            Err(crate::video_sikistir::VideoHata::Diger(m)) => Err(Hata::Diger(format!("video sıkıştırılamadı: {m}"))),
+            Err(crate::video_sikistir::VideoHata::Diger(m)) => Err(Hata::Diger(format!("{}: {m}", sec("video sıkıştırılamadı", "the video could not be compressed")))),
         };
     }
 
     #[cfg(not(any(target_os = "android", target_os = "linux")))]
     {
         let _ = (girdi_boyut, cikti, cikti_kimlik);
-        Err(Hata::Diger("video sıkıştırma bu platformda desteklenmiyor".into()))
+        Err(Hata::Diger(sec("video sıkıştırma bu platformda desteklenmiyor", "video compression is not supported on this platform").into()))
     }
 }
 
@@ -766,10 +766,10 @@ pub async fn video_akilli_sikistir(app: AppHandle, istek: AkilliVideoIstegi) -> 
 /// Alınan medya dosyasını galeriye / indirilenlere yazar (Android: Kotlin ile MediaStore; masaüstü: İndirilenler klasörü).
 /// Bildirim için nereye gittiğini döndürür.
 pub async fn kaydet_telefona(app: &AppHandle, durum: &AppState, kaynak_id: &str) -> Sonuc<String> {
-    let kayit = durum.medya_kaynaklari.lock().ok().and_then(|k| k.harita.get(kaynak_id).cloned()).ok_or(Hata::Diger("medya bulunamadı".into()))?;
+    let kayit = durum.medya_kaynaklari.lock().ok().and_then(|k| k.harita.get(kaynak_id).cloned()).ok_or(Hata::Diger(sec("medya bulunamadı", "media not found").into()))?;
     let client = durum.client().await?;
     let params = matrix_sdk::media::MediaRequestParameters { source: kayit.kaynak, format: matrix_sdk::media::MediaFormat::File };
-    let baytlar = client.media().get_media_content(&params, true).await.map_err(|e| Hata::Matrix(e.to_string()))?;
+    let baytlar = client.media().get_media_content(&params, true).await?;
     let ad = dosya_adi_temizle(&kayit.dosya_adi);
     if cfg!(target_os = "android") {
         let mime = kayit.mime.unwrap_or_else(|| "application/octet-stream".into());

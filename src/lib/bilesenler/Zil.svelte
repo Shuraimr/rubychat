@@ -82,7 +82,7 @@
       <span class="zemin-hap"></span>
       <span class="simge" bind:this={simgeEl}><Ikon ad="zil" boyut={22} dolu={bildirimMerkezi.acik} /></span>
       {#if bildirimMerkezi.okunmamis > 0}
-        <span class="rozet sayac" bind:this={rozetEl} aria-hidden="true">{rozetMetni}</span>
+        <span class="rozet kose" bind:this={rozetEl} aria-hidden="true">{rozetMetni}</span>
       {/if}
     </span>
     <span class="etiket">{t("bildirimMerkezi.baslik")}</span>
@@ -143,15 +143,13 @@
   }
   .sayi {
     position: absolute;
-    top: -3px;
-    right: -3px;
-    min-width: 1.25rem;
-    height: 1.25rem;
-    padding: 0 .3125rem;
-    border-radius: .625rem;
+    top: -2px;
+    right: -2px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
     font-size: .6875rem;
-    border: 2px solid var(--zemin);
-    box-sizing: content-box;
+    box-shadow: 0 0 0 2px var(--zemin);
     pointer-events: none;
   }
 
@@ -212,24 +210,8 @@
   .aktif .simge {
     color: var(--ton-ustu);
   }
-  .sayac {
-    position: absolute;
-    top: -2px;
-    right: 4px;
-    min-width: 18px;
-    height: 18px;
-    padding: 0 5px;
-    font-size: .6875rem;
-    border: 2px solid var(--yuzey-1);
-    box-sizing: content-box;
-    pointer-events: none;
-  }
-  .kompakt .sayac {
-    top: -4px;
-    right: 6px;
-  }
   .etiket {
-    font-size: .75rem;
+    font-size: .6875rem;
     line-height: 1.33;
     max-width: 100%;
     text-align: center;
@@ -238,7 +220,6 @@
     text-overflow: ellipsis;
   }
   .kompakt .etiket {
-    font-size: .6875rem;
     line-height: 1.2;
   }
   .aktif {

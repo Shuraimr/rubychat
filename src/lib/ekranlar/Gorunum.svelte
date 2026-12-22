@@ -311,10 +311,13 @@
   /* Isolated chat-size preview: font-size scales via --sohbet-olcek while surrounding settings keep 1rem. */
   /* Yalıtılmış sohbet boyutu önizlemesi: font-size --sohbet-olcek ile ölçeklenir, çevredeki ayarlar 1rem kalır. */
   .sohbet-ornek { display: grid; gap: var(--grup-aralik, .5em); padding: .75rem; border-radius: 1.125rem; background: var(--zemin); border: 1px solid var(--kenar-ince); font-size: calc(1rem * var(--sohbet-olcek, 1)); overflow: hidden; }
-  .ornek-yazma { margin-top: .25em; padding: .5em .875em; border-radius: 1.5em; background: var(--yuzey-3); color: var(--yazi-2); font-size: .9375em; line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ornek-yazma { margin-top: .25em; padding: .5em .875em; border-radius: 1.5em; background: var(--yuzey-ust); color: var(--yazi-2); font-size: .9375em; line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .sifirla { justify-self: end; width: auto; min-height: 2.75rem; padding: 0 .875rem; }
   .secili-ikon { color: var(--vurgu); display: inline-flex; }
-  .taslar { display: grid; grid-template-columns: repeat(auto-fit, minmax(2.75rem, 1fr)); gap: .5rem; justify-items: center; }
+  /* Six in a row, or three and three where six do not fit (narrow phone, large text): never five and one.
+     Altısı bir sırada; sığmadığı yerde (dar telefon, büyük yazı) üç ve üç: hiçbir zaman beş ve bir değil. */
+  .taslar { display: grid; grid-template-columns: repeat(6, minmax(2.75rem, 1fr)); gap: .625rem .375rem; justify-items: center; }
+  @container (max-width: 22.4rem) { .taslar { grid-template-columns: repeat(3, minmax(2.75rem, 1fr)); } }
   /* 44px touch-safe round accent swatches · 44px dokunma güvenli yuvarlak vurgu örnekleri */
   .tas { position: relative; width: 2.75rem; height: 2.75rem; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: var(--zemin); outline: 2px solid transparent; outline-offset: 3px; transition: transform var(--sure-hizli) var(--egri-cikis); }
   .tas[aria-checked="true"], .tas.secili { outline-color: var(--yazi); }

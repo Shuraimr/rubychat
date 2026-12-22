@@ -1,0 +1,40 @@
+// Preview: notices. `&bildirim` lets a few messages and a mention arrive, `&guncelleme` offers a newer version (`=hata`: the check fails).
+// Vitrin: bildirimler. `&bildirim` birkaç mesaj ve bir bahsetme getirir, `&guncelleme` daha yeni bir sürüm sunar (`=hata`: denetim başarısız olur).
+import type { GuncellemeBilgisi, OdaListeFarki, UygulamaIciBildirim, YayimlananSurum } from "../lib/api/tipler";
+import type { VitrinVerisi } from "./veri";
+
+const adres = new URLSearchParams(location.search);
+
+const NOTLAR = "## Yenilikler\n- Odaya **katılanlar ve ayrılanlar** sohbette görünür\n- Eski mesajlar kaydırırken beklemeden gelir\n- Kısa adres: `#kitap-kulubu`\n\n## Düzeltmeler\n- Davet kabul edilince oda hemen açılır";
+
+function surum(ad: string): YayimlananSurum {
+  return { surum: ad, etiket: `v${ad}`, notlar: NOTLAR, tarih: "2026-12-20T10:00:00Z", sayfa: "https://github.com/Shuraimr/rubychat/releases", apk: null, flatpak: { ad: "rubychat.flatpak", url: "https://github.com/Shuraimr/rubychat/releases", boyut: 48_000_000, sha256: null } };
+}
+
+export async function vitrinGuncelleme(mevcut: string): Promise<GuncellemeBilgisi> {
+  await new Promise((r) => setTimeout(r, 900));
+  const kip = adres.get("guncelleme");
+  if (kip === "hata") throw { tur: "ag", mesaj: "GitHub HTTP 503" };
+  return { mevcut, yeni: kip === null ? null : surum(mevcut.replace(/\d+$/, (n) => String(+n + 1))), kurulu: surum(mevcut) };
+}
+
+/** Each message comes the way the backend sends it: the notice first, the list's new count a moment later. · Her mesaj arka ucun yolladığı gibi gelir: önce bildirim, az sonra listedeki yeni sayı. */
+export function bildirimYolla(veri: VitrinVerisi, bildir: (b: UygulamaIciBildirim) => void, fark: (f: OdaListeFarki) => void) {
+  if (!adres.has("bildirim")) return;
+  const kisi = veri.odalar.find((o) => o.dm && !o.davet);
+  const grup = veri.odalar.find((o) => !o.dm && !o.davet && !o.alan);
+  const gelenler = [
+    ...(kisi ? ["Akşam geliyor musun?", "Biletleri aldım bile", "7'de kapıda buluşalım"].map((metin) => ({ oda: kisi, kim: kisi.ad, metin, bahsetme: false })) : []),
+    ...(grup ? [{ oda: grup, kim: "Mert", metin: "@Sen bu hafta sıra sende", bahsetme: true }] : []),
+  ];
+  gelenler.forEach(({ oda, kim, metin, bahsetme }, i) =>
+    setTimeout(() => {
+      bildir({ odaId: oda.id, odaAd: oda.ad, gonderenAd: kim, metin, avatarMxc: oda.avatarMxc, arama: false, istek: false, bahsetme });
+      const yeni = { ...veri.odalar.find((o) => o.id === oda.id)!, sonMesaj: metin, sonZaman: Date.now(), sonBenden: false };
+      yeni.okunmamis += 1;
+      if (bahsetme) yeni.bahsedilme += 1;
+      veri.odalar = veri.odalar.map((o) => (o.id === oda.id ? yeni : o));
+      setTimeout(() => fark({ guncellenen: [{ ...yeni }], silinen: [] }), 120);
+    }, 2500 + i * 500),
+  );
+}

@@ -9,7 +9,7 @@
   Geri tuşu katmanıdır: geri / ✕ kapatır ve yazma alanı döner.
 -->
 <script lang="ts">
-  import { onDestroy, onMount } from "svelte";
+  import { onDestroy, onMount, untrack } from "svelte";
   import AltSayfa from "../bilesenler/AltSayfa.svelte";
   import Ikon from "../bilesenler/Ikon.svelte";
   import { gezinme } from "../durum/gezinme.svelte";
@@ -106,13 +106,23 @@
   const ATLAMA_BEKLEME = 450;
   let atlaZamanlayici: ReturnType<typeof setTimeout> | undefined;
   let sonAnahtar = "";
+  let atlanacak = false;
   $effect(() => {
-    const anahtar = `${medyaKipi}|${kimden}|${motor.sorgu}|${eslesmeler.length}|${medyalar.length}`;
-    if (anahtar === sonAnahtar) return;
+    const anahtar = `${medyaKipi}|${kimden}|${motor.sorgu}`;
+    const liste: { olayId: string | null }[] = medyaKipi ? medyalar : eslesmeler;
+    if (anahtar !== sonAnahtar) atlanacak = true;
     sonAnahtar = anahtar;
-    sira = Math.max(0, toplam - 1);
-    clearTimeout(atlaZamanlayici);
-    atlaZamanlayici = setTimeout(git, ATLAMA_BEKLEME);
+    untrack(() => {
+      if (!atlanacak) {
+        // The same search found more (older pages, a slower source): stay on the match being looked at. · Aynı arama daha fazlasını buldu (eski sayfalar, yavaş kaynak): bakılan eşleşmede kal.
+        const i = liste.findIndex((o) => o.olayId === aktifOlay);
+        sira = i >= 0 ? i : Math.min(sira, Math.max(0, liste.length - 1));
+        return;
+      }
+      sira = Math.max(0, liste.length - 1);
+      clearTimeout(atlaZamanlayici);
+      atlaZamanlayici = setTimeout(git, ATLAMA_BEKLEME);
+    });
   });
 
   // Only the matched bubbles highlight, with the words their results were found for. · Yalnızca eşleşen balonlar, sonuçlarının bulunduğu kelimelerle vurgulanır.
@@ -129,7 +139,10 @@
     clearTimeout(atlaZamanlayici);
     const o = medyaKipi ? medyalar[sira]?.olayId : eslesmeler[sira]?.olayId;
     aktifOlay = o ?? null;
-    if (o) atlama.git(odaId, o);
+    if (o) {
+      atlanacak = false;
+      atlama.git(odaId, o);
+    }
     return o ?? null;
   }
   function adim(yon: -1 | 1): string | null {
@@ -220,7 +233,7 @@
 {/if}
 
 <style>
-  .cubuk { flex: none; background: var(--yuzey-1); border-top: 1px solid var(--kenar-ince); padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); display: grid; gap: 8px; }
+  .cubuk { flex: none; background: var(--yuzey-1); border-top: 1px solid var(--kenar-ince); padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .cipler { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
   .hap { flex: none; min-height: 44px; display: inline-flex; align-items: center; gap: 6px; padding: 0 16px; border-radius: 22px; background: var(--yuzey-2); font-size: .875rem; font-weight: 500; }
   .hap.aktif { background: color-mix(in srgb, var(--vurgu) 18%, var(--zemin)); color: var(--vurgu); font-weight: 600; }

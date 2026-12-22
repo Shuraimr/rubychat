@@ -31,8 +31,10 @@
     <span class="ay-simge">
       <Ikon ad={ton === "tamam" ? "onay" : ton === "bekliyor" ? "uyari" : "bilgi"} boyut={20} />
     </span>
-    <div class="ay-metin"><strong>{baslik}</strong>{#if alt}<span>{alt}</span>{/if}</div>
-    <span class="cip {ton}">{durum}</span>
+    <div class="ay-yan">
+      <div class="ay-metin"><strong>{baslik}</strong>{#if alt}<span>{alt}</span>{/if}</div>
+      <span class="cip {ton}">{durum}</span>
+    </div>
   </div>
   {#if eylem && onEylem}
     <button type="button" class="buton tonlu" onclick={onEylem} disabled={eylemKilitli}>{eylem}</button>
@@ -41,8 +43,5 @@
 
 <style>
   .satir { display: grid; gap: .75rem; padding: .75rem 1rem; min-height: 4.25rem; align-content: center; }
-  .ust { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
-  .ust > .ay-metin { flex: 1 1 9rem; min-width: 0; display: grid; gap: .125rem; }
-  .ust > .ay-metin strong { font-size: 1rem; font-weight: 500; line-height: 1.3; overflow-wrap: anywhere; }
-  .ust > .ay-metin span { font-size: .8125rem; line-height: 1.35; color: var(--yazi-2); overflow-wrap: anywhere; }
+  .ust { display: flex; align-items: center; gap: 1rem; }
 </style>

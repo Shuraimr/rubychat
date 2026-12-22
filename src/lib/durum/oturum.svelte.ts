@@ -91,6 +91,11 @@ class Oturum {
   hazir = $state(false);
   mesgul = $state(false);
   hata = $state<Hata | null>(null);
+  /** The saved session could not be opened (locked keyring, full disk...). It is NOT the same as being signed out: the login screen
+   *  here would invite the person to replace a session that is still on this device.
+   *  Kayıtlı oturum açılamadı (kilitli anahtarlık, dolu disk...). Çıkış yapılmış olmakla aynı şey DEĞİL: burada giriş ekranı, kişiyi hâlâ
+   *  bu cihazda duran oturumu ezmeye çağırırdı. */
+  acilmadi = $state<Hata | null>(null);
 
   /** On app start: try to restore the saved session. · Uygulama açılırken kayıtlı oturumu geri yüklemeyi dener. */
   async baslat() {
@@ -120,11 +125,26 @@ class Oturum {
       else this.ben = b;
       benYaz(b);
     } catch (e) {
-      this.hata = e as Hata;
+      this.acilmadi = e as Hata;
       this.ben = null;
-      benYaz(null);
     } finally {
       this.hazir = true;
+    }
+  }
+
+  /** "Try again" on the screen of `acilmadi` · `acilmadi` ekranındaki "Tekrar dene" */
+  async yenidenAc() {
+    if (this.mesgul) return;
+    this.mesgul = true;
+    try {
+      const b = await komutlar.oturumuGeriYukle();
+      this.acilmadi = null;
+      this.ben = b;
+      benYaz(b);
+    } catch (e) {
+      this.acilmadi = e as Hata;
+    } finally {
+      this.mesgul = false;
     }
   }
 

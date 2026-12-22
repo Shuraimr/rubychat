@@ -133,8 +133,8 @@
   role={tekrar ? "dialog" : "region"}
   aria-modal={tekrar ? "true" : undefined}
   aria-label={t("tur.sayfa", { n: adim + 1, toplam: KARTLAR.length })}
-  in:perdeGir
-  out:perdeCik
+  in:perdeGir|global
+  out:perdeCik|global
 >
   <div class="tur-pencere">
     <div class="ust">
@@ -204,8 +204,9 @@
     padding-top: env(safe-area-inset-top);
     padding-bottom: env(safe-area-inset-bottom);
   }
-  .tur-kap.tekrar {
-    background: color-mix(in srgb, var(--zemin) 92%, transparent);
+  /* Only where the tour stands in a card of its own: on a phone the list showed through its text · Yalnızca tur kendi kartında dururken: telefonda liste yazının arkasından görünüyordu */
+  @media (min-width: 801px) and (min-height: 561px) {
+    .tur-kap.tekrar { background: color-mix(in srgb, var(--zemin) 92%, transparent); }
   }
 
   .tur-pencere {

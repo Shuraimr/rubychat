@@ -7,9 +7,9 @@ export const enAlan = {
   "alanYonet.ayarlar": "Settings",
 
   // Grouped space list · Gruplanmış alan listesi
-  "alanYonet.oneCikanlar": "FEATURED",
-  "alanYonet.odalar": "ROOMS",
-  "alanYonet.altAlanlar": "SUB-SPACES",
+  "alanYonet.oneCikanlar": "Featured",
+  "alanYonet.odalar": "Rooms",
+  "alanYonet.altAlanlar": "Sub-spaces",
 
   // Child row context menu · Çocuk satırı bağlam menüsü
   "alanYonet.dahaFazla": "Options",
@@ -26,22 +26,18 @@ export const enAlan = {
   "alanYonet.cikarOnay": "The room isn't deleted; it's only removed from this space's list.",
   "alanYonet.cikarildi": "Removed from space",
 
-  // Space invite sheet · Alan davet sayfası
-  "alanYonet.davetBaslik": "Invite to {alan}",
-  "alanYonet.davetAciklama": "Enter a username or full Matrix ID.",
-
   // Create room / sub-space · Oda / alt alan oluştur
   "alanYonet.odaOlusturBaslik": "Create room in {alan}",
   "alanYonet.altAlanOlusturBaslik": "Create sub-space in {alan}",
   "alanYonet.odaAdi": "Room name",
   "alanYonet.altAlanAdi": "Sub-space name",
   "alanYonet.konuIstegeBagli": "Topic (optional)",
-  "alanYonet.kimKatilabilir": "WHO CAN JOIN",
+  "alanYonet.kimKatilabilir": "Who can join",
   "alanYonet.alanUyeleri": "Space members",
   "alanYonet.alanUyeleriAlt": "Anyone in {alan} can join and see it in the list",
   "alanYonet.alanUyeleriAltGenel": "Anyone in this space can join",
   "alanYonet.herkeseAcik": "Public",
-  "alanYonet.herkeseAcikAlt": "Shown in Explore; anyone with the address can join",
+  "alanYonet.herkeseAcikAlt": "Anyone with the address or link can enter",
   "alanYonet.yalnizcaDavetle": "Invite only",
   "alanYonet.yalnizcaDavetleAlt": "Only people you invite",
   "alanYonet.katilmaIstegiyle": "Ask to join",
@@ -55,7 +51,7 @@ export const enAlan = {
 
   // Add existing rooms · Var olan odaları ekle
   "alanYonet.odaEkleBaslik": "Add rooms to space",
-  "alanYonet.odaEkleAciklama": "Rooms you administer. Added rooms appear to space members; their join rule doesn't change.",
+  "alanYonet.odaEkleAciklama": "Rooms you administer. An added room shows up in the list of the space's members.",
   "alanYonet.odaAra": "Search rooms…",
   "alanYonet.yukleniyor": "Loading…",
   "alanYonet.yuklenemedi": "Couldn't load rooms",
@@ -90,5 +86,4 @@ export const enAlan = {
   "alanYonet.alandanAyril": "Leave space",
   "alanYonet.alandanAyrilOnay": "Do you want to leave this space? Your joined rooms will stay.",
   "alanYonet.alandanAyrildin": "You left the space",
-  "alanYonet.odaAyarlariAlt": "Name, topic, picture and access",
 };

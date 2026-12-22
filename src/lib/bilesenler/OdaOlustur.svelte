@@ -1,144 +1,249 @@
 <!--
-  "Grup oluştur" / "Alan oluştur" / "Adresle odaya katıl" sheet: one field, one button, full validation and inline error recovery.
-  "Grup oluştur" / "Alan oluştur" / "Adresle odaya katıl" sayfası: tek alan, tek düğme, eksiksiz doğrulama ve satır içi hata kurtarma.
+  Creating a group, a space, a room inside a space, or a sub-space: ONE form. Whatever defines the room (who can enter, its address, whether it
+  is listed, encryption) goes out in a single request, so it never exists half-configured. Defaults are the safe ones; a name is enough.
+  Grup, alan, alan içinde oda ya da alt alan oluşturma: TEK form. Odayı tanımlayan her şey (kim girer, adresi, listelenir mi, şifreleme) tek
+  istekte gider; oda hiçbir an yarım ayarlı durmaz. Varsayılanlar güvenli olanlardır; bir ad yeter.
 -->
 <script lang="ts">
-  import { onDestroy } from "svelte";
-  import { alanaKatil, odaOlustur } from "../api/komutlar";
+  import { onDestroy, untrack } from "svelte";
+  import { odaOlustur } from "../api/komutlar";
+  import type { Hata, Katilim, YeniOda } from "../api/tipler";
   import { alanlar } from "../durum/alanlar.svelte";
   import { gezinme } from "../durum/gezinme.svelte";
-  import { istekAc } from "../durum/istekler.svelte";
   import { t } from "../i18n";
+  import { adresYap } from "../odaAdresi";
+  import AdresAlani, { type AdresDurumu } from "./AdresAlani.svelte";
   import AltSayfa from "./AltSayfa.svelte";
-  import { hataCoz, zamanAsimli, type FormHata } from "./BosDurum.svelte";
+  import Anahtar from "./Anahtar.svelte";
+  import { hataCoz, zamanAsimli } from "./BosDurum.svelte";
   import Ikon from "./Ikon.svelte";
+  import RadyoListe from "./RadyoListe.svelte";
+
+  type Secim = Exclude<Katilim, "diger">;
 
   const MAKS_AD = 255;
+  const MAKS_KONU = 500;
+  /** How many addresses made from the name are tried before the person has to pick one · Kişi seçmek zorunda kalmadan önce addan türetilen kaç adres denenir */
+  const SON_EK = 5;
 
   let {
     tur,
+    ust,
+    onolustu,
     onkapat,
     gomulu = false,
   }: {
-    tur: "grup" | "alan" | "katil";
+    tur: "grup" | "alan";
+    /** The space it is created in · İçinde oluşturulduğu alan */
+    ust?: { id: string; ad: string };
+    /** Runs right after creation, before the new room opens, so the caller can refresh its list · Oluşturulunca, yeni oda açılmadan çağrılır; çağıran listesini yeniler */
+    onolustu?: () => void;
     onkapat: () => void;
-    /** Render only the form body without AltSayfa (used inside the desktop New menu card) · AltSayfa olmadan yalnızca form gövdesini çizer (masaüstü Yeni menüsü kartı içinde kullanılır) */
+    /** Only the form with its own footer, for the card of the "New" menu · Yalnızca form ve kendi alt satırı; "Yeni" menüsünün kartı için */
     gomulu?: boolean;
   } = $props();
 
-  let deger = $state("");
-  let mesgul = $state(false);
-  let alanHatasi = $state<string | null>(null);
-  let islemHatasi = $state<FormHata | null>(null);
-  let kapandi = false;
+  const alanMi = $derived(tur === "alan");
 
+  let ad = $state("");
+  let konu = $state("");
+  let katilim = $state<Secim>(untrack(() => (ust ? "alan" : "davet")));
+  let dizinde = $state(false);
+  let duyuru = $state(false);
+  /** null = follows who can enter, until the switch is touched · null = anahtara dokunulana dek kimin girebildiğini izler */
+  let sifreliElle = $state<boolean | null>(null);
+  /** null = follows the name, until the address is typed · null = adres yazılana dek adı izler */
+  let adresElle = $state<string | null>(null);
+  let ek = $state(1);
+  let adresDurum = $state<AdresDurumu>("bos");
+
+  let mesgul = $state(false);
+  let adHata = $state<string | null>(null);
+  let konuHata = $state<string | null>(null);
+  let islemHatasi = $state<string | null>(null);
+  let formEl: HTMLFormElement | undefined = $state();
+  let kapandi = false;
   onDestroy(() => {
     kapandi = true;
   });
 
-  function dogrula(ham: string): string | null {
-    const d = ham.trim();
-    if (tur === "katil") {
-      if (!d) return t("ayarlar.hataAdresBos");
-      if (!d.startsWith("#") && !d.startsWith("!")) return t("ayarlar.hataAdresBaslangic");
-      if (/\s/.test(d)) return t("dock.adresGecersiz");
-      if (!/^[#!][^:\s]+:[^\s]+$/.test(d)) return t("ayarlar.hataAdresSunucu");
-      return null;
-    }
-    if (!d) return t("dock.adBos");
-    if (d.length > MAKS_AD) return t("ayarlar.hataAdUzun", { n: MAKS_AD });
-    return null;
+  // Public messages can be read by anyone who walks in: encrypting them only hides the past from newcomers. · Herkese açık odada yazılanı giren herkes okur: şifrelemek yalnızca geçmişi yeni gelenden saklar.
+  const sifreli = $derived(sifreliElle ?? katilim !== "acik");
+  const bulunabilir = $derived(katilim === "acik" || katilim === "istek");
+  const adres = $derived.by(() => {
+    if (adresElle !== null) return adresElle;
+    const oto = adresYap(ad);
+    return oto && ek > 1 ? `${oto}-${ek}` : oto;
+  });
+
+  const secenekler = $derived.by(() => {
+    const hepsi: { id: Secim; baslik: string; alt: string }[] = [
+      { id: "davet", baslik: t("alanYonet.yalnizcaDavetle"), alt: t("alanYonet.yalnizcaDavetleAlt") },
+      { id: "istek", baslik: t("alanYonet.katilmaIstegiyle"), alt: t("alanYonet.katilmaIstegiyleAlt") },
+    ];
+    if (ust) hepsi.push({ id: "alan", baslik: t("alanYonet.alanUyeleri"), alt: t("alanYonet.alanUyeleriAlt", { alan: ust.ad }) });
+    hepsi.push({ id: "acik", baslik: t("alanYonet.herkeseAcik"), alt: t("alanYonet.herkeseAcikAlt") });
+    return hepsi;
+  });
+
+  /** The address made from the name is taken: "kedi-2", "kedi-3"… before asking the person to think of one · Addan türetilen adres dolu: kişiye düşündürmeden önce "kedi-2", "kedi-3"… */
+  function dolunca(): boolean {
+    if (adresElle !== null || ek >= SON_EK) return false;
+    ek++;
+    return true;
   }
 
   async function calistir() {
     if (mesgul) return;
-    const d = deger.trim();
-    const dogrulama = dogrula(deger);
-    alanHatasi = dogrulama;
+    const temizAd = ad.trim();
+    const temizKonu = konu.trim();
+    adHata = !temizAd ? t("dock.adBos") : temizAd.length > MAKS_AD ? t("ayarlar.hataAdUzun", { n: MAKS_AD }) : null;
+    konuHata = temizKonu.length > MAKS_KONU ? t("ayarlar.hataKonuUzun", { n: MAKS_KONU }) : null;
     islemHatasi = null;
-    if (dogrulama) return;
+    if (adHata || konuHata) {
+      formEl?.querySelector<HTMLElement>(adHata ? "[data-ad]" : "[data-konu]")?.focus();
+      return;
+    }
+    if (bulunabilir && adresDurum === "dolu") {
+      formEl?.querySelector<HTMLElement>(".adres input")?.focus();
+      return;
+    }
 
+    // Closing the sheet clears the props it was opened with, and a new space then opened as an empty chat: they are read once, here.
+    // Sayfayı kapatmak onu açan özellikleri siler; yeni alan da bu yüzden boş bir sohbet gibi açılıyordu: bir kez, burada okunurlar.
+    const alan = alanMi;
+    const icinde = ust;
+    const istek: YeniOda = {
+      ad: temizAd,
+      konu: temizKonu || undefined,
+      alan,
+      katilim,
+      adres: (bulunabilir && adresYap(adres)) || undefined,
+      dizinde: bulunabilir && dizinde,
+      sifreli: !alan && sifreli,
+      duyuru: !alan && duyuru,
+      ustAlan: icinde?.id,
+    };
     mesgul = true;
     try {
-      // A room id needs a server to ask; an alias carries its own. · Oda kimliği sorulacak bir sunucu ister; takma ad kendininkini taşır.
-      const via = d.startsWith("!") && d.includes(":") ? [d.slice(d.indexOf(":") + 1)] : [];
-      const id = await zamanAsimli(tur === "katil" ? alanaKatil(d, via) : odaOlustur(d, tur === "alan"));
+      const id = await zamanAsimli(odaOlustur(istek), 60_000);
       if (kapandi) return;
       onkapat();
-      if (tur === "alan") {
-        gezinme.sekmeSec("alanlar");
-        alanlar.ac(id, d);
-      } else gezinme.odaAc(id);
-    } catch (err) {
-      if (kapandi) return;
-      // Not open to everyone: offer to ask for permission. · Herkese açık değil: izin istemeyi öner.
-      if (tur === "katil" && (err as { tur?: string })?.tur === "giris") {
-        onkapat();
-        istekAc({ kimlik: d, ad: d, via: d.startsWith("!") && d.includes(":") ? [d.slice(d.indexOf(":") + 1)] : [] });
+      onolustu?.();
+      if (!alan) {
+        // From a space: stay on its tab, so back returns to the space. · Alandan: onun sekmesinde kal, geri alana dönsün.
+        gezinme.odaAc(id, !!icinde);
         return;
       }
-      islemHatasi = hataCoz(err);
+      if (!icinde) gezinme.sekmeSec("alanlar");
+      alanlar.ac(id, temizAd);
+      void alanlar.ustYenile();
+    } catch (e) {
+      if (kapandi) return;
+      const h = e as Partial<Hata>;
+      if (h.tur === "adres_dolu") {
+        adresDurum = "dolu";
+        formEl?.querySelector<HTMLElement>(".adres input")?.focus();
+      } else if (h.mesaj === "zaman_asimi") islemHatasi = t("olustur.uzun");
+      // Some servers let only their admins list rooms, and refuse the whole room for it. · Bazı sunucular odaları listelemeyi yalnız yöneticilerine açar ve bu yüzden odanın tamamını geri çevirir.
+      else if (h.tur === "yetki" && istek.dizinde) islemHatasi = t("olustur.dizinYok");
+      else islemHatasi = hataCoz(e).metin;
     } finally {
       mesgul = false;
     }
   }
 
-  function gonder(e: SubmitEvent) {
-    e.preventDefault();
-    void calistir();
-  }
+  const baslik = $derived(ust ? t(alanMi ? "alanYonet.altAlanOlusturBaslik" : "alanYonet.odaOlusturBaslik", { alan: ust.ad }) : t(`dock.${tur}`));
 </script>
 
 {#snippet govde()}
-  <form class="form" onsubmit={gonder} novalidate>
-    <p class="alt">{t(`dock.${tur}Alt`)}</p>
+  <form class="form" bind:this={formEl} onsubmit={(e) => { e.preventDefault(); void calistir(); }} novalidate>
+    {#if alanMi}<p class="aciklama">{t("dock.alanAlt")}</p>{/if}
+
     <label class="alan">
       <span class="alan-ust">
-        <span class="etiket">{tur === "katil" ? t("dock.adres") : t("dock.ad")}</span>
-        {#if tur !== "katil" && deger.trim().length > 200}
-          <span class="alan-sayac" class:sinir={deger.trim().length > MAKS_AD}>{deger.trim().length}/{MAKS_AD}</span>
-        {/if}
+        <span class="etiket">{t(ust ? (alanMi ? "alanYonet.altAlanAdi" : "alanYonet.odaAdi") : "dock.ad")}</span>
+        {#if ad.trim().length > 200}<span class="alan-sayac" class:sinir={ad.trim().length > MAKS_AD}>{ad.trim().length}/{MAKS_AD}</span>{/if}
       </span>
-      <span class="alan-kutu" class:hatali={!!alanHatasi || !!islemHatasi}>
-        <input
-          bind:value={deger}
-          disabled={mesgul}
-          placeholder={tur === "katil" ? t("dock.adresYer") : ""}
-          autocapitalize={tur === "katil" ? "off" : "sentences"}
-          autocomplete="off"
-          spellcheck="false"
-          oninput={() => { alanHatasi = null; islemHatasi = null; }}
-        />
+      <span class="alan-kutu" class:hatali={!!adHata}>
+        <input data-ad bind:value={ad} disabled={mesgul} autocapitalize="sentences" autocomplete="off" enterkeyhint="done" oninput={() => { adHata = null; islemHatasi = null; ek = 1; }} />
       </span>
-      {#if alanHatasi}
-        <span class="alan-hata" role="alert"><Ikon ad="uyari" boyut={16} /><span>{alanHatasi}</span></span>
-      {/if}
+      {#if adHata}<span class="alan-hata" role="alert"><Ikon ad="uyari" boyut={16} /><span>{adHata}</span></span>{/if}
     </label>
 
-    {#if islemHatasi}
-      <div class="alan-hata-kutu" role="alert">
-        <!-- No separate "Try again" here: the main button right below does exactly that, so it would be the same action twice.
-             Burada ayrıca "Yeniden dene" yok: hemen alttaki ana düğme tam olarak bunu yapar, aynı eylem iki kez dururdu. -->
-        <span class="alan-hata-metin"><Ikon ad="uyari" boyut={16} /><span>{islemHatasi.metin}</span></span>
+    <label class="alan">
+      <span class="alan-ust">
+        <span class="etiket">{t("alanYonet.konuIstegeBagli")}</span>
+        {#if konu.trim().length > 400}<span class="alan-sayac" class:sinir={konu.trim().length > MAKS_KONU}>{konu.trim().length}/{MAKS_KONU}</span>{/if}
+      </span>
+      <span class="alan-kutu" class:hatali={!!konuHata}>
+        <input data-konu bind:value={konu} disabled={mesgul} autocapitalize="sentences" autocomplete="off" enterkeyhint="done" oninput={() => { konuHata = null; islemHatasi = null; }} />
+      </span>
+      {#if konuHata}<span class="alan-hata" role="alert"><Ikon ad="uyari" boyut={16} /><span>{konuHata}</span></span>{/if}
+    </label>
+
+    <section class="bolum">
+      <h3 id="olustur-katilim">{t("alanYonet.kimKatilabilir")}</h3>
+      <RadyoListe {secenekler} deger={katilim} sec={(k) => { katilim = k; islemHatasi = null; }} etiketId="olustur-katilim" kilitli={mesgul} />
+    </section>
+
+    {#if bulunabilir}
+      <div class="adres">
+        <AdresAlani deger={adres} degis={(a) => (adresElle = a)} bind:durum={adresDurum} {dolunca} bosNot={t("oda.adresYok")} kilitli={mesgul} gonder={() => void calistir()} />
       </div>
     {/if}
 
-    <button class="buton birincil" type="submit" disabled={mesgul}>
-      {#if mesgul}<span class="yuklenme"></span>{/if}
-      {tur === "katil" ? t("dock.katilEylem") : t("dock.olustur")}
-    </button>
+    {#if bulunabilir || !alanMi}
+      <div class="ay-kart">
+        {#if bulunabilir}
+          <div class="ay-satir">
+            <span class="ay-simge"><Ikon ad="pusula" boyut={20} /></span>
+            <span class="ay-metin"><strong>{t("alanYonet.kesfetteListele")}</strong><span>{t("alanYonet.kesfetteListeleAlt")}</span></span>
+            <Anahtar acik={dizinde} degis={(v) => { dizinde = v; islemHatasi = null; }} etiket={t("alanYonet.kesfetteListele")} kilitli={mesgul} />
+          </div>
+        {/if}
+        {#if !alanMi}
+          <div class="ay-satir">
+            <span class="ay-simge"><Ikon ad="kilit" boyut={20} /></span>
+            <span class="ay-metin"><strong>{t("alanYonet.e2ee")}</strong><span>{t("alanYonet.e2eeAlt")}</span></span>
+            <Anahtar acik={sifreli} degis={(v) => (sifreliElle = v)} etiket={t("alanYonet.e2ee")} kilitli={mesgul} />
+          </div>
+          <div class="ay-satir">
+            <span class="ay-simge"><Ikon ad="zil" boyut={20} /></span>
+            <span class="ay-metin"><strong>{t("alanYonet.duyuruOdasi")}</strong><span>{t("alanYonet.duyuruOdasiAlt")}</span></span>
+            <Anahtar acik={duyuru} degis={(v) => (duyuru = v)} etiket={t("alanYonet.duyuruOdasi")} kilitli={mesgul} />
+          </div>
+        {/if}
+      </div>
+    {/if}
+
+    <!-- Enter in any field sends the form; the visible button sits in the footer. · Her alanda Enter formu gönderir; görünen düğme alt satırda. -->
+    <button type="submit" hidden disabled={mesgul} aria-hidden="true" tabindex="-1"></button>
   </form>
 {/snippet}
 
+<!-- Beside the button, not at the end of a scrolled form where nobody would see it. · Kaydırılmış formun sonunda görülmeyeceği için düğmenin yanında. -->
+{#snippet eylem()}
+  {#if islemHatasi}
+    <p class="alan-hata" role="alert"><Ikon ad="uyari" boyut={16} /><span>{islemHatasi}</span></p>
+  {/if}
+  <button type="button" class="buton birincil" disabled={mesgul} onclick={() => void calistir()}>
+    {#if mesgul}<span class="yuklenme"></span>{t("alanYonet.olusturuluyor")}{:else}{t("dock.olustur")}{/if}
+  </button>
+{/snippet}
+
 {#if gomulu}
-  {@render govde()}
+  <div class="gomulu">{@render govde()}</div>
+  <footer>{@render eylem()}</footer>
 {:else}
-  <AltSayfa baslik={t(`dock.${tur}`)} {onkapat}>
-    {@render govde()}
-  </AltSayfa>
+  <AltSayfa {baslik} {onkapat} altlik={eylem}>{@render govde()}</AltSayfa>
 {/if}
 
 <style>
-  .form { display: grid; gap: 16px; }
-  .alt { font-size: .875rem; line-height: 1.45; color: var(--yazi-2); }
+  .form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .aciklama { font-size: .875rem; line-height: 1.45; color: var(--yazi-2); }
+  .bolum { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .bolum > h3 { font-family: var(--yazi-tipi); font-size: .8125rem; font-weight: 500; color: var(--yazi-2); }
+  .gomulu { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 12px 16px 16px; }
+  footer { flex: none; display: grid; gap: 8px; padding: 8px 16px 16px; border-top: 1px solid var(--kenar-ince); }
 </style>

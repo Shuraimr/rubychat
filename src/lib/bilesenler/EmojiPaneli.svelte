@@ -622,7 +622,7 @@
   /* A small corner marks the ones that have skin tones · Ten rengi olanları küçük bir köşe belirtir */
   .izgara :global(.tenli) { position: relative; }
   .izgara :global(.tenli)::after { content: ""; position: absolute; right: 4px; bottom: 4px; border: 2.5px solid transparent; border-right-color: var(--yazi-2); border-bottom-color: var(--yazi-2); opacity: .6; }
-  .tonlar { position: absolute; z-index: 3; display: flex; box-sizing: border-box; width: min(274px, calc(100% - 16px)); padding: 4px; border-radius: 18px; background: var(--yuzey-3); border: 1px solid var(--kenar); box-shadow: var(--kat-2); animation: ton-gel var(--sure-hizli) var(--egri-cikis); }
+  .tonlar { position: absolute; z-index: 3; display: flex; box-sizing: border-box; width: min(274px, calc(100% - 16px)); padding: 4px; border-radius: 18px; background: var(--yuzey-ust); border: 1px solid var(--kenar); box-shadow: var(--kat-2); animation: ton-gel var(--sure-hizli) var(--egri-cikis); }
   .tonlar button { flex: 1 1 0; min-width: 0; height: 44px; border-radius: 22px; font-size: 1.625rem; line-height: 1; }
   .tonlar button:active { background: var(--yuzey-2); }
   @keyframes ton-gel { from { transform: scale(.9); opacity: 0; } }

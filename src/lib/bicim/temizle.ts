@@ -7,6 +7,7 @@
 // ağacı normal Svelte işaretlemesiyle çizer (BicimDugum.svelte): alınan metin asla innerHTML / {@html}'e verilmez, düşmanca bir mesaj
 // hiçbir şey enjekte edemez. Arka uç (ruma'nın temizleyicisi) gövdeyi zaten temizler; bu ikinci, bağımsız katmandır.
 
+import { parcala } from "../baglanti/bul";
 import { matrisBaglantiCoz } from "../matrisBaglanti";
 
 export type EtiketAdi =
@@ -55,13 +56,18 @@ export function temizle(html: string): Dugum[] {
   }
   let sayac = 0;
 
-  const yuru = (cocuklar: NodeListOf<ChildNode>, derinlik: number): Dugum[] => {
+  /** `duz`: inside a link or code, where an address stays plain text · `duz`: bağlantının ya da kodun içi; oradaki adres düz metin kalır */
+  const yuru = (cocuklar: NodeListOf<ChildNode>, derinlik: number, duz = false): Dugum[] => {
     const cikti: Dugum[] = [];
     for (const n of Array.from(cocuklar)) {
       if (++sayac > SINIR_DUGUM) break;
       if (n.nodeType === Node.TEXT_NODE) {
         const v = n.textContent ?? "";
-        if (v) cikti.push({ t: "m", v });
+        // Not every client marks its links as such. · Her istemci bağlantılarını işaretlemez.
+        for (const p of !v || duz ? [{ m: v, url: null }] : parcala(v)) {
+          if (p.url) cikti.push({ t: "e", etiket: "a", href: p.url, cocuk: [{ t: "m", v: p.m }] });
+          else if (p.m) cikti.push({ t: "m", v: p.m });
+        }
         continue;
       }
       if (n.nodeType !== Node.ELEMENT_NODE) continue;
@@ -77,7 +83,7 @@ export function temizle(html: string): Dugum[] {
       const etiket = IZINLI[ad];
       if (!etiket) {
         // Unknown tag: unwrap (keep the children, lose the tag). · Bilinmeyen etiket: aç (çocukları tut, etiketi bırak).
-        cikti.push(...yuru(el.childNodes, derinlik + 1));
+        cikti.push(...yuru(el.childNodes, derinlik + 1, duz));
         continue;
       }
       if (etiket === "br") {
@@ -97,11 +103,11 @@ export function temizle(html: string): Dugum[] {
       }
       if (etiket === "span") {
         // Only the spoiler span carries meaning; other spans (colours) are unwrapped. · Yalnızca spoiler span'ının anlamı var; öteki span'lar (renkler) açılır.
-        if (el.hasAttribute("data-mx-spoiler")) cikti.push({ t: "e", etiket: "spoiler", cocuk: yuru(el.childNodes, derinlik + 1) });
-        else cikti.push(...yuru(el.childNodes, derinlik + 1));
+        if (el.hasAttribute("data-mx-spoiler")) cikti.push({ t: "e", etiket: "spoiler", cocuk: yuru(el.childNodes, derinlik + 1, duz) });
+        else cikti.push(...yuru(el.childNodes, derinlik + 1, duz));
         continue;
       }
-      const dugum: Dugum = { t: "e", etiket, cocuk: yuru(el.childNodes, derinlik + 1) };
+      const dugum: Dugum = { t: "e", etiket, cocuk: yuru(el.childNodes, derinlik + 1, duz || etiket === "a" || etiket === "code" || etiket === "pre") };
       if (etiket === "a") {
         const href = (el.getAttribute("href") ?? "").trim();
         if (GUVENLI_HREF.test(href)) {

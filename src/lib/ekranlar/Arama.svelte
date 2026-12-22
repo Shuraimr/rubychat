@@ -59,7 +59,7 @@
 
     <div class="orta">
       <span class="halka" class:calar={calarken && !gelen} class:gelen class:bagli>
-        <Avatar harf={arama.avatarHarf} mxc={arama.avatarMxc} boyut={96} yaricap={24} />
+        <Avatar harf={arama.avatarHarf} mxc={arama.avatarMxc} boyut={96} yaricap={24} anahtar={arama.odaId && odalar.renk(arama.odaId)} />
       </span>
       <h2>{arama.ad}</h2>
       <p class="durum" class:sayac={bagli} role="status" aria-live="polite">{durum}</p>

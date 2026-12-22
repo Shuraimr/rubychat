@@ -10,28 +10,39 @@
 //! HONEST LIMIT: there is no push (FCM / UnifiedPush) yet, so this only works while the app process is alive and syncing.
 //! DÜRÜST SINIR: henüz anlık bildirim (FCM / UnifiedPush) yok; yalnızca uygulama süreci canlı ve eşitlemedeyken çalışır.
 
-use std::{sync::OnceLock, time::Duration};
+use std::{
+    collections::HashSet,
+    sync::{Arc, Mutex, OnceLock},
+    time::Duration,
+};
 
 use matrix_sdk::{
     deserialized_responses::RawAnySyncOrStrippedTimelineEvent,
     media::{MediaFormat, MediaRequestParameters, MediaThumbnailSettings},
+    notification_settings::RoomNotificationMode,
     ruma::{
         api::client::media::get_content_thumbnail::v3::Method,
         events::{
-            room::{message::MessageType, MediaSource},
-            AnySyncMessageLikeEvent, AnySyncTimelineEvent,
+            room::{
+                message::{MessageType, Relation},
+                MediaSource,
+            },
+            AnyStrippedStateEvent, AnySyncMessageLikeEvent, AnySyncTimelineEvent,
         },
-        OwnedEventId, OwnedMxcUri, RoomId,
+        serde::Raw,
+        OwnedEventId, OwnedMxcUri, OwnedRoomId, RoomId, UserId,
     },
-    Client, Room,
+    Client, Room, RoomState,
 };
 use tauri::{AppHandle, Emitter, Manager};
 use tracing::{info, warn};
 
 use crate::{
     android_jni,
+    dil::sec,
     durum::AppState,
-    matrix::odalar,
+    hata::{Hata, Sonuc},
+    matrix::{odalar, zaman},
     tipler::UygulamaIciBildirim,
 };
 
@@ -46,14 +57,19 @@ static UYGULAMA: OnceLock<AppHandle> = OnceLock::new();
 pub fn kaydet(app: AppHandle, client: &Client) {
     let _ = UYGULAMA.set(app.clone());
     let c = client.clone();
+    // Invites that were waiting before this run are no news, even when the server sends them again (it does after a long break).
+    // Bu çalıştırmadan önce bekleyen davetler haber değildir; sunucu yeniden yollasa bile (uzun aradan sonra yollar).
+    let bilinen: BilinenDavetler = Arc::new(Mutex::new(client.invited_rooms().iter().map(|o| o.room_id().to_owned()).collect()));
     tauri::async_runtime::spawn(async move {
         c.register_notification_handler(move |bildirim, oda, client| {
-            let app = app.clone();
-            async move { isle(app, bildirim, oda, client).await }
+            let (app, bilinen) = (app.clone(), bilinen.clone());
+            async move { isle(app, bildirim, oda, client, bilinen).await }
         })
         .await;
     });
 }
+
+type BilinenDavetler = Arc<Mutex<HashSet<OwnedRoomId>>>;
 
 /// Is the app visible? Android asks the Kotlin lifecycle; the desktop trusts what the webview reported.
 /// Uygulama görünür mü? Android, Kotlin yaşam döngüsüne sorar; masaüstü webview'in bildirdiğine güvenir.
@@ -72,11 +88,11 @@ fn mesaj_metni(t: &MessageType) -> String {
         MessageType::Text(m) => m.body.clone(),
         MessageType::Notice(m) => m.body.clone(),
         MessageType::Emote(m) => m.body.clone(),
-        MessageType::Image(m) => m.caption().map(str::to_owned).unwrap_or_else(|| crate::dil::sec("Fotoğraf", "Photo").into()),
-        MessageType::Video(m) => m.caption().map(str::to_owned).unwrap_or_else(|| crate::dil::sec("Video", "Video").into()),
-        MessageType::Audio(_) => crate::dil::sec("Ses", "Audio").into(),
-        MessageType::File(m) => format!("{}: {}", crate::dil::sec("Dosya", "File"), m.filename()),
-        MessageType::Location(_) => crate::dil::sec("Konum", "Location").into(),
+        MessageType::Image(m) => m.caption().map(str::to_owned).unwrap_or_else(|| sec("Fotoğraf", "Photo").into()),
+        MessageType::Video(m) => m.caption().map(str::to_owned).unwrap_or_else(|| sec("Video", "Video").into()),
+        MessageType::Audio(_) => sec("Ses", "Audio").into(),
+        MessageType::File(m) => format!("{}: {}", sec("Dosya", "File"), m.filename()),
+        MessageType::Location(_) => sec("Konum", "Location").into(),
         other => other.body().to_owned(),
     }
 }
@@ -114,7 +130,7 @@ async fn medya_kucuk_resim(client: &Client, kaynak: MediaSource) -> Option<Vec<u
 /// Resolves and fetches `(sender_avatar, room_avatar)` concurrently for system notifications.
 /// Sistem bildirimleri için `(gonderen_avatar, oda_avatar)` çiftini eşzamanlı çözer ve alır.
 async fn bildirim_avatarlari(client: &Client, oda: &Room, uye_avatar: Option<OwnedMxcUri>) -> (Option<Vec<u8>>, Option<Vec<u8>>) {
-    let dm = oda.is_direct().await.unwrap_or(false);
+    let dm = odalar::dm_mi(oda).await;
     let oda_mxc = oda.avatar_url();
     let mut gonderen_mxc = uye_avatar;
     if gonderen_mxc.is_none() && dm {
@@ -153,9 +169,103 @@ async fn bildirim_avatarlari(client: &Client, oda: &Room, uye_avatar: Option<Own
     (gonderen, oda_resim)
 }
 
-async fn isle(app: AppHandle, bildirim: matrix_sdk::sync::Notification, oda: Room, client: Client) {
-    // Invites etc. come stripped: not handled yet. · Davetler vb. sadeleştirilmiş gelir: henüz işlenmiyor.
-    let RawAnySyncOrStrippedTimelineEvent::Sync(ham) = bildirim.event else { return };
+/// The event says that I was invited. · Olay, davet edildiğimi söylüyor.
+fn bana_davet_mi(ham: &Raw<AnyStrippedStateEvent>, ben: &UserId) -> bool {
+    let kime: Option<String> = ham.get_field("state_key").ok().flatten();
+    let icerik: Option<serde_json::Value> = ham.get_field("content").ok().flatten();
+    kime.as_deref() == Some(ben.as_str()) && icerik.and_then(|i| i.get("membership")?.as_str().map(|m| m == "invite")).unwrap_or(false)
+}
+
+/// Somebody invited me while the app is not on screen. (On screen the list and the notification centre show it anyway.)
+/// Uygulama ekranda değilken biri beni davet etti. (Ekrandayken liste ve bildirim merkezi zaten gösterir.)
+async fn davet_bildir(app: &AppHandle, oda: &Room, client: &Client) {
+    if on_planda(app) {
+        return;
+    }
+    let davet = oda.invite_details().await.ok();
+    if let Some(d) = &davet {
+        // Most servers hold back a blocked person's invites themselves, not all. · Çoğu sunucu engellenen kişinin davetini kendisi tutar, hepsi değil.
+        if client.is_user_ignored(&d.inviter_id).await {
+            return;
+        }
+    }
+    let (gonderen_ad, avatar) = match &davet {
+        Some(d) => match &d.inviter {
+            Some(m) => (m.name().to_owned(), m.avatar_url().map(ToOwned::to_owned)),
+            None => (d.inviter_id.localpart().to_owned(), None),
+        },
+        None => (odalar::oda_adi(oda), None),
+    };
+    let metin = if oda.is_direct().await.unwrap_or(false) {
+        sec("Seninle sohbet etmek istiyor", "Wants to chat with you")
+    } else if oda.is_space() {
+        sec("Seni bir alana davet etti", "Invited you to a space")
+    } else {
+        sec("Seni bir odaya davet etti", "Invited you to a room")
+    };
+    let kart = Kart {
+        oda_ad: odalar::oda_adi(oda),
+        gonderen_ad,
+        metin: metin.into(),
+        zaman: crate::matrix::arama::simdi_ms(),
+        arama: false,
+        olay_id: String::new(),
+        avatar,
+    };
+    sistem_bildirimi(client, oda, kart).await;
+}
+
+/// Somebody asks to enter a room I can let people into: a banner while the app is in front, a system notification otherwise. A muted
+/// room stays quiet; the request waits in the list.
+/// Biri, insan alabildiğim bir odaya girmek istiyor: uygulama öndeyken şerit, değilse sistem bildirimi. Sessize alınmış oda sessiz kalır; istek
+/// listede bekler.
+pub(crate) async fn istek_bildir(app: &AppHandle, oda: &Room, client: &Client, kim: &UserId) {
+    if oda.cached_user_defined_notification_mode() == Some(RoomNotificationMode::Mute) || client.is_user_ignored(kim).await {
+        return;
+    }
+    let (gonderen_ad, avatar) = match oda.get_member_no_sync(kim).await {
+        Ok(Some(u)) => (u.name().to_owned(), u.avatar_url().map(ToOwned::to_owned)),
+        _ => (kim.localpart().to_owned(), None),
+    };
+    let oda_ad = odalar::oda_adi(oda);
+    let metin = sec("Katılmak istiyor", "Asks to join").to_owned();
+    if on_planda(app) {
+        let _ = app.emit(
+            OLAY_UYGULAMA_ICI,
+            UygulamaIciBildirim {
+                oda_id: oda.room_id().to_string(),
+                oda_ad,
+                gonderen_ad,
+                metin,
+                avatar_mxc: odalar::avatar_mxc(oda, false).await,
+                arama: false,
+                istek: true,
+                bahsetme: false,
+            },
+        );
+        return;
+    }
+    let kart = Kart { oda_ad, gonderen_ad, metin, zaman: crate::matrix::arama::simdi_ms(), arama: false, olay_id: String::new(), avatar };
+    sistem_bildirimi(client, oda, kart).await;
+}
+
+async fn isle(app: AppHandle, bildirim: matrix_sdk::sync::Notification, oda: Room, client: Client, bilinen: BilinenDavetler) {
+    // The rules highlight what is addressed to me: my name, a mention, @room. · Kurallar bana seslenileni vurgular: adım, bahsetme, @room.
+    let bahsetme = bildirim.actions.iter().any(|a| a.is_highlight());
+    let ham = match bildirim.event {
+        RawAnySyncOrStrippedTimelineEvent::Sync(ham) => {
+            // An answered invite is forgotten, so a later one to the same room counts again. · Yanıtlanan davet unutulur; aynı odaya sonraki davet yine sayılır.
+            bilinen.lock().unwrap_or_else(|e| e.into_inner()).retain(|id| client.get_room(id).is_some_and(|o| o.state() == RoomState::Invited));
+            ham
+        }
+        RawAnySyncOrStrippedTimelineEvent::Stripped(ham) => {
+            let yeni = bana_davet_mi(&ham, oda.own_user_id()) && bilinen.lock().unwrap_or_else(|e| e.into_inner()).insert(oda.room_id().to_owned());
+            if yeni {
+                davet_bildir(&app, &oda, &client).await;
+            }
+            return;
+        }
+    };
     let Ok(olay) = ham.deserialize() else { return };
     if client.user_id().is_some_and(|ben| ben == olay.sender()) {
         return;
@@ -163,11 +273,18 @@ async fn isle(app: AppHandle, bildirim: matrix_sdk::sync::Notification, oda: Roo
     let AnySyncTimelineEvent::MessageLike(ml) = &olay else { return };
     let (metin, arama) = match ml {
         AnySyncMessageLikeEvent::RoomMessage(m) => match m.as_original() {
+            // An edit is not a new message; older servers' rules still ring for it. · Düzenleme yeni mesaj değildir; eski sunucuların kuralları yine de çaldırır.
+            Some(o) if matches!(o.content.relates_to, Some(Relation::Replacement(_))) => return,
             Some(o) => (mesaj_metni(&o.content.msgtype), false),
             None => return,
         },
+        // Same words as the chat list · Sohbet listesiyle aynı sözler
+        AnySyncMessageLikeEvent::Sticker(_) | AnySyncMessageLikeEvent::UnstablePollStart(_) | AnySyncMessageLikeEvent::PollStart(_) => {
+            let Some(metin) = odalar::ham_onizleme(&ham) else { return };
+            (metin, false)
+        }
         // Could not be decrypted (yet): still tell the user something arrived. · Çözülemedi (henüz): yine de bir şey geldiğini söyle.
-        AnySyncMessageLikeEvent::RoomEncrypted(_) => (crate::dil::sec("Yeni mesaj", "New message").into(), false),
+        AnySyncMessageLikeEvent::RoomEncrypted(_) => (sec("Yeni mesaj", "New message").into(), false),
         AnySyncMessageLikeEvent::CallInvite(c) => {
             let Some(o) = c.as_original() else { return };
             // Stale invite = the ring time is over. · Bayat davet = çalma süresi geçti.
@@ -175,7 +292,7 @@ async fn isle(app: AppHandle, bildirim: matrix_sdk::sync::Notification, oda: Roo
             if crate::matrix::arama::simdi_ms().saturating_sub(zaman) > u64::from(o.content.lifetime) {
                 return;
             }
-            (crate::dil::sec("Gelen sesli arama", "Incoming voice call").into(), true)
+            (sec("Gelen sesli arama", "Incoming voice call").into(), true)
         }
         _ => return,
     };
@@ -197,7 +314,7 @@ async fn isle(app: AppHandle, bildirim: matrix_sdk::sync::Notification, oda: Roo
         // The user is looking at the app: a banner, unless that room is already open (calls have their own screen).
         // Kullanıcı uygulamaya bakıyor: o oda zaten açık değilse şerit (aramaların kendi ekranı var).
         if !acik && !arama {
-            let dm = oda.is_direct().await.unwrap_or(false);
+            let dm = odalar::dm_mi(&oda).await;
             let _ = app.emit(
                 OLAY_UYGULAMA_ICI,
                 UygulamaIciBildirim {
@@ -207,16 +324,38 @@ async fn isle(app: AppHandle, bildirim: matrix_sdk::sync::Notification, oda: Roo
                     metin,
                     avatar_mxc: odalar::avatar_mxc(&oda, dm).await,
                     arama: false,
+                    istek: false,
+                    bahsetme,
                 },
             );
         }
-    } else if cfg!(target_os = "android") {
-        let olay_id = olay.event_id().to_string();
-        let o = oda_id.to_string();
-        let (gonderen_avatar, oda_avatar) = bildirim_avatarlari(&client, &oda, uye_avatar).await;
+    } else {
+        let kart = Kart { oda_ad, gonderen_ad, metin, zaman, arama, olay_id: olay.event_id().to_string(), avatar: uye_avatar };
+        sistem_bildirimi(&client, &oda, kart).await;
+    }
+}
+
+struct Kart {
+    oda_ad: String,
+    gonderen_ad: String,
+    metin: String,
+    zaman: u64,
+    arama: bool,
+    /// Empty for an invite: there is nothing to reply to or mark as read, so the card gets no buttons.
+    /// Davette boş: yanıtlanacak ya da okundu yapılacak bir şey yok; kart düğmesiz olur.
+    olay_id: String,
+    /// Sender's own avatar · Gönderenin kendi avatarı
+    avatar: Option<OwnedMxcUri>,
+}
+
+async fn sistem_bildirimi(client: &Client, oda: &Room, kart: Kart) {
+    let Kart { oda_ad, gonderen_ad, metin, zaman, arama, olay_id, avatar } = kart;
+    let oda_id = oda.room_id().to_string();
+    if cfg!(target_os = "android") {
+        let (gonderen_avatar, oda_avatar) = bildirim_avatarlari(client, oda, avatar).await;
         let sonuc = tokio::task::spawn_blocking(move || {
             android_jni::bildirim_goster(
-                &o,
+                &oda_id,
                 &oda_ad,
                 &gonderen_ad,
                 &metin,
@@ -236,20 +375,21 @@ async fn isle(app: AppHandle, bildirim: matrix_sdk::sync::Notification, oda: Roo
     } else {
         #[cfg(target_os = "linux")]
         {
-            let (gonderen_avatar, oda_avatar) = bildirim_avatarlari(&client, &oda, uye_avatar).await;
+            let (gonderen_avatar, oda_avatar) = bildirim_avatarlari(client, oda, avatar).await;
             let simge = gonderen_avatar.or(oda_avatar);
             let (baslik, govde) = if oda_ad == gonderen_ad { (oda_ad, metin) } else { (oda_ad, format!("{gonderen_ad}: {metin}")) };
             let _ = tokio::task::spawn_blocking(move || {
-                crate::masaustu_linux::bildirim_goster(oda_id.as_str(), &baslik, &govde, simge.as_deref())
+                crate::masaustu_linux::bildirim_goster(&oda_id, &baslik, &govde, simge.as_deref())
             })
             .await;
         }
         #[cfg(not(target_os = "linux"))]
-        let _ = uye_avatar;
+        let _ = avatar;
     }
 }
 
-/// A room was opened in the app: its system notification is no longer needed. · Oda uygulamada açıldı: sistem bildirimi artık gerekmez.
+/// A room was opened here, or read on another device: its system notification is no longer needed.
+/// Oda burada açıldı ya da başka cihazda okundu: sistem bildirimi artık gerekmez.
 pub fn oda_acildi(oda_id: &str) {
     if cfg!(target_os = "android") {
         android_jni::bildirim_temizle(oda_id);
@@ -355,21 +495,11 @@ pub extern "system" fn Java_dev_rubyyard_rubychat_YerelKoprusu_okundu(
     let (Some(oda), Some(olay)) = (kotlin_metin(&mut env, &oda), kotlin_metin(&mut env, &olay)) else { return 0 };
     let Some(app) = oturum_var() else { return 0 };
     tauri::async_runtime::spawn(async move {
-        let sonuc: Result<(), String> = async {
-            let client = app.state::<AppState>().client().await.map_err(|e| e.to_string())?;
-            let id = RoomId::parse(&oda).map_err(|e| e.to_string())?;
-            let olay_id: OwnedEventId = olay.parse().map_err(|e: matrix_sdk::IdParseError| e.to_string())?;
-            let room = client.get_room(&id).ok_or("oda yok")?;
-            // Respect "Private read receipts": the notification's "Mark as read" must not leak a public receipt either.
-            // "Gizli okundu bilgisi"ne uy: bildirimdeki "Okundu işaretle" de herkese açık okundu bilgisi sızdırmamalı.
-            let makbuz = matrix_sdk::room::Receipts::new().fully_read_marker(olay_id.clone());
-            let makbuz = if crate::matrix::gizlilik::gizli_okundu() {
-                makbuz.private_read_receipt(olay_id)
-            } else {
-                makbuz.public_read_receipt(olay_id)
-            };
-            room.send_multiple_receipts(makbuz).await.map_err(|e| e.to_string())?;
-            Ok(())
+        let sonuc: Sonuc<()> = async {
+            let client = app.state::<AppState>().client().await?;
+            let olay_id: OwnedEventId = olay.parse()?;
+            let room = client.get_room(&RoomId::parse(&oda)?).ok_or(Hata::OdaBulunamadi)?;
+            zaman::olaya_kadar_oku(&room, olay_id).await
         }
         .await;
         if let Err(e) = sonuc {

@@ -2,9 +2,13 @@
 // If you change a struct in src-tauri/src/matrix/*.rs, change it here too.
 // Rust DTO'larının TypeScript karşılıkları, BİREBİR (serde camelCase). src-tauri'deki bir yapıyı değiştirirsen burayı da değiştir.
 
+import type { BahisKaydi } from "../bicim/bahis";
+
 /** Error sent by every failing command · Başarısız her komutun döndürdüğü hata */
 export interface Hata {
-  tur: "ag" | "giris" | "sunucu_bulunamadi" | "oturum_yok" | "oda_bulunamadi" | "oda_turu" | "depolama" | "matrix" | "sifreleme" | "dosya_buyuk" | "diger";
+  /** "giris" = wrong name or password; "yetki" = the server refuses this action; "cok_sik" = rate limit; "davet_bitti" = the invitation is no longer there
+   *  "giris" = ad ya da şifre yanlış; "yetki" = sunucu bu işleme izin vermiyor; "cok_sik" = istek sınırı; "davet_bitti" = davet artık yok */
+  tur: "ag" | "giris" | "yetki" | "cok_sik" | "sunucu_bulunamadi" | "oturum_yok" | "oda_bulunamadi" | "oda_turu" | "adres_dolu" | "davet_bitti" | "depolama" | "matrix" | "sifreleme" | "dosya_buyuk" | "diger";
   mesaj: string;
 }
 
@@ -35,10 +39,23 @@ export interface OdaOzeti {
   sonMesaj: string | null;
   /** milliseconds since epoch · epoch'tan beri milisaniye */
   sonZaman: number | null;
+  /** The last message is mine · Son mesaj benim */
+  sonBenden: boolean;
+  /** Who wrote the last message; null when it is mine, and in a DM · Son mesajı yazan; benimse ve DM'de null */
+  sonGonderen: string | null;
+  /** Only while my last message is not on the server · Yalnızca son mesajım sunucuda değilken */
+  sonDurum: GonderimDurumu | null;
+  /** Muted by me · Sessize aldım */
+  sessiz: boolean;
+  /** At least 1 when I marked the room unread myself (`isaretli`) · Odayı kendim okunmadı yaptıysam (`isaretli`) en az 1 */
   okunmamis: number;
+  /** Unread only because I marked it so: no count to show · Yalnızca ben işaretlediğim için okunmamış: gösterilecek sayı yok */
+  isaretli: boolean;
   bahsedilme: number;
   sifreli: boolean;
   dm: boolean;
+  /** The other person of a direct chat, for suggesting people to invite · Birebir sohbetteki öbür kişi; davet ederken kişi önermek için */
+  dmKisi: string | null;
   davet: boolean;
   /** The room is a space: it has no message timeline, so it belongs to "Alanlar" and is never opened as a chat · Oda bir alan: mesaj çizelgesi yok, "Alanlar"a aittir ve sohbet olarak açılmaz */
   alan: boolean;
@@ -65,7 +82,11 @@ export type ZamanTuru =
   | "arama"
   | "silindi"
   | "cikartma"
-  | "anket";
+  | "anket"
+  /** Something happened to the room itself: people came and went, its name changed · Odanın kendisine bir şey oldu: gelen giden oldu, adı değişti */
+  | "oda_olayi"
+  /** Only made by the interface: messages are missing here (zamanListe.ts) · Yalnızca arayüz üretir: burada eksik mesaj var (zamanListe.ts) */
+  | "bosluk";
 
 export type AramaSonucu = "yapildi" | "cevapsiz" | "reddedildi" | "bilinmiyor";
 export interface AramaSatiri {
@@ -74,6 +95,21 @@ export interface AramaSatiri {
   sureSn: number | null;
 }
 export type GonderimDurumu = "gonderiliyor" | "gonderildi" | "bekliyor" | "hata";
+
+/** What happened to a room (zaman.rs `oda_olayi`); the words are made in odaOlaylari.ts · Odaya ne olduğu (zaman.rs `oda_olayi`); sözleri odaOlaylari.ts kurar */
+export type OdaOlayTuru =
+  | "katildi" | "ayrildi" | "davet_edildi" | "davet_reddedildi" | "davet_geri_alindi" | "cikarildi" | "yasaklandi" | "yasagi_kalkti"
+  | "girmek_istedi" | "istek_geri_alindi" | "istek_reddedildi" | "adi_degisti"
+  | "kuruldu" | "oda_adi" | "oda_konusu" | "oda_resmi" | "sifreleme" | "katilma_kurali" | "gecmis_kurali" | "sabitlendi"
+  /** Not shown; only carries read receipts · Gösterilmez; yalnızca okundu bilgisi taşır */
+  | "gizli";
+export interface OdaOlayi {
+  ne: OdaOlayTuru;
+  /** Whom it is about; who did it is `gonderen` · Kimin hakkında olduğu; yapan `gonderen` */
+  kisi: KisiBilgisi | null;
+  /** The new name, topic or rule; null = taken away · Yeni ad, konu ya da kural; null = kaldırıldı */
+  deger: string | null;
+}
 
 export interface ZamanOgesi {
   id: string;
@@ -106,6 +142,16 @@ export interface ZamanOgesi {
   sabit: boolean;
   /** Own text message that can be edited · Düzenlenebilir kendi metin mesajım */
   duzenlenebilir: boolean;
+  /** set when tur === "oda_olayi" · tur === "oda_olayi" iken dolu */
+  odaOlayi: OdaOlayi | null;
+  /** Interface only: everything that this one line stands for, oldest first (odaOlaylari.ts) · Yalnızca arayüzde: bu tek satırın yerine durduğu her şey, en eskisi önce (odaOlaylari.ts) */
+  odaOlaylari?: ZamanOgesi[];
+}
+
+/** Text typed but not sent, with the mentions in it · Yazılmış ama gönderilmemiş metin ve içindeki bahsetmeler */
+export interface Taslak {
+  metin: string;
+  bahisler: BahisKaydi[];
 }
 
 export interface KisiBilgisi {
@@ -272,6 +318,10 @@ export interface UygulamaIciBildirim {
   avatarMxc: string | null;
   /** never true for now (the call screen handles calls) · şimdilik hiç true değil (aramayı arama ekranı işler) */
   arama: boolean;
+  /** Somebody asks to enter the room: a tap opens the requests · Biri odaya girmek istiyor: dokunmak istekleri açar */
+  istek: boolean;
+  /** The message mentions me · Mesaj benden bahsediyor */
+  bahsetme: boolean;
 }
 
 export interface OdaBilgisi {
@@ -281,19 +331,32 @@ export interface OdaBilgisi {
   sifreli: boolean;
   uyeSayisi: number;
   avatarMxc: string | null;
-  /** the other person in a 2-member room (callable) · 2 üyeli odada karşıdaki kişi (aranabilir) */
+  /** a direct chat, not merely a room that has two people · ikili sohbet; iki kişisi olan her oda değil */
+  dm: boolean;
+  /** the other person of a direct chat · ikili sohbetteki öbür kişi */
   karsiKullanici: string | null;
 }
 
-export interface ZamanGuncelleme {
+/** What every timeline update carries · Her çizelge güncellemesinin taşıdıkları */
+export interface ZamanOrtak {
   odaId: string;
-  ogeler: ZamanOgesi[];
+  /** The message an old place was opened at; null = the newest messages · Eski yerin açıldığı mesaj; null = en yeni mesajlar */
+  odak: string | null;
   /** true when the start of the room history was reached · odanın geçmişinin başına ulaşıldıysa true */
   basaUlasildi: boolean;
   /** event ids in the room's pinned list · odanın sabit listesindeki olay kimlikleri */
   sabitler: string[];
   /** may I pin / unpin here? · burada sabitleyebilir / kaldırabilir miyim? */
   sabitleyebilir: boolean;
+  /** may I write here? · buraya yazabilir miyim? */
+  yazabilir: boolean;
+  /** may I invite people? · kişi davet edebilir miyim? */
+  davetEdebilir: boolean;
+  /** the room that replaced this one · bu odanın yerini alan oda */
+  yeniOda: string | null;
+}
+export interface ZamanGuncelleme extends ZamanOrtak {
+  ogeler: ZamanOgesi[];
 }
 
 /** Who is typing in a room (me excluded) · Bir odada kimler yazıyor (ben hariç) */
@@ -360,6 +423,11 @@ export interface GorselPaketi {
   gorseller: PaketGorseli[];
 }
 
+/** How I could get into a room: join right away, ask, or only by invitation · Bir odaya nasıl girebilirim: hemen, isteyerek ya da yalnızca davetle */
+export type GirisYolu = "acik" | "kapi" | "davet";
+/** What already stands between me and a room: an invitation, my own request, a ban · Odayla aramda zaten duran: bir davet, kendi isteğim, bir yasak */
+export type Bekleyen = "davet" | "istek" | "yasak";
+
 // ---- Spaces · Alanlar ----
 export interface AlanOgesi {
   id: string;
@@ -371,8 +439,10 @@ export interface AlanOgesi {
   /** it is a space itself (opens as a space view) · kendisi bir alan (alan görünümü olarak açılır) */
   alan: boolean;
   altSayisi: number;
-  /** I am joined: opens normally; otherwise "Katıl" · katılmışım: normal açılır; değilse "Katıl" */
+  /** I am joined: opens normally; otherwise `katilim` says how to get in · katılmışım: normal açılır; değilse nasıl girileceğini `katilim` söyler */
   katildi: boolean;
+  katilim: GirisYolu;
+  bekleyen: Bekleyen | null;
   dm: boolean;
   onerilen: boolean;
   /** servers to join through · katılırken kullanılacak sunucular */
@@ -525,6 +595,8 @@ export interface BenimYetkilerim {
   yasaklamaEsigi: number;
   davetEsigi: number;
   yazmaEsigi: number;
+  /** Level of a member without a role; below it a member is muted · Rolü olmayan üyenin düzeyi; altındaki üye susturulmuştur */
+  varsayilanGuc: number;
   gucEsigi: number;
   atabilir: boolean;
   yasaklayabilir: boolean;
@@ -602,8 +674,12 @@ export interface KisiProfili {
   ad: string | null;
   avatarMxc: string | null;
   dmOda: string | null;
+  /** They invited me to a chat and wait for an answer · Beni bir sohbete davet etmiş, yanıt bekliyor */
+  davetOda: string | null;
+  /** I blocked this person · Bu kişiyi engelledim */
+  engellendi: boolean;
 }
-/** A public room from a server's directory (kesif.rs) · Bir sunucunun dizininden herkese açık oda (kesif.rs) */
+/** A room I am not in (yet): from a server's directory, or behind a link (kesif.rs) · (Henüz) içinde olmadığım bir oda: bir sunucunun dizininden ya da bir bağlantının ardından (kesif.rs) */
 export interface BulunanOda {
   odaId: string;
   adres: string | null;
@@ -611,8 +687,8 @@ export interface BulunanOda {
   konu: string | null;
   avatarMxc: string | null;
   uyeSayisi: number;
-  /** "acik" = join right away, "kapi" = ask to join · "acik" = hemen katıl, "kapi" = katılma isteği */
-  katilim: "acik" | "kapi";
+  katilim: GirisYolu;
+  bekleyen: Bekleyen | null;
   alan: boolean;
   uye: boolean;
 }
@@ -646,7 +722,7 @@ export interface Varlik {
   sha256: string | null;
 }
 
-export interface YeniSurum {
+export interface YayimlananSurum {
   surum: string;
   etiket: string;
   notlar: string;
@@ -658,7 +734,10 @@ export interface YeniSurum {
 
 export interface GuncellemeBilgisi {
   mevcut: string;
-  yeni: YeniSurum | null;
+  /** Newer than the running one, if there is any · Varsa, çalışandan yenisi */
+  yeni: YayimlananSurum | null;
+  /** The running version itself, for its notes; null when it is no longer among the latest releases · Çalışan sürümün kendisi, notları için; son sürümler arasında değilse null */
+  kurulu: YayimlananSurum | null;
 }
 
 /** Event "guncelleme-ilerleme": bytes downloaded so far · "guncelleme-ilerleme" olayı: şimdiye dek indirilen bayt */
@@ -692,8 +771,37 @@ export interface EklenebilirOda {
   alan: boolean;
   /** I administer it (otherwise shown disabled) · Yönetiyorum (yoksa soluk gösterilir) */
   yetkili: boolean;
+  /** The space's members could not enter it as it is, and I may change that · Bu hâliyle alanın üyeleri giremez ve bunu değiştirebilirim */
+  kapali: boolean;
 }
 export type Katilim = "acik" | "alan" | "davet" | "istek" | "diger";
+/** Who reads what was written before they came · Gelmeden önce yazılanı kim okur */
+export type GecmisKurali = "herkes" | "uyeler" | "davet" | "katilim" | "diger";
+/** A room or space to create (olusturma.rs `YeniOda`) · Oluşturulacak oda ya da alan (olusturma.rs `YeniOda`) */
+export interface YeniOda {
+  ad: string;
+  konu?: string;
+  alan: boolean;
+  katilim: Exclude<Katilim, "diger">;
+  /** With "alan": people outside the space may ask · "alan" ile: alanın dışındakiler isteyebilir */
+  istekDe?: boolean;
+  /** The part before ":sunucu" · ":sunucu"dan önceki parça */
+  adres?: string;
+  /** Listed in the server's directory (Discover) · Sunucunun dizininde (Keşfet) listelenir */
+  dizinde?: boolean;
+  sifreli?: boolean;
+  /** Only moderators write · Yalnızca moderatörler yazar */
+  duyuru?: boolean;
+  /** The space it is created in · İçinde oluşturulduğu alan */
+  ustAlan?: string;
+}
+/** What leaving a room would mean · Bir odadan ayrılmanın ne anlama geleceği */
+export interface AyrilmaBilgisi {
+  tekYonetici: boolean;
+  sonKisi: boolean;
+  /** Coming back needs an invitation · Geri dönmek davet ister */
+  davetle: boolean;
+}
 export interface OdaAyarlari {
   ad: string;
   konu: string;
@@ -701,23 +809,43 @@ export interface OdaAyarlari {
   adres: string | null;
   katilim: Katilim;
   katilimAlani: string | null;
+  /** With "alan": people outside the space may ask · "alan" ile: alanın dışındakiler isteyebilir */
+  istekDe: boolean;
+  gecmis: GecmisKurali;
   dizinde: boolean;
   duyuru: boolean;
+  /** Every member may join calls / may invite · Her üye aramalara katılabilir / davet edebilir */
+  aramalar: boolean;
+  uyeDavet: boolean;
   sifreli: boolean;
   alan: boolean;
+  /** What the room's version knows; older rooms lack some rules · Odanın sürümünün bildikleri; eski odalarda bazı kurallar yok */
+  istekOlur: boolean;
+  alanOlur: boolean;
+  istekDeOlur: boolean;
   adDegistirebilir: boolean;
   konuDegistirebilir: boolean;
   avatarDegistirebilir: boolean;
+  adresDegistirebilir: boolean;
   katilimDegistirebilir: boolean;
+  gecmisDegistirebilir: boolean;
+  sifrelemeAcabilir: boolean;
   gucDegistirebilir: boolean;
 }
+/** What the settings screen changed; a missing field stays as it is · Ayarlar ekranının değiştirdikleri; eksik alan olduğu gibi kalır */
 export interface OdaAyarYazimi {
   ad?: string;
   konu?: string;
+  /** Empty = no address any more · Boş = artık adresi yok */
+  adres?: string;
   katilim?: Exclude<Katilim, "diger">;
   katilimAlani?: string;
+  istekDe?: boolean;
+  gecmis?: Exclude<GecmisKurali, "diger">;
   dizinde?: boolean;
   duyuru?: boolean;
+  aramalar?: boolean;
+  uyeDavet?: boolean;
   sifrele?: boolean;
 }
 
@@ -728,13 +856,9 @@ export interface OdaListeFarki {
 }
 
 /** Incremental timeline diff (event "zaman-fark"): full ordered unique id list plus only new/changed items · Artımlı zaman çizelgesi farkı ("zaman-fark"): sıralı tam kimlik listesi ve yalnızca yeni/değişen öğeler */
-export interface ZamanFark {
-  odaId: string;
+export interface ZamanFark extends ZamanOrtak {
   sira: string[];
   degisen: ZamanOgesi[];
-  basaUlasildi: boolean;
-  sabitler: string[];
-  sabitleyebilir: boolean;
 }
 
 // ---- Message info (`matrix/olay_bilgisi.rs`) · Mesaj bilgisi ----

@@ -51,11 +51,10 @@ const tr_: Record<string, string> = tr;
 const sozluk: Record<string, string> = dil === "en" ? en : tr_;
 
 export function t(anahtar: Anahtar, degiskenler?: Record<string, string | number>): string {
-  let metin = sozluk[anahtar] ?? tr_[anahtar] ?? anahtar;
-  if (degiskenler) {
-    for (const [k, v] of Object.entries(degiskenler)) metin = metin.replaceAll(`{${k}}`, String(v));
-  }
-  return metin;
+  const metin = sozluk[anahtar] ?? tr_[anahtar] ?? anahtar;
+  if (!degiskenler) return metin;
+  // In one pass and through a function: a person called "$&" or "{n}" keeps their name. · Tek geçişte ve işlevle: adı "$&" ya da "{n}" olan kişinin adı bozulmaz.
+  return metin.replace(/\{(\w+)\}/g, (tam, k: string) => (Object.hasOwn(degiskenler, k) ? String(degiskenler[k]) : tam));
 }
 
 export type { Anahtar };

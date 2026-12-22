@@ -4,7 +4,8 @@
   --zemin: #121212;
   --yuzey-1: #18181A;
   --yuzey-2: #1E1E21;
-  --yuzey-3: #26262A;
+  --yuzey-3: #26262A;    /* a tone ON a card: icon circles, hover, quiet badges · kart ÜSTÜNDE ton: simge daireleri, üzerine gelme, sessiz rozet */
+  --yuzey-ust: #26262A;  /* the raised surface itself: menus, the text field, the open chat's row · yükselmiş yüzeyin kendisi: menüler, yazı alanı, açık sohbetin satırı */
   --kenar: #38383D;
   --kenar-ince: #29292D;
   --yazi: #EDEDED;
@@ -88,7 +89,7 @@
 /* ---- Açık tema: "sistem" (medya sorgusu) ve "acik" (zorla) aynı değerleri kullanır ---- */
 @media (prefers-color-scheme: light) {
   :root:not([data-tema="koyu"]) {
-    --zemin: #E9EEF5; --yuzey-1: #F4F7FB; --yuzey-2: #FFFFFF; --yuzey-3: #FFFFFF;
+    --zemin: #E9EEF5; --yuzey-1: #F4F7FB; --yuzey-2: #FFFFFF; --yuzey-3: #DDE4EE; --yuzey-ust: #FFFFFF;
     --kenar: #C6D0DD; --kenar-ince: #DAE1EA; --yazi: #0B1220; --yazi-2: #4A5568;
     --hata: #C2183E; --cozum: #0F7A4F; --bekliyor: #744700;
     --vurgu: #2E4BB8; --vurgu-ustu: #FFFFFF; --ton: #E0E6FF; --ton-ustu: #13235E;
@@ -105,7 +106,7 @@
   }
 }
 :root[data-tema="acik"] {
-  --zemin: #E9EEF5; --yuzey-1: #F4F7FB; --yuzey-2: #FFFFFF; --yuzey-3: #FFFFFF;
+  --zemin: #E9EEF5; --yuzey-1: #F4F7FB; --yuzey-2: #FFFFFF; --yuzey-3: #DDE4EE; --yuzey-ust: #FFFFFF;
   --kenar: #C6D0DD; --kenar-ince: #DAE1EA; --yazi: #0B1220; --yazi-2: #4A5568;
   --hata: #C2183E; --cozum: #0F7A4F; --bekliyor: #744700;
   --vurgu: #2E4BB8; --vurgu-ustu: #FFFFFF; --ton: #E0E6FF; --ton-ustu: #13235E;
@@ -144,11 +145,11 @@
 /* ---- AMOLED black: dark only (forced dark, or "sistem" while the OS is dark); no effect in light ---- */
 /* ---- AMOLED siyah: yalnızca koyuda (zorla koyu ya da işletim sistemi koyuyken "sistem"); açıkta etkisiz ---- */
 :root[data-amoled][data-tema="koyu"] {
-  --zemin: #000000; --yuzey-1: #0A0A0B; --yuzey-2: #121214; --yuzey-3: #1A1A1D; --kenar: #2C2C31; --kenar-ince: #1C1C20;
+  --zemin: #000000; --yuzey-1: #0A0A0B; --yuzey-2: #121214; --yuzey-3: #1A1A1D; --yuzey-ust: #1A1A1D; --kenar: #2C2C31; --kenar-ince: #1C1C20;
 }
 @media (prefers-color-scheme: dark) {
   :root[data-amoled][data-tema="sistem"] {
-    --zemin: #000000; --yuzey-1: #0A0A0B; --yuzey-2: #121214; --yuzey-3: #1A1A1D; --kenar: #2C2C31; --kenar-ince: #1C1C20;
+    --zemin: #000000; --yuzey-1: #0A0A0B; --yuzey-2: #121214; --yuzey-3: #1A1A1D; --yuzey-ust: #1A1A1D; --kenar: #2C2C31; --kenar-ince: #1C1C20;
   }
 }
 
@@ -222,6 +223,15 @@
   --panel-oran: 88%;
   --panel-zemin: color-mix(in srgb, var(--yuzey-2) var(--panel-oran), transparent);
   --panel-zemin-3: color-mix(in srgb, var(--yuzey-3) var(--panel-oran), transparent);
+  /* Cards that open over the messages and are READ (menus, emoji picker, forms beside their button) are solid: even 3 % of the text
+     behind them showed between their own words. Only "belirgin" lets a little through. Bars keep --panel-zemin.
+     Mesajların üstünde açılıp OKUNAN kartlar (menüler, emoji seçici, düğmesinin yanındaki formlar) doludur: arkadaki yazının %3'ü bile
+     kendi sözlerinin arasında görünüyordu. Yalnızca "belirgin" birazını geçirir. Çubuklar --panel-zemin'de kalır. */
+  --menu-oran: 100%;
+  /* A card opened by a button that holds tiles and fields (the sheet's ground, so the tiles stand out), and a plain menu.
+     Düğmeyle açılan, içinde karo ve alan taşıyan kart (sayfanın zemini; karolar seçilsin diye) ve düz menü. */
+  --kart-zemin: color-mix(in srgb, var(--yuzey-1) var(--menu-oran), transparent);
+  --menu-zemin: color-mix(in srgb, var(--yuzey-ust) var(--menu-oran), transparent);
 }
 :root[data-panel-saydam="kapali"] { --panel-oran: 100%; }
-:root[data-panel-saydam="belirgin"] { --panel-oran: 74%; }
+:root[data-panel-saydam="belirgin"] { --panel-oran: 74%; --menu-oran: 92%; }

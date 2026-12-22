@@ -11,8 +11,10 @@
   import MesajAramaSonuclari from "../arama-mesaj/MesajAramaSonuclari.svelte";
   import type { OdaOzeti } from "../api/tipler";
   import Avatar from "../bilesenler/Avatar.svelte";
+  import { sohbetRenk } from "../kisiRenk";
   import BosDurum from "../bilesenler/BosDurum.svelte";
   import Ikon, { type IkonAdi } from "../bilesenler/Ikon.svelte";
+  import OkunmamisRozeti from "../bilesenler/OkunmamisRozeti.svelte";
   import { titret } from "../dokunma";
   import SohbetSatiri from "../bilesenler/SohbetSatiri.svelte";
   import YeniMenusu, { type YeniSayfa } from "../bilesenler/YeniMenusu.svelte";
@@ -186,7 +188,7 @@
           <div class="bolum-baslik"><span>{t(odalar.hizli.some((o) => o.sabit) ? "hizli.baslik" : "hizli.son")}</span></div>
           <div class="kisayollar">
             {#each odalar.hizli as o (o.id)}
-              <button class="kisayol" onclick={() => gezinme.odaAc(o.id)}><span class="k-yuz"><Avatar harf={o.avatarHarf} mxc={o.avatarMxc} boyut={56} />{#if o.okunmamis > 0}<span class="rozet k-sayi">{o.okunmamis > 99 ? "99+" : o.okunmamis}</span>{/if}</span><span class="k-ad">{o.ad}</span></button>
+              <button class="kisayol" onclick={() => gezinme.odaAc(o.id)}><span class="k-yuz"><Avatar harf={o.avatarHarf} mxc={o.avatarMxc} boyut={56} anahtar={sohbetRenk(o)} /><span class="k-sayi"><OkunmamisRozeti oda={o} /></span></span><span class="k-ad">{o.ad}</span></button>
             {/each}
           </div>
         {/if}
@@ -274,7 +276,8 @@
   .kisayollar { display: flex; gap: .25rem; overflow-x: auto; scrollbar-width: none; padding: 0 .625rem .25rem; }
   .kisayol { flex: none; width: 5rem; padding: .375rem .125rem; display: grid; justify-items: center; gap: .375rem; border-radius: 1rem; }
   .k-yuz { position: relative; display: inline-flex; }
-  .k-sayi { position: absolute; right: -6px; top: -4px; border: 2px solid var(--zemin); }
+  .k-sayi { position: absolute; right: -6px; top: -4px; display: inline-flex; }
+  .k-sayi :global(.rozet) { box-shadow: 0 0 0 2px var(--zemin); }
   .k-ad { max-width: 100%; font-size: .75rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .kenarli { margin: 0 .75rem; }
   .ipucu { padding: .75rem 1rem; font-size: .875rem; line-height: 1.5; color: var(--yazi-2); }
@@ -324,13 +327,13 @@
   }
   @media (prefers-color-scheme: light) {
     :global(:root:not([data-tema="koyu"])) .alt-cubuk.dockta .arama-hapi {
-      --yuzen-parlak: color-mix(in srgb, var(--yuzey-3) 90%, transparent);
-      --yuzen-ic: color-mix(in srgb, var(--yuzey-3) 60%, transparent);
+      --yuzen-parlak: color-mix(in srgb, var(--yuzey-ust) 90%, transparent);
+      --yuzen-ic: color-mix(in srgb, var(--yuzey-ust) 60%, transparent);
     }
   }
   :global(:root[data-tema="acik"]) .alt-cubuk.dockta .arama-hapi {
-    --yuzen-parlak: color-mix(in srgb, var(--yuzey-3) 90%, transparent);
-    --yuzen-ic: color-mix(in srgb, var(--yuzey-3) 60%, transparent);
+    --yuzen-parlak: color-mix(in srgb, var(--yuzey-ust) 90%, transparent);
+    --yuzen-ic: color-mix(in srgb, var(--yuzey-ust) 60%, transparent);
   }
   .alt-cubuk.dockta .ara-simge, .alt-cubuk.dockta .arama-hapi input { min-height: 3.5rem; }
   .aramada { background: linear-gradient(to top, var(--zemin) 60%, transparent); }

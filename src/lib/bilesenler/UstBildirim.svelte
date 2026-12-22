@@ -9,9 +9,12 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { titret } from "../dokunma";
+  import { bildirimMerkezi } from "../durum/bildirimMerkezi.svelte";
   import { duzen } from "../durum/duzen.svelte";
   import { gezinme } from "../durum/gezinme.svelte";
   import { guncelleme } from "../durum/guncelleme.svelte";
+  import { istekler } from "../durum/istekler.svelte";
+  import { odalar } from "../durum/odalar.svelte";
   import { ustBildirim } from "../durum/ustBildirim.svelte";
   import { ustCik, ustGir, ustGirOdada } from "../gecis";
   import { egri, hareketVar } from "../hareket";
@@ -29,7 +32,16 @@
   let aktifAnim: Animation | null = null;
   let sonUcus = untrack(() => ustBildirim.ucusIstegi);
 
-  const k = $derived(ustBildirim.kart);
+  // While the bell is open the news is already a row in it; the banner would only cover that list.
+  // Zil açıkken haber zaten onun içinde bir satırdır; şerit yalnızca o listeyi örterdi.
+  const k = $derived(bildirimMerkezi.acik ? null : ustBildirim.kart);
+  $effect(() => {
+    if (bildirimMerkezi.acik && ustBildirim.kart) {
+      animDurdur();
+      cikisAtla = false;
+      ustBildirim.kapat();
+    }
+  });
 
   function animDurdur() {
     if (aktifAnim) {
@@ -190,6 +202,7 @@
     cikisAtla = false;
     ustBildirim.kapat();
     if (gecerli.tur === "mesaj") gezinme.odaAc(gecerli.odaId);
+    else if (gecerli.tur === "istek") istekler.ac();
     else guncelleme.sayfaAc();
   }
 
@@ -254,8 +267,8 @@
     style:top={yerKonum ? `${yerKonum.top}px` : undefined}
     style:left={yerKonum ? `${yerKonum.left}px` : undefined}
     style:width={yerKonum ? `${yerKonum.width}px` : undefined}
-    in:giris
-    out:cikis
+    in:giris|global
+    out:cikis|global
     role="status"
   >
     <button
@@ -272,8 +285,8 @@
       onpointercancel={birak}
       onclick={(e) => { if (e.detail === 0) acHedef(); }}
     >
-      {#if k.tur === "mesaj"}
-        <Avatar harf={(k.odaAd || k.gonderenAd).charAt(0).toUpperCase() || "#"} mxc={k.avatarMxc} boyut={44} />
+      {#if k.tur !== "guncelleme"}
+        <Avatar harf={(k.odaAd || k.gonderenAd).charAt(0).toUpperCase() || "#"} mxc={k.avatarMxc} boyut={44} anahtar={odalar.renk(k.odaId)} />
         <span class="metin">
           <span class="ust"><strong>{k.odaAd || k.gonderenAd}</strong>{#if k.n > 1}<span class="rozet">{k.n}</span>{/if}</span>
           {#if !ucuyor}
@@ -283,7 +296,8 @@
       {:else}
         <span class="guncelle-simge" aria-hidden="true"><Ikon ad="indir" boyut={22} /></span>
         <span class="metin">
-          <span class="ust"><strong>{t("guncelleme.seritBaslik", { surum: k.surum })}</strong></span>
+          <span class="ust"><strong>{t("guncelleme.yeniBaslik")}</strong></span>
+          {#if !ucuyor}<span class="ileti">rubychat {k.surum}</span>{/if}
         </span>
         {#if !ucuyor}
           <span class="guncelle-eylem">{t("guncelleme.guncelle")}</span>
@@ -296,7 +310,7 @@
 <style>
   .yer { position: fixed; z-index: 48; top: calc(env(safe-area-inset-top) + .5rem); left: .75rem; right: .75rem; max-width: 30rem; margin: 0 auto; pointer-events: none; }
   .yer.odada { right: auto; max-width: none; margin: 0; }
-  .kart { pointer-events: auto; position: relative; width: 100%; max-width: 30rem; margin: 0 auto; min-height: 4.5rem; padding: .75rem 1rem 1rem; display: flex; align-items: center; gap: .875rem; text-align: left; border-radius: 1.75rem; background: var(--yuzey-3); color: var(--yazi); box-shadow: var(--kat-2); touch-action: none; transition: transform var(--sure-orta) var(--egri-cikis); }
+  .kart { pointer-events: auto; position: relative; width: 100%; max-width: 30rem; margin: 0 auto; min-height: 4.5rem; padding: .75rem 1rem 1rem; display: flex; align-items: center; gap: .875rem; text-align: left; border-radius: 1.75rem; background: var(--yuzey-ust); color: var(--yazi); box-shadow: var(--kat-2); touch-action: none; transition: transform var(--sure-orta) var(--egri-cikis); }
   .kart.basili, .kart.ucuyor { transition: none; }
   .kart.ucuyor { border-radius: 999px; pointer-events: none; }
   .kart.ucuyor::after { opacity: 0; }

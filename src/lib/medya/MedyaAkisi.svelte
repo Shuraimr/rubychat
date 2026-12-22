@@ -1247,7 +1247,7 @@
     min-width: 240px;
     padding: 8px;
     border-radius: 16px;
-    background: var(--yuzey-3);
+    background: var(--yuzey-ust);
     box-shadow: var(--kat-2);
     z-index: 2;
   }

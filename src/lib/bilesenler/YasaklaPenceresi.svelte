@@ -47,13 +47,13 @@
 <div class="perde" onclick={() => !mesgul && gezinme.katmanKapat(katman)} in:perdeGir|global out:perdeCik|global></div>
 <div class="kap">
   <div class="pencere" role="alertdialog" aria-modal="true" aria-label={t("yasakla.baslik", { ad })} in:menuGir|global out:menuCik|global>
-    <Avatar harf={ad.charAt(0).toUpperCase() || "#"} mxc={avatarMxc} boyut={72} />
+    <Avatar harf={ad.charAt(0).toUpperCase() || "#"} mxc={avatarMxc} boyut={72} anahtar={kullaniciId} />
     <h2>{t("yasakla.baslik", { ad })}</h2>
     <p class="alt">{t("yasakla.alt")}</p>
-    <label class="sebep"><input bind:value={sebep} placeholder={t("yasakla.sebep")} maxlength="200" /></label>
+    <label class="alan-kutu sebep"><input bind:value={sebep} placeholder={t("yasakla.sebep")} maxlength="200" /></label>
     <div class="satir"><span>{t("yasakla.mesajlariSil")}</span><Anahtar acik={mesajlariSil} degis={(v) => (mesajlariSil = v)} etiket={t("yasakla.mesajlariSil")} /></div>
-    <div class="dugmeler">
-      <button class="buton tonlu-yuzey" onclick={() => gezinme.katmanKapat(katman)} disabled={mesgul}>{t("yasakla.vazgec")}</button>
+    <div class="form-eylem">
+      <button class="buton cizgili" onclick={() => gezinme.katmanKapat(katman)} disabled={mesgul}>{t("eylem.iptal")}</button>
       <button class="buton tehlike" onclick={yasakla} disabled={mesgul}>{#if mesgul}<span class="yuklenme"></span>{/if}{t("yasakla.onayla")}</button>
     </div>
   </div>
@@ -65,11 +65,7 @@
   .pencere { pointer-events: auto; width: min(380px, 100%); display: grid; justify-items: center; gap: 12px; padding: 24px 20px 20px; border-radius: 24px; background: var(--yuzey-1); border: 1px solid var(--kenar-ince); box-shadow: var(--kat-2); }
   h2 { font-size: 1.25rem; text-align: center; }
   .alt { font-size: .875rem; color: var(--yazi-2); text-align: center; }
-  .sebep { width: 100%; border-radius: 16px; background: var(--yuzey-2); }
-  .sebep input { width: 100%; height: 52px; padding: 0 16px; background: none; border: 0; outline: none; color: var(--yazi); font-size: 1rem; }
+  .sebep { width: 100%; }
   .satir { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: .9375rem; }
-  .dugmeler { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 4px; }
-  .buton { border-radius: 24px; width: 100%; padding: 0 8px; }
-  .tonlu-yuzey { background: var(--yuzey-2); color: var(--yazi); }
-  .tehlike { background: var(--hata); color: var(--zemin); }
+  .form-eylem { width: 100%; }
 </style>

@@ -10,6 +10,7 @@
   import { onMount } from "svelte";
   import type { MesajAramaSonucu } from "../api/tipler";
   import Avatar from "../bilesenler/Avatar.svelte";
+  import { sohbetRenk } from "../kisiRenk";
   import Maskot from "../bilesenler/Maskot.svelte";
   import { odalar } from "../durum/odalar.svelte";
   import { t } from "../i18n";
@@ -66,10 +67,10 @@
           {@const o = oda(s.odaId)}
           <li>
             <button class="satir" data-dalga onclick={() => tikla(s)}>
-              {#if odaAdiGoster}<Avatar harf={o?.avatarHarf ?? "#"} mxc={o?.avatarMxc ?? null} boyut={40} />{/if}
+              {#if odaAdiGoster}<Avatar harf={o?.avatarHarf ?? "#"} mxc={o?.avatarMxc ?? null} boyut={40} anahtar={o ? sohbetRenk(o) : s.odaId} />{/if}
               <span class="orta">
                 <span class="ust">
-                  <span class="ad">{#if odaAdiGoster && !(o?.dm && o.ad === ad(s))}{o?.ad ?? s.odaId} · {/if}{ad(s)}</span>
+                  <span class="ad">{#if odaAdiGoster && !(o?.dm && o.ad === ad(s))}{o?.ad ?? s.odaId}{" · "}{/if}{ad(s)}</span>
                   <span class="zaman">{goreliZaman(s.zaman)}</span>
                 </span>
                 <span class="ozet">{#each s.parcalar as p, i (i)}{#if p.vurgu}<mark>{p.metin}</mark>{:else}{p.metin}{/if}{/each}</span>

@@ -11,6 +11,7 @@ import type {
   MesajGonderIstegi,
   MesajParcasi,
   OdaBildirimModAdi,
+  KisiBilgisi,
   OdaBildirimModu,
   OnizlemeMesaji,
   SabitMesaj,
@@ -19,14 +20,17 @@ import type {
   ZamanOgesi,
 } from "../lib/api/tipler";
 import type { YerelDurum } from "../lib/arama-ec/tipler";
-import { vitrinVerisiOlustur } from "./veri";
+import { SIRADAN_ODA, vitrinVerisiOlustur } from "./veri";
 import { ekMesajOlayBilgisi, ekMesajVeriHazirla } from "./ek-mesaj";
 import { ekMedyaVeriHazirla } from "./ek-medya";
+import { gecmisDilimi, gecmisKomut, gecmisKonsolu, gecmisKur, engelliler } from "./ek-gecmis";
 import { ekGizlilikKomut } from "./ek-gizlilik";
 import { ekKesfetOdaBul, ekKesfetSorgula, ekKesfetVeriHazirla } from "./ek-kesfet";
 import { ekOda2VeriHazirla, ekOda2YazanlariYayinla } from "./ek-oda2";
 import { ekListeCanliBaslat, ekListeOdaSirala, ekListeVeriHazirla } from "./ek-liste";
-import { vitrinAyarlarEklenebilirOdalar, vitrinAyarlarHataDenetle } from "./ek-ayarlar";
+import { vitrinAyarlarHataDenetle } from "./ek-ayarlar";
+import { odaKomut, odaSistemiKur } from "./ek-odalar";
+import { bildirimYolla, vitrinGuncelleme } from "./ek-bildirim";
 
 const SURUM = "0.1.0-beta.10";
 
@@ -51,6 +55,7 @@ ekMesajVeriHazirla(veri);
 ekOda2VeriHazirla(veri);
 ekKesfetVeriHazirla(veri);
 ekListeVeriHazirla(veri);
+odaSistemiKur(veri);
 ekListeOdaSirala(veri);
 
 /** Ensure a showcase room exposes at least two pinned messages backed by timeline events when possible. */
@@ -137,6 +142,9 @@ if (new URLSearchParams(location.search).has("medya")) {
   });
 }
 ekMedyaVeriHazirla(veri);
+// Last: the older messages go in front of everything above. · En son: eski mesajlar yukarıdakilerin hepsinin önüne girer.
+gecmisKur(veri);
+gecmisKonsolu(veri, (odaId) => zamanYayinla(odaId));
 let yerelSira = 1;
 
 type VitrinAramaKipi = "izgara" | "izleme" | "paylasim" | "koptu";
@@ -259,74 +267,18 @@ function argNesne(payload?: InvokeArgs): Record<string, unknown> {
   return payload as Record<string, unknown>;
 }
 
+const YAZMA = new URLSearchParams(location.search).get("yazma");
 function zamanYuk(odaId: string): ZamanGuncelleme {
   return {
     odaId,
-    // A deep copy, like the real IPC: the mock edits its items in place, and `paylas` would take a mutated object for an unchanged one.
-    // Gerçek IPC gibi derin kopya: sahte veri öğelerini yerinde değiştirir, `paylas` da değişmiş nesneyi değişmemiş sanırdı.
-    ogeler: structuredClone(veri.zamanlar[odaId] ?? []),
-    // Like a real server: the start of the room is reached only after a few older pages were fetched. · Gerçek sunucu gibi: odanın başına ancak birkaç eski sayfa çekilince ulaşılır.
-    basaUlasildi: (gecmisSayfasi[odaId] ?? 0) >= GECMIS_SAYFA_SAYISI,
+    ...gecmisDilimi(veri, odaId),
     sabitler: (veri.sabitler[odaId] ?? []).map((s) => s.olayId),
     sabitleyebilir: true,
+    // ?yazma=kapali | ?yazma=tasindi: a room where I may not write, or one that was replaced · yazamadığım ya da yeri değiştirilen oda
+    yazabilir: YAZMA !== "kapali",
+    davetEdebilir: veri.yetkiler[odaId]?.davetEdebilir ?? true,
+    yeniOda: YAZMA === "tasindi" ? (veri.odalar.find((o) => !o.dm && o.id !== odaId)?.id ?? null) : null,
   };
-}
-
-/** How many older pages each room has served so far, and how many exist before its start · Her odanın şimdiye dek sunduğu eski sayfa sayısı ve başına kadar kaç sayfa olduğu */
-const gecmisSayfasi: Record<string, number> = {};
-const GECMIS_SAYFA_SAYISI = 4;
-const GECMIS_GONDERENLER = ["Deniz", "Mert", "Aylin", "Kaan"];
-const GECMIS_METINLER = [
-  "Tamam.",
-  "Dün akşam toplantıdan sonra notları paylaşmayı unuttum, şimdi ekliyorum.",
-  "Bence bunu cuma gününe bırakalım, herkes biraz nefes alsın.",
-  "Haklısın! Ben de aynısını düşünüyordum.",
-  "Şu son taslakta renkler biraz fazla soluk duruyor, bir de koyu temada bakar mısın? Açıkta güzel görünüyor ama gece okuyunca gözü yoruyor.",
-  "Olur, bakarım.",
-  "Kahve molası?",
-  "Sürümü etiketledim, derleme bitince haber veririm. Bu arada değişiklik listesine de göz atın, bir iki madde eksik olabilir.",
-];
-
-/** Prepends one page of generated older text messages to a room (newest of them just before the current oldest). */
-/** Bir odanın başına üretilmiş eski metin mesajlarından bir sayfa ekler (en yenisi mevcut en eskinin hemen öncesine denk gelir). */
-function eskiSayfaEkle(odaId: string) {
-  const liste = (veri.zamanlar[odaId] ??= []);
-  const adet = 20;
-  const sayfa = gecmisSayfasi[odaId] ?? 0;
-  let zaman = (liste[0]?.zaman ?? Date.now()) - 60_000;
-  const yeniler: ZamanOgesi[] = [];
-  for (let i = 0; i < adet; i++) {
-    const n = sayfa * adet + i;
-    const gonderen = GECMIS_GONDERENLER[(n * 7) % GECMIS_GONDERENLER.length];
-    const id = `$vitrin-eski-${odaId}-${n}`;
-    // Built from a neighbouring item so every required field exists without repeating the whole shape.
-    // Bütün zorunlu alanlar tekrar yazılmadan var olsun diye komşu bir öğeden türetilir.
-    yeniler.unshift({
-      ...(liste.find((o) => o.tur === "metin") as ZamanOgesi),
-      id,
-      olayId: id,
-      gonderen: `@${gonderen.toLowerCase()}:${veri.sunucu}`,
-      gonderenAd: gonderen,
-      gonderenAvatarMxc: null,
-      kendi: false,
-      zaman,
-      tur: "metin",
-      metin: GECMIS_METINLER[(n * 5 + 3) % GECMIS_METINLER.length],
-      html: null,
-      durum: "gonderildi",
-      duzenlendi: false,
-      tepkiler: [],
-      yanit: null,
-      okuyanlar: [],
-      sabit: false,
-      medya: null,
-      anket: null,
-      arama: null,
-    });
-    zaman -= 45_000 + ((n * 37) % 20) * 60_000;
-  }
-  liste.unshift(...yeniler);
-  gecmisSayfasi[odaId] = sayfa + 1;
 }
 
 function zamanYayinla(odaId: string) {
@@ -337,14 +289,26 @@ function zamanYayinla(odaId: string) {
   });
 }
 
+/** Fresh objects like the real backend sends: the list keeps a row as it is when it gets the very same object again. */
+/** Gerçek arka ucun yolladığı gibi yeni nesneler: aynı nesneyi yeniden alan liste satırı olduğu gibi bırakır. */
 function odalariYayinla() {
   queueMicrotask(() => {
-    void emit("odalar-guncellendi", [...veri.odalar]);
+    void emit("odalar-guncellendi", veri.odalar.map((o) => ({ ...o })));
   });
 }
 
 function odaBul(odaId: string) {
   return veri.odalar.find((o) => o.id === odaId);
+}
+
+/** People blocked in this showcase run · Bu vitrin çalışmasında engellenen kişiler */
+const engellenenler: KisiBilgisi[] = [{ id: `@ucuz-takipci:${veri.sunucu}`, ad: "Ucuz Takipçi", avatarMxc: null }];
+
+function sessizYaz(odaId: string, sessiz: boolean) {
+  const o = odaBul(odaId);
+  if (!o || o.sessiz === sessiz) return;
+  o.sessiz = sessiz;
+  odalariYayinla();
 }
 
 /** Builds showcase data for Room Info › Media, files and links (`oda_galerisi`). */
@@ -550,12 +514,20 @@ function isleyici(komut: string, payload?: InvokeArgs): unknown {
   // Form error paths (e.g. a room name containing "hata" fails) so error states can be tried here. · Form hata yolları (ör. adında "hata" geçen oda başarısız olur); hata hâlleri burada denenebilsin.
   const ayarHata = vitrinAyarlarHataDenetle(komut, arg);
   if (ayarHata) throw ayarHata;
+  const gecmis = gecmisKomut(veri, komut, arg, zamanYayinla);
+  if (gecmis !== undefined) return gecmis;
+  const oda = odaKomut(veri, komut, arg, { odalar: odalariYayinla, zaman: zamanYayinla, istekler: () => queueMicrotask(() => void emit("istekler-degisti")) });
+  if (komut === "kullanici_profili") return { ...(oda as object), engellendi: engellenenler.some((k) => k.id === arg.kullaniciId) };
+  if (oda !== undefined) return oda;
 
   switch (komut) {
     case "olay_bilgisi":
       return ekMesajOlayBilgisi(veri, String(arg.odaId ?? ""), String(arg.olayId ?? ""));
     // ---- Session & account · Oturum ve hesap ----
     case "oturumu_geri_yukle":
+      // `&oturum=hata`: the screen for a saved session that cannot be opened · kayıtlı oturumun açılamadığı ekran
+      if (new URLSearchParams(location.search).get("oturum") === "hata") throw { tur: "depolama", mesaj: "vitrin" };
+      return veri.ben;
     case "ben":
     case "giris":
     case "cihaz_girisi_bekle":
@@ -603,7 +575,7 @@ function isleyici(komut: string, payload?: InvokeArgs): unknown {
     // ---- Room list & sync · Oda listesi ve eşitleme ----
     case "odalari_al":
       ekOda2YazanlariYayinla(veri);
-      return [...veri.odalar];
+      return veri.odalar.map((o) => ({ ...o }));
     case "esitleme_durumu":
       return veri.esitleme;
     case "oda_sabitle": {
@@ -619,10 +591,42 @@ function isleyici(komut: string, payload?: InvokeArgs): unknown {
       if (o && (o.okunmamis > 0 || o.bahsedilme > 0)) {
         o.okunmamis = 0;
         o.bahsedilme = 0;
+        o.isaretli = false;
         odalariYayinla();
       }
       return null;
     }
+    case "okunmadi_isaretle": {
+      const o = odaBul(String(arg.odaId ?? ""));
+      if (o && o.okunmamis === 0) {
+        o.okunmamis = 1;
+        o.isaretli = true;
+        odalariYayinla();
+      }
+      return null;
+    }
+    case "kullanici_engelle": {
+      const kisi = String(arg.kullaniciId ?? "");
+      const i = engellenenler.findIndex((k) => k.id === kisi);
+      if (arg.engelle && i < 0) engellenenler.push({ id: kisi, ad: kisi.replace(/^@/, "").split(":")[0], avatarMxc: null });
+      if (!arg.engelle && i >= 0) engellenenler.splice(i, 1);
+      if (arg.engelle) engelliler.add(kisi);
+      else engelliler.delete(kisi);
+      for (const o of veri.odalar) zamanYayinla(o.id);
+      return null;
+    }
+    case "taslaklari_al": {
+      const dm = veri.odalar.find((o) => o.dm && o.okunmamis === 0);
+      return dm ? { [dm.id]: { metin: veri.sunucu === "example.org" ? "I will call you tomorrow, right now I" : "Yarın ararım seni, şu an", bahisler: [] } } : {};
+    }
+    case "taslak_yaz":
+      return null;
+    case "yeni_odaya_gec":
+      return veri.odalar.find((o) => !o.dm && o.id !== arg.odaId)?.id ?? null;
+    case "engellenenler":
+      return engellenenler.map((k) => ({ ...k }));
+    case "mesaj_sikayet":
+      return null;
     case "odalari_hazirla":
       return null;
 
@@ -636,21 +640,10 @@ function isleyici(komut: string, payload?: InvokeArgs): unknown {
         sifreli: false,
         uyeSayisi: 2,
         avatarMxc: null,
+        dm: false,
         karsiKullanici: null,
       };
-      zamanYayinla(odaId);
-      return bilgi;
-    }
-    case "geri_sayfala": {
-      // Simulates a slow server: the call returns after the page was published, as the real one does. · Yavaş sunucuyu taklit eder: gerçeği gibi, çağrı sayfa yayınlandıktan sonra döner.
-      const odaId = String(arg.odaId ?? "");
-      return new Promise<null>((coz) => {
-        setTimeout(() => {
-          if ((gecmisSayfasi[odaId] ?? 0) < GECMIS_SAYFA_SAYISI) eskiSayfaEkle(odaId);
-          zamanYayinla(odaId);
-          coz(null);
-        }, 1500);
-      });
+      return { ...bilgi };
     }
     case "odayi_kapat":
     case "yaziyor_bildir":
@@ -717,11 +710,14 @@ function isleyici(komut: string, payload?: InvokeArgs): unknown {
         silinebilir: true,
         sabit: false,
         duzenlenebilir: true,
+        odaOlayi: null,
       };
       liste.push(yeni);
       const o = odaBul(istek.odaId);
       if (o) {
-        o.sonMesaj = o.dm ? istek.metin : `${veri.ben.gorunenAd ?? "Ece"}: ${istek.metin}`;
+        o.sonMesaj = istek.metin;
+        o.sonBenden = true;
+        o.sonGonderen = null;
         o.sonZaman = simdi;
         odalariYayinla();
       }
@@ -816,11 +812,6 @@ function isleyici(komut: string, payload?: InvokeArgs): unknown {
       const belgeSayisi = Object.values(veri.zamanlar).reduce((n, l) => n + l.filter((o) => o.olayId).length, 0);
       return { belgeSayisi, dolduruluyor: false };
     }
-    case "olaya_git": {
-      const odaId = String(arg.odaId ?? "");
-      const olayId = String(arg.olayId ?? "");
-      return (veri.zamanlar[odaId] ?? []).some((o) => o.olayId === olayId);
-    }
 
     // ---- Members, presence & room settings · Üyeler, varlık ve oda ayarları ----
     case "uyeleri_listele":
@@ -832,6 +823,7 @@ function isleyici(komut: string, payload?: InvokeArgs): unknown {
         yasaklamaEsigi: 50,
         davetEsigi: 0,
         yazmaEsigi: 0,
+        varsayilanGuc: 0,
         gucEsigi: 100,
         atabilir: false,
         yasaklayabilir: false,
@@ -845,76 +837,6 @@ function isleyici(komut: string, payload?: InvokeArgs): unknown {
     }
     case "emoji_paketleri":
       return [];
-    case "uye_davet_et":
-    case "uye_cikar":
-    case "yasak_kaldir":
-    case "guc_ayarla":
-    case "oda_ayril":
-      return null;
-    case "uye_yasakla":
-      return 0;
-    case "oda_olustur":
-      return veri.odalar[0]?.id ?? `!yeni:${veri.sunucu}`;
-    case "kullanici_profili": {
-      const kisi = String(arg.kullaniciId ?? "");
-      const dm = Object.values(veri.bilgiler).find((b) => b.karsiKullanici === kisi);
-      return { kullaniciId: kisi, ad: null, avatarMxc: null, dmOda: dm?.id ?? null };
-    }
-    case "dm_ac": {
-      const kisi = String(arg.kullaniciId ?? "");
-      const dm = Object.values(veri.bilgiler).find((b) => b.karsiKullanici === kisi);
-      return dm?.id ?? veri.odalar[0]?.id ?? `!dm:${veri.sunucu}`;
-    }
-    case "oda_ayarlari": {
-      const odaId = String(arg.odaId ?? "");
-      const mevcut = veri.ayarlar[odaId];
-      // Showcase always grants name/avatar edit permissions so room-info editing works without a backend.
-      // Vitrin kipi, oda bilgisindeki ad/avatar düzenlemesinin arka uçsuz denenmesi için her zaman izin verir.
-      if (mevcut) return { ...mevcut, avatarDegistirebilir: true, adDegistirebilir: true };
-      const ozet = odaBul(odaId);
-      return {
-        ad: ozet?.ad ?? odaId,
-        konu: "",
-        avatarMxc: ozet?.avatarMxc ?? null,
-        adres: ozet?.takmaAd ?? null,
-        katilim: "davet",
-        katilimAlani: null,
-        dizinde: false,
-        duyuru: false,
-        sifreli: ozet?.sifreli ?? false,
-        alan: ozet?.alan ?? false,
-        adDegistirebilir: true,
-        konuDegistirebilir: true,
-        avatarDegistirebilir: true,
-        katilimDegistirebilir: false,
-        gucDegistirebilir: false,
-      };
-    }
-    case "oda_ayarlarini_yaz": {
-      const odaId = String(arg.odaId ?? "");
-      const ad = typeof arg.ad === "string" ? arg.ad.trim() : null;
-      const konu = typeof arg.konu === "string" ? arg.konu : null;
-      const ayar = veri.ayarlar[odaId];
-      if (ayar) {
-        if (ad) ayar.ad = ad;
-        if (konu !== null) ayar.konu = konu;
-      }
-      if (ad) {
-        const harf = ad.charAt(0).toUpperCase() || "#";
-        const bilgi = veri.bilgiler[odaId];
-        if (bilgi) {
-          bilgi.ad = ad;
-          bilgi.avatarHarf = harf;
-        }
-        const ozet = odaBul(odaId);
-        if (ozet) {
-          ozet.ad = ad;
-          ozet.avatarHarf = harf;
-          odalariYayinla();
-        }
-      }
-      return null;
-    }
     case "oda_avatar_kaldir":
       return null;
     case "oda_avatar_ayarla":
@@ -927,12 +849,6 @@ function isleyici(komut: string, payload?: InvokeArgs): unknown {
       const alanId = String(arg.alanId ?? "");
       return veri.alanIcerikleri[alanId] ?? { alan: null, cocuklar: [] };
     }
-    case "alan_yetkim":
-      return { cocukYonetebilir: false, ayarDegistirebilir: false, davetEdebilir: true };
-    case "eklenebilir_odalar":
-      return [];
-    case "alana_oda_ekle":
-      return 0;
     case "alana_katil": {
       const kimlik = String(arg.kimlik ?? "");
       const kesif = ekKesfetOdaBul(veri, kimlik);
@@ -944,12 +860,14 @@ function isleyici(komut: string, payload?: InvokeArgs): unknown {
         const son = oniz.at(-1);
         if (!odaBul(kesif.odaId)) {
           veri.odalar.unshift({
+            ...SIRADAN_ODA,
             id: kesif.odaId,
             takmaAd: kesif.adres,
             ad,
             avatarHarf: harf,
             avatarMxc: kesif.avatarMxc,
-            sonMesaj: son ? `${son.gonderenAd}: ${son.metin}` : null,
+            sonMesaj: son?.metin ?? null,
+            sonGonderen: son?.gonderenAd ?? null,
             sonZaman: son?.zaman ?? Date.now(),
             okunmamis: 0,
             bahsedilme: 0,
@@ -968,6 +886,7 @@ function isleyici(komut: string, payload?: InvokeArgs): unknown {
             sifreli: false,
             uyeSayisi: kesif.uyeSayisi + 1,
             avatarMxc: kesif.avatarMxc,
+            dm: false,
             karsiKullanici: null,
           };
         }
@@ -994,33 +913,13 @@ function isleyici(komut: string, payload?: InvokeArgs): unknown {
             silinebilir: false,
             sabit: false,
             duzenlenebilir: false,
+            odaOlayi: null,
           }));
         }
         odalariYayinla();
         return kesif.odaId;
       }
       return kimlik || veri.odalar[0]?.id || `!yeni:${veri.sunucu}`;
-    }
-    case "alanda_oda_olustur":
-      return String(arg.kimlik ?? veri.odalar[0]?.id ?? `!yeni:${veri.sunucu}`);
-    case "alandan_cikar":
-    case "alan_one_cikar":
-      return null;
-    case "baglanti_onizle": {
-      const kimlik = String(arg.kimlik ?? "");
-      return (
-        ekKesfetOdaBul(veri, kimlik) ?? {
-          odaId: kimlik,
-          adres: kimlik.startsWith("#") ? kimlik : null,
-          ad: kimlik,
-          konu: null,
-          avatarMxc: null,
-          uyeSayisi: 1,
-          katilim: "acik",
-          alan: false,
-          uye: false,
-        }
-      );
     }
     case "bekleyen_baglantilari_al":
       return [];
@@ -1036,12 +935,6 @@ function isleyici(komut: string, payload?: InvokeArgs): unknown {
 
     // ---- Requests, encryption, notifications, updates, calls, media ----
     // ---- İstekler, şifreleme, bildirimler, güncellemeler, aramalar, medya ----
-    case "istekleri_al":
-      return { gelen: [], giden: [], odalar: [] };
-    case "davet_kabul":
-    case "davet_reddet":
-    case "katilma_istegi":
-    case "katilma_yanitla":
     case "dil_ayarla":
       return null;
     case "sifreleme_durumu":
@@ -1100,7 +993,14 @@ function isleyici(komut: string, payload?: InvokeArgs): unknown {
         sessizBitis: mod === "sessiz" && sureDk !== null ? Date.now() + sureDk * 60_000 : null,
       };
       bildirimModlari[odaId] = yeni;
+      sessizYaz(odaId, mod === "sessiz");
       return { ...yeni };
+    }
+    case "oda_sesini_ac": {
+      const odaId = String(arg.odaId ?? "");
+      delete bildirimModlari[odaId];
+      sessizYaz(odaId, false);
+      return null;
     }
     case "bildirim_bekleyen_oda":
     case "bildirim_ayarlarini_ac":
@@ -1221,7 +1121,7 @@ function isleyici(komut: string, payload?: InvokeArgs): unknown {
     case "uygulama_surumu":
       return SURUM;
     case "guncelleme_denetle":
-      return { mevcut: SURUM, yeni: null };
+      return vitrinGuncelleme(SURUM);
     case "guncelleme_indir":
       return "";
     case "kurulum_raporu":
@@ -1236,6 +1136,7 @@ function isleyici(komut: string, payload?: InvokeArgs): unknown {
 mockWindows("main");
 mockIPC(isleyici, { shouldMockEvents: true });
 ekListeCanliBaslat(veri, (f) => void emit("odalar-fark", f));
+bildirimYolla(veri, (b) => void emit("uygulama-ici-bildirim", b), (f) => void emit("odalar-fark", f));
 
 if (vitrinAramaKipi) {
   const grup = veri.odalar.find((o) => !o.dm && !o.alan);

@@ -99,7 +99,7 @@
     width: min(20rem, calc(100vw - 2rem));
     padding: .25rem .5rem;
     border-radius: 1.75rem;
-    background: var(--yuzey-3);
+    background: var(--yuzey-ust);
     box-shadow: var(--kat-2);
   }
 </style>

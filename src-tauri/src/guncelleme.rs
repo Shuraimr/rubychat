@@ -18,7 +18,10 @@ use std::{
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager};
 
-use crate::hata::{Hata, Sonuc};
+use crate::{
+    dil::sec,
+    hata::{Hata, Sonuc},
+};
 
 /// Real version of the app (Cargo.toml / tauri.conf.json stay at "0.1.0"; prerelease tags live here).
 /// Bump this constant whenever cutting a new release.
@@ -44,7 +47,7 @@ pub struct Varlik {
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct YeniSurum {
+pub struct YayimlananSurum {
     pub surum: String,
     pub etiket: String,
     pub notlar: String,
@@ -58,7 +61,9 @@ pub struct YeniSurum {
 #[serde(rename_all = "camelCase")]
 pub struct GuncellemeBilgisi {
     pub mevcut: String,
-    pub yeni: Option<YeniSurum>,
+    pub yeni: Option<YayimlananSurum>,
+    /// The running version itself, for its notes · Çalışan sürümün kendisi, notları için
+    pub kurulu: Option<YayimlananSurum>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -227,22 +232,22 @@ fn varlik_yap(v: &GithubVarlik, notlar: &str, not_etiket: &str) -> Varlik {
 /// Yalnızca bu deponun GitHub Releases indirmeleri kabul edilir ve dosya adları yol geçişi yapamaz.
 fn indirme_dogrula(url: &str, ad: &str) -> Sonuc<()> {
     if !url.starts_with(INDIRME_ONEKI) {
-        return Err(Hata::Diger("güvenilmeyen indirme adresi".into()));
+        return Err(Hata::Diger(sec("güvenilmeyen indirme adresi", "untrusted download address").into()));
     }
-    let ayrisik = url::Url::parse(url).map_err(|_| Hata::Diger("geçersiz indirme adresi".into()))?;
+    let ayrisik = url::Url::parse(url).map_err(|_| Hata::Diger(sec("geçersiz indirme adresi", "invalid download address").into()))?;
     if ayrisik.scheme() != "https"
         || ayrisik.host_str() != Some("github.com")
         || !ayrisik.path().starts_with("/Shuraimr/rubychat/releases/download/")
         || ayrisik.path().contains("..")
     {
-        return Err(Hata::Diger("güvenilmeyen indirme adresi".into()));
+        return Err(Hata::Diger(sec("güvenilmeyen indirme adresi", "untrusted download address").into()));
     }
     let ad_gecerli = !ad.is_empty()
         && !ad.contains("..")
         && ad.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-'))
         && (ad.ends_with(".apk") || ad.ends_with(".flatpak"));
     if !ad_gecerli {
-        return Err(Hata::Diger("geçersiz dosya adı".into()));
+        return Err(Hata::Diger(sec("geçersiz dosya adı", "invalid file name").into()));
     }
     Ok(())
 }
@@ -252,6 +257,38 @@ fn indirme_dogrula(url: &str, ad: &str) -> Sonuc<()> {
 #[tauri::command]
 pub fn uygulama_surumu() -> &'static str {
     SURUM
+}
+
+/// What the interface shows of a release · Bir sürümden arayüzde gösterilenler
+fn yayimlanan(r: GithubSurum) -> YayimlananSurum {
+    let notlar = r.body.unwrap_or_default();
+    let etiket = r.tag_name.trim();
+    let surum = etiket.strip_prefix('v').or_else(|| etiket.strip_prefix('V')).unwrap_or(etiket).to_owned();
+    let apk = r
+        .assets
+        .iter()
+        .find(|v| v.name.ends_with(".apk") && !v.name.contains(".idsig"))
+        .map(|v| varlik_yap(v, &notlar, "APK"));
+    let flatpak = r.assets.iter().find(|v| v.name.ends_with("-x86_64.flatpak")).map(|v| varlik_yap(v, &notlar, "Flatpak"));
+    YayimlananSurum { surum, etiket: r.tag_name, notlar, tarih: r.published_at.unwrap_or_default(), sayfa: r.html_url, apk, flatpak }
+}
+
+/// (the newest release after `mevcut`, the release of `mevcut` itself) · (`mevcut`tan sonraki en yeni sürüm, `mevcut`un kendi sürümü)
+fn ayikla(liste: Vec<GithubSurum>, mevcut: &Surum, beta: bool) -> (Option<YayimlananSurum>, Option<YayimlananSurum>) {
+    let mut en_yeni: Option<(Surum, GithubSurum)> = None;
+    let mut kurulu = None;
+    for kayit in liste.into_iter().filter(|k| !k.draft) {
+        let Some(s) = Surum::ayristir(&kayit.tag_name) else { continue };
+        if s == *mevcut {
+            kurulu = Some(yayimlanan(kayit));
+            continue;
+        }
+        let sunulur = beta || !(kayit.prerelease || s.on_surum.is_some());
+        if sunulur && s > *mevcut && en_yeni.as_ref().is_none_or(|(eski, _)| s > *eski) {
+            en_yeni = Some((s, kayit));
+        }
+    }
+    (en_yeni.map(|(_, k)| yayimlanan(k)), kurulu)
 }
 
 /// Checks GitHub Releases for a version newer than `SURUM`.
@@ -278,61 +315,9 @@ pub async fn guncelleme_denetle(beta: bool) -> Sonuc<GuncellemeBilgisi> {
     let bayt = yanit.bytes().await.map_err(|e| Hata::Ag(e.to_string()))?;
     let liste: Vec<GithubSurum> = serde_json::from_slice(&bayt).map_err(|e| Hata::Ag(e.to_string()))?;
 
-    let mevcut_surum = Surum::ayristir(SURUM).ok_or_else(|| Hata::Diger("mevcut sürüm ayrıştırılamadı".into()))?;
-    let mut en_iyi: Option<(Surum, GithubSurum)> = None;
-
-    for kayit in liste {
-        if kayit.draft {
-            continue;
-        }
-        let Some(s) = Surum::ayristir(&kayit.tag_name) else {
-            continue;
-        };
-        if !beta && (kayit.prerelease || s.on_surum.is_some()) {
-            continue;
-        }
-        if en_iyi.as_ref().is_none_or(|(eski, _)| s > *eski) {
-            en_iyi = Some((s, kayit));
-        }
-    }
-
-    let yeni = match en_iyi {
-        Some((s, r)) if s > mevcut_surum => {
-            let notlar = r.body.unwrap_or_default();
-            let surum = r
-                .tag_name
-                .trim()
-                .strip_prefix('v')
-                .or_else(|| r.tag_name.trim().strip_prefix('V'))
-                .unwrap_or(r.tag_name.trim())
-                .to_owned();
-            let apk = r
-                .assets
-                .iter()
-                .find(|v| v.name.ends_with(".apk") && !v.name.ends_with(".idsig") && !v.name.contains(".idsig"))
-                .map(|v| varlik_yap(v, &notlar, "APK"));
-            let flatpak = r
-                .assets
-                .iter()
-                .find(|v| v.name.ends_with("-x86_64.flatpak"))
-                .map(|v| varlik_yap(v, &notlar, "Flatpak"));
-            Some(YeniSurum {
-                surum,
-                etiket: r.tag_name,
-                notlar,
-                tarih: r.published_at.unwrap_or_default(),
-                sayfa: r.html_url,
-                apk,
-                flatpak,
-            })
-        }
-        _ => None,
-    };
-
-    Ok(GuncellemeBilgisi {
-        mevcut: SURUM.to_owned(),
-        yeni,
-    })
+    let mevcut = Surum::ayristir(SURUM).ok_or_else(|| Hata::Diger(sec("mevcut sürüm ayrıştırılamadı", "the current version could not be read").into()))?;
+    let (yeni, kurulu) = ayikla(liste, &mevcut, beta);
+    Ok(GuncellemeBilgisi { mevcut: SURUM.to_owned(), yeni, kurulu })
 }
 
 /// Platform SHA-256 calculation without adding a digest crate: GLib on Linux, Android `MessageDigest` over JNI.
@@ -350,7 +335,7 @@ fn dosya_sha256(yol: &std::path::Path) -> Sonuc<String> {
         use webkit2gtk::glib::{Checksum, ChecksumType};
         let mut f = std::fs::File::open(yol)?;
         let mut ozet = Checksum::new(ChecksumType::Sha256)
-            .ok_or_else(|| Hata::Diger("SHA-256 başlatılamadı".into()))?;
+            .ok_or_else(|| Hata::Diger(sec("SHA-256 başlatılamadı", "SHA-256 could not be started").into()))?;
         let mut tampon = [0u8; 64 * 1024];
         loop {
             let n = f.read(&mut tampon)?;
@@ -361,12 +346,12 @@ fn dosya_sha256(yol: &std::path::Path) -> Sonuc<String> {
         }
         ozet.string()
             .map(|s| s.to_string().to_ascii_lowercase())
-            .ok_or_else(|| Hata::Diger("SHA-256 hesaplanamadı".into()))
+            .ok_or_else(|| Hata::Diger(sec("SHA-256 hesaplanamadı", "SHA-256 could not be computed").into()))
     }
     #[cfg(not(target_os = "linux"))]
     {
         let _ = yol;
-        Err(Hata::Diger("bu platformda özet doğrulama desteklenmiyor".into()))
+        Err(Hata::Diger(sec("bu platformda özet doğrulama desteklenmiyor", "checksum verification is not supported on this platform").into()))
     }
 }
 
@@ -384,14 +369,14 @@ fn hedef_klasor(app: &AppHandle) -> Sonuc<PathBuf> {
 pub async fn guncelleme_indir(app: AppHandle, url: String, ad: String, sha256: Option<String>) -> Sonuc<String> {
     indirme_dogrula(&url, &ad)?;
     let beklenen = match sha256 {
-        None => return Err(Hata::Diger("özet yok, güvenli değil".into())),
-        Some(s) => gecerli_sha256(&s).ok_or_else(|| Hata::Diger("özet yok, güvenli değil".into()))?,
+        None => return Err(Hata::Diger(sec("özet yok, güvenli değil", "there is no checksum, so it is not safe").into())),
+        Some(s) => gecerli_sha256(&s).ok_or_else(|| Hata::Diger(sec("özet yok, güvenli değil", "there is no checksum, so it is not safe").into()))?,
     };
 
     let kilit = INDIRME_KILIDI.get_or_init(|| tokio::sync::Mutex::new(()));
     let _bekci = kilit
         .try_lock()
-        .map_err(|_| Hata::Diger("indirme zaten sürüyor".into()))?;
+        .map_err(|_| Hata::Diger(sec("indirme zaten sürüyor", "the download is already running").into()))?;
 
     IPTAL.store(false, AtomicOrdering::SeqCst);
 
@@ -412,7 +397,7 @@ pub async fn guncelleme_indir(app: AppHandle, url: String, ad: String, sha256: O
         .map_err(|e| Hata::Ag(e.to_string()))?;
 
     if !yanit.status().is_success() {
-        return Err(Hata::Ag(format!("indirme HTTP {}", yanit.status().as_u16())));
+        return Err(Hata::Ag(format!("{} HTTP {}", sec("indirme", "download"), yanit.status().as_u16())));
     }
 
     let toplam = yanit.content_length().unwrap_or(0);
@@ -452,7 +437,7 @@ pub async fn guncelleme_indir(app: AppHandle, url: String, ad: String, sha256: O
                 }
                 indirilen = indirilen.saturating_add(parca.len() as u64);
                 if tx.send(parca.to_vec()).await.is_err() {
-                    akis_hatasi = Some(Hata::Depolama("dosya yazılamadı".into()));
+                    akis_hatasi = Some(Hata::Depolama(sec("dosya yazılamadı", "the file could not be written").into()));
                     break;
                 }
                 let yuzde = if toplam > 0 { indirilen.saturating_mul(100) / toplam } else { 0 };
@@ -468,7 +453,7 @@ pub async fn guncelleme_indir(app: AppHandle, url: String, ad: String, sha256: O
                 break;
             }
             Err(_) => {
-                akis_hatasi = Some(Hata::Ag("indirme zaman aşımına uğradı".into()));
+                akis_hatasi = Some(Hata::Ag(sec("indirme zaman aşımına uğradı", "the download timed out").into()));
                 break;
             }
         }
@@ -514,7 +499,7 @@ pub async fn guncelleme_indir(app: AppHandle, url: String, ad: String, sha256: O
 
     if hesaplanan != beklenen {
         let _ = std::fs::remove_file(&gecici);
-        return Err(Hata::Diger("özet eşleşmedi".into()));
+        return Err(Hata::Diger(sec("özet eşleşmedi", "the checksum does not match").into()));
     }
 
     if IPTAL.load(AtomicOrdering::SeqCst) {
@@ -570,13 +555,13 @@ pub fn guncelleme_izin_ac() -> Sonuc<()> {
 pub fn guncelleme_kur(app: AppHandle, yol: String) -> Sonuc<bool> {
     if cfg!(target_os = "android") {
         let kok = std::fs::canonicalize(app.path().app_cache_dir()?.join("guncelleme"))
-            .map_err(|_| Hata::Diger("güncelleme klasörü bulunamadı".into()))?;
+            .map_err(|_| Hata::Diger(sec("güncelleme klasörü bulunamadı", "the update folder was not found").into()))?;
         let dosya = std::fs::canonicalize(&yol)
-            .map_err(|_| Hata::Diger("güncelleme dosyası bulunamadı".into()))?;
+            .map_err(|_| Hata::Diger(sec("güncelleme dosyası bulunamadı", "the update file was not found").into()))?;
         // Refuse anything outside our own update cache folder so a caller cannot feed arbitrary paths to FileProvider.
         // Çağıranın FileProvider'a rastgele yol verememesi için kendi güncelleme önbellek klasörümüz dışındakileri reddet.
         if !dosya.starts_with(&kok) || dosya.extension().and_then(|e| e.to_str()) != Some("apk") {
-            return Err(Hata::Diger("geçersiz güncelleme yolu".into()));
+            return Err(Hata::Diger(sec("geçersiz güncelleme yolu", "invalid update path").into()));
         }
         crate::android_jni::guncelleme_kur(&dosya.to_string_lossy()).map_err(Hata::Diger)
     } else {
@@ -602,6 +587,30 @@ mod testler {
         assert!(kararli > rc1, "kararlı sürüm ön sürümden büyük olmalı");
         assert!(sonraki > kararli, "çekirdek sürüm farkı önce gelir");
         assert_eq!(Surum::ayristir("v0.1.0-beta.9"), Surum::ayristir("0.1.0-beta.9"));
+    }
+
+    #[test]
+    fn surum_secimi() {
+        let ayir = |etiketler: &[&str], mevcut: &str, beta: bool| {
+            let liste: Vec<GithubSurum> = etiketler
+                .iter()
+                .map(|e| {
+                    let taslak = e.starts_with('?');
+                    let json = serde_json::json!({
+                        "tag_name": e.trim_start_matches('?'), "draft": taslak, "prerelease": e.contains('-'),
+                        "body": "notlar", "published_at": null, "html_url": "https://github.com/Shuraimr/rubychat",
+                    });
+                    serde_json::from_value(json).unwrap()
+                })
+                .collect();
+            let (yeni, kurulu) = ayikla(liste, &Surum::ayristir(mevcut).unwrap(), beta);
+            (yeni.map(|s| s.surum), kurulu.map(|s| s.surum))
+        };
+        let b = |s: &str| Some(s.to_owned());
+        assert_eq!(ayir(&["v0.1.0-beta.9", "v0.1.0-beta.10", "deneme"], "0.1.0-beta.9", true), (b("0.1.0-beta.10"), b("0.1.0-beta.9")));
+        assert_eq!(ayir(&["v0.1.0-beta.9", "v0.1.0-beta.8"], "0.1.0-beta.9", true), (None, b("0.1.0-beta.9")));
+        assert_eq!(ayir(&["?v0.2.0", "v0.1.1"], "0.1.0", true), (b("0.1.1"), None), "taslak sunulmaz");
+        assert_eq!(ayir(&["v0.2.0-beta.1", "v0.1.1"], "0.1.0", false), (b("0.1.1"), None), "beta istenmedi");
     }
 
     #[test]

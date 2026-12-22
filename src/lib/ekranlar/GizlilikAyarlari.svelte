@@ -1,15 +1,16 @@
 <!--
   Ben › Gizlilik: individual opt-in/opt-out switches for metadata stripping, file name hiding, private read receipts,
   outgoing typing indicators, and hiding online status. Each row states honestly what it hides and what it cannot hide,
-  followed by a plain note on what the Matrix protocol exposes to the server.
+  followed by the people I blocked and a plain note on what the Matrix protocol exposes to the server.
   Ben › Gizlilik: dosya üstverisi silme, dosya adı gizleme, gizli okundu bilgisi, giden yazıyor bildirimi ve çevrimiçi
   durumunu gizleme için ayrı ayrı anahtarlar. Her satır neyi sakladığını ve neyi saklayamadığını dürüstçe anlatır;
-  altta Matrix protokolünün sunucuya neleri gösterdiğine dair sade bir not yer alır.
+  altta engellediğim kişiler ve Matrix protokolünün sunucuya neleri gösterdiğine dair sade bir not yer alır.
 -->
 <script lang="ts">
   import { gizlilikAyarla } from "../api/komutlar";
   import Anahtar from "../bilesenler/Anahtar.svelte";
   import Baslik from "../bilesenler/Baslik.svelte";
+  import EngellenenListesi from "../bilesenler/EngellenenListesi.svelte";
   import Ikon from "../bilesenler/Ikon.svelte";
   import { gezinme } from "../durum/gezinme.svelte";
   import { tercihler } from "../durum/tercihler.svelte";
@@ -112,6 +113,8 @@
         </div>
       </div>
     </section>
+
+    <EngellenenListesi />
 
     <section class="ay-bolum ay-tam" aria-label={t("gizlilik.notBaslik")}>
       <div class="ay-kart govde not-kart">

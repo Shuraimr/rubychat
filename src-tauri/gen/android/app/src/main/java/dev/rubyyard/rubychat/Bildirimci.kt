@@ -263,8 +263,10 @@ object Bildirimci {
     }
   }
 
+  /** [sessiz]: only the card changes (our own reply was added), so no sound, vibration or heads-up. */
+  /** [sessiz]: yalnızca kart değişir (kendi yanıtımız eklendi); ses, titreşim ve açılır bildirim olmaz. */
   @SuppressLint("MissingPermission")
-  private fun mesajBildirimi(ctx: Context, odaId: String, odaAd: String) {
+  private fun mesajBildirimi(ctx: Context, odaId: String, odaAd: String, sessiz: Boolean = false) {
     val liste = synchronized(gecmis) { ArrayList(gecmis[odaId] ?: emptyList<Mesaj>()) }
     if (liste.isEmpty()) return
     val ben = Person.Builder().setName(Dil.sec(ctx, "Sen", "You")).build()
@@ -289,16 +291,19 @@ object Bildirimci {
     val son = liste.last()
     val sonGonderenResim = liste.lastOrNull { it.avatar != null }?.avatar
     val buyukSimge = if (grup) odaResim ?: harfAvatar(odaAd) else sonGonderenResim ?: harfAvatar(odaAd)
-    val yanit = NotificationCompat.Action.Builder(R.drawable.ic_bildirim, Dil.sec(ctx, "Yanıtla", "Reply"), eylemNiyeti(ctx, EYLEM_YANIT, odaId, son.olayId, true))
+    // The last real message, not our own inline reply. Without one (an invite) there is nothing to answer or mark as read.
+    // Son gerçek mesaj, kendi satır içi yanıtımız değil. Yoksa (davet) yanıtlanacak ya da okundu yapılacak bir şey yoktur.
+    val sonOlay = liste.lastOrNull { it.olayId.isNotEmpty() }?.olayId
+    val yanit = NotificationCompat.Action.Builder(R.drawable.ic_bildirim, Dil.sec(ctx, "Yanıtla", "Reply"), eylemNiyeti(ctx, EYLEM_YANIT, odaId, sonOlay ?: "", true))
       .addRemoteInput(RemoteInput.Builder(YANIT_ANAHTARI).setLabel(Dil.sec(ctx, "Yanıtla", "Reply")).build())
       .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_REPLY)
       .setShowsUserInterface(false)
       .build()
-    val okundu = NotificationCompat.Action.Builder(R.drawable.ic_bildirim, Dil.sec(ctx, "Okundu", "Mark as read"), eylemNiyeti(ctx, EYLEM_OKUNDU, odaId, son.olayId, false))
+    val okundu = NotificationCompat.Action.Builder(R.drawable.ic_bildirim, Dil.sec(ctx, "Okundu", "Mark as read"), eylemNiyeti(ctx, EYLEM_OKUNDU, odaId, sonOlay ?: "", false))
       .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_MARK_AS_READ)
       .setShowsUserInterface(false)
       .build()
-    val bildirim = NotificationCompat.Builder(ctx, KANAL_MESAJ)
+    val yapi = NotificationCompat.Builder(ctx, KANAL_MESAJ)
       .setSmallIcon(R.drawable.ic_bildirim)
       .setLargeIcon(buyukSimge)
       .setColor(VURGU)
@@ -307,11 +312,10 @@ object Bildirimci {
       .setWhen(son.zaman)
       .setContentIntent(odayiAcNiyeti(ctx, odaId))
       .setAutoCancel(true)
-      .addAction(yanit)
-      .addAction(okundu)
-      .build()
+      .setSilent(sessiz)
+    if (sonOlay != null) yapi.addAction(yanit).addAction(okundu)
     try {
-      NotificationManagerCompat.from(ctx).notify(odaId.hashCode(), bildirim)
+      NotificationManagerCompat.from(ctx).notify(odaId.hashCode(), yapi.build())
     } catch (e: SecurityException) {
       // Permission revoked while running: nothing to show. · İzin çalışırken geri alındı: gösterilecek bir şey yok.
     }
@@ -371,7 +375,7 @@ object Bildirimci {
     val odaAd = synchronized(odaAdlari) { odaAdlari[odaId] } ?: ""
     mesajEkle(odaId, Mesaj(null, metin, System.currentTimeMillis(), "", null))
     kanallariKur(ctx)
-    mesajBildirimi(ctx.applicationContext, odaId, odaAd)
+    mesajBildirimi(ctx.applicationContext, odaId, odaAd, sessiz = true)
   }
 
   fun uygulamayiAc(ctx: Context, odaId: String) {

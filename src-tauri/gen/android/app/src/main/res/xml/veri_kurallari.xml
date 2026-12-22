@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12+: nothing of this app goes to a cloud backup or to a new phone. The folder holds the message search index (decrypted text)
+     and a session whose key stays in this phone's Keystore: a copy would leak the first and could never open the second. Sign in again
+     and unlock the history with the recovery key instead. Older versions follow allowBackup / fullBackupContent in the manifest.
+     Android 12+: bu uygulamadan hiçbir şey bulut yedeğine ya da yeni telefona gitmez. Klasörde mesaj arama dizini (çözülmüş metin) ve
+     anahtarı bu telefonun Keystore'unda kalan bir oturum var: kopya birincisini sızdırır, ikincisini asla açamazdı. Bunun yerine yeniden
+     girilir ve geçmiş kurtarma anahtarıyla açılır. Eski sürümler manifest'teki allowBackup / fullBackupContent'e uyar. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
+    </device-transfer>
+</data-extraction-rules>

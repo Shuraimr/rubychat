@@ -167,7 +167,6 @@
   .lisans-satir { height: 12px; border-radius: 6px; }
   .ust { display: grid; justify-items: center; gap: 4px; text-align: center; padding-top: 8px; }
   .ust h2 { font-size: 1.5rem; }
-  .deger { color: var(--yazi-2); font-size: .875rem; }
   .lisans-liste { display: grid; gap: .25rem; }
   .lisans-baglanti { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem .75rem; min-height: 2.75rem; padding: .25rem .5rem; margin: 0 -.5rem; border-radius: .75rem; align-items: center; color: var(--vurgu); text-decoration: none; text-align: left; }
   @media (hover: hover) { .lisans-baglanti:hover { background: var(--yuzey-3); } }

@@ -84,7 +84,7 @@
   const yeni = $derived(guncelleme.bilgi?.yeni ?? null);
   const mevcut = $derived(guncelleme.bilgi?.mevcut || guncelleme.mevcutSurum || "—");
   const varlik = $derived(guncelleme.varlik);
-  const satirlar = $derived(yeni ? notSatirlari(yeni.notlar) : []);
+  const satirlar = $derived(notSatirlari((yeni ?? guncelleme.bilgi?.kurulu)?.notlar ?? ""));
 
   const toplamBayt = $derived(guncelleme.ilerleme.toplam || varlik?.boyut || 0);
   const indirilenBayt = $derived(guncelleme.ilerleme.indirilen);
@@ -112,9 +112,9 @@
       case "hazir":
         return t("guncelleme.hazirBaslik");
       case "hata":
-        return t("guncelleme.hataBaslik");
+        return t(yeni ? "guncelleme.hataBaslik" : "guncelleme.denetlenemedi");
       default:
-        return t("guncelleme.yeniBaslik");
+        return t("ayar.guncellemeler");
     }
   });
 
@@ -144,6 +144,28 @@
   {#each parcalaraAyir(metin) as p, i (i)}
     {#if p.tur === "kalin"}<strong>{p.metin}</strong>{:else if p.tur === "kod"}<code>{p.metin}</code>{:else}{p.metin}{/if}
   {/each}
+{/snippet}
+
+{#snippet notlar()}
+  <div class="notlar-kutu">
+    {#if satirlar.length === 0}
+      <p class="not-bos">{t("guncelleme.notYok")}</p>
+    {:else}
+      {#each satirlar as s, i (i)}
+        {#if s.tur === "baslik"}
+          <h4 class="not-baslik">{s.metin}</h4>
+        {:else if s.tur === "madde"}
+          <div class="not-madde">
+            <span class="madde-nokta" aria-hidden="true">•</span>
+            <span>{@render bicimliSatir(s.metin)}</span>
+          </div>
+        {:else}
+          <p class="not-satir">{@render bicimliSatir(s.metin)}</p>
+        {/if}
+      {/each}
+    {/if}
+  </div>
+  <p class="kucuk-not">{t("guncelleme.notlarOdasi")}</p>
 {/snippet}
 
 {#if guncelleme.sayfaAcik}
@@ -228,30 +250,25 @@
         <span class="simge-kutu ton" aria-hidden="true"><Ikon ad="indir" boyut={24} /></span>
         <h3 class="t-m">{t("guncelleme.yeniBaslik")}</h3>
         <p class="surum-ozet mono">
-          {mevcut} → {yeni.surum}{#if varlik && varlik.boyut > 0} · {mbYaz(varlik.boyut)} MB{/if}
+          {mevcut} → {yeni.surum}{#if varlik && varlik.boyut > 0}{" · "}{mbYaz(varlik.boyut)} MB{/if}
         </p>
       </div>
 
-      <div class="notlar-kutu">
-        {#if satirlar.length === 0}
-          <p class="not-bos">{t("guncelleme.notYok")}</p>
-        {:else}
-          {#each satirlar as s, i (i)}
-            {#if s.tur === "baslik"}
-              <h4 class="not-baslik">{s.metin}</h4>
-            {:else if s.tur === "madde"}
-              <div class="not-madde">
-                <span class="madde-nokta" aria-hidden="true">•</span>
-                <span>{@render bicimliSatir(s.metin)}</span>
-              </div>
-            {:else}
-              <p class="not-satir">{@render bicimliSatir(s.metin)}</p>
-            {/if}
-          {/each}
-        {/if}
+      {@render notlar()}
+    {:else if guncelleme.bilgi}
+      <div class="kahraman">
+        <span class="simge-kutu tamam" aria-hidden="true"><Ikon ad="onay" boyut={24} /></span>
+        <h3 class="t-m">{t("guncelleme.guncelBaslik")}</h3>
+        <p class="surum-ozet mono">{mevcut}</p>
       </div>
-
-      <p class="kucuk-not">{t("guncelleme.notlarOdasi")}</p>
+      {#if satirlar.length > 0}
+        <section class="bolum">
+          <h4>{t("guncelleme.buSurumde")}</h4>
+          {@render notlar()}
+        </section>
+      {/if}
+    {:else}
+      <div class="bekle" role="status"><span class="yuklenme" aria-hidden="true"></span>{t("guncelleme.denetleniyor")}</div>
     {/if}
 
     {#snippet altlik()}
@@ -262,7 +279,7 @@
         <button class="buton cizgili" type="button" onclick={() => guncelleme.iptal()}>{t("eylem.iptal")}</button>
       {:else if guncelleme.durum === "hazir"}
         {#if !guncelleme.android}
-          <div class="ikili">
+          <div class="form-eylem">
             {#if guncelleme.indirilenYol}
               <button class="buton tonlu" type="button" onclick={() => void klasoruAc()}>
                 <Ikon ad="klasor" boyut={18} />{t("guncelleme.klasoruAc")}
@@ -283,10 +300,12 @@
         </button>
       {:else if yeni}
         <button class="buton birincil" type="button" onclick={() => void guncelleme.baslat()}>{t("guncelleme.guncelle")}</button>
-        <div class="ikili">
+        <div class="form-eylem">
           <button class="buton cizgili" type="button" onclick={() => guncelleme.sayfaKapat()}>{t("guncelleme.sonra")}</button>
           <button class="buton metin" type="button" onclick={() => guncelleme.surumuAtla()}>{t("guncelleme.atla")}</button>
         </div>
+      {:else if guncelleme.bilgi}
+        <button class="buton tonlu" type="button" onclick={() => guncelleme.sayfaKapat()}>{t("eylem.tamam")}</button>
       {/if}
     {/snippet}
   </AltSayfa>
@@ -311,16 +330,33 @@
     color: var(--ton-ustu);
   }
   .simge-kutu.uyari {
-    background: color-mix(in srgb, var(--bekliyor) 18%, var(--zemin));
+    background: color-mix(in srgb, var(--bekliyor) 16%, var(--yuzey-1));
     color: var(--bekliyor);
   }
   .simge-kutu.tamam {
-    background: color-mix(in srgb, var(--cozum) 18%, var(--zemin));
+    background: color-mix(in srgb, var(--cozum) 16%, var(--yuzey-1));
     color: var(--cozum);
   }
   .simge-kutu.hata {
-    background: color-mix(in srgb, var(--hata) 18%, var(--zemin));
+    background: color-mix(in srgb, var(--hata) 14%, var(--yuzey-1));
     color: var(--hata);
+  }
+
+  .bolum {
+    display: grid;
+    gap: 8px;
+  }
+  .bolum h4 {
+    font-size: .875rem;
+    font-weight: 600;
+  }
+  .bekle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    min-height: 160px;
+    color: var(--yazi-2);
   }
 
   .surum-ozet {
@@ -548,14 +584,5 @@
     justify-self: start;
     min-height: 44px;
     padding: 0 16px;
-  }
-
-  .ikili {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-  .ikili > * {
-    flex: 1 1 8rem;
   }
 </style>

@@ -113,14 +113,16 @@
           <span class="ay-simge">
             <Ikon ad="zil" boyut={20} />
           </span>
-          <span class="ay-metin"><strong>{t("ayar.bildirimIzin")}</strong><span>{izinAd}</span></span>
-          {#if izinHata}
-            <button type="button" class="buton cizgili kucuk" onclick={() => void izinYukle()}>{t("eylem.tekrarDene")}</button>
-          {:else if izin === "verilmedi"}
-            <button type="button" class="buton birincil kucuk" disabled={izinMesgul} onclick={() => void izinVer()}>
-              {#if izinMesgul}<span class="yuklenme"></span>{/if}{t("ayar.bildirimIzinAc")}
-            </button>
-          {/if}
+          <span class="ay-yan">
+            <span class="ay-metin"><strong>{t("ayar.bildirimIzin")}</strong><span>{izinAd}</span></span>
+            {#if izinHata}
+              <button type="button" class="buton cizgili kucuk" onclick={() => void izinYukle()}>{t("eylem.tekrarDene")}</button>
+            {:else if izin === "verilmedi"}
+              <button type="button" class="buton birincil kucuk" disabled={izinMesgul} onclick={() => void izinVer()}>
+                {#if izinMesgul}<span class="yuklenme"></span>{/if}{t("ayar.bildirimIzinAc")}
+              </button>
+            {/if}
+          </span>
         </div>
         {#if android && izin !== "desteklenmiyor"}
           <button type="button" class="ay-satir dugme" data-dalga onclick={() => void sistemAyarlariAc()}>

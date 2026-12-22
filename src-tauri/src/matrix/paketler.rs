@@ -25,6 +25,7 @@ use serde_json::Value;
 use tauri::State;
 
 use crate::{
+    dil::sec,
     durum::AppState,
     hata::{Hata, Sonuc},
     matrix::odalar::oda_adi,
@@ -152,7 +153,7 @@ pub async fn emoji_paketleri(durum: State<'_, AppState>, oda_id: String) -> Sonu
     for tur in KULLANICI_TURLERI {
         if let Ok(Some(ham)) = client.account().account_data_raw(GlobalAccountDataEventType::from(tur)).await {
             if let Ok(icerik) = ham.deserialize_as_unchecked::<Value>() {
-                if let Some(p) = paket_coz("kullanici", "Kendi paketim", &icerik) {
+                if let Some(p) = paket_coz("kullanici", sec("Kendi paketim", "My stickers"), &icerik) {
                     paketler.push(p);
                     break;
                 }

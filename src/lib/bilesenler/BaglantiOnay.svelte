@@ -60,7 +60,7 @@
     <div class="ay-kart">
       {#each yollar as y (y.yol)}
         <button class="ay-satir dugme" data-dalga onclick={() => void ac(y.yol, y.ad)}>
-          <span class="ay-simge" style:--r={kural?.yol === y.yol ? "var(--vurgu)" : "var(--tas-ametist)"}><Ikon ad={kural?.yol === y.yol ? "onay" : y.ikon} boyut={20} /></span>
+          <span class="ay-simge"><Ikon ad={kural?.yol === y.yol ? "onay" : y.ikon} boyut={20} /></span>
           <span class="ay-metin"><strong>{y.ad}</strong>{#if y.alt}<span>{y.alt}</span>{/if}</span>
         </button>
       {/each}
@@ -74,7 +74,7 @@
         {#if kural}<button class="ay-satir dugme" data-dalga onclick={() => baglantiTercihi.siteYaz(site, null)}><span class="ay-metin"><strong>{t("baglanti.kuralSil")}</strong></span><Ikon ad="cop" boyut={20} /></button>{/if}
       </div>
     {/if}
-    <div class="dugmeler">
+    <div class="form-eylem">
       <button class="buton tonlu" onclick={kopyala}><Ikon ad="kopya" boyut={18} />{t("baglanti.kopyala")}</button>
       {#if paylasVar()}<button class="buton tonlu" onclick={() => { const u = baglantiOnay.url; kapat(); if (u) paylas(u); }}><Ikon ad="ilet" boyut={18} />{t("baglanti.paylas")}</button>{/if}
     </div>
@@ -84,6 +84,4 @@
 <style>
   .uyari { display: flex; gap: .5rem; align-items: center; font-size: .875rem; color: var(--bekliyor); }
   .adres { font-family: var(--mono-tipi); font-size: .8125rem; padding: .75rem 1rem; border-radius: 1rem; background: var(--yuzey-2); word-break: break-all; max-height: 6rem; overflow-y: auto; -webkit-user-select: text; user-select: text; }
-  .dugmeler { display: flex; flex-wrap: wrap; gap: .5rem; }
-  .dugmeler > * { flex: 1 1 8rem; }
 </style>

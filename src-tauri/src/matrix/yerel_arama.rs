@@ -39,7 +39,7 @@ mod motor {
     use super::*;
     pub const VAR: bool = false;
     fn yok<T>() -> Sonuc<T> {
-        Err(Hata::Diger("bu derlemede yerel arama yok".into()))
+        Err(Hata::Diger(crate::dil::sec("bu derlemede yerel arama yok", "this build has no native calls").into()))
     }
     pub async fn baslat(_: AppHandle, _: matrix_sdk::Room, _: bool, _: bool) -> Sonuc<()> { yok() }
     pub async fn kapat() {}

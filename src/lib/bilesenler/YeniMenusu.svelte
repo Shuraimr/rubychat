@@ -18,11 +18,12 @@
   import { egri, sureMs } from "../hareket";
   import { t, type Anahtar } from "../i18n";
   import Ikon, { type IkonAdi } from "./Ikon.svelte";
-  import OdaKesfet from "./OdaKesfet.svelte";
+  import AdresleKatil from "./AdresleKatil.svelte";
   import OdaOlustur from "./OdaOlustur.svelte";
+  import YeniSayfalar from "./YeniSayfalar.svelte";
   import YeniSohbet from "./YeniSohbet.svelte";
 
-  type Asama = "menu" | "kisi" | "grup" | "alan" | "adres";
+  type Asama = "menu" | "kisi" | "grup" | "alan" | "katil";
 
   let {
     acik,
@@ -71,7 +72,7 @@
         return t("dock.grup");
       case "alan":
         return t("dock.alan");
-      case "adres":
+      case "katil":
         return t("yeniMenu.adresleKatil");
       default:
         return t("dock.yeni");
@@ -257,7 +258,7 @@
       asamaAc(id);
       return;
     }
-    ac(id === "adres" ? "katil" : id);
+    ac(id);
   }
 
   function ac(id: YeniSayfa) {
@@ -306,7 +307,7 @@
       <div class="gorunum" in:icerikGir out:icerikCik>
         {#if !formda}
           <div class="menu-govde">
-            <div class="bolum" role="presentation">{t("yeniMenu.olustur")}</div>
+            <div class="acilir-bolum" role="presentation">{t("yeniMenu.olustur")}</div>
             {#each olusturEylemleri as e (e.id)}
               <button class="acilir-satir" type="button" role="menuitem" data-menu-id={e.id} onclick={() => sec(e.id)}>
                 <Ikon ad={e.ikon} boyut={22} />
@@ -314,19 +315,19 @@
               </button>
             {/each}
 
-            <div class="ayrac" role="separator"></div>
+            <div class="acilir-ayrac" role="separator"></div>
 
-            <div class="bolum" role="presentation">{t("yeniMenu.katil")}</div>
+            <div class="acilir-bolum" role="presentation">{t("yeniMenu.katil")}</div>
             <button class="acilir-satir" type="button" role="menuitem" onclick={() => ac("kesfet")}>
               <Ikon ad="pusula" boyut={22} />
               <span class="etiket">{t("dock.kesfet")}</span>
             </button>
-            <button class="acilir-satir" type="button" role="menuitem" data-menu-id="adres" onclick={() => sec("adres")}>
+            <button class="acilir-satir" type="button" role="menuitem" data-menu-id="katil" onclick={() => sec("katil")}>
               <Ikon ad="baglanti" boyut={22} />
               <span class="etiket">{t("yeniMenu.adresleKatil")}</span>
             </button>
             <button class="acilir-satir" type="button" role="menuitem" onclick={istekleriAc}>
-              <Ikon ad="zil" boyut={22} />
+              <Ikon ad="kapi" boyut={22} />
               <span class="etiket">{t("istek.baslik")}</span>
               {#if istekler.bekleyen > 0}
                 <span class="rozet">{istekler.bekleyen}</span>
@@ -343,26 +344,21 @@
               <Ikon ad="kapat" boyut={20} />
             </button>
           </header>
-          <div class="form-govde">
-            {#if asama === "kisi"}
-              <YeniSohbet gomulu {onkapat} />
-            {:else if asama === "grup" || asama === "alan" || asama === "adres"}
-              <OdaOlustur tur={asama === "adres" ? "katil" : asama} gomulu {onkapat} />
-            {/if}
-          </div>
+          {#if asama === "grup" || asama === "alan"}
+            <!-- Scrolls by itself and keeps its button in sight. · Kendi kayar ve düğmesini hep görünür tutar. -->
+            <OdaOlustur tur={asama} gomulu {onkapat} />
+          {:else}
+            <div class="form-govde">
+              {#if asama === "kisi"}<YeniSohbet gomulu {onkapat} />{:else}<AdresleKatil gomulu {onkapat} />{/if}
+            </div>
+          {/if}
         {/if}
       </div>
     {/key}
   </div>
 </div>
 
-{#if sayfa === "kisi"}
-  <YeniSohbet onkapat={() => (sayfa = null)} />
-{:else if sayfa === "kesfet"}
-  <OdaKesfet onkapat={() => (sayfa = null)} />
-{:else if sayfa}
-  <OdaOlustur tur={sayfa} onkapat={() => (sayfa = null)} />
-{/if}
+<YeniSayfalar {sayfa} onkapat={() => (sayfa = null)} />
 
 <style>
   .capa-iz {
@@ -375,6 +371,10 @@
     display: flex;
     flex-direction: column;
     overflow: hidden;
+  }
+  /* As a form it holds tiles and fields: the ground of a sheet, or white tiles vanish on white. · Form olunca karo ve alan taşır: sayfanın zemini; yoksa beyaz karolar beyazda kaybolur. */
+  .yeni-menu.formda {
+    background: var(--kart-zemin);
   }
   .yeni-menu.portalli {
     position: fixed;
@@ -407,6 +407,10 @@
     max-height: calc(var(--gorunen-yukseklik, 100vh) - var(--ust, 64px) - 12px);
     transform-origin: 0% 0%;
     z-index: 6;
+  }
+  /* Steps out of the button on its left, not up from below · Alttan değil, solundaki düğmeden çıkar */
+  .yeni-menu.sag:not(.acik) {
+    transform: translate3d(-10px, 0, 0) scale(.95);
   }
   .yeni-menu.sag.formda {
     width: min(400px, calc(100vw - var(--serit-en, 76px) - 20px));
@@ -458,19 +462,6 @@
     overflow-y: auto;
     overscroll-behavior: contain;
     padding: 12px 16px 16px;
-  }
-  .bolum {
-    padding: .375rem .875rem .125rem;
-    font-size: .6875rem;
-    font-weight: 700;
-    letter-spacing: .06em;
-    color: var(--yazi-2);
-    white-space: nowrap;
-  }
-  .ayrac {
-    height: 1px;
-    margin: .25rem .5rem;
-    background: var(--kenar-ince);
   }
   .etiket {
     flex: 1;

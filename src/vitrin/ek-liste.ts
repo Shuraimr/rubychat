@@ -10,7 +10,7 @@
 // `src/vitrin/kur.ts` içine bağlanır.
 import type { OdaListeFarki, OdaOzeti } from "../lib/api/tipler";
 import { odaSirala, odalar, type Siralama } from "../lib/durum/odalar.svelte";
-import type { VitrinVerisi } from "./veri";
+import { SIRADAN_ODA, type VitrinVerisi } from "./veri";
 
 const SAAT = 60 * 60_000;
 
@@ -43,12 +43,14 @@ export function ekListeVeriHazirla(veri: VitrinVerisi): void {
   const sunucu = veri.sunucu;
   const ekler: OdaOzeti[] = [
     {
+      ...SIRADAN_ODA,
       id: `!cay-saati:${sunucu}`,
       takmaAd: `#cay-saati:${sunucu}`,
       ad: "Çay saati",
       avatarHarf: "Ç",
       avatarMxc: null,
       sonMesaj: "Demlik hazır, 16:30'da balkondayız",
+      sonGonderen: "Dr. Selin Aksoy",
       sonZaman: simdi - 2 * SAAT,
       okunmamis: 2,
       bahsedilme: 0,
@@ -59,12 +61,15 @@ export function ekListeVeriHazirla(veri: VitrinVerisi): void {
       sabit: false,
     },
     {
+      ...SIRADAN_ODA,
       id: `!izmir:${sunucu}`,
       takmaAd: null,
       ad: "İzmir buluşması",
       avatarHarf: "İ",
       avatarMxc: null,
       sonMesaj: "Kordon tarafında buluşalım mı?",
+      sonBenden: true,
+      sonDurum: "hata",
       sonZaman: simdi - 5 * SAAT,
       okunmamis: 0,
       bahsedilme: 0,
@@ -75,12 +80,15 @@ export function ekListeVeriHazirla(veri: VitrinVerisi): void {
       sabit: false,
     },
     {
+      ...SIRADAN_ODA,
       id: `!ozgur:${sunucu}`,
       takmaAd: `#ozgur-yazilim:${sunucu}`,
       ad: "Özgür yazılım",
       avatarHarf: "Ö",
       avatarMxc: null,
       sonMesaj: "Yeni sürüm derlemesi tamamlandı",
+      sonGonderen: "Mert",
+      sessiz: true,
       sonZaman: simdi - 8 * SAAT,
       okunmamis: 4,
       bahsedilme: 1,
@@ -91,12 +99,15 @@ export function ekListeVeriHazirla(veri: VitrinVerisi): void {
       sabit: false,
     },
     {
+      ...SIRADAN_ODA,
       id: `!sehir:${sunucu}`,
       takmaAd: null,
       ad: "Şehir yürüyüşü",
       avatarHarf: "Ş",
       avatarMxc: null,
       sonMesaj: "Cumartesi rotası paylaşıldı",
+      sonBenden: true,
+      sonDurum: "gonderiliyor",
       sonZaman: simdi - 30 * SAAT,
       okunmamis: 0,
       bahsedilme: 0,
@@ -107,6 +118,7 @@ export function ekListeVeriHazirla(veri: VitrinVerisi): void {
       sabit: false,
     },
     {
+      ...SIRADAN_ODA,
       id: `!uretim:${sunucu}`,
       takmaAd: null,
       ad: "Üretim notları",
@@ -123,6 +135,7 @@ export function ekListeVeriHazirla(veri: VitrinVerisi): void {
       sabit: true,
     },
     {
+      ...SIRADAN_ODA,
       id: `!bos-oda:${sunucu}`,
       takmaAd: null,
       ad: "Yeni boş oda",
@@ -139,6 +152,7 @@ export function ekListeVeriHazirla(veri: VitrinVerisi): void {
       sabit: false,
     },
     {
+      ...SIRADAN_ODA,
       id: `!davet-tasarim:${sunucu}`,
       takmaAd: `#tasarim-kulubu:${sunucu}`,
       ad: "Tasarım kulübü",
@@ -186,7 +200,9 @@ export function ekListeMesajGeldi(
   const simdi = Date.now();
   const guncel: OdaOzeti = {
     ...hedef,
-    sonMesaj: kendi ? metin : hedef.dm ? metin : `Mert: ${metin}`,
+    sonMesaj: metin,
+    sonBenden: kendi,
+    sonGonderen: kendi || hedef.dm ? null : "Mert",
     sonZaman: simdi,
     okunmamis: kendi ? hedef.okunmamis : hedef.okunmamis + 1,
   };

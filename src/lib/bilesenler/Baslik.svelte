@@ -9,12 +9,12 @@
   import { t } from "../i18n";
   import Ikon from "./Ikon.svelte";
 
-  let { baslik, geri, kenar = false, eylemler }: { baslik: string; geri?: () => void; kenar?: boolean; eylemler?: Snippet } = $props();
+  let { baslik, sayi = 0, geri, kenar = false, eylemler }: { baslik: string; sayi?: number; geri?: () => void; kenar?: boolean; eylemler?: Snippet } = $props();
 </script>
 
 <header class="baslik" class:kenar>
   {#if geri}<button class="simge-dugme geri" onclick={geri} aria-label={t("oda.geri")}><Ikon ad="geri" /></button>{/if}
-  <h1 class:alt={!!geri}>{baslik}</h1>
+  <h1 class:alt={!!geri}>{baslik}{#if sayi > 0}<span class="sayi">{sayi}</span>{/if}</h1>
   {#if eylemler}<div class="eylemler">{@render eylemler()}</div>{/if}
 </header>
 
@@ -26,6 +26,8 @@
   .baslik.kenar { border-bottom-color: var(--kenar-ince); }
   .geri { margin-left: -.5rem; }
   h1 { flex: 1; min-width: 0; font-size: 1.625rem; line-height: 1.2; font-weight: 700; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  h1.alt { font-size: 1.25rem; line-height: 1.3; font-weight: 600; letter-spacing: 0; }
+  /* With large text on a small phone it shrinks with the page before it is cut. · Küçük telefonda büyük yazıyla, kesilmeden önce sayfayla birlikte küçülür. */
+  h1.alt { font-size: min(1.25rem, 7cqi); line-height: 1.3; font-weight: 600; letter-spacing: 0; }
+  .sayi { margin-left: .5rem; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--yazi-2); }
   .eylemler { display: flex; align-items: center; gap: 0; }
 </style>

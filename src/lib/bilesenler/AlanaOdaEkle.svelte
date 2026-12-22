@@ -15,7 +15,9 @@
   import { artanSinir } from "../ertele.svelte";
   import { t } from "../i18n";
   import AltSayfa from "./AltSayfa.svelte";
+  import Anahtar from "./Anahtar.svelte";
   import Avatar from "./Avatar.svelte";
+  import { sohbetRenk } from "../kisiRenk";
   import BosDurum, { hataCoz, zamanAsimli, type FormHata } from "./BosDurum.svelte";
   import Ikon from "./Ikon.svelte";
 
@@ -83,6 +85,9 @@
   const gorunen = $derived(suzulen.slice(0, sinir.deger));
   const seciliIdler = $derived(Object.keys(secili));
   const seciliSayi = $derived(seciliIdler.length);
+  /** A closed room in a space's list is a door that does not open: say it, and offer to open it for the members. · Alanın listesindeki kapalı oda açılmayan bir kapıdır: bunu söyle ve üyelere açmayı öner. */
+  const kapaliVar = $derived(liste.some((o) => o.kapali && secili[o.id]));
+  let uyelereAc = $state(true);
 
   function degistir(o: EklenebilirOda) {
     if (!o.yetkili || mesgul) return;
@@ -96,7 +101,7 @@
     mesgul = true;
     islemHata = null;
     try {
-      const eklenen = await zamanAsimli(alanaOdaEkle(alanId, seciliIdler));
+      const eklenen = await zamanAsimli(alanaOdaEkle(alanId, seciliIdler, kapaliVar && uyelereAc));
       if (kapandi) return;
       bildirim.goster(
         eklenen === 1 ? t("alanYonet.birOdaEklendi") : t("alanYonet.nOdaEklendi", { n: eklenen }),
@@ -163,11 +168,11 @@
           data-dalga={o.yetkili ? "" : undefined}
           onclick={() => degistir(o)}
         >
-          <Avatar harf={o.avatarHarf} mxc={o.avatarMxc} boyut={40} />
-          <span class="metin">
+          <Avatar harf={o.avatarHarf} mxc={o.avatarMxc} boyut={40} anahtar={sohbetRenk(o)} />
+          <span class="yazilar">
             <span class="ust">
               <strong class="ad">{o.ad}</strong>
-              {#if o.alan}<span class="etiket">{t("alanlar.alan")}</span>{/if}
+              {#if o.alan}<span class="cip ton">{t("alanlar.alan")}</span>{/if}
             </span>
             <span class="alt">
               {#if !o.yetkili}
@@ -184,6 +189,15 @@
           </span>
         </button>
       {/each}
+    </div>
+  {/if}
+
+  {#if kapaliVar}
+    <div class="ay-kart">
+      <div class="ay-satir">
+        <span class="ay-metin"><strong>{t("alanYonet.uyelereAc")}</strong><span>{t("alanYonet.uyelereAcAlt")}</span></span>
+        <Anahtar acik={uyelereAc} degis={(v) => (uyelereAc = v)} etiket={t("alanYonet.uyelereAc")} kilitli={mesgul} />
+      </div>
     </div>
   {/if}
 
@@ -225,10 +239,9 @@
   @media (hover: hover) { .satir:not(:disabled):hover { background: var(--yuzey-2); } }
   .satir:not(:disabled):active { background: var(--yuzey-2); }
   .satir.soluk { opacity: .45; }
-  .metin { flex: 1; min-width: 0; display: grid; gap: 2px; }
+  .yazilar { flex: 1; min-width: 0; display: grid; gap: 2px; }
   .ust { display: flex; align-items: center; gap: 6px; min-width: 0; }
   .ad { font-size: .9375rem; font-weight: 600; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-  .etiket { flex: none; padding: 1px 6px; border-radius: 6px; font-size: .6875rem; font-weight: 600; background: var(--ton); color: var(--ton-ustu); }
   .alt { font-size: .8125rem; color: var(--yazi-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .kutu {
     flex: none; width: 24px; height: 24px; border-radius: 6px; border: 2px solid var(--kenar);

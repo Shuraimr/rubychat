@@ -6,10 +6,9 @@ export function satiriBul(olayId: string): HTMLElement | null {
   return document.querySelector<HTMLElement>(`[data-olay-id="${CSS.escape(olayId)}"]`);
 }
 
-/** Scrolls to the row and fades an accent highlight overlay (opacity-only). Without motion it stays tinted briefly then disappears. */
-/** Satıra kaydırır ve vurgu katmanını yalnızca opaklıkla söndürür. Hareketsiz kipte kısa süre boyalı kalıp kaybolur. */
-export function kaydirVeVurgula(el: HTMLElement) {
-  el.scrollIntoView({ block: "center", behavior: "instant" as ScrollBehavior });
+/** Fades an accent layer over the row (opacity-only). Without motion it stays tinted briefly then disappears. */
+/** Satırın üstünde bir vurgu katmanını yalnızca opaklıkla söndürür. Hareketsiz kipte kısa süre boyalı kalıp kaybolur. */
+export function vurgula(el: HTMLElement) {
   const katman = document.createElement("span");
   katman.setAttribute("aria-hidden", "true");
   katman.style.cssText =

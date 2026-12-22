@@ -1,24 +1,25 @@
 <!--
-  Members screen (design 22/06): filter chips (Tümü / Yöneticiler / Davetli / Yasaklı), an invite card with inline validation & retry,
-  and grouped member list (swipe left = Çıkar with confirmation / Yasakla where my power allows).
+  Members screen (design 22/06): filter chips (Tümü / Yöneticiler / Davetli / Yasaklı), who asks to join, "Kişi davet et" (`DavetEt`), and the
+  grouped member list (swipe left = Çıkar with confirmation / Yasakla where my power allows; an invitation can be taken back).
   Centered readable column on wide desktop screens; full-screen layer inside the room (Android back closes it).
-  Üyeler ekranı (tasarım 22/06): süzgeç çipleri (Tümü / Yöneticiler / Davetli / Yasaklı), satır içi doğrulama ve yeniden dene destekli
-  davet kartı ve gruplu üye listesi (sola kaydır = onaylı Çıkar / Yasakla, yetkim izin veriyorsa).
+  Üyeler ekranı (tasarım 22/06): süzgeç çipleri (Tümü / Yöneticiler / Davetli / Yasaklı), katılmak isteyenler, "Kişi davet et" (`DavetEt`) ve
+  gruplu üye listesi (sola kaydır = onaylı Çıkar / Yasakla, yetkim izin veriyorsa; davet geri çekilebilir).
   Geniş masaüstü ekranlarda ortalı okunur sütun; oda içinde tam ekran katman (Android geri tuşu kapatır).
 -->
 <script lang="ts">
   import { onDestroy, onMount } from "svelte";
   import type { Uye } from "../api/tipler";
   import Baslik from "../bilesenler/Baslik.svelte";
-  import BosDurum, { hataCoz, zamanAsimli, type FormHata } from "../bilesenler/BosDurum.svelte";
+  import BosDurum, { hataCoz, zamanAsimli } from "../bilesenler/BosDurum.svelte";
+  import DavetEt from "../bilesenler/DavetEt.svelte";
   import Ikon from "../bilesenler/Ikon.svelte";
   import SilOnay from "../bilesenler/SilOnay.svelte";
   import UyeSatiri from "../bilesenler/UyeSatiri.svelte";
   import YasaklaPenceresi from "../bilesenler/YasaklaPenceresi.svelte";
   import { bildirim } from "../durum/bildirim.svelte";
   import { gezinme } from "../durum/gezinme.svelte";
+  import { istekler } from "../durum/istekler.svelte";
   import { kullaniciKartiAc } from "../durum/kullaniciKarti.svelte";
-  import { oturum } from "../durum/oturum.svelte";
   import { rolAdi, uyeler } from "../durum/uyeler.svelte";
   import { artanSinir } from "../ertele.svelte";
   import { kayCik, kayGir } from "../gecis";
@@ -30,9 +31,6 @@
   type Sekme = "tumu" | "yonetici" | "davetli" | "yasakli";
   let sekme = $state<Sekme>("tumu");
   let davetAcik = $state(false);
-  let davetKimlik = $state("");
-  let davetHata = $state<FormHata | null>(null);
-  let mesgul = $state(false);
   let islemMesgul = $state(false);
   let cikarHedef = $state<Uye | null>(null);
   let yasaklanacak = $state<Uye | null>(null);
@@ -59,6 +57,11 @@
   const sinir = artanSinir({ toplam: () => gorunen.length, ilk: 20, adim: 40, sure: "--sure-ekran" });
   const gorunenDilim = $derived(gorunen.slice(0, sinir.deger));
   const yasakSekmesi = $derived(yasaklilar.length > 0 || !!yetki?.yasaklayabilir);
+  const kapidakiler = $derived(istekler.kapidakiler(odaId));
+  // The last invitation was answered or taken back: its tab is gone, so is the reason to stand on it. · Son davet yanıtlandı ya da geri çekildi: sekmesi kalktı, üstünde durmanın nedeni de.
+  $effect(() => {
+    if (sekme === "davetli" && davetliler.length === 0 && !d.yukleniyor) sekme = "tumu";
+  });
 
   // Skeleton only after 400 ms of waiting so cached/local rooms never flash shimmer rows.
   // Hızlı yerel okumalarda parıltı yanıp sönmesin diye iskeleti yalnızca 400 ms sonra göster.
@@ -71,41 +74,6 @@
     const z = setTimeout(() => (iskeletZamani = true), 400);
     return () => clearTimeout(z);
   });
-
-  async function davetGonder() {
-    if (mesgul) return;
-    const k = davetKimlik.trim();
-    if (!k) {
-      davetHata = { metin: t("ayarlar.hataKimlikBos"), tekrarlanabilir: false };
-      return;
-    }
-    if (!/^@[^:\s]+:[^\s]+$/.test(k)) {
-      davetHata = { metin: t("uyeler.davetGecersiz"), tekrarlanabilir: false };
-      return;
-    }
-    if (k.toLowerCase() === oturum.ben?.kullaniciId.toLowerCase()) {
-      davetHata = { metin: t("ayarlar.hataKendinDavet"), tekrarlanabilir: false };
-      return;
-    }
-    mesgul = true;
-    davetHata = null;
-    try {
-      await zamanAsimli(uyeler.davet(odaId, k));
-      if (kapandi) return;
-      bildirim.goster(t("uyeler.davetGonderildi"), 2500, { tur: "tamam" });
-      davetKimlik = "";
-      davetAcik = false;
-    } catch (err) {
-      if (!kapandi) davetHata = hataCoz(err);
-    } finally {
-      mesgul = false;
-    }
-  }
-
-  function davetEt(e: SubmitEvent) {
-    e.preventDefault();
-    void davetGonder();
-  }
 
   async function yap(f: () => Promise<unknown>, tamam: string) {
     if (islemMesgul) return;
@@ -122,7 +90,7 @@
 </script>
 
 <div class="ekran" in:kayGir|global out:kayCik|global use:geriKaydir={{ etkin: () => gezinme.katmanUstteMi(katman), geri: () => gezinme.katmanKapat(katman) }}>
-  <Baslik baslik="{t('uyeler.baslik')} {katilmis.length || ''}" geri={() => gezinme.katmanKapat(katman)} {kenar} />
+  <Baslik baslik={t("uyeler.baslik")} sayi={katilmis.length} geri={() => gezinme.katmanKapat(katman)} {kenar} />
   <div class="hapler" role="group" aria-label={t("uyeler.baslik")}>
     <button type="button" class="hap" class:aktif={sekme === "tumu"} onclick={() => (sekme = "tumu")}>{t("uyeler.tumu")}</button>
     <button type="button" class="hap" class:aktif={sekme === "yonetici"} onclick={() => (sekme = "yonetici")}>{t("uyeler.yoneticiler")}{#if yoneticiler.length}<span class="sayi">{yoneticiler.length}</span>{/if}</button>
@@ -131,44 +99,22 @@
   </div>
 
   <div class="ay-icerik" onscroll={(e) => (kenar = e.currentTarget.scrollTop > 0)}>
-    {#if yetki?.davetEdebilir && sekme !== "yasakli"}
+    {#if sekme !== "yasakli" && (yetki?.davetEdebilir || kapidakiler.length > 0)}
       <section class="ay-bolum">
         <div class="ay-kart">
-          <button type="button" class="ay-satir dugme" data-dalga onclick={() => { davetAcik = !davetAcik; davetHata = null; }}>
-            <span class="ay-simge" style:--r="var(--tas-safir)"><Ikon ad="kisiEkle" boyut={20} /></span>
-            <span class="ay-metin"><strong>{t("uyeler.davetEt")}</strong></span>
-            <Ikon ad={davetAcik ? "kapat" : "artik"} boyut={20} />
-          </button>
-          {#if davetAcik}
-            <form class="davet-govde" onsubmit={davetEt} novalidate>
-              <div class="davet-satir">
-                <span class="alan-kutu davet-girdi" class:hatali={!!davetHata}>
-                  <input
-                    bind:value={davetKimlik}
-                    disabled={mesgul}
-                    placeholder={t("uyeler.davetYer")}
-                    aria-label={t("uyeler.davetEt")}
-                    autocapitalize="off"
-                    autocomplete="off"
-                    spellcheck="false"
-                    oninput={() => (davetHata = null)}
-                  />
-                </span>
-                <button class="buton birincil kucuk" type="submit" disabled={mesgul}>
-                  {#if mesgul}<span class="yuklenme"></span>{/if}{t("uyeler.davetGonder")}
-                </button>
-              </div>
-              {#if davetHata}
-                <div class="alan-hata-kutu" role="alert">
-                  <span class="alan-hata-metin"><Ikon ad="uyari" boyut={16} /><span>{davetHata.metin}</span></span>
-                  {#if davetHata.tekrarlanabilir}
-                    <div class="alan-hata-eylem">
-                      <button type="button" class="buton metin" disabled={mesgul} onclick={() => void davetGonder()}>{t("eylem.yenidenDene")}</button>
-                    </div>
-                  {/if}
-                </div>
-              {/if}
-            </form>
+          {#if kapidakiler.length > 0}
+            <button type="button" class="ay-satir dugme" data-dalga onclick={() => istekler.ac()}>
+              <span class="ay-simge"><Ikon ad="kapi" boyut={20} /></span>
+              <span class="ay-metin"><strong>{kapidakiler.length === 1 ? t("istek.kapidaTek", { ad: kapidakiler[0].ad }) : t("istek.bekleyenKisi", { n: kapidakiler.length })}</strong></span>
+              <Ikon ad="sagOk" boyut={20} />
+            </button>
+          {/if}
+          {#if yetki?.davetEdebilir}
+            <button type="button" class="ay-satir dugme" data-dalga onclick={() => (davetAcik = true)}>
+              <span class="ay-simge"><Ikon ad="kisiEkle" boyut={20} /></span>
+              <span class="ay-metin"><strong>{t("uyeler.davetEt")}</strong></span>
+              <Ikon ad="sagOk" boyut={20} />
+            </button>
           {/if}
         </div>
       </section>
@@ -202,15 +148,19 @@
       <section class="ay-bolum">
         <div class="ay-kart">
           {#each gorunenDilim as u (u.kullaniciId)}
-            {#if sekme === "yasakli"}
+            {@const yasakli = u.uyelik === "ban" && uyeler.yasagiKaldirabilir(odaId, u)}
+            {#if yasakli || uyeler.davetiCekebilir(odaId, u)}
               <UyeSatiri uye={u} sec={() => kullaniciKartiAc(u.kullaniciId, odaId, u.ad, u.avatarMxc)}>
                 {#snippet sag()}
                   <button
                     type="button"
                     class="buton cizgili kucuk"
                     disabled={islemMesgul}
-                    onclick={(e) => { e.stopPropagation(); void yap(() => uyeler.yasagiKaldir(odaId, u.kullaniciId), t("uyeler.yasagiKaldirildi")); }}
-                  >{t("uyeler.yasagiKaldir")}</button>
+                    onclick={() => {
+                      if (yasakli) void yap(() => uyeler.yasagiKaldir(odaId, u.kullaniciId), t("uyeler.yasagiKaldirildi"));
+                      else void yap(() => uyeler.cikar(odaId, u.kullaniciId), t("davet.geriCekildi"));
+                    }}
+                  >{t(yasakli ? "uyeler.yasagiKaldir" : "istek.geriCek")}</button>
                 {/snippet}
               </UyeSatiri>
             {:else}
@@ -230,6 +180,8 @@
     {/if}
   </div>
 </div>
+
+{#if davetAcik}<DavetEt {odaId} onkapat={() => (davetAcik = false)} />{/if}
 
 {#if cikarHedef}
   {@const hedef = cikarHedef}
@@ -262,7 +214,4 @@
   .hap.aktif { background: color-mix(in srgb, var(--vurgu) 18%, var(--zemin)); color: var(--vurgu); font-weight: 600; }
   .sayi { color: var(--yazi-2); font-weight: 400; }
   .hap.aktif .sayi { color: inherit; }
-  .davet-govde { display: grid; gap: 10px; padding: 12px 14px; }
-  .davet-satir { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-  .davet-girdi { flex: 1 1 11rem; min-height: 48px; background: var(--yuzey-1); }
 </style>

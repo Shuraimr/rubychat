@@ -1,6 +1,6 @@
-# Every push to main and every pull request: type check and production build of the interface (fast, no Rust).
+# Every push to main and every pull request: type check, small tests and production build of the interface (fast; Rust is in arka-uc.yml).
 # A broken push shows up on GitHub at once instead of at release time.
-# main'e her push ve her çekme isteği: arayüzün tip denetimi ve yayın derlemesi (hızlı, Rust yok).
+# main'e her push ve her çekme isteği: arayüzün tip denetimi, küçük denemeleri ve yayın derlemesi (hızlı; Rust arka-uc.yml'de).
 # Bozuk bir push sürüm anında değil, hemen GitHub'da görünür.
 name: Denetim
 
@@ -11,7 +11,7 @@ on:
 
 jobs:
   on-yuz:
-    name: Ön yüz (svelte-check + vite build)
+    name: Ön yüz (svelte-check + denemeler + vite build)
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -21,4 +21,5 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
+      - run: npm test
       - run: npm run build

@@ -3,8 +3,11 @@ export const trDuzen = {
   "kesfet.dizinAraYer": "Dizinde ara ya da #adres:sunucu yaz",
   "kesfet.herkeseAcik": "Herkese açık",
   "kesfet.gecmisGorulur": "Geçmiş görülebilir",
-  "yeniMenu.olustur": "OLUŞTUR",
-  "yeniMenu.katil": "KATIL",
+  "yeniMenu.olustur": "Oluştur",
+  "yeniMenu.katil": "Katıl",
   "yeniMenu.adresleKatil": "Adresle katıl",
   "yeniMenu.geri": "Menüye dön",
+  "serit.klasor": "Son sohbetler",
+  "serit.klasorAc": "Son sohbetleri göster",
+  "serit.klasorKapat": "Son sohbetleri gizle",
 } as const;

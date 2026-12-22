@@ -4,7 +4,6 @@ export const trG = {
   "klavye.kipNormal": "NORMAL",
   "klavye.kipAra": "ARA",
   "klavye.kipKomut": "KOMUT",
-  "klavye.kipYazma": "YAZMA",
   "klavye.komutYer": "Komut yaz (q, ayarlar, yeni, ara…)",
   "klavye.komutEtiket": "Komut satırı",
   "klavye.komutBilinmiyor": "Bilinmeyen komut: :{k}",

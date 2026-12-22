@@ -6,7 +6,7 @@
 -->
 <script lang="ts">
   import { onMount } from "svelte";
-  import { odaSabitle, okunduIsaretle } from "../api/komutlar";
+  import { odaBildirimModuYaz, odaSabitle, odaSesiniAc, okunduIsaretle, okunmadiIsaretle } from "../api/komutlar";
   import BaglamMenusu, { type MenuEylemi } from "../bilesenler/BaglamMenusu.svelte";
   import { bildirim } from "../durum/bildirim.svelte";
   import AltSayfa from "../bilesenler/AltSayfa.svelte";
@@ -19,20 +19,20 @@
   import KlasorSekmeleri, { type Sekme } from "../bilesenler/KlasorSekmeleri.svelte";
   import { tercihler } from "../durum/tercihler.svelte";
   import { klavye } from "../klavyeKisayol.svelte";
+  import { hataBildir } from "../mesaj/eylemler";
   import Maskot from "../bilesenler/Maskot.svelte";
   import SohbetSatiri from "../bilesenler/SohbetSatiri.svelte";
   import Sayfalayici from "../bilesenler/Sayfalayici.svelte";
   import SohbetAramasi from "./SohbetAramasi.svelte";
-  import YeniSohbet from "../bilesenler/YeniSohbet.svelte";
+  import YeniSayfalar from "../bilesenler/YeniSayfalar.svelte";
   import type { YeniSayfa } from "../bilesenler/YeniMenusu.svelte";
-  import OdaKesfet from "../bilesenler/OdaKesfet.svelte";
-  import OdaOlustur from "../bilesenler/OdaOlustur.svelte";
   import { alanlar } from "../durum/alanlar.svelte";
   import { duzen } from "../durum/duzen.svelte";
   import { gezinme } from "../durum/gezinme.svelte";
   import { altKaydirma, kabuk } from "../durum/kabuk.svelte";
   import { istekler } from "../durum/istekler.svelte";
   import Avatar from "../bilesenler/Avatar.svelte";
+  import { sohbetRenk } from "../kisiRenk";
   import { odalar, type Siralama, type Suzgec } from "../durum/odalar.svelte";
   import { onYukle } from "../durum/onYukle.svelte";
   import { sohbetChipleri, type SekmeId } from "../durum/sohbetChipleri.svelte";
@@ -70,14 +70,26 @@
     else gezinme.odaAc(odaId);
   }
 
-  // Long press on a row: pin it (quick switcher, top of the list) · Satıra uzun bas: sabitle (hızlı geçiş, listenin başı)
+  // Long press (right click) on a row: pin, read / unread, mute · Satıra uzun bas (sağ tık): sabitle, okundu / okunmadı, sessiz
   let menu = $state<{ x: number; y: number; eylemler: MenuEylemi[] } | null>(null);
   function odaMenusu(odaId: string, x: number, y: number) {
     const o = odalar.liste.find((x) => x.id === odaId);
     if (!o || o.davet) return;
     const eylemler: MenuEylemi[] = [{ ikon: "sabitle", etiket: t(o.sabit ? "sohbetler.sabitKaldir" : "sohbetler.sabitle"), calistir: () => void odaSabitle(o.id, !o.sabit).catch(() => bildirim.goster(t("sohbetler.sabitHata"), 4000, { tur: "hata" })) }];
-    if (o.okunmamis > 0) eylemler.push({ ikon: "onay", etiket: t("sohbetler.okundu"), calistir: () => void okunduIsaretle(o.id).catch(() => {}) });
+    if (o.okunmamis > 0) eylemler.push({ ikon: "onay", etiket: t("sohbetler.okundu"), calistir: () => void okunduIsaretle(o.id).catch(hataBildir) });
+    else eylemler.push({ ikon: "okunmadi", etiket: t("liste.okunmadiYap"), calistir: () => okunmadiYap(o.id) });
+    eylemler.push(
+      o.sessiz
+        ? { ikon: "zil", etiket: t("liste.sesiAc"), calistir: () => void odaSesiniAc(o.id).catch(hataBildir) }
+        : { ikon: "zilKapali", etiket: t("liste.sessizeAl"), calistir: () => void odaBildirimModuYaz(o.id, "sessiz").catch(hataBildir) },
+    );
     menu = { x, y, eylemler };
+  }
+  /** "I will come back to it": a room that stays open beside the list would read itself again at once, so it is closed. */
+  /** "Buna döneceğim": listenin yanında açık kalan oda kendini hemen yeniden okundu yapardı; bu yüzden kapanır. */
+  function okunmadiYap(odaId: string) {
+    if (gezinme.acikOdaId === odaId) gezinme.odaKapat();
+    void okunmadiIsaretle(odaId).catch(hataBildir);
   }
 
   /** Reports visible room ids to the preloader after scrolling settles (~250 ms debounce, passive scroll). */
@@ -268,7 +280,7 @@
               {/if}
               {#if odalar.davetler.length > 0 && id === "tumu"}
                 <button class="istek-karti" data-dalga onclick={() => istekler.ac()}>
-                  <span class="yuzler">{#each odalar.davetler.slice(0, 3) as d (d.id)}<Avatar harf={d.avatarHarf} mxc={d.avatarMxc} boyut={36} />{/each}</span>
+                  <span class="yuzler">{#each odalar.davetler.slice(0, 3) as d (d.id)}<Avatar harf={d.avatarHarf} mxc={d.avatarMxc} boyut={32} anahtar={sohbetRenk(d)} />{/each}</span>
                   <span class="izin-metin"><b>{t("istek.baslik")}</b><small>{odalar.davetler.length === 1 ? t("istek.kartTek", { ad: odalar.davetler[0].ad }) : t("istek.kart", { n: odalar.davetler.length })}</small></span>
                   <span class="rozet">{odalar.davetler.length}</span>
                 </button>
@@ -311,7 +323,7 @@
 </div>
 
 {#if menu}<BaglamMenusu x={menu.x} y={menu.y} eylemler={menu.eylemler} onkapat={() => (menu = null)} />{/if}
-{#if yeniSayfa === "kisi"}<YeniSohbet onkapat={() => (yeniSayfa = null)} />{:else if yeniSayfa === "kesfet"}<OdaKesfet onkapat={() => (yeniSayfa = null)} />{:else if yeniSayfa}<OdaOlustur tur={yeniSayfa} onkapat={() => (yeniSayfa = null)} />{/if}
+<YeniSayfalar sayfa={yeniSayfa} onkapat={() => (yeniSayfa = null)} />
 
 {#if cipDuzenle}
   <AltSayfa baslik={t("sohbetler.cipBaslik")} onkapat={() => (cipDuzenle = false)}>
@@ -357,8 +369,6 @@
   .ust { height: 4.25rem; display: flex; align-items: center; gap: 12px; padding: 0 .75rem 0 1rem; transition: opacity var(--sure-orta) var(--egri-cikis); }
   .basliklar { flex: 1; min-width: 0; display: grid; }
   h1 { min-width: 0; font-family: var(--baslik-tipi); font-size: 1.625rem; line-height: 1.2; font-weight: 700; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  /* The title floats over the list: a soft halo in the background colour keeps it readable. · Başlık listenin üstünde yüzer: zemin renginde yumuşak bir hale okunur kılar. */
-  h1, .ozet { text-shadow: 0 0 3px var(--zemin), 0 0 10px var(--zemin), 0 1px 14px var(--zemin); padding: 0 .25rem; margin: 0 -.25rem; }
   .ozet { font-size: .8125rem; line-height: 1.35; color: var(--yazi-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .ozet.var { color: var(--vurgu); font-weight: 500; }
   .tepsi-satir { display: flex; align-items: center; min-width: 0; }
@@ -385,13 +395,13 @@
   }
   @media (prefers-color-scheme: light) {
     :global(:root:not([data-tema="koyu"])) .tepe.yuzen {
-      --yuzen-parlak: color-mix(in srgb, var(--yuzey-3) 90%, transparent);
-      --yuzen-ic: color-mix(in srgb, var(--yuzey-3) 60%, transparent);
+      --yuzen-parlak: color-mix(in srgb, var(--yuzey-ust) 90%, transparent);
+      --yuzen-ic: color-mix(in srgb, var(--yuzey-ust) 60%, transparent);
     }
   }
   :global(:root[data-tema="acik"]) .tepe.yuzen {
-    --yuzen-parlak: color-mix(in srgb, var(--yuzey-3) 90%, transparent);
-    --yuzen-ic: color-mix(in srgb, var(--yuzey-3) 60%, transparent);
+    --yuzen-parlak: color-mix(in srgb, var(--yuzey-ust) 90%, transparent);
+    --yuzen-ic: color-mix(in srgb, var(--yuzey-ust) 60%, transparent);
   }
   .tepe.yuzen.kompakt { transform: translate3d(0, calc(-1 * var(--ust-kay, 3.875rem)), 0); }
   .tepe.yuzen .ust-sar { padding-bottom: 6px; }
@@ -416,7 +426,6 @@
     padding: 0 0 0 .5rem;
   }
   .tepe.yuzen h1 { font-size: 1.75rem; }
-  .tepe.yuzen h1, .tepe.yuzen .ozet { text-shadow: none; padding: 0; margin: 0; }
   .tepe.yuzen .tepsi {
     pointer-events: auto;
     margin: 0;
@@ -445,7 +454,9 @@
   .istek-karti { width: calc(100% - 1.5rem); margin: 0 .75rem .5rem; min-height: 4rem; padding: .625rem 1rem; display: flex; align-items: center; gap: .75rem; text-align: left; background: var(--ton); color: var(--ton-ustu); border-radius: 1.5rem; }
   .istek-karti small { color: inherit; opacity: .85; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .yuzler { display: flex; flex: none; }
-  .yuzler > :global(* + *) { margin-left: -.75rem; }
+  /* Each face keeps its own colour and its whole letter; a light ring tells it from its neighbour and from the card, whose tones are as dark. · Her yüz kendi rengini ve bütün harfini korur; açık bir halka onu komşusundan ve tonu kendisi kadar koyu olan karttan ayırır. */
+  .yuzler > :global(*) { box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--ton-ustu) 32%, var(--ton)); }
+  .yuzler > :global(* + *) { margin-left: -.375rem; }
   .yukleniyor-maskot { display: grid; justify-items: center; gap: 4px; padding: 1rem 1.5rem .5rem; text-align: center; font-size: .875rem; color: var(--yazi-2); }
   .yukleniyor-maskot strong { color: var(--yazi); font-size: 1rem; }
   .iskelet { min-height: 4.5rem; padding: 0 1rem; display: flex; align-items: center; gap: .75rem; }

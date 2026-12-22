@@ -21,7 +21,11 @@
 //! Taşıma: gizli bilgileri hâlâ içeren eski bir `oturum.json`, sonraki açılışta arka uca taşınır.
 //! Dosyaya ve arka uca yalnızca `Kayit` dokunur.
 
-use std::path::{Path, PathBuf};
+use std::{
+    path::{Path, PathBuf},
+    sync::Mutex,
+    time::Duration,
+};
 
 use matrix_sdk::{
     authentication::{
@@ -38,6 +42,7 @@ use tokio::task::JoinHandle;
 use tracing::{info, warn};
 
 use crate::{
+    dil::sec,
     gizli_depo,
     hata::{Hata, Sonuc},
     tipler::Ben,
@@ -116,15 +121,32 @@ impl Kayit {
         }
     }
 
+    /// Through a temporary file that is private from its first byte: a crash or a full disk in the middle leaves the old session
+    /// readable, and in the fallback mode the secrets never sit in a file others can open, not even for a moment.
+    /// İlk baytından itibaren özel olan geçici bir dosya üzerinden: ortada çökme ya da dolu disk eski oturumu okunur bırakır; yedek
+    /// kipte de gizli bilgiler bir an bile başkasının açabileceği bir dosyada durmaz.
     fn dosya_yaz(veri: &Path, d: &Dosya) -> Sonuc<()> {
+        use std::io::Write;
+        /// Two saves (a token refresh and a login) must not meet on the temporary file. · İki kayıt (belirteç yenileme ve giriş) geçici dosyada karşılaşmamalı.
+        static YAZMA: Mutex<()> = Mutex::new(());
+        let _sira = YAZMA.lock().unwrap_or_else(|e| e.into_inner());
         std::fs::create_dir_all(veri)?;
-        let yol = Self::yol(veri);
-        std::fs::write(&yol, serde_json::to_vec_pretty(d)?)?;
+        let gecici = veri.join(format!("{OTURUM_DOSYASI}.yeni"));
+        // One left by a crash would keep its old mode: the mode below only applies to a file created now.
+        // Çökmeden kalan dosya eski iznini korurdu: aşağıdaki izin yalnızca şimdi oluşturulan dosyaya uygulanır.
+        let _ = std::fs::remove_file(&gecici);
+        let mut secenek = std::fs::OpenOptions::new();
+        secenek.write(true).create_new(true);
         #[cfg(unix)]
         {
-            use std::os::unix::fs::PermissionsExt;
-            std::fs::set_permissions(&yol, std::fs::Permissions::from_mode(0o600))?;
+            use std::os::unix::fs::OpenOptionsExt;
+            secenek.mode(0o600);
         }
+        let mut dosya = secenek.open(&gecici)?;
+        dosya.write_all(&serde_json::to_vec_pretty(d)?)?;
+        dosya.sync_all()?;
+        drop(dosya);
+        std::fs::rename(&gecici, Self::yol(veri))?;
         Ok(())
     }
 
@@ -202,6 +224,7 @@ impl Kayit {
         let _ = std::fs::remove_dir_all(veri.join(DEPO_KLASORU));
         let _ = std::fs::remove_dir_all(veri.join(DIZIN_KLASORU));
         let _ = std::fs::remove_file(veri.join(SLIDING_DOSYASI));
+        let _ = std::fs::remove_dir_all(veri.join(BEKLEME_KLASORU));
         if let Err(e) = gizli_depo::varsayilan().sil(&anahtar(veri)) {
             warn!("gizli depodan silinemedi: {e}");
         }
@@ -210,7 +233,10 @@ impl Kayit {
     /// Runs `yukle` on the blocking pool because both file I/O and the OS secret backend (D-Bus / JNI) block.
     /// Hem dosya G/Ç hem de işletim sistemi gizli deposu (D-Bus / JNI) blokladığı için `yukle`'yi blocking havuzunda çalıştırır.
     async fn yukle_async(veri: PathBuf) -> Sonuc<Option<(Kayit, String)>> {
-        tokio::task::spawn_blocking(move || Self::yukle(&veri))
+        tokio::task::spawn_blocking(move || {
+            yarim_girisi_topla(&veri);
+            Self::yukle(&veri)
+        })
             .await
             .map_err(|e| Hata::Depolama(e.to_string()))?
     }
@@ -228,6 +254,141 @@ impl Kayit {
     async fn sil_async(veri: PathBuf) {
         let _ = tokio::task::spawn_blocking(move || Self::sil(&veri)).await;
     }
+}
+
+/// Everything one session keeps in its data folder. `oturum.json` comes first on purpose: it is what makes a session visible, so it
+/// leaves first and returns last (see `OncekiOturum`).
+/// Bir oturumun veri klasöründe tuttuğu her şey. `oturum.json` bilerek başta: oturumu görünür kılan odur; ilk o gider, en son o döner
+/// (bkz. `OncekiOturum`).
+const OTURUM_PARCALARI: [&str; 4] = [OTURUM_DOSYASI, DEPO_KLASORU, DIZIN_KLASORU, SLIDING_DOSYASI];
+/// Where the previous session waits while a new login is tried. · Yeni giriş denenirken önceki oturumun beklediği yer.
+const BEKLEME_KLASORU: &str = "onceki-oturum";
+
+/// The session that was here before a login attempt. It is moved aside, not deleted, until the login has really succeeded: a wrong
+/// password, a dropped connection or a crash in the middle must not cost the person their message keys. (The login screen can appear
+/// over a healthy session: a locked keyring or a full disk at start-up is enough.)
+/// Giriş denemesinden önce burada olan oturum. Giriş gerçekten başarılı olana dek silinmez, kenara alınır: yanlış şifre, kopan bağlantı
+/// ya da ortadaki bir çökme kişiye mesaj anahtarlarını kaybettirmemeli. (Giriş ekranı sağlam bir oturumun üstünde de çıkabilir:
+/// açılışta kilitli anahtarlık ya da dolu disk yeter.)
+struct OncekiOturum {
+    veri: PathBuf,
+    /// The old secrets: a login that fails late may already have written its own under the same key.
+    /// Eski gizli bilgiler: geç başarısız olan bir giriş kendininkini aynı anahtara çoktan yazmış olabilir.
+    gizli: Option<String>,
+    var: bool,
+}
+
+impl OncekiOturum {
+    fn kenara_al(veri: &Path) -> Sonuc<Self> {
+        yarim_girisi_topla(veri);
+        if !veri.join(OTURUM_DOSYASI).exists() {
+            // No session, at most scraps of one that never finished. · Oturum yok, olsa olsa hiç bitmemiş birinin kırıntıları.
+            Kayit::sil(veri);
+            return Ok(Self { veri: veri.to_owned(), gizli: None, var: false });
+        }
+        let gizli = gizli_depo::varsayilan().oku(&anahtar(veri)).ok().flatten();
+        let bekleme = veri.join(BEKLEME_KLASORU);
+        std::fs::create_dir_all(&bekleme)?;
+        for parca in OTURUM_PARCALARI {
+            let kaynak = veri.join(parca);
+            if !kaynak.exists() {
+                continue;
+            }
+            if let Err(e) = std::fs::rename(&kaynak, bekleme.join(parca)) {
+                parcalari_geri_tasi(veri);
+                return Err(e.into());
+            }
+        }
+        Ok(Self { veri: veri.to_owned(), gizli, var: true })
+    }
+
+    async fn kenara_al_async(veri: PathBuf) -> Sonuc<Self> {
+        tokio::task::spawn_blocking(move || Self::kenara_al(&veri))
+            .await
+            .map_err(|e| Hata::Depolama(e.to_string()))?
+    }
+
+    /// The login is over: `basarili` drops the old session for good, otherwise everything goes back as it was.
+    /// Giriş bitti: `basarili` ise eski oturum temelli gider, değilse her şey eski yerine döner.
+    async fn bitir(self, basarili: bool) {
+        let _ = tokio::task::spawn_blocking(move || {
+            if basarili {
+                let _ = std::fs::remove_dir_all(self.veri.join(BEKLEME_KLASORU));
+            } else if !self.var {
+                Kayit::sil(&self.veri);
+            } else {
+                self.geri_koy();
+            }
+        })
+        .await;
+    }
+
+    fn geri_koy(&self) {
+        if let Some(eski) = &self.gizli {
+            let depo = gizli_depo::varsayilan();
+            let ad = anahtar(&self.veri);
+            if !matches!(depo.oku(&ad), Ok(Some(simdiki)) if simdiki == *eski) {
+                if let Err(e) = depo.yaz(&ad, eski) {
+                    warn!("önceki oturumun gizli bilgileri geri yazılamadı: {e}");
+                }
+            }
+        }
+        parcalari_geri_tasi(&self.veri);
+    }
+}
+
+/// Moves the waiting session back over whatever the failed login left. Stops at the first problem and keeps the rest waiting: without
+/// `oturum.json` (the last one) the next start tries again.
+/// Bekleyen oturumu, başarısız girişin bıraktıklarının üstüne geri taşır. İlk sorunda durur ve kalanı bekletir: `oturum.json` (sonuncusu)
+/// dönmediği sürece sonraki açılış yeniden dener.
+fn parcalari_geri_tasi(veri: &Path) {
+    let bekleme = veri.join(BEKLEME_KLASORU);
+    for parca in OTURUM_PARCALARI.iter().rev() {
+        let kaynak = bekleme.join(parca);
+        if !kaynak.exists() {
+            continue;
+        }
+        let hedef = veri.join(parca);
+        if hedef.is_dir() {
+            let _ = std::fs::remove_dir_all(&hedef);
+        } else {
+            let _ = std::fs::remove_file(&hedef);
+        }
+        if let Err(e) = std::fs::rename(&kaynak, &hedef) {
+            warn!("önceki oturumun parçası geri konamadı ({parca}): {e}");
+            return;
+        }
+    }
+    let _ = std::fs::remove_dir_all(&bekleme);
+}
+
+/// A login that was cut off (app killed, battery died) left the previous session waiting: bring it back, or drop it when the new
+/// session had already been saved. · Yarıda kesilen giriş (uygulama kapatıldı, pil bitti) önceki oturumu bekler bıraktı: geri getir; yeni
+/// oturum çoktan kaydedildiyse at.
+fn yarim_girisi_topla(veri: &Path) {
+    let bekleme = veri.join(BEKLEME_KLASORU);
+    if !bekleme.exists() {
+        return;
+    }
+    if veri.join(OTURUM_DOSYASI).exists() || !bekleme.join(OTURUM_DOSYASI).exists() {
+        let _ = std::fs::remove_dir_all(&bekleme);
+    } else {
+        info!("yarım kalmış giriş bulundu, önceki oturum geri konuyor");
+        parcalari_geri_tasi(veri);
+    }
+}
+
+/// Only this user may look inside: the search index holds decrypted text. · İçine yalnızca bu kullanıcı bakabilir: arama dizini çözülmüş metin tutar.
+fn klasoru_ozel_yap(yol: &Path) {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        if let Err(e) = std::fs::set_permissions(yol, std::fs::Permissions::from_mode(0o700)) {
+            warn!("veri klasörünün izni daraltılamadı: {e}");
+        }
+    }
+    #[cfg(not(unix))]
+    let _ = yol;
 }
 
 /// 32 random bytes as hex: the passphrase that encrypts the SQLite stores.
@@ -298,6 +459,7 @@ async fn istemci_kur(veri: &Path, parola: &str, sunucu: SunucuGirdisi<'_>) -> So
     let (depo, surum) = tokio::task::spawn_blocking(move || -> Sonuc<(PathBuf, VersionBuilder)> {
         let depo = veri_kopya.join(DEPO_KLASORU);
         std::fs::create_dir_all(&depo)?;
+        klasoru_ozel_yap(&veri_kopya);
         let surum = if oku { sliding_oku(&veri_kopya) } else { VersionBuilder::DiscoverNative };
         Ok((depo, surum))
     })
@@ -345,26 +507,33 @@ enum SunucuGirdisi<'a> {
 pub async fn sifreyle_giris(veri: &Path, sunucu: &str, kullanici: &str, sifre: &str) -> Sonuc<(Client, Ben)> {
     let (sunucu, kullanici) = girdiyi_ayir(sunucu, kullanici);
     if sunucu.is_empty() || kullanici.is_empty() || sifre.is_empty() {
-        return Err(Hata::Diger("sunucu, kullanıcı adı ve şifre gerekli".into()));
+        return Err(Hata::Diger(sec("sunucu, kullanıcı adı ve şifre gerekli", "server, user name and password are required").into()));
     }
-    // A leftover store from an old session must not mix with the new account.
-    // Eski oturumdan kalan depo yeni hesapla karışmasın.
-    Kayit::sil_async(veri.to_owned()).await;
+    // The old store must not mix with the new account, but it is only let go once the new one works.
+    // Eski depo yeni hesapla karışmamalı, ama ancak yenisi çalışınca bırakılır.
+    let onceki = OncekiOturum::kenara_al_async(veri.to_owned()).await?;
+    let sonuc = sifreyle_ac(veri, sunucu, &kullanici, sifre).await;
+    onceki.bitir(sonuc.is_ok()).await;
+    sonuc
+}
+
+/// In a login M_FORBIDDEN means "wrong name or password", not "no permission". · Girişte M_FORBIDDEN "ad ya da şifre yanlış" demektir, "izin yok" değil.
+fn giris_hatasi(e: matrix_sdk::Error) -> Hata {
+    match Hata::from(e) {
+        Hata::Yetki(m) => Hata::Giris(m),
+        baska => baska,
+    }
+}
+
+async fn sifreyle_ac(veri: &Path, sunucu: String, kullanici: &str, sifre: &str) -> Sonuc<(Client, Ben)> {
     let parola = rastgele_parola();
     let client = istemci_kur(veri, &parola, SunucuGirdisi::AdVeyaUrl(&sunucu)).await?;
-
     let auth = client.matrix_auth();
-    let sonuc = auth
-        .login_username(&kullanici, sifre)
+    auth.login_username(kullanici, sifre)
         .initial_device_display_name("rubychat")
         .send()
-        .await;
-    if let Err(e) = sonuc {
-        // Do not leave a half-created store behind. · Yarım kalmış depo bırakma.
-        drop(client);
-        Kayit::sil_async(veri.to_owned()).await;
-        return Err(e.into());
-    }
+        .await
+        .map_err(giris_hatasi)?;
 
     let oturum = auth.session().ok_or(Hata::OturumYok)?;
     let gizli_depo = Kayit {
@@ -401,22 +570,17 @@ pub async fn kesif_istemcisi(sunucu: &str) -> Sonuc<Client> {
 
 /// Turns tokens approved in the browser into this device's session. · Tarayıcıda onaylanan belirteçleri bu cihazın oturumu yapar.
 pub async fn oauth_giris(veri: &Path, sunucu_adi: &str, sunucu_url: &str, oturum: MatrixSession, istemci_id: String) -> Sonuc<(Client, Ben)> {
-    Kayit::sil_async(veri.to_owned()).await;
+    let onceki = OncekiOturum::kenara_al_async(veri.to_owned()).await?;
+    let sonuc = belirtecle_ac(veri, sunucu_adi, sunucu_url, oturum, istemci_id).await;
+    onceki.bitir(sonuc.is_ok()).await;
+    sonuc
+}
+
+async fn belirtecle_ac(veri: &Path, sunucu_adi: &str, sunucu_url: &str, oturum: MatrixSession, istemci_id: String) -> Sonuc<(Client, Ben)> {
     let parola = rastgele_parola();
-    // The server's sliding sync support is asked again (see `istemci_kur`: the remembered answer was just deleted). · Sunucunun sliding sync desteği yeniden sorulur (hatırlanan cevap az önce silindi).
-    let sonuc = async {
-        let client = istemci_kur(veri, &parola, SunucuGirdisi::Url(sunucu_url)).await?;
-        oturumu_ac(&client, oturum.clone(), Some(istemci_id.clone())).await?;
-        Ok::<_, Hata>(client)
-    }
-    .await;
-    let client = match sonuc {
-        Ok(c) => c,
-        Err(e) => {
-            Kayit::sil_async(veri.to_owned()).await;
-            return Err(e);
-        }
-    };
+    // The server's sliding sync support is asked again (see `istemci_kur`: the remembered answer was just set aside). · Sunucunun sliding sync desteği yeniden sorulur (hatırlanan cevap az önce kenara alındı).
+    let client = istemci_kur(veri, &parola, SunucuGirdisi::Url(sunucu_url)).await?;
+    oturumu_ac(&client, oturum.clone(), Some(istemci_id.clone())).await?;
     // Tokens may already have been refreshed while starting. · Belirteçler açılırken yenilenmiş olabilir.
     let oturum = suanki_oturum(&client).unwrap_or(oturum);
     let gizli_depo = Kayit {
@@ -453,11 +617,19 @@ pub async fn geri_yukle(veri: &Path) -> Sonuc<Option<(Client, Ben)>> {
     Ok(Some((client, ben)))
 }
 
+/// How long a logout waits for the server; the local data goes either way. Without a limit an offline logout hung on the SDK's own
+/// retries while every other session command waited behind it.
+/// Çıkışın sunucuyu bekleme süresi; yerel veri her durumda gider. Sınır yokken çevrimdışı çıkış SDK'nın kendi denemelerinde takılıyor,
+/// öteki bütün oturum komutları da arkasında bekliyordu.
+const CIKIS_BEKLEME: Duration = Duration::from_secs(8);
+
 /// Server logout (best effort) and wipe everything on disk.
 /// Sunucudan çıkış (elinden geleni yapar) ve diskteki her şeyi siler.
 pub async fn cikis(veri: &Path, client: &Client) {
-    if let Err(e) = client.logout().await {
-        warn!("sunucudan çıkış başarısız (yerel veri yine de silinecek): {e}");
+    match tokio::time::timeout(CIKIS_BEKLEME, client.logout()).await {
+        Ok(Ok(_)) => {}
+        Ok(Err(e)) => warn!("sunucudan çıkış başarısız (yerel veri yine de silinecek): {e}"),
+        Err(_) => warn!("sunucu çıkışa {} sn'de yanıt vermedi (yerel veri yine de silinecek)", CIKIS_BEKLEME.as_secs()),
     }
     Kayit::sil_async(veri.to_owned()).await;
 }

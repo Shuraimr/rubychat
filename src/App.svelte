@@ -10,7 +10,7 @@
 -->
 <script lang="ts">
   import { onMount, untrack } from "svelte";
-  import { alanaKatil, gizlilikAyarla, uygulamadanCik } from "./lib/api/komutlar";
+  import { gizlilikAyarla, uygulamadanCik } from "./lib/api/komutlar";
   import type { BulunanOda } from "./lib/api/tipler";
   import { masaustuLinux } from "./lib/pano";
   import { altYeriOlc } from "./lib/alt-yer";
@@ -26,6 +26,7 @@
   import BaglantiOnay from "./lib/bilesenler/BaglantiOnay.svelte";
   import OdaKesfet from "./lib/bilesenler/OdaKesfet.svelte";
   import OdaOnizlemeSayfasi from "./lib/bilesenler/OdaOnizlemeSayfasi.svelte";
+  import BosDurum, { hataCoz } from "./lib/bilesenler/BosDurum.svelte";
   import { matrisBaglanti, matrisBaglantiBaslat } from "./lib/durum/matrisBaglanti.svelte";
   import { kabuk } from "./lib/durum/kabuk.svelte";
   import { sohbetChipleri } from "./lib/durum/sohbetChipleri.svelte";
@@ -49,7 +50,7 @@
   import Ikon from "./lib/bilesenler/Ikon.svelte";
   import { duzen } from "./lib/durum/duzen.svelte";
   import { klavye, klavyeBaslat } from "./lib/klavyeKisayol.svelte";
-  import { perdeCik, perdeGir, sekmeGir } from "./lib/gecis";
+  import { cekmeceCik, cekmeceGir, perdeCik, perdeGir, sekmeGir } from "./lib/gecis";
   import Ray from "./lib/bilesenler/Ray.svelte";
   import Alanlar from "./lib/ekranlar/Alanlar.svelte";
   import Giris from "./lib/ekranlar/Giris.svelte";
@@ -67,7 +68,8 @@
   import { bildirimMerkezi } from "./lib/durum/bildirimMerkezi.svelte";
   import { gezinme, type Sekme } from "./lib/durum/gezinme.svelte";
   import { guncelleme } from "./lib/durum/guncelleme.svelte";
-  import { istekAc, istekler } from "./lib/durum/istekler.svelte";
+  import { istekler } from "./lib/durum/istekler.svelte";
+  import { bulunanaGir, odayaGir } from "./lib/durum/odayaGir.svelte";
   import { kurulum, kurulumRaporuAc } from "./lib/durum/kurulum.svelte";
   import { odalar } from "./lib/durum/odalar.svelte";
   import { oturum } from "./lib/durum/oturum.svelte";
@@ -87,7 +89,6 @@
   // Selected directory room preview shown in the desktop room column while on the Explore tab.
   // Keşfet sekmesindeyken masaüstü oda sütununda gösterilen seçili dizin odası önizlemesi.
   let kesfetSecili = $state<{ oda: BulunanOda; sunucu: string } | null>(null);
-  let kesfetKatiliyorId = $state<string | null>(null);
   const kesfetAcik = $derived(gezinme.sekme === "kesfet");
   const doluListe = $derived(duzen.kompakt && !kesfetAcik && !gezinme.acikOdaId && !gezinme.odaAyar);
   // Holds the list mounted across the single render between wide→compact transition and duzen's effect settling.
@@ -97,6 +98,12 @@
   // Skip the scrim outro when leaving compact mode so it never dims the restored rail and list column.
   // Kompakt kipten çıkarken perde çıkış animasyonunu atla; geri gelen ray ve liste sütununu karartmasın.
   const cekmecePerdeCik = (n: Element) => (duzen.kompakt ? perdeCik(n) : { duration: 0 });
+  // Not an `in:` transition: coming from Explore the column is already in the page and only becomes a drawer.
+  // `in:` geçişi değil: Keşfet'ten gelirken sütun zaten sayfadadır, yalnızca çekmeceye dönüşür.
+  let listeSutunu: HTMLElement | undefined = $state();
+  $effect(() => {
+    if (cekmeceAcik && listeSutunu) cekmeceGir(listeSutunu);
+  });
 
   let oncekiKompaktPre = untrack(() => duzen.kompakt);
   let oncekiListeAcikPre = untrack(() => gezinme.genis && !duzen.kompakt && !duzen.listeGizli);
@@ -158,34 +165,28 @@
     oncekiCekmece = cekmece;
   });
 
-  async function kesfetKatil(o: BulunanOda, sunucu: string) {
-    const ad = o.ad ?? o.adres ?? o.odaId;
-    if (o.uye) {
-      kesfetSecili = null;
-      if (o.alan) {
-        gezinme.sekmeSec("alanlar");
-        alanlar.ac(o.odaId, ad);
-      } else gezinme.odaAc(o.odaId);
-      return;
-    }
-    if (o.katilim === "kapi") {
-      istekAc({ kimlik: o.adres ?? o.odaId, ad, via: [sunucu] });
-      return;
-    }
-    kesfetKatiliyorId = o.odaId;
-    try {
-      const id = await alanaKatil(o.adres ?? o.odaId, [sunucu]);
-      kesfetSecili = null;
-      if (o.alan) {
-        gezinme.sekmeSec("alanlar");
-        alanlar.ac(id, ad);
-      } else gezinme.odaAc(id);
-    } catch (err) {
-      hataBildir(err);
-    } finally {
-      kesfetKatiliyorId = null;
-    }
+  // A tapped notification. An invitation has no conversation yet, so the requests open instead. After a cold start the room list may
+  // still be on its way: the room is opened at once and corrected when the list says it is an invitation.
+  // Dokunulan bildirim. Davetin henüz sohbeti yoktur, onun yerine istekler açılır. Soğuk açılışta oda listesi hâlâ yolda olabilir: oda
+  // hemen açılır, liste bunun bir davet olduğunu söyleyince düzeltilir.
+  let listeBekleyenOda = $state<string | null>(null);
+  function bildirimdenAc(id: string) {
+    const o = odalar.liste.find((x) => x.id === id);
+    if (o?.davet) return istekler.ac();
+    gezinme.odaAc(id);
+    listeBekleyenOda = o ? null : id;
   }
+  $effect(() => {
+    const id = listeBekleyenOda;
+    const o = id ? odalar.liste.find((x) => x.id === id) : undefined;
+    if (!o) return;
+    untrack(() => {
+      listeBekleyenOda = null;
+      if (!o.davet || gezinme.acikOdaId !== o.id) return;
+      gezinme.odaKapat();
+      istekler.ac();
+    });
+  });
 
   // Rare screens are fetched while idle after start, so even their first opening rarely shows a skeleton.
   // Seyrek ekranlar açılıştan sonra boştayken getirilir; ilk açılışlarında bile iskelet nadiren görünür.
@@ -264,6 +265,17 @@
     untrack(() => bildirimMerkezi.davetleriEsle(gelen));
   });
 
+  // A chat read anywhere (here, in the list, on another device) is read in the bell too. · Nerede okunursa okunsun (burada, listede, başka cihazda) sohbet zilde de okunur.
+  $effect(() => {
+    const liste = odalar.liste;
+    if (!oturum.ben || !odalar.ilkListeGeldi || odalar.onbellekten) return;
+    untrack(() => bildirimMerkezi.sohbetleriEsle(liste));
+  });
+  $effect(() => {
+    const id = gezinme.acikOdaId;
+    if (id) untrack(() => bildirimMerkezi.sohbetOkundu(id));
+  });
+
   // Start/stop room-list tracking with the login state. · Oda listesi izlemesini giriş durumuna göre başlat/durdur.
   $effect(() => {
     if (oturum.ben) {
@@ -292,18 +304,22 @@
       let bitti = false;
       untrack(() =>
         bildirimSistemiBaslat({
-          odaAc: (id) => gezinme.odaAc(id),
+          odaAc: bildirimdenAc,
           uygulamaIci: (b) => {
             // In-app banner follows Ayarlar › Bildirimler (on/off, preview, vibration). · Uygulama içi şerit Ayarlar › Bildirimler'i izler (aç/kapa, önizleme, titreşim).
             if (!tercihler.d.bildirimAcik) return;
             if (tercihler.d.bildirimTitresim) titret("dokunus");
-            const metin = tercihler.d.bildirimOnizleme ? b.metin : "";
-            const bahsetme = "bahsetme" in b && Boolean((b as { bahsetme?: unknown }).bahsetme);
-            bildirimMerkezi.ekle({
-              tur: bahsetme ? "bahsetme" : "mesaj",
+            if (b.istek) {
+              // Somebody waits at the door of a room: that lives in İstekler, not among the messages. · Biri bir odanın kapısında bekliyor: yeri mesajlar değil İstekler.
+              void istekler.yenile();
+              ustBildirim.goster(b);
+              return;
+            }
+            bildirimMerkezi.sohbetEkle({
+              bahsetme: b.bahsetme,
               baslik: b.gonderenAd || b.odaAd,
               baglam: b.odaAd,
-              metin: metin || t("ustBildirim.yeni"),
+              metin: tercihler.d.bildirimOnizleme ? b.metin : "",
               odaId: b.odaId,
               avatarMxc: b.avatarMxc,
               harf: (b.odaAd || b.gonderenAd).charAt(0).toUpperCase() || "#",
@@ -328,13 +344,13 @@
       gezinme.sifirla();
       alanlar.sifirla();
       kesfetSecili = null;
-      kesfetKatiliyorId = null;
       matrisBaglanti.kapat();
       zaman.bellekSil();
       onYukle.sil();
       kabuk.sifirla();
-      // Only wipe persisted notifications once session restore settled (not during the pre-restore splash). · Kalıcı bildirimleri yalnızca oturum geri yükleme bittikten sonra sil (açılış öncesi değil).
-      if (oturum.hazir) bildirimMerkezi.temizle();
+      // Only wipe persisted notifications once session restore settled (not during the pre-restore splash, nor when it merely failed).
+      // Kalıcı bildirimleri yalnızca oturum geri yükleme bittikten sonra sil (açılış öncesi ya da yalnızca başarısız olduğunda değil).
+      if (oturum.hazir && !oturum.acilmadi) bildirimMerkezi.temizle();
       // The next account must not see this one's emoji and sticker packs. · Sonraki hesap bunun emoji ve çıkartma paketlerini görmemeli.
       paketler.temizle();
     }
@@ -352,6 +368,18 @@
 {#if !oturum.hazir}
   <!-- Splash (fades over the app once it is drawn) only while the saved session is restored; cached rooms never wait behind it. · Açılış ekranı yalnızca kayıtlı oturum geri yüklenirken; önbellekteki odalar onun arkasında beklemez. -->
   <Acilis />
+{:else if !oturum.ben && oturum.acilmadi}
+  <main class="acilmadi">
+    <BosDurum
+      maskot="hata"
+      baslik={t("oturum.acilamadi")}
+      metin={t("oturum.acilamadiAlt", { neden: hataCoz(oturum.acilmadi).metin })}
+      eylem={oturum.mesgul ? t("oturum.deneniyor") : t("eylem.tekrarDene")}
+      onEylem={() => void oturum.yenidenAc()}
+      ikincil={t("oturum.yenidenGir")}
+      onIkincil={() => (oturum.acilmadi = null)}
+    />
+  </main>
 {:else if !oturum.ben && !tercihler.d.turGoruldu}
   <Tembel ad="tur" onbitir={ilkTurBitir} />
 {:else if !oturum.ben}
@@ -375,6 +403,8 @@
         {#if duzen.kompakt ? kesfetAcik || cekmeceAcik || doluListe : !duzen.listeGizli || kesfetAcik}
           <section
             class="liste-sutunu"
+            bind:this={listeSutunu}
+            out:cekmeceCik
             class:cekmece={cekmeceAcik}
             class:sohbet-cekmece={cekmeceAcik && gezinme.sekme === "sohbetler"}
             class:dolu={doluListe}
@@ -414,9 +444,9 @@
               <OdaOnizlemeSayfasi
                 gomulu
                 oda={kesfetSecili.oda}
-                mesgul={kesfetKatiliyorId === kesfetSecili.oda.odaId}
+                mesgul={!!odayaGir.suren[kesfetSecili.oda.odaId]}
                 onkatil={() => {
-                  if (kesfetSecili) void kesfetKatil(kesfetSecili.oda, kesfetSecili.sunucu);
+                  if (kesfetSecili) void bulunanaGir(kesfetSecili.oda, kesfetSecili.sunucu);
                 }}
                 onkapat={() => (kesfetSecili = null)}
               />
@@ -424,7 +454,10 @@
           {:else if gezinme.acikOdaId}
             {#key gezinme.acikOdaId}<Oda odaId={gezinme.acikOdaId} />{/key}
           {:else}
-            <div class="bos"><p>{t("oda.sec")}</p></div>
+            <!-- Explore has its own invitation: there is no chat list on the left there · Keşfet'in kendi daveti var: orada solda sohbet listesi yok -->
+            <div class="bos">
+              <BosDurum maskot="selam" baslik={t(kesfetAcik ? "kesfet.sec" : "oda.sec")} metin={t(kesfetAcik ? "kesfet.secAlt" : "oda.secAlt")} />
+            </div>
           {/if}
           {#if gezinme.odaAyar}
             {#key gezinme.odaAyar.odaId}<Tembel ad="odaAyarlari" hedef={gezinme.odaAyar}>{#snippet iskelet()}<AyarIskeleti />{/snippet}</Tembel>{/key}
@@ -449,7 +482,7 @@
           {/if}
         </section>
         <section class="oda-sutunu yatay-oda">
-          <div class="bos" aria-hidden={!!gezinme.acikOdaId || undefined} inert={!!gezinme.acikOdaId}><p>{t("oda.sec")}</p></div>
+          <div class="bos" aria-hidden={!!gezinme.acikOdaId || undefined} inert={!!gezinme.acikOdaId}><BosDurum maskot="selam" boyut={84} baslik={t("oda.sec")} /></div>
           {#if gezinme.acikOdaId}
             <div class="yatay-oda-katman" in:kayGir out:kayCik use:geriKaydir={{ etkin: () => gezinme.ustKatmanMi("oda"), geri: () => gezinme.odaKapat() }}>
               {#key gezinme.acikOdaId}<Oda odaId={gezinme.acikOdaId} />{/key}
@@ -501,8 +534,9 @@
     oda={matrisBaglanti.onizleme.oda}
     kimlik={matrisBaglanti.onizleme.kimlik}
     yukleniyor={matrisBaglanti.onizleme.yukleniyor}
-    onizlemeYok={matrisBaglanti.onizleme.hata}
-    mesgul={matrisBaglanti.onizleme.katiliyor}
+    sorun={matrisBaglanti.onizleme.sorun}
+    onyeniden={() => matrisBaglanti.yeniden()}
+    mesgul={!!odayaGir.suren[matrisBaglanti.girisKimligi]}
     onkatil={() => matrisBaglanti.katil()}
     onkapat={() => matrisBaglanti.kapat()}
   />
@@ -519,12 +553,13 @@
 <Bildirim />
 
 <style>
+  .acilmadi { height: 100%; display: grid; place-content: center; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
   .uygulama { height: 100%; display: flex; flex-direction: column; min-height: 0; }
   .kabuk { --serit-en: max(76px, 4.75rem); position: relative; flex: 1; min-height: 0; display: flex; overflow: hidden; }
   .liste-sutunu { position: relative; width: 360px; flex: none; min-width: 0; min-height: 0; overflow: hidden; border-right: 1px solid var(--kenar-ince); background: var(--zemin); display: flex; flex-direction: column; }
   @media (min-width: 1180px) { .liste-sutunu { width: 380px; } }
   /* Compact: the list slides over the room beside the strip; without a room it takes the room's place. · Kompakt: liste şeridin yanında odanın üstüne gelir; oda yoksa onun yerini alır. */
-  .liste-sutunu.cekmece { position: absolute; z-index: 5; top: 0; bottom: 0; left: var(--serit-en, 76px); width: min(380px, calc(100% - var(--serit-en, 76px) - 32px)); box-shadow: 8px 0 24px rgb(0 0 0 / .25); animation: cekmece-gel var(--sure-orta) var(--egri-ac); }
+  .liste-sutunu.cekmece { position: absolute; z-index: 5; top: 0; bottom: 0; left: var(--serit-en, 76px); width: min(380px, calc(100% - var(--serit-en, 76px) - 32px)); border: 1px solid color-mix(in srgb, var(--kenar) 65%, transparent); border-left: 0; border-radius: 0 1.25rem 1.25rem 0; box-shadow: var(--kat-2); }
   /* Drawer close button sits on the right side of the drawer header; leave space so header actions never collide. */
   /* Çekmece kapatma düğmesi çekmece başlığının sağında durur; başlık eylemleriyle çakışmaması için yer bırakılır. */
   .cekmece-kapat { position: absolute; z-index: 4; top: calc(env(safe-area-inset-top) + .75rem); right: .75rem; width: 44px; height: 44px; border-radius: 22px; display: inline-flex; align-items: center; justify-content: center; background: var(--yuzey-2); color: var(--yazi-2); }
@@ -532,7 +567,6 @@
   .cekmece-kapat:active { background: var(--yuzey-3); }
   .liste-sutunu.cekmece :global(header.ust), .liste-sutunu.cekmece :global(header.baslik) { padding-right: calc(.75rem + 44px + 8px); }
   :global([data-yogunluk="kompakt"]) .liste-sutunu.sohbet-cekmece > .cekmece-kapat { top: calc(env(safe-area-inset-top) + .5rem); }
-  @keyframes cekmece-gel { from { transform: translate3d(-32px, 0, 0); opacity: 0; } }
   .liste-sutunu.dolu { flex: 1; width: auto; border-right: 0; }
   .sekme-icerik { flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; }
   /* Compact Explore: permanent 400px directory column beside the strip (never a drawer). · Kompakt Keşfet: şeridin yanında kalıcı 400px dizin sütunu (çekmece değil). */
@@ -556,5 +590,5 @@
   .ekran[inert] :global(*) { animation-play-state: paused !important; }
   .ekran.itildi { transform: translate3d(-25%, 0, 0); }
   .ekran.dikey { --dock-yer: calc(96px + env(safe-area-inset-bottom)); }
-  .bos { flex: 1; display: flex; align-items: center; justify-content: center; color: var(--yazi-2); padding: 24px; text-align: center; }
+  .bos { flex: 1; display: flex; align-items: center; justify-content: center; }
 </style>

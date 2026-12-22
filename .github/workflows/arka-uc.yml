@@ -1,0 +1,49 @@
+# The backend: whenever the Rust code changes, compile it and run its unit tests. Nothing is built on the developer's machine, so without
+# this a compile error only showed up in the 25-minute release build, and the tests never ran at all.
+# Only the desktop build without native calls (feature `yerel-arama` needs a C++ toolchain and libwebrtc). Kotlin and the calls are covered by
+# the dry run of surum.yml.
+# Arka uç: Rust kodu her değiştiğinde derler ve birim denemelerini çalıştırır. Geliştirici makinesinde hiçbir şey derlenmez; bu iş olmadan
+# derleme hatası ancak 25 dakikalık sürüm derlemesinde görünüyordu, denemeler ise hiç çalışmıyordu.
+# Yalnızca yerel aramasız masaüstü derlemesi (`yerel-arama` özelliği C++ araçları ve libwebrtc ister). Kotlin'i ve aramaları surum.yml'nin
+# deneme çalışması kapsar.
+name: Arka uç
+
+on:
+  push:
+    branches: [main]
+    paths: ["src-tauri/**", "!src-tauri/gen/**", ".github/workflows/arka-uc.yml"]
+  pull_request:
+    paths: ["src-tauri/**", "!src-tauri/gen/**", ".github/workflows/arka-uc.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: arka-uc-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  denemeler:
+    name: Rust (derleme + denemeler)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: WebKitGTK, GStreamer ve D-Bus başlıkları
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libgtk-3-dev libsoup-3.0-dev librsvg2-dev \
+            libdbus-1-dev libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            src-tauri/target
+          key: arka-uc-${{ hashFiles('src-tauri/Cargo.lock') }}
+          restore-keys: arka-uc-
+      # Tauri looks for the built interface while compiling; the tests do not need its content. · Tauri derlerken arayüzün çıktısını arar; denemelere içeriği gerekmez.
+      - run: mkdir -p dist
+      # Cargo.toml optimizes the dependencies of dev builds; here compiling fast matters more. · Cargo.toml geliştirme derlemelerinde bağımlılıkları iyileştirir; burada hızlı derlemek daha önemli.
+      - run: cargo test --locked --lib --manifest-path src-tauri/Cargo.toml --config 'profile.dev.package."*".opt-level=0' --config 'profile.dev.debug=false'

@@ -11,7 +11,8 @@
     "check": "svelte-check --tsconfig ./tsconfig.json",
     "tauri": "cargo tauri",
     "apk": "sh araclar/apk.sh",
-    "apk:debug": "cargo tauri android build --debug --apk --target aarch64"
+    "apk:debug": "cargo tauri android build --debug --apk --target aarch64",
+    "test": "node araclar/deneme.mjs"
   },
   "devDependencies": {
     "@element-hq/element-call-embedded": "^0.28.2",

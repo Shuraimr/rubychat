@@ -61,6 +61,7 @@ class Gezinme {
   #sayac = 0;
   /** How many history.back() calls we made that have not produced their popstate yet · Yaptığımız ama popstate'i henüz gelmemiş history.back() sayısı */
   #geriBekleyen = 0;
+  #geriZaman: ReturnType<typeof setTimeout> | undefined;
   #bekleyenEklemeler: { id: number; ekle: () => void }[] = [];
   #odaKatmani = 0;
   #benAltKatmani = 0;
@@ -95,7 +96,14 @@ class Gezinme {
       if (this.#geriBekleyen > 0) {
         // Our own back(): the layer was already released, nothing to close. · Kendi back()'imiz: katman zaten bırakılmış, kapatılacak bir şey yok.
         this.#geriBekleyen--;
-        if (this.#geriBekleyen === 0) this.#ekleBosalt();
+        if (this.#geriBekleyen > 0) return;
+        // Did we come to rest on the entry of a layer that closed while another one was on top (room → another tab)? Step over it too,
+        // otherwise the user's next back press would do nothing visible. Waiting pushes go in after the last step.
+        // Üstünde başka katman varken kapanmış bir katmanın girdisinde mi durduk (oda → başka sekme)? Onu da atla; yoksa kullanıcının
+        // sonraki geri basışı görünür hiçbir şey yapmaz. Bekleyen eklemeler son adımdan sonra girer.
+        const kat = (history.state as { kat?: number } | null)?.kat ?? 0;
+        if (kat > 0 && !this.#katmanlar.some((k) => k.id === kat)) this.#geri();
+        else this.#ekleBosalt();
         return;
       }
       const s = history.state as { kat?: number; arama?: boolean } | null;
@@ -193,8 +201,14 @@ class Gezinme {
   #geri() {
     this.#geriBekleyen++;
     history.back();
-    // Safety net: if no popstate arrives (nothing to go back to), do not wait forever. · Güvenlik ağı: popstate gelmezse sonsuza dek bekleme.
-    setTimeout(() => {
+    // Safety net: if no popstate arrives (nothing to go back to), do not wait forever. One shared timer, restarted on every call:
+    // with one timer per call, an older one could fire while a newer back() was still travelling (slow phone, two quick page changes)
+    // and the next page's entry was then pushed too early.
+    // Güvenlik ağı: popstate gelmezse sonsuza dek bekleme. Tek ortak zamanlayıcı, her çağrıda yeniden başlar: çağrı başına bir
+    // zamanlayıcıyla eskisi, yeni bir back() hâlâ yoldayken dolabiliyor (yavaş telefon, peş peşe iki sayfa) ve sonraki sayfanın
+    // girdisi erken ekleniyordu.
+    clearTimeout(this.#geriZaman);
+    this.#geriZaman = setTimeout(() => {
       if (this.#geriBekleyen > 0) {
         this.#geriBekleyen = 0;
         this.#ekleBosalt();

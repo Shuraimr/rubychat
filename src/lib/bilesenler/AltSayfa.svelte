@@ -9,8 +9,8 @@
 <script lang="ts">
   import { onDestroy, onMount, untrack, type Snippet } from "svelte";
   import { asagiKaydir } from "../asagiKaydir";
-  import { acilirCik, acilirGir, capaKonumla, sonCapaAyrinti, type CapaAyrinti } from "../capa";
-  import { perdeCik, perdeGir, sayfaCik, sayfaGir } from "../gecis";
+  import { capaKonumla, sonCapaAyrinti, type CapaAyrinti } from "../capa";
+  import { menuCik, menuGir, perdeCik, perdeGir, sayfaCik, sayfaGir } from "../gecis";
   import { gezinme } from "../durum/gezinme.svelte";
   import { t } from "../i18n";
   import Ikon from "./Ikon.svelte";
@@ -82,8 +82,8 @@
 
   const kapat = () => kapatilabilir && gezinme.katmanKapat(katmanId);
 
-  const giris = (n: Element) => (acilirMi ? acilirGir(n) : gezinme.genis ? perdeGir(n) : sayfaGir(n));
-  const cikis = (n: Element) => (gizli ? { duration: 0 } : acilirMi ? acilirCik(n) : gezinme.genis ? perdeCik(n) : sayfaCik(n));
+  const giris = (n: Element) => (gezinme.genis ? menuGir(n) : sayfaGir(n));
+  const cikis = (n: Element) => (gizli ? { duration: 0 } : gezinme.genis ? menuCik(n) : sayfaCik(n));
   const perdeCikis = (n: Element) => (gizli ? { duration: 0 } : perdeCik(n));
 </script>
 
@@ -111,7 +111,8 @@
     style:left={konum ? `${konum.sol}px` : undefined}
     style:top={konum?.ust !== undefined ? `${konum.ust}px` : undefined}
     style:bottom={konum?.alt !== undefined ? `${konum.alt}px` : undefined}
-    style:max-height={konum ? `${konum.maxYukseklik}px` : undefined}
+    style:--en-cok={konum ? `${konum.maxYukseklik}px` : undefined}
+    style:--en-az={minYukseklik ? `calc(${minYukseklik} + ${altlik ? "9.5rem" : "4rem"})` : undefined}
     style:transform-origin={konum?.kok}
     style:visibility={gizli ? "hidden" : undefined}
     in:giris|global
@@ -129,7 +130,7 @@
         </div>
       </header>
     </div>
-    <div class="icerik" style:min-height={minYukseklik}>{@render children()}</div>
+    <div class="icerik">{@render children()}</div>
     {#if altlik}<footer>{@render altlik()}</footer>{/if}
   </div>
 </div>
@@ -146,16 +147,19 @@
     contain: layout style;
     pointer-events: auto; display: flex; flex-direction: column; outline: none; width: 100%;
     background: var(--yuzey-1); box-shadow: var(--kat-2); color: var(--yazi);
-    max-height: min(88%, calc(var(--gorunen-yukseklik, 100vh) - 24px));
+    /* The steady height asked for (--en-az) gives way on a low screen: put on the content it pushed the buttons under it off the screen.
+       İstenen sabit yükseklik (--en-az) alçak ekranda geri çekilir: içeriğe verilince altındaki düğmeleri ekranın dışına itiyordu. */
+    --en-cok: min(88%, calc(var(--gorunen-yukseklik, 100vh) - 24px));
+    max-height: var(--en-cok); min-height: min(var(--en-cok), var(--en-az, 0px));
     border-radius: 1.75rem 1.75rem 0 0;
     padding-bottom: env(safe-area-inset-bottom);
   }
-  .dialog .sayfa { width: min(480px, calc(100% - 32px)); max-height: min(85%, 720px); border-radius: 1.75rem; padding-bottom: 0; }
+  .dialog .sayfa { width: min(480px, calc(100% - 32px)); --en-cok: min(85%, 720px); border-radius: 1.75rem; padding-bottom: 0; }
   /* Anchored popover card on desktop: fixed beside its trigger button, follows panel translucency. · Masaüstünde açılır kart: tetikleyici düğmenin yanında sabitlenir, panel saydamlığını izler. */
   .sayfa.acilir-kart {
     position: fixed;
     width: min(420px, calc(100vw - 16px));
-    background: var(--panel-zemin);
+    background: var(--kart-zemin);
     border: 1px solid color-mix(in srgb, var(--kenar) 65%, transparent);
     border-radius: 1.25rem;
     padding-bottom: 0;

@@ -13,6 +13,7 @@
   import { guncelleme } from "../durum/guncelleme.svelte";
   import { istekler } from "../durum/istekler.svelte";
   import { kurulumRaporuAc } from "../durum/kurulum.svelte";
+  import { odalar } from "../durum/odalar.svelte";
   import { artanSinir } from "../ertele.svelte";
   import { menuCik, menuGir } from "../gecis";
   import { t } from "../i18n";
@@ -128,9 +129,14 @@
     if (o.tur === "guncelleme") return t("bildirimMerkezi.guncellemeBaglam");
     if (o.tur === "kurulum") return t("bildirimMerkezi.kurulumBaglam");
     if (o.tur === "davet") return t("bildirimMerkezi.davetBaglam");
-    if (o.tur === "bahsetme") return o.baglam ? `${o.baglam} · @` : t("bildirimMerkezi.bahsetme");
-    return o.baglam || o.baslik;
+    // A direct chat is named after the person: once is enough. · İkili sohbetin adı kişinin adıdır: bir kez yeter.
+    const oda = o.baglam === o.baslik ? "" : (o.baglam ?? "");
+    return o.tur === "bahsetme" ? [oda, t("bildirimMerkezi.bahsetme")].filter(Boolean).join(" · ") : oda;
   }
+
+  // Said in today's language and by what is true now, not by what was stored. · Saklanana göre değil, bugünkü dilde ve şu an doğru olana göre söylenir.
+  const baslikMetni = (o: BildirimOgesi) => (o.tur === "guncelleme" && o.surum ? t(o.kurulu ? "guncelleme.kuruldu" : "guncelleme.yeniVar", { surum: o.surum }) : o.baslik);
+  const altMetin = (o: BildirimOgesi) => (o.kurulu ? t("guncelleme.kurulduAlt") : o.metin || (o.odaId && o.tur !== "davet" ? t("ustBildirim.yeni") : ""));
 
   function satiraDokun(o: BildirimOgesi) {
     bildirimMerkezi.okunduSay(o.id);
@@ -161,29 +167,33 @@
 </script>
 
 {#snippet satir(o: BildirimOgesi)}
+  {@const baglam = baglamMetni(o)}
+  {@const alt = altMetin(o)}
   <div class="satir-kutu" class:okunmamis={!o.okundu}>
     <button class="satir" type="button" data-dalga onclick={() => satiraDokun(o)}>
       {#if o.tur === "guncelleme"}
-        <span class="simge-kutu ton" aria-hidden="true"><Ikon ad="indir" boyut={20} /></span>
+        <span class="simge-kutu {o.kurulu ? 'tamam' : 'ton'}" aria-hidden="true"><Ikon ad={o.kurulu ? "onay" : "indir"} boyut={20} /></span>
       {:else if o.tur === "kurulum"}
         <span class="simge-kutu" class:uyari={!!o.uyari} class:ton={!o.uyari} aria-hidden="true"><Ikon ad="kalkan" boyut={20} /></span>
       {:else}
-        <Avatar harf={o.harf || o.baslik.charAt(0).toUpperCase() || "#"} mxc={o.avatarMxc ?? null} boyut={40} />
+        <Avatar harf={o.harf || o.baslik.charAt(0).toUpperCase() || "#"} mxc={o.avatarMxc ?? null} boyut={40} anahtar={o.odaId ? odalar.renk(o.odaId) : null} />
       {/if}
       <span class="govde">
-        <span class="baglam" class:vurgulu={o.tur === "bahsetme"}>{baglamMetni(o)}</span>
-        <strong class="satir-baslik">{o.baslik}</strong>
-        {#if o.metin}<span class="satir-metin">{o.metin}</span>{/if}
+        {#if baglam}<span class="baglam" class:vurgulu={o.tur === "bahsetme"}>{baglam}</span>{/if}
+        <strong class="satir-baslik">{baslikMetni(o)}</strong>
+        {#if alt}<span class="satir-metin">{alt}</span>{/if}
       </span>
       <span class="sag">
         <span class="zaman">{goreliZaman(o.zaman)}</span>
-        {#if !o.okundu}<span class="nokta" aria-hidden="true"></span>{/if}
+        {#if !o.okundu}
+          {#if (o.sayi ?? 1) > 1}<span class="rozet">{o.sayi! > 99 ? "99+" : o.sayi}</span>{:else}<span class="nokta" aria-hidden="true"></span>{/if}
+        {/if}
       </span>
     </button>
-    {#if gezinme.genis && o.tur === "guncelleme"}
+    {#if gezinme.genis && o.tur === "guncelleme" && !o.kurulu}
       <div class="guncelle-eylemler">
         <button class="kucuk-dugme vurgu" type="button" onclick={() => guncellemeBaslat(o)}>{t("guncelleme.guncelle")}</button>
-        <button class="kucuk-dugme" type="button" onclick={() => bildirimMerkezi.okunduSay(o.id)}>{t("bildirimMerkezi.sonra")}</button>
+        {#if !o.okundu}<button class="kucuk-dugme" type="button" onclick={() => bildirimMerkezi.okunduSay(o.id)}>{t("bildirimMerkezi.sonra")}</button>{/if}
         <button class="kucuk-dugme" type="button" onclick={() => guncellemeNotlari(o)}>{t("bildirimMerkezi.notlar")}</button>
       </div>
     {/if}
@@ -240,8 +250,8 @@
       style:left="{konum.sol}px"
       style:max-height="{konum.maxYukseklik}px"
       style:transform-origin={konum.kok}
-      in:menuGir
-      out:menuCik
+      in:menuGir|global
+      out:menuCik|global
     >
       <header class="panel-ust">
         <h2>{t("bildirimMerkezi.baslik")}</h2>
@@ -265,6 +275,8 @@
     z-index: 34;
     background: transparent;
   }
+  /* While the card fades out this layer must not swallow the next click. · Kart kapanırken bu katman sonraki tıklamayı yutmasın. */
+  .dis-perde:has(+ :global(.panel[inert])) { pointer-events: none; }
   .panel {
     position: fixed;
     z-index: 35;
@@ -272,7 +284,8 @@
     width: min(380px, calc(100vw - 24px));
     display: flex;
     flex-direction: column;
-    background: var(--panel-zemin);
+    /* Solid like every menu: the list behind it must not be readable through the text. · Her menü gibi dolu: arkasındaki liste yazıların içinden okunmamalı. */
+    background: var(--kart-zemin);
     color: var(--yazi);
     border-radius: 16px;
     border: 1px solid color-mix(in srgb, var(--kenar) 65%, transparent);
@@ -326,9 +339,8 @@
   }
   .ayrac {
     padding: 6px 10px 4px;
-    font-size: .6875rem;
-    font-weight: 700;
-    letter-spacing: .06em;
+    font-size: .8125rem;
+    font-weight: 600;
     color: var(--vurgu);
   }
   .ayrac.eski {
@@ -377,6 +389,10 @@
   .simge-kutu.ton {
     background: var(--ton);
     color: var(--ton-ustu);
+  }
+  .simge-kutu.tamam {
+    background: color-mix(in srgb, var(--cozum) 18%, var(--zemin));
+    color: var(--cozum);
   }
   .simge-kutu.uyari {
     background: color-mix(in srgb, var(--bekliyor) 18%, var(--zemin));

@@ -209,6 +209,9 @@
     font-size: .8125rem;
     font-weight: 500;
   }
+  @media (pointer: coarse) {
+    .grup-hap { min-height: 2.75rem; padding: 0 1rem; }
+  }
   .grup-hap.secili {
     background: var(--ton);
     color: var(--ton-ustu);

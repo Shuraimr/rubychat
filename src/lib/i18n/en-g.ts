@@ -4,7 +4,6 @@ export const enG = {
   "klavye.kipNormal": "NORMAL",
   "klavye.kipAra": "SEARCH",
   "klavye.kipKomut": "COMMAND",
-  "klavye.kipYazma": "INSERT",
   "klavye.komutYer": "Type a command (q, settings, new, search…)",
   "klavye.komutEtiket": "Command line",
   "klavye.komutBilinmiyor": "Unknown command: :{k}",

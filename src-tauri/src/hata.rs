@@ -5,25 +5,42 @@
 
 use serde::{ser::SerializeStruct, Serialize, Serializer};
 
+use crate::dil::sec;
+
 #[derive(Debug, thiserror::Error)]
 pub enum Hata {
-    #[error("ağ hatası: {0}")]
+    #[error("{on}: {0}", on = sec("ağ hatası", "network error"))]
     Ag(String),
-    #[error("giriş reddedildi: {0}")]
+    /// The password / login itself was refused. A missing permission is `Yetki`: the UI must not say "wrong password" for a pin
+    /// that the room does not allow. · Şifrenin / girişin kendisi reddedildi. Eksik izin `Yetki`dir: odanın izin vermediği bir
+    /// sabitleme için arayüz "şifre hatalı" dememeli.
+    #[error("{on}: {0}", on = sec("giriş reddedildi", "sign-in refused"))]
     Giris(String),
-    #[error("sunucu bulunamadı: {0}")]
+    /// The server says we may not do this (M_FORBIDDEN) · Sunucu buna iznimiz olmadığını söylüyor (M_FORBIDDEN)
+    #[error("{on}: {0}", on = sec("izin yok", "not allowed"))]
+    Yetki(String),
+    /// Too many requests (M_LIMIT_EXCEEDED) · Çok sık istek (M_LIMIT_EXCEEDED)
+    #[error("{on}: {0}", on = sec("çok sık istek", "too many requests"))]
+    CokSik(String),
+    /// The room address belongs to another room (M_ROOM_IN_USE) · Oda adresi başka bir odanın (M_ROOM_IN_USE)
+    #[error("{on}: {0}", on = sec("adres alınmış", "address already in use"))]
+    AdresDolu(String),
+    /// The invitation was withdrawn, or answered elsewhere · Davet geri çekilmiş ya da başka yerde yanıtlanmış
+    #[error("{}", sec("davet artık geçerli değil", "the invitation is no longer valid"))]
+    DavetBitti,
+    #[error("{on}: {0}", on = sec("sunucu bulunamadı", "server not found"))]
     SunucuBulunamadi(String),
-    #[error("kayıtlı oturum yok")]
+    #[error("{}", sec("kayıtlı oturum yok", "no saved session"))]
     OturumYok,
-    #[error("oda bulunamadı")]
+    #[error("{}", sec("oda bulunamadı", "room not found"))]
     OdaBulunamadi,
-    #[error("bu oda türü sohbet olarak açılamaz")]
+    #[error("{}", sec("bu oda türü sohbet olarak açılamaz", "this kind of room cannot be opened as a chat"))]
     OdaTuru,
-    #[error("depolama hatası: {0}")]
+    #[error("{on}: {0}", on = sec("depolama hatası", "storage error"))]
     Depolama(String),
-    #[error("matrix hatası: {0}")]
+    #[error("{on}: {0}", on = sec("matrix hatası", "matrix error"))]
     Matrix(String),
-    #[error("şifreleme hatası: {0}")]
+    #[error("{on}: {0}", on = sec("şifreleme hatası", "encryption error"))]
     Sifreleme(String),
     /// Over the server's upload limit (in MB) · Sunucunun yükleme sınırının (MB) üstünde
     #[error("{0}")]
@@ -39,6 +56,10 @@ impl Hata {
         match self {
             Hata::Ag(_) => "ag",
             Hata::Giris(_) => "giris",
+            Hata::Yetki(_) => "yetki",
+            Hata::CokSik(_) => "cok_sik",
+            Hata::AdresDolu(_) => "adres_dolu",
+            Hata::DavetBitti => "davet_bitti",
             Hata::SunucuBulunamadi(_) => "sunucu_bulunamadi",
             Hata::OturumYok => "oturum_yok",
             Hata::OdaBulunamadi => "oda_bulunamadi",
@@ -63,24 +84,47 @@ impl Serialize for Hata {
 
 pub type Sonuc<T> = Result<T, Hata>;
 
+/// One rule for every Matrix error, whichever wrapper it came in: the UI picks its text (and whether to offer "retry") from the kind.
+/// Hangi sarmalayıcıyla gelirse gelsin her Matrix hatası için tek kural: arayüz metnini (ve "yeniden dene" sunup sunmayacağını) türden seçer.
+fn siniflandir(tur: Option<&matrix_sdk::ruma::api::error::ErrorKind>, ag: bool, metin: String) -> Hata {
+    use matrix_sdk::ruma::api::error::ErrorKind;
+    match tur {
+        Some(ErrorKind::Forbidden) => Hata::Yetki(metin),
+        Some(ErrorKind::UnknownToken { .. }) => Hata::OturumYok,
+        Some(ErrorKind::LimitExceeded { .. }) => Hata::CokSik(metin),
+        Some(ErrorKind::RoomInUse) => Hata::AdresDolu(metin),
+        _ if ag => Hata::Ag(metin),
+        _ => Hata::Matrix(metin),
+    }
+}
+
+/// True when the request never got a Matrix answer (offline, DNS, TLS, timeout). · İstek hiç Matrix yanıtı almadıysa true (çevrimdışı, DNS, TLS, zaman aşımı).
+fn ag_hatasi_mi(e: &matrix_sdk::HttpError) -> bool {
+    match e {
+        matrix_sdk::HttpError::Reqwest(_) => true,
+        matrix_sdk::HttpError::Cached(ic) => ag_hatasi_mi(ic),
+        _ => false,
+    }
+}
+
+fn sdk_hatasi(e: &matrix_sdk::Error) -> Hata {
+    let ag = match e {
+        matrix_sdk::Error::Http(ic) => ag_hatasi_mi(ic),
+        matrix_sdk::Error::Timeout => true,
+        _ => false,
+    };
+    siniflandir(e.client_api_error_kind(), ag, e.to_string())
+}
+
 impl From<matrix_sdk::Error> for Hata {
     fn from(e: matrix_sdk::Error) -> Self {
-        use matrix_sdk::ruma::api::error::ErrorKind;
-        match e.client_api_error_kind() {
-            Some(ErrorKind::Forbidden) | Some(ErrorKind::UnknownToken { .. }) => Hata::Giris(e.to_string()),
-            _ => Hata::Matrix(e.to_string()),
-        }
+        sdk_hatasi(&e)
     }
 }
 
 impl From<matrix_sdk::HttpError> for Hata {
     fn from(e: matrix_sdk::HttpError) -> Self {
-        use matrix_sdk::ruma::api::error::ErrorKind;
-        match e.client_api_error_kind() {
-            Some(ErrorKind::Forbidden) | Some(ErrorKind::UnknownToken { .. }) => Hata::Giris(e.to_string()),
-            Some(_) => Hata::Matrix(e.to_string()),
-            None => Hata::Ag(e.to_string()),
-        }
+        siniflandir(e.client_api_error_kind(), ag_hatasi_mi(&e), e.to_string())
     }
 }
 
@@ -98,7 +142,17 @@ impl From<matrix_sdk::ClientBuildError> for Hata {
 
 impl From<matrix_sdk_ui::timeline::Error> for Hata {
     fn from(e: matrix_sdk_ui::timeline::Error) -> Self {
-        Hata::Matrix(e.to_string())
+        use matrix_sdk::{event_cache::EventCacheError, paginators::PaginatorError};
+        use matrix_sdk_ui::timeline::{Error, PaginationError};
+        // Loading messages wraps the real reason (offline, no permission) two or three layers deep. · Mesaj yükleme, asıl sebebi (çevrimdışı, yetki yok) iki üç kat sarar.
+        match &e {
+            Error::Sdk(ic) => sdk_hatasi(ic),
+            Error::EventCacheError(EventCacheError::PaginationError(ic))
+            | Error::EventCacheError(EventCacheError::InitialPaginationError(PaginatorError::SdkError(ic)))
+            | Error::PaginationError(PaginationError::Pagination(PaginatorError::SdkError(ic)))
+            | Error::PaginationError(PaginationError::EventCache(EventCacheError::PaginationError(ic))) => sdk_hatasi(ic),
+            _ => Hata::Matrix(e.to_string()),
+        }
     }
 }
 

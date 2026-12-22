@@ -14,6 +14,7 @@
   import { bildirim } from "../durum/bildirim.svelte";
   import { gezinme } from "../durum/gezinme.svelte";
   import { tercihler, type OnizlemeKipi } from "../durum/tercihler.svelte";
+  import { zaman } from "../durum/zaman.svelte";
   import { t } from "../i18n";
   import type { ResimKalitesi } from "../medya/isleme";
 
@@ -52,6 +53,11 @@
           <span class="ay-simge"><Ikon ad="sohbet" boyut={20} /></span>
           <span class="ay-metin"><strong>{t("ayar.enter")}</strong><span>{t("ayar.enterAlt")}</span></span>
           <Anahtar acik={tercihler.d.enterGonder} degis={(v) => tercihler.yaz("enterGonder", v)} etiket={t("ayar.enter")} />
+        </div>
+        <div class="ay-satir">
+          <span class="ay-simge"><Ikon ad="kisiEkle" boyut={20} /></span>
+          <span class="ay-metin"><strong>{t("ayar.gelenGiden")}</strong><span>{t("ayar.gelenGidenAlt")}</span></span>
+          <Anahtar acik={tercihler.d.gelenGiden} degis={(v) => { tercihler.yaz("gelenGiden", v); zaman.yenidenDiz(); }} etiket={t("ayar.gelenGiden")} />
         </div>
       </div>
     </section>
@@ -127,6 +133,5 @@
 </div>
 
 <style>
-  .kirmizi { color: var(--hata); }
   .gif-eylem { display: flex; flex-wrap: wrap; gap: 8px; }
 </style>

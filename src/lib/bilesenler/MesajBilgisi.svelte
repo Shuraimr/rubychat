@@ -241,7 +241,7 @@
         <div class="satir">
           <span class="etiket">{t("mesajBilgi.tur")}</span>
           <span class="deger">
-            {t(turAnahtari)}{#if detay?.matrixTuru}<span class="mono kucuk-ek"> · {detay.matrixTuru}</span>{/if}
+            {t(turAnahtari)}{#if detay?.matrixTuru}{" · "}<span class="mono kucuk-ek">{detay.matrixTuru}</span>{/if}
           </span>
         </div>
       </div>
@@ -386,10 +386,8 @@
     align-items: center;
     gap: 6px;
     font-family: var(--yazi-tipi);
-    font-size: .75rem;
+    font-size: .8125rem;
     font-weight: 600;
-    letter-spacing: .03em;
-    text-transform: uppercase;
     color: var(--yazi-2);
   }
   .sayac {

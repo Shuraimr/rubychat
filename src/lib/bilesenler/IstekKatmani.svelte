@@ -5,6 +5,7 @@
   "katılma isteği gönder" sayfası. Kökte durur; her sayfanın üstünde açılır.
 -->
 <script lang="ts">
+  import { isteklerDegisti } from "../api/olaylar";
   import { istekler, istekSayfasi } from "../durum/istekler.svelte";
   import { odalar } from "../durum/odalar.svelte";
   import Istekler from "../ekranlar/Istekler.svelte";
@@ -18,7 +19,14 @@
     const z = setTimeout(() => void istekler.yenile(), 800);
     return () => clearTimeout(z);
   });
-  $effect(() => () => istekler.sifirla());
+  // Somebody knocked, or a request was answered on another device: the room list does not change for that. · Biri kapıyı çaldı ya da istek başka cihazda yanıtlandı: oda listesi bunun için değişmez.
+  $effect(() => {
+    const birak = isteklerDegisti(() => void istekler.yenile()).catch(() => null);
+    return () => {
+      void birak.then((f) => f?.());
+      istekler.sifirla();
+    };
+  });
 
   let sebep = $state("");
   let mesgul = $state(false);
@@ -33,8 +41,8 @@
       istekSayfasi.hedef = null;
       sebep = "";
     } catch (err) {
-      // "giris" = forbidden: this room takes no requests, only invitations. · "giris" = yasak: bu oda istek kabul etmiyor, yalnızca davet.
-      if ((err as { tur?: string }).tur === "giris") bildirim.goster(t("istek.kapali"), 5000, { tur: "hata" });
+      // "yetki" = forbidden: this room takes no requests, only invitations. · "yetki" = yasak: bu oda istek kabul etmiyor, yalnızca davet.
+      if ((err as { tur?: string }).tur === "yetki") bildirim.goster(t("istek.kapali"), 5000, { tur: "hata" });
       else hataBildir(err);
     } finally {
       mesgul = false;

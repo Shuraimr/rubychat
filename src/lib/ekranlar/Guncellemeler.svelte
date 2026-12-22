@@ -93,11 +93,13 @@
         <!-- Beta kanalı ön sürümlerde her zaman açıktır; işlevsiz bir anahtar yerine dürüst bir durum çipi olarak gösterilir. -->
         <div class="ay-satir">
           <span class="ay-simge"><Ikon ad="kilit" boyut={20} /></span>
-          <span class="ay-metin">
-            <strong>{t("guncelleme.beta")}</strong>
-            <span>{t("guncelleme.betaAlt")}</span>
+          <span class="ay-yan">
+            <span class="ay-metin">
+              <strong>{t("guncelleme.beta")}</strong>
+              <span>{t("guncelleme.betaAlt")}</span>
+            </span>
+            <span class="cip ton">{t("durum.acik")}</span>
           </span>
-          <span class="cip ton sade">{t("ayarlar.betaKilitli")}</span>
         </div>
       </div>
     </section>
@@ -107,25 +109,35 @@
       <div class="ay-kart">
         <div class="ay-satir">
           <span class="ay-simge"><Ikon ad="saat" boyut={20} /></span>
-          <span class="ay-metin">
-            <strong>{t("guncelleme.atlanan")}</strong>
+          <span class="ay-yan">
+            <span class="ay-metin">
+              <strong>{t("guncelleme.atlanan")}</strong>
+              {#if tercihler.d.guncellemeAtlanan}
+                <span class="mono">{tercihler.d.guncellemeAtlanan}</span>
+              {:else}
+                <span>{t("guncelleme.atlananYok")}</span>
+              {/if}
+            </span>
             {#if tercihler.d.guncellemeAtlanan}
-              <span class="mono">{tercihler.d.guncellemeAtlanan}</span>
-            {:else}
-              <span>{t("guncelleme.atlananYok")}</span>
+              <button class="buton metin kucuk" type="button" onclick={() => guncelleme.atlananGeriAl()}>
+                {t("guncelleme.geriAl")}
+              </button>
             {/if}
           </span>
-          {#if tercihler.d.guncellemeAtlanan}
-            <button class="buton metin kucuk" type="button" onclick={() => guncelleme.atlananGeriAl()}>
-              {t("guncelleme.geriAl")}
-            </button>
-          {/if}
         </div>
+        <button class="ay-satir dugme" type="button" data-dalga onclick={() => guncelleme.sayfaAc()}>
+          <span class="ay-simge"><Ikon ad="bilgi" boyut={20} /></span>
+          <span class="ay-metin">
+            <strong>{t("guncelleme.surumNotlari")}</strong>
+            <span>{t("guncelleme.surumNotlariAlt")}</span>
+          </span>
+          <Ikon ad="sagOk" boyut={20} />
+        </button>
         <button class="ay-satir dugme" type="button" data-dalga onclick={() => baglantiSayfasi(KAYNAK_URL)}>
           <span class="ay-simge"><Ikon ad="baglanti" boyut={20} /></span>
           <span class="ay-metin">
             <strong>{t("guncelleme.kaynak")}</strong>
-            <span>github.com/Shuraimr/rubychat/releases</span>
+            <span>github.com/Shuraimr/rubychat</span>
           </span>
           <Ikon ad="sagOk" boyut={20} />
         </button>

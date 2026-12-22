@@ -9,15 +9,18 @@
 <script lang="ts">
   import { onDestroy, untrack } from "svelte";
   import { alanYetkim, odaAyarlari, odaAyarlariniYaz, odaAvatarAyarla, odaAvatarKaldir, odaAyril } from "../api/komutlar";
-  import type { AlanYetkim, Katilim, OdaAyarlari as OdaAyarBilgisi } from "../api/tipler";
-  import AlanOdaOlustur from "../bilesenler/AlanOdaOlustur.svelte";
+  import type { AlanYetkim, GecmisKurali, Hata, Katilim, OdaAyarlari as OdaAyarBilgisi, OdaAyarYazimi } from "../api/tipler";
+  import AdresAlani, { type AdresDurumu } from "../bilesenler/AdresAlani.svelte";
   import Anahtar from "../bilesenler/Anahtar.svelte";
   import Avatar from "../bilesenler/Avatar.svelte";
+  import AyrilOnay from "../bilesenler/AyrilOnay.svelte";
   import Baslik from "../bilesenler/Baslik.svelte";
   import BosDurum, { hataCoz, zamanAsimli, type FormHata } from "../bilesenler/BosDurum.svelte";
   import Ertele from "../bilesenler/Ertele.svelte";
-  import Ikon from "../bilesenler/Ikon.svelte";
+  import Ikon, { type IkonAdi } from "../bilesenler/Ikon.svelte";
   import KareKirp from "../bilesenler/KareKirp.svelte";
+  import OdaOlustur from "../bilesenler/OdaOlustur.svelte";
+  import RadyoListe from "../bilesenler/RadyoListe.svelte";
   import SilOnay from "../bilesenler/SilOnay.svelte";
   import { alanlar } from "../durum/alanlar.svelte";
   import { bildirim } from "../durum/bildirim.svelte";
@@ -29,15 +32,18 @@
     odaAyarOnbellekYaz,
   } from "../durum/odaAyarOnbellek";
   import { odalar } from "../durum/odalar.svelte";
+  import { oturum } from "../durum/oturum.svelte";
   import { zaman } from "../durum/zaman.svelte";
   import { kayCik, kayGir } from "../gecis";
   import { geriKaydir } from "../geriKaydir";
   import { t } from "../i18n";
   import { dosyaYukle } from "../medya/isleme";
+  import { adresYap, adresYerel } from "../odaAdresi";
   import { panoyaYaz } from "../pano";
   import Uyeler from "./Uyeler.svelte";
 
   type YazilabilirKatilim = Exclude<Katilim, "diger">;
+  type YazilabilirGecmis = Exclude<GecmisKurali, "diger">;
 
   const MAKS_AD = 255;
   const MAKS_KONU = 500;
@@ -63,6 +69,10 @@
   let konuDokunuldu = false;
   let adHata = $state<FormHata | null>(null);
   let konuHata = $state<FormHata | null>(null);
+  let adresDeger = $state(adresYerel(ilkOnbellek?.adres ?? ""));
+  let adresDokunuldu = false;
+  let adresDurumu = $state<AdresDurumu>("bos");
+  let adresHata = $state<FormHata | null>(null);
   let avatarHata = $state<FormHata | null>(null);
   let sonKirp = $state<{ blob: Blob; mime: string } | null>(null);
 
@@ -71,9 +81,14 @@
     avatar: false,
     ad: false,
     konu: false,
+    adres: false,
     katilim: false,
+    istekDe: false,
+    gecmis: false,
     dizinde: false,
     duyuru: false,
+    aramalar: false,
+    uyeDavet: false,
     sifrele: false,
     ayril: false,
   });
@@ -110,6 +125,7 @@
       ayar = sonuc;
       if (!adDokunuldu) adDeger = sonuc.ad;
       if (!konuDokunuldu) konuDeger = sonuc.konu;
+      if (!adresDokunuldu) adresDeger = adresYerel(sonuc.adres ?? "");
       adHata = null;
       konuHata = null;
       if (sonuc.alan) {
@@ -141,6 +157,10 @@
   const harf = $derived((ayar?.ad || hedef.odaId).replace(/^[!#]/, "").charAt(0).toUpperCase() || "#");
   const adDegisti = $derived(!!ayar && adDeger.trim() !== ayar.ad.trim());
   const konuDegisti = $derived(!!ayar && konuDeger.trim() !== ayar.konu.trim());
+  // Addresses are made on my own server; one that lives elsewhere can only be copied from here. · Adres kendi sunucumda açılır; başka yerde duran buradan yalnızca kopyalanır.
+  const sunucum = $derived(oturum.ben?.kullaniciId.split(":").slice(1).join(":") ?? "");
+  const adresYazilir = $derived(!!ayar?.adresDegistirebilir && (!ayar.adres || ayar.adres.endsWith(`:${sunucum}`)));
+  const adresDegisti = $derived(!!ayar && adresYap(adresDeger) !== adresYerel(ayar.adres ?? ""));
 
   /** Space id used for the "Space members" join rule (never offered on a space's own settings) · "Alan üyeleri" kuralı için alan kimliği (alanın kendi ayarında hiç sunulmaz) */
   const hedefKatilimAlani = $derived(ayar && !ayar.alan ? (ayar.katilimAlani ?? hedef.alanId ?? null) : null);
@@ -150,23 +170,37 @@
     return odalar.alanlar.find((a) => a.id === hedefKatilimAlani)?.ad ?? alanlar.ust.find((a) => a.id === hedefKatilimAlani)?.ad ?? null;
   });
 
+  // From closed to open, in the same order as when creating a room. Older room versions do not know every rule; a rule that is set already
+  // stays in sight. · Kapalıdan açığa, oda oluştururken görülen sırayla. Eski oda sürümleri her kuralı bilmez; konmuş olan kural görünür kalır.
   const katilimSecenekleri: { id: YazilabilirKatilim; baslik: string; alt: string }[] = $derived.by(() => {
     const liste: { id: YazilabilirKatilim; baslik: string; alt: string }[] = [
-      { id: "acik", baslik: t("alanYonet.herkeseAcik"), alt: t("alanYonet.herkeseAcikAlt") },
+      { id: "davet", baslik: t("alanYonet.yalnizcaDavetle"), alt: t("alanYonet.yalnizcaDavetleAlt") },
     ];
-    if (hedefKatilimAlani) {
+    if (ayar?.istekOlur || ayar?.katilim === "istek") liste.push({ id: "istek", baslik: t("alanYonet.katilmaIstegiyle"), alt: t("alanYonet.katilmaIstegiyleAlt") });
+    if (hedefKatilimAlani && (ayar?.alanOlur || ayar?.katilim === "alan")) {
       liste.push({
         id: "alan",
         baslik: t("alanYonet.alanUyeleri"),
         alt: hedefKatilimAlanAdi ? t("alanYonet.alanUyeleriAlt", { alan: hedefKatilimAlanAdi }) : t("alanYonet.alanUyeleriAltGenel"),
       });
     }
-    liste.push(
-      { id: "istek", baslik: t("alanYonet.katilmaIstegiyle"), alt: t("alanYonet.katilmaIstegiyleAlt") },
-      { id: "davet", baslik: t("alanYonet.yalnizcaDavetle"), alt: t("alanYonet.yalnizcaDavetleAlt") },
-    );
+    liste.push({ id: "acik", baslik: t("alanYonet.herkeseAcik"), alt: t("alanYonet.herkeseAcikAlt") });
     return liste;
   });
+  // What outsiders would read of an encrypted room is unreadable to them, so "Everyone" is not offered there. · Şifreli odada dışarıdakinin okuyacağı şey okunmaz; orada "Herkes" sunulmaz.
+  const gecmisSecenekleri = $derived(
+    (
+      [
+        { id: "herkes", baslik: t("oda.gecmisHerkes"), alt: t("oda.gecmisHerkesAlt") },
+        { id: "uyeler", baslik: t("oda.gecmisUyeler"), alt: t("oda.gecmisUyelerAlt") },
+        { id: "davet", baslik: t("oda.gecmisDavet"), alt: t("oda.gecmisDavetAlt") },
+        { id: "katilim", baslik: t("oda.gecmisKatilim"), alt: t("oda.gecmisKatilimAlt") },
+      ] satisfies { id: YazilabilirGecmis; baslik: string; alt: string }[]
+    ).filter((s) => s.id !== "herkes" || !ayar?.sifreli || ayar.gecmis === "herkes"),
+  );
+  const dizinSorulur = $derived(!!ayar && ayar.katilimDegistirebilir && (ayar.dizinde || ayar.katilim === "acik" || ayar.katilim === "istek"));
+  const duyuruSorulur = $derived(!!ayar && !ayar.alan && ayar.gucDegistirebilir);
+  const sifreSorulur = $derived(!!ayar && !ayar.alan && !ayar.sifreli && ayar.sifrelemeAcabilir);
 
   const katilimEtiketi = (k: Katilim): string => {
     if (k === "acik") return t("alanYonet.herkeseAcik");
@@ -309,99 +343,71 @@
     }
   }
 
-  // ---- Immediate-save controls (join rule, directory, announcement, encryption) · Anında kaydeden denetimler ----
-  async function katilimSec(secilen: YazilabilirKatilim) {
-    if (!ayar || !ayar.katilimDegistirebilir || kaydedilen.katilim || ayar.katilim === secilen) return;
-    const eski = ayar.katilim;
-    const eskiAlan = ayar.katilimAlani;
-    ayar.katilim = secilen;
-    if (secilen === "alan") ayar.katilimAlani = hedefKatilimAlani;
-    kaydedilen.katilim = true;
+  async function adresKaydet() {
+    if (!ayar || kaydedilen.adres || !adresDegisti || adresDurumu === "dolu") return;
+    const yerel = adresYap(adresDeger);
+    const yeni = yerel ? `#${yerel}:${sunucum}` : "";
+    kaydedilen.adres = true;
+    adresHata = null;
     try {
-      await zamanAsimli(
-        odaAyarlariniYaz(hedef.odaId, {
-          katilim: secilen,
-          katilimAlani: secilen === "alan" ? (hedefKatilimAlani ?? undefined) : undefined,
-        }),
-      );
-      if (!kapandi) {
-        onbellekEsle();
-        hedef.degisti?.();
-      }
-    } catch (e) {
-      if (ayar) {
-        ayar.katilim = eski;
-        ayar.katilimAlani = eskiAlan;
-      }
-      if (!kapandi) bildirim.goster(hataCoz(e).metin, 4500, { tur: "hata" });
-    } finally {
-      kaydedilen.katilim = false;
-    }
-  }
-
-  function radyoKlavye(e: KeyboardEvent, i: number) {
-    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
-    e.preventDefault();
-    const sonraki = (i + (e.key === "ArrowDown" ? 1 : -1) + katilimSecenekleri.length) % katilimSecenekleri.length;
-    void katilimSec(katilimSecenekleri[sonraki].id);
-    const grup = (e.currentTarget as HTMLElement).closest('[role="radiogroup"]');
-    grup?.querySelectorAll<HTMLButtonElement>('[role="radio"]')?.[sonraki]?.focus();
-  }
-
-  async function dizindeDegis(yeni: boolean) {
-    if (!ayar || kaydedilen.dizinde) return;
-    const eski = ayar.dizinde;
-    ayar.dizinde = yeni;
-    kaydedilen.dizinde = true;
-    try {
-      await zamanAsimli(odaAyarlariniYaz(hedef.odaId, { dizinde: yeni }));
-      if (!kapandi) {
-        onbellekEsle();
-        hedef.degisti?.();
-      }
-    } catch (e) {
-      if (ayar) ayar.dizinde = eski;
-      if (!kapandi) bildirim.goster(hataCoz(e).metin, 4500, { tur: "hata" });
-    } finally {
-      kaydedilen.dizinde = false;
-    }
-  }
-
-  async function duyuruDegis(yeni: boolean) {
-    if (!ayar || !ayar.gucDegistirebilir || kaydedilen.duyuru) return;
-    const eski = ayar.duyuru;
-    ayar.duyuru = yeni;
-    kaydedilen.duyuru = true;
-    try {
-      await zamanAsimli(odaAyarlariniYaz(hedef.odaId, { duyuru: yeni }));
-      if (!kapandi) {
-        onbellekEsle();
-        hedef.degisti?.();
-      }
-    } catch (e) {
-      if (ayar) ayar.duyuru = eski;
-      if (!kapandi) bildirim.goster(hataCoz(e).metin, 4500, { tur: "hata" });
-    } finally {
-      kaydedilen.duyuru = false;
-    }
-  }
-
-  async function sifrelemeyiAc() {
-    if (!ayar || ayar.sifreli || kaydedilen.sifrele) return;
-    kaydedilen.sifrele = true;
-    try {
-      await zamanAsimli(odaAyarlariniYaz(hedef.odaId, { sifrele: true }));
+      await zamanAsimli(odaAyarlariniYaz(hedef.odaId, { adres: yeni }), 30_000);
       if (kapandi || !ayar) return;
-      ayar.sifreli = true;
+      ayar.adres = yeni || null;
+      adresDeger = yerel;
+      adresDokunuldu = false;
       onbellekEsle();
-      acikOdayiGuncelle({ sifreli: true });
-      bildirim.goster(t("alanYonet.sifrelemeAcildi"), 3000, { tur: "tamam" });
+      bildirim.goster(t(yeni ? "oda.adresKaydedildi" : "oda.adresKaldirildi"), 2500, { tur: "tamam" });
       hedef.degisti?.();
     } catch (e) {
-      if (!kapandi) bildirim.goster(hataCoz(e).metin, 4500, { tur: "hata" });
+      if (kapandi) return;
+      // Taken in the meantime: the field itself says so. · Bu arada alınmış: bunu alanın kendisi söyler.
+      if ((e as Partial<Hata>)?.tur === "adres_dolu") adresDurumu = "dolu";
+      else adresHata = hataCoz(e);
     } finally {
-      kaydedilen.sifrele = false;
+      kaydedilen.adres = false;
     }
+  }
+
+  // ---- Controls that save at once (join rule, history, switches) · Anında kaydeden denetimler (katılma kuralı, geçmiş, anahtarlar) ----
+  /** Shows the change right away and puts it back when the server refuses. · Değişikliği hemen gösterir, sunucu reddederse geri alır. */
+  async function hemenYaz(satir: keyof typeof kaydedilen, gosterilen: Partial<OdaAyarBilgisi>, yazilan: OdaAyarYazimi): Promise<boolean> {
+    if (!ayar || kaydedilen[satir]) return false;
+    const eski = Object.fromEntries(Object.keys(gosterilen).map((k) => [k, ayar![k as keyof OdaAyarBilgisi]]));
+    Object.assign(ayar, gosterilen);
+    kaydedilen[satir] = true;
+    try {
+      await zamanAsimli(odaAyarlariniYaz(hedef.odaId, yazilan));
+      if (!kapandi) {
+        onbellekEsle();
+        hedef.degisti?.();
+      }
+      return true;
+    } catch (e) {
+      if (ayar) Object.assign(ayar, eski);
+      if (!kapandi) bildirim.goster(hataCoz(e).metin, 4500, { tur: "hata" });
+      return false;
+    } finally {
+      kaydedilen[satir] = false;
+    }
+  }
+
+  function katilimSec(secilen: YazilabilirKatilim) {
+    if (!ayar || ayar.katilim === secilen) return;
+    const alan = secilen === "alan" ? (hedefKatilimAlani ?? undefined) : undefined;
+    // A room nobody can enter from Explore leaves Explore too (the backend does the same). · Keşfet'ten girilemeyen oda Keşfet'ten de çıkar (arka uç da böyle yapar).
+    const dizinde = ayar.dizinde && (secilen === "acik" || secilen === "istek");
+    void hemenYaz("katilim", { katilim: secilen, katilimAlani: alan ?? null, istekDe: false, dizinde }, { katilim: secilen, katilimAlani: alan });
+  }
+  const istekDeDegis = (acik: boolean) =>
+    void hemenYaz("istekDe", { istekDe: acik }, { katilim: "alan", katilimAlani: ayar?.katilimAlani ?? undefined, istekDe: acik, dizinde: ayar?.dizinde });
+  const gecmisSec = (g: YazilabilirGecmis) => ayar?.gecmis !== g && void hemenYaz("gecmis", { gecmis: g }, { gecmis: g });
+  /** The plain switches: the field shown is the field written. · Düz anahtarlar: gösterilen alan yazılan alandır. */
+  const anahtar = (satir: "dizinde" | "duyuru" | "aramalar" | "uyeDavet") => (acik: boolean) => void hemenYaz(satir, { [satir]: acik }, { [satir]: acik });
+
+  async function sifrelemeyiAc() {
+    if (!(await hemenYaz("sifrele", { sifreli: true }, { sifrele: true })) || kapandi) return;
+    acikOdayiGuncelle({ sifreli: true });
+    bildirim.goster(t("alanYonet.sifrelemeAcildi"), 3000, { tur: "tamam" });
   }
 
   async function adresKopyala(deger: string) {
@@ -586,9 +592,31 @@
               <p class="salt" class:soluk={!ayar.konu}>{ayar.konu || t("alanYonet.konuYok")}</p>
             {/if}
           </div>
+
+          {#if adresYazilir}
+            <div class="alan">
+              <AdresAlani
+                deger={adresDeger}
+                degis={(v) => { adresDeger = v; adresDokunuldu = true; adresHata = null; }}
+                bind:durum={adresDurumu}
+                mevcut={adresYerel(ayar.adres ?? "")}
+                bosNot={t("oda.adresYok")}
+                kilitli={kaydedilen.adres}
+                gonder={() => void adresKaydet()}
+                kopyala={() => ayar?.adres && void adresKopyala(ayar.adres)}
+              />
+              {#if adresDegisti || kaydedilen.adres}
+                <button type="button" class="buton birincil kucuk adres-kaydet" disabled={kaydedilen.adres || adresDurumu === "dolu" || adresDurumu === "bakiliyor"} onclick={() => void adresKaydet()}>
+                  {#if kaydedilen.adres}<span class="yuklenme"></span>{/if}{t("ayarlar.odaAdiKaydet")}
+                </button>
+              {/if}
+              {#if adresHata}<p class="alan-hata" role="alert"><Ikon ad="uyari" boyut={16} /><span>{adresHata.metin}</span></p>{/if}
+            </div>
+          {/if}
         </div>
 
-        {#if ayar.adres}
+        <!-- Read only: one row to copy it from · Salt okunur: kopyalamak için tek satır -->
+        {#if ayar.adres && !adresYazilir}
           <div class="ay-kart">
             <button type="button" class="ay-satir dugme" data-dalga onclick={() => ayar?.adres && void adresKopyala(ayar.adres)}>
               <span class="ay-simge"><Ikon ad="baglanti" boyut={20} /></span>
@@ -625,78 +653,42 @@
         <section class="ay-bolum">
           <h2 id="ayar-katilim-baslik">{t("alanYonet.kimKatilabilir")}</h2>
           {#if ayar.katilimDegistirebilir}
-            <div class="ay-kart" role="radiogroup" aria-labelledby="ayar-katilim-baslik">
-              {#each katilimSecenekleri as s, i (s.id)}
-                <button
-                  type="button"
-                  class="ay-satir ay-radyo"
-                  class:secili={ayar.katilim === s.id}
-                  role="radio"
-                  aria-checked={ayar.katilim === s.id}
-                  disabled={kaydedilen.katilim}
-                  data-dalga
-                  onclick={() => void katilimSec(s.id)}
-                  onkeydown={(e) => radyoKlavye(e, i)}
-                >
-                  <span class="ay-radyo-daire" aria-hidden="true"><span class="ay-radyo-nokta"></span></span>
-                  <span class="ay-metin">
-                    <strong>{s.baslik}</strong>
-                    <span>{s.alt}</span>
-                  </span>
-                </button>
-              {/each}
-            </div>
-          {:else}
-            <div class="ay-kart">
-              <div class="ay-satir">
-                <span class="ay-simge"><Ikon ad="kisi" boyut={20} /></span>
-                <span class="ay-metin"><strong>{katilimEtiketi(ayar.katilim)}</strong></span>
+            <RadyoListe secenekler={katilimSecenekleri} deger={ayar.katilim} sec={katilimSec} etiketId="ayar-katilim-baslik" kilitli={kaydedilen.katilim} />
+            {#if ayar.katilim === "alan" && ayar.istekDeOlur}
+              <div class="ay-kart">
+                {@render anahtarSatiri("kapi", t("oda.istekDe"), t("oda.istekDeAlt"), ayar.istekDe, istekDeDegis, kaydedilen.istekDe || kaydedilen.katilim)}
               </div>
-            </div>
+            {/if}
+          {:else}
+            {@render salt("kisi", katilimEtiketi(ayar.katilim))}
           {/if}
         </section>
 
-        <!-- Switches: Explore directory, Announcement room, E2EE · Anahtarlar: Keşfet dizini, Duyuru odası, Uçtan uca şifreleme -->
-        <section class="ay-bolum">
-          <h2>{t("ayarlar.bolumErisim")}</h2>
-          <div class="ay-kart">
-            <div class="ay-satir">
-              <span class="ay-simge"><Ikon ad="pusula" boyut={20} /></span>
-              <span class="ay-metin">
-                <strong>{t("alanYonet.kesfetteListele")}</strong>
-                <span>{t("alanYonet.kesfetteListeleAlt")}</span>
-              </span>
-              <Anahtar
-                acik={ayar.dizinde}
-                degis={(v) => void dizindeDegis(v)}
-                etiket={t("alanYonet.kesfetteListele")}
-                kilitli={!ayar.katilimDegistirebilir || kaydedilen.dizinde}
-              />
-            </div>
+        <!-- Who reads what was written before they came · Gelmeden önce yazılanları kim okur -->
+        {#if !ayar.alan}
+          <section class="ay-bolum">
+            <h2 id="ayar-gecmis-baslik">{t("oda.gecmis")}</h2>
+            {#if ayar.gecmisDegistirebilir}
+              <RadyoListe secenekler={gecmisSecenekleri} deger={ayar.gecmis} sec={gecmisSec} etiketId="ayar-gecmis-baslik" kilitli={kaydedilen.gecmis} />
+            {:else}
+              {@render salt("saat", gecmisSecenekleri.find((s) => s.id === ayar?.gecmis)?.baslik ?? t("alanYonet.katilimDiger"))}
+            {/if}
+          </section>
+        {/if}
 
-            {#if !ayar.alan}
-              <div class="ay-satir">
-                <span class="ay-simge"><Ikon ad="zil" boyut={20} /></span>
-                <span class="ay-metin">
-                  <strong>{t("alanYonet.duyuruOdasi")}</strong>
-                  <span>{t("alanYonet.duyuruOdasiAlt")}</span>
-                </span>
-                <Anahtar
-                  acik={ayar.duyuru}
-                  degis={(v) => void duyuruDegis(v)}
-                  etiket={t("alanYonet.duyuruOdasi")}
-                  kilitli={!ayar.gucDegistirebilir || kaydedilen.duyuru}
-                />
-              </div>
-
-              {#if !ayar.sifreli}
-                <button
-                  type="button"
-                  class="ay-satir dugme"
-                  data-dalga
-                  disabled={(!ayar.katilimDegistirebilir && !ayar.gucDegistirebilir) || kaydedilen.sifrele}
-                  onclick={() => (sifreOnay = true)}
-                >
+        <!-- What I may not change is not shown as a dead switch. · Değiştiremediğim şey ölü anahtar olarak gösterilmez. -->
+        {#if dizinSorulur || duyuruSorulur || sifreSorulur}
+          <section class="ay-bolum">
+            <h2>{t("ayarlar.bolumErisim")}</h2>
+            <div class="ay-kart">
+              {#if dizinSorulur}
+                {@render anahtarSatiri("pusula", t("alanYonet.kesfetteListele"), t("alanYonet.kesfetteListeleAlt"), ayar.dizinde, anahtar("dizinde"), kaydedilen.dizinde || kaydedilen.katilim)}
+              {/if}
+              {#if duyuruSorulur}
+                {@render anahtarSatiri("zil", t("alanYonet.duyuruOdasi"), t("alanYonet.duyuruOdasiAlt"), ayar.duyuru, anahtar("duyuru"), kaydedilen.duyuru)}
+              {/if}
+              {#if sifreSorulur}
+                <button type="button" class="ay-satir dugme" data-dalga disabled={kaydedilen.sifrele} onclick={() => (sifreOnay = true)}>
                   <span class="ay-simge"><Ikon ad="kilit" boyut={20} /></span>
                   <span class="ay-metin">
                     <strong>{t("alanYonet.sifrelemeyiAc")}</strong>
@@ -705,9 +697,21 @@
                   {#if kaydedilen.sifrele}<span class="yuklenme"></span>{:else}<Ikon ad="sagOk" boyut={20} />{/if}
                 </button>
               {/if}
-            {/if}
-          </div>
-        </section>
+            </div>
+          </section>
+        {/if}
+
+        {#if ayar.gucDegistirebilir}
+          <section class="ay-bolum">
+            <h2>{t("oda.uyeYetkileri")}</h2>
+            <div class="ay-kart">
+              {#if !ayar.alan}
+                {@render anahtarSatiri("telefon", t("oda.aramalar"), t("oda.aramalarAlt"), ayar.aramalar, anahtar("aramalar"), kaydedilen.aramalar)}
+              {/if}
+              {@render anahtarSatiri("kisiEkle", t("oda.uyeDavet"), t("oda.uyeDavetAlt"), ayar.uyeDavet, anahtar("uyeDavet"), kaydedilen.uyeDavet)}
+            </div>
+          </section>
+        {/if}
 
         <!-- Space-only management & leave rows · Yalnızca alan ayarlarındaki yönetim ve ayrılma satırları -->
         {#if ayar.alan}
@@ -764,10 +768,9 @@
 {/if}
 
 {#if altAlanAcik && ayar}
-  <AlanOdaOlustur
-    alanId={hedef.odaId}
-    alanAd={ayar.ad}
-    altAlan
+  <OdaOlustur
+    tur="alan"
+    ust={{ id: hedef.odaId, ad: ayar.ad }}
     onolustu={() => {
       hedef.degisti?.();
       gezinme.odaAyarKapat();
@@ -787,15 +790,27 @@
   />
 {/if}
 
-{#if ayrilOnay}
-  <SilOnay
-    baslik={t("alanYonet.alandanAyril")}
-    metin={t("alanYonet.alandanAyrilOnay")}
-    eylem={t("bilgi.ayrilEvet")}
-    onay={() => void alandanAyril()}
-    onkapat={() => (ayrilOnay = false)}
-  />
-{/if}
+{#if ayrilOnay}<AyrilOnay odaId={hedef.odaId} alan onay={() => void alandanAyril()} onkapat={() => (ayrilOnay = false)} />{/if}
+
+{#snippet salt(ikon: IkonAdi, metin: string)}
+  <div class="ay-kart">
+    <div class="ay-satir">
+      <span class="ay-simge"><Ikon ad={ikon} boyut={20} /></span>
+      <span class="ay-metin"><strong>{metin}</strong></span>
+    </div>
+  </div>
+{/snippet}
+
+{#snippet anahtarSatiri(ikon: IkonAdi, baslik: string, alt: string, acik: boolean, degis: (acik: boolean) => void, kilitli: boolean)}
+  <div class="ay-satir">
+    <span class="ay-simge"><Ikon ad={ikon} boyut={20} /></span>
+    <span class="ay-metin">
+      <strong>{baslik}</strong>
+      <span>{alt}</span>
+    </span>
+    <Anahtar {acik} {degis} etiket={baslik} {kilitli} />
+  </div>
+{/snippet}
 
 <style>
   .ekran { container-type: inline-size; touch-action: pan-y; position: absolute; inset: 0; z-index: 22; display: flex; flex-direction: column; background: var(--zemin); }
@@ -806,8 +821,9 @@
   .dosya.kilitli { opacity: .5; pointer-events: none; }
   .dosya input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
   .girdi-satir { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; min-width: 0; }
-  .girdi-kutu { flex: 1 1 12rem; background: var(--yuzey-1); }
+  .girdi-kutu { flex: 1 1 12rem; }
   .salt { font-size: 1rem; line-height: 1.45; color: var(--yazi); padding: 4px 0; white-space: pre-wrap; }
   .salt.soluk { color: var(--yazi-2); }
+  .adres-kaydet { justify-self: start; }
   .mono { font-family: var(--mono-tipi); overflow-wrap: anywhere; }
 </style>
