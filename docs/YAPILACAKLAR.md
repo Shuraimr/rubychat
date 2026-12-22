@@ -18,9 +18,10 @@ Ayrıntı: `docs/MIMARI.md` "Cila turu". Kutular yalnızca telefonda ya da masa�
 - [ ] Uzun ve geniş fotoğraf gönderme, kırpma, çevirme; görüntüleyicinin zemini
 - [ ] Zaten ekli hesapla yeniden giriş (şifreyle ve telefonla): ikizi eklenmiyor, o hesap açılıyor
 - [ ] İki sohbette aynı anda video yollama; bekleyeni iptal edince süren durmuyor
+- [ ] Odayı susturup hemen sesini açma (ve tersi): ikinci dokunuş geçerli kalıyor
 
-Sonraki aşama için öneriler (önce Figma, onay): sesli mesaj, konu dizileri. Figma'da olmayan görsel farklar: yan şeritteki Sohbetler klasörü
-(16:648), kişi kartı (22/07), oda önizleme sayfası.
+Sonraki aşama için öneriler (önce Figma, onay): sesli mesaj, konu dizileri.
+Figma güncel: sayfa 04 (telefon, 55:5990), 06 (kompakt, 55:7960) ve 07 (geniş, 55:3420) "Güncel uygulama 0.1.0" bölümleri.
 
 ---
 

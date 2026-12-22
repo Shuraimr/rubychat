@@ -170,9 +170,19 @@ pub(crate) async fn parki_kapat(p: ParkliOturum) {
     for g in p.kalici {
         g.abort();
     }
+    // What still waits stays on the disk; nothing more goes out from here. · Hâlâ bekleyen diskte kalır; buradan artık bir şey gitmez.
+    p.client.send_queue().set_enabled(false).await;
     if let Some(d) = p.dizin {
         d.durdur().await;
     }
+}
+
+/// Closes it for good, files included: another client is about to use the same folder. · Dosyalarıyla birlikte kalıcı olarak kapatır: aynı
+/// klasörü başka bir istemci kullanmak üzere.
+pub(crate) async fn parki_bitir(p: ParkliOturum) -> bool {
+    let client = p.client.clone();
+    parki_kapat(p).await;
+    oturum::dosyalari_birak(&client).await
 }
 
 #[tauri::command]
@@ -218,7 +228,7 @@ async fn ikizse_birak(app: &AppHandle, veri: &std::path::Path, client: &matrix_s
 pub async fn giris(app: AppHandle, durum: State<'_, AppState>, istek: GirisIstegi) -> Sonuc<Ben> {
     let _kilit = durum.kilit.lock().await;
     if let Some(p) = aktif_parki_al(&app, &durum).await {
-        parki_kapat(p).await;
+        parki_bitir(p).await;
     }
     let veri = veri_dizini(&app)?;
     let (client, ben) = oturum::sifreyle_giris(&veri, &istek.sunucu, &istek.kullanici, &istek.sifre).await?;
@@ -250,7 +260,7 @@ pub async fn cihaz_girisi_bekle(app: AppHandle, durum: State<'_, AppState>) -> S
         return Err(Hata::Diger("iptal".into()));
     }
     if let Some(p) = aktif_parki_al(&app, &durum).await {
-        parki_kapat(p).await;
+        parki_bitir(p).await;
     }
     let veri = veri_dizini(&app)?;
     let (client, ben) = cihaz_giris::bitir(&veri, onay).await?;

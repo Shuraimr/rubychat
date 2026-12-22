@@ -650,7 +650,23 @@ pub async fn cikis(veri: &Path, client: &Client) {
         Ok(Err(e)) => warn!("sunucudan çıkış başarısız (yerel veri yine de silinecek): {e}"),
         Err(_) => warn!("sunucu çıkışa {} sn'de yanıt vermedi (yerel veri yine de silinecek)", CIKIS_BEKLEME.as_secs()),
     }
+    dosyalari_birak(client).await;
     Kayit::sil_async(veri.to_owned()).await;
+}
+
+/// Closes the databases of a session that is over. Letting go of the client is not enough: the SDK's own tasks hold it (its latest-events
+/// listener owns a send queue, which owns the client), so it would go on using the files beside the next client; Windows would not even
+/// let them be deleted. False when they could not be closed.
+/// Biten oturumun veritabanlarını kapatır. İstemciyi bırakmak yetmez: SDK'nın kendi görevleri onu tutar (son olay dinleyicisi gönderim
+/// kuyruğunun, o da istemcinin sahibidir); dosyaları sonraki istemcinin yanında kullanmayı sürdürürdü, Windows ise silinmelerine izin bile
+/// vermezdi. Kapatılamadıysa false.
+pub async fn dosyalari_birak(client: &Client) -> bool {
+    match tokio::time::timeout(Duration::from_secs(5), client.pause()).await {
+        Ok(Ok(())) => return true,
+        Ok(Err(e)) => warn!("oturumun dosyaları kapatılamadı: {e}"),
+        Err(_) => warn!("oturumun dosyaları beş saniyede kapanmadı"),
+    }
+    false
 }
 
 fn ben_kur(client: &Client, sunucu: String, gizli_depo: String) -> Ben {

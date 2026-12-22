@@ -10,7 +10,7 @@ use std::{sync::Arc, time::Duration};
 
 use matrix_sdk::{ruma::RoomId, Client};
 use matrix_sdk_ui::Timeline;
-use tokio::task::JoinHandle;
+use tokio::task::{JoinHandle, JoinSet};
 use tracing::warn;
 
 use crate::hata::{Hata, Sonuc};
@@ -24,8 +24,15 @@ pub fn izle(client: Client) -> JoinHandle<()> {
         client.send_queue().respawn_tasks_for_rooms_with_unsent_requests().await;
         let mut bekleme = tokio::time::Duration::from_secs(5);
         let mut son = tokio::time::Instant::now();
+        // The pauses belong to this task: each holds the client, so on its own one would keep a closed session alive and send its messages
+        // a second time. · Aralar bu göreve aittir: her biri istemciyi tutar; başıboş olsa kapanmış oturumu yaşatır, mesajlarını ikinci kez yollardı.
+        let mut aralar = JoinSet::new();
         loop {
-            let oda_id = match hatalar.recv().await {
+            let hata = tokio::select! {
+                h = hatalar.recv() => h,
+                Some(_) = aralar.join_next() => continue,
+            };
+            let oda_id = match hata {
                 // A wedged message stays at the head, so re-opening is harmless: the rest goes out once it is removed. · Takılan mesaj başta
                 // kalır; açmanın zararı yok, o kaldırılınca gerisi gider.
                 Ok(h) => h.room_id,
@@ -33,7 +40,7 @@ pub fn izle(client: Client) -> JoinHandle<()> {
                 // Hatalar kaçırıldı; bazı odaların kuyruğu kapalı kalmış olabilir: biraz sonra hepsini yeniden aç.
                 Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => {
                     let c = client.clone();
-                    tokio::spawn(async move {
+                    aralar.spawn(async move {
                         tokio::time::sleep(Duration::from_secs(10)).await;
                         c.send_queue().set_enabled(true).await;
                     });
@@ -45,7 +52,7 @@ pub fn izle(client: Client) -> JoinHandle<()> {
             bekleme = if son.elapsed() > Duration::from_secs(120) { Duration::from_secs(5) } else { (bekleme * 2).min(Duration::from_secs(60)) };
             son = tokio::time::Instant::now();
             let (c, sure) = (client.clone(), bekleme);
-            tokio::spawn(async move {
+            aralar.spawn(async move {
                 tokio::time::sleep(sure).await;
                 if let Some(oda) = c.get_room(&oda_id) {
                     oda.send_queue().set_enabled(true);

@@ -230,6 +230,17 @@ pub async fn odalari_yayinla(app: &AppHandle, client: &Client) {
     son_olaylari_dinle(client.clone(), &liste);
 }
 
+/// Rooms whose row in the list the UI has now disagrees with `sessizler`, the muted rooms.
+/// Arayüzdeki listede satırı `sessizler` (sessize alınmış odalar) ile uyuşmayan odalar.
+pub(crate) fn sessizi_eskiyenler(client: &Client, sessizler: &HashSet<OwnedRoomId>) -> Vec<OwnedRoomId> {
+    let kilit = SON_ODALAR.lock().unwrap_or_else(|e| e.into_inner());
+    let Some((_, satirlar)) = kilit.as_ref().filter(|(s, _)| *s == kullanici_anahtari(client)) else { return Vec::new() };
+    satirlar
+        .values()
+        .filter_map(|o| RoomId::parse(&o.id).ok().filter(|id| o.sessiz != sessizler.contains(id)))
+        .collect()
+}
+
 /// Publishes a single room change right away (e.g. pin/unpin) without rebuilding the entire room list.
 /// Tek bir oda değişikliğini (ör. sabitle/kaldır) tüm oda listesini yeniden kurmadan hemen yayınlar.
 pub async fn odayi_yayinla(app: &AppHandle, client: &Client, id: &RoomId) {
