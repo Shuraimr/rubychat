@@ -899,6 +899,7 @@
     z-index: 150;
     display: flex;
     flex-direction: column;
+    padding: 0 var(--pay-sag) 0 var(--pay-sol);
     background: var(--zemin);
     color: var(--yazi);
     animation: gir var(--sure-sayfa) var(--egri-ac);

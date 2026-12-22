@@ -21,16 +21,26 @@ export interface OdaAyarHedefi {
 }
 /**
  * Layout by SHAPE, not by width alone (design section 15):
- *  - yatay   = height <= 500px (a landscape phone, even if it is 844px wide): 64px rail, room replaces the list
- *  - tablet  = width >= 768px and height > 500px: rail + list + room side by side
- *  - telefon = everything else (portrait phone): one screen at a time + bottom menu
- * Düzen yalnızca genişliğe değil ŞEKLE göre (tasarım bölüm 15): yatay = yükseklik <= 500px (844px geniş olsa bile yatay telefon),
- * tablet = genişlik >= 768px ve yükseklik > 500px, telefon = geri kalan (dikey telefon).
+ *  - yatay   = low and wide, but not a desktop window (landscape phone): the SAME screens as portrait, one at a time. Only their
+ *              arrangement changes: the dock stands on the left edge, lists take two columns, a room covers the whole screen.
+ *  - tablet  = width >= 768px otherwise: rail + list + room side by side
+ *  - telefon = everything else (portrait phone): one screen at a time + bottom dock
+ * Because both phone shapes are one component tree, turning the phone moves things but rebuilds nothing: the open room, its scroll
+ * position and a half-written message stay. CSS reads the shape from `<html data-sekil>`.
+ * Düzen yalnızca genişliğe değil ŞEKLE göre (tasarım bölüm 15): yatay = alçak ve geniş ama masaüstü penceresi değil (yatay telefon):
+ * dikeydekiyle AYNI ekranlar, teker teker. Yalnızca dizilişleri değişir: dock sol kenarda dikilir, listeler iki sütun olur, oda bütün
+ * ekranı kaplar. tablet = bunun dışında genişlik >= 768px: ray + liste + oda yan yana. telefon = geri kalan (dikey telefon).
+ * İki telefon şekli tek bileşen ağacı olduğu için telefonu çevirmek yalnızca yer değiştirir, hiçbir şeyi yeniden kurmaz: açık oda,
+ * kaydırma konumu ve yarım kalan mesaj durur. CSS şekli `<html data-sekil>`den okur.
  */
 export type Sekil = "telefon" | "yatay" | "tablet";
 
-const YATAY_SORGU = "(max-height: 500px)";
-const TABLET_SORGU = "(min-width: 768px) and (min-height: 501px)";
+// The lower width bound keeps a small upright phone with its keyboard open out; the upper one a low desktop window or a tablet with
+// its keyboard open (those stay side by side).
+// Alttaki genişlik sınırı klavyesi açık küçük dik telefonu, üstteki alçak masaüstü penceresini ya da klavyesi açık tableti dışarıda
+// tutar (onlar yan yana kalır).
+const YATAY_SORGU = "(max-height: 500px) and (min-width: 480px) and (max-width: 1023px)";
+const TABLET_SORGU = "(min-width: 768px)";
 const GECMIS_SINIR = 50;
 
 interface AnlikGoruntu {
@@ -78,11 +88,20 @@ class Gezinme {
     if (history.state) history.replaceState(null, "");
     const yatay = window.matchMedia(YATAY_SORGU);
     const tablet = window.matchMedia(TABLET_SORGU);
+    let genislik = 0;
     const guncelle = () => {
-      this.sekil = yatay.matches ? "yatay" : tablet.matches ? "tablet" : "telefon";
-      // Portrait phone has no Explore tab: fall back to Spaces when entering portrait phone.
-      // Dikey telefonda Keşfet sekmesi yok: dikey telefona geçilirken Alanlar'a düş.
-      if (this.sekil === "telefon" && this.sekme === "kesfet") this.#sekmeyeGec("alanlar");
+      const yeni: Sekil = yatay.matches ? "yatay" : tablet.matches ? "tablet" : "telefon";
+      // The keyboard makes the page lower without turning the device: the shape waits until it closes.
+      // Klavye, aygıt dönmeden sayfayı alçaltır: şekil klavye kapanana dek bekler.
+      const odak = document.activeElement;
+      const yaziliyor = odak instanceof HTMLTextAreaElement || odak instanceof HTMLInputElement;
+      if (yeni === "yatay" && this.sekil !== "yatay" && yaziliyor && window.innerWidth === genislik) return;
+      genislik = window.innerWidth;
+      this.sekil = yeni;
+      document.documentElement.dataset.sekil = yeni;
+      // Phones have no Explore tab: fall back to Spaces when becoming one.
+      // Telefonda Keşfet sekmesi yok: telefon şekline geçilirken Alanlar'a düş.
+      if (!this.genis && this.sekme === "kesfet") this.#sekmeyeGec("alanlar");
     };
     guncelle();
     yatay.addEventListener("change", guncelle);
@@ -230,14 +249,13 @@ class Gezinme {
 
   sekmeSec(s: Sekme) {
     this.#gecmisle(() => {
-      // Portrait phone has no Explore tab: keep it on Spaces if requested. · Dikey telefonda Keşfet sekmesi yok: istenirse Alanlar'da tut.
-      const hedef: Sekme = this.sekil === "telefon" && s === "kesfet" ? "alanlar" : s;
+      // Phones have no Explore tab: keep it on Spaces if requested. · Telefonda Keşfet sekmesi yok: istenirse Alanlar'da tut.
+      const hedef: Sekme = !this.genis && s === "kesfet" ? "alanlar" : s;
       this.odaAyarKapat();
       this.benAltKapat();
       this.#sekmeyeGec(hedef);
-      // Where a room covers the tab panels (portrait phone), leaving to a tab closes it; landscape phone keeps list and room side by side.
-      // Odanın sekme panellerini örttüğü yerde (dikey telefon) sekmeye geçmek odayı kapatır; yatay telefonda liste ve oda yan yana kalır.
-      if (this.sekil === "telefon") this.odaKapat();
+      // Where a room covers the pages (phones), leaving to a tab closes it. · Odanın sayfaları örttüğü yerde (telefon) sekmeye geçmek odayı kapatır.
+      if (!this.genis) this.odaKapat();
     });
   }
 
@@ -247,7 +265,7 @@ class Gezinme {
    */
   #sekmeyeGec(s: Sekme) {
     this.sekme = s;
-    if (this.sekil !== "telefon") return;
+    if (this.genis) return;
     if (s === "sohbetler") this.#sekmeBirak();
     else if (!this.#sekmeKatmani) {
       this.#sekmeKatmani = this.katmanAc(() => {

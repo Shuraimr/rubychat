@@ -508,6 +508,7 @@
         class="sahne"
         class:anim
         class:video
+        class:aciklamali={!video && Boolean(oge?.metin)}
         style={sahneStil}
         onpointerdown={basildi}
         onpointermove={hareketEtti}
@@ -674,8 +675,22 @@
     place-items: center;
     touch-action: none;
   }
+  /* A picture is centred in the free area it was measured for, not in the whole screen: centred there, a tall one slid 30px under the
+     top bar. Zooming and panning use this box too, so they stay right.
+     Resim bütün ekranda değil, ölçüldüğü boş alanda ortalanır: orada ortalanınca uzun resim üst çubuğun 30px altına giriyordu.
+     Yakınlaştırma ve kaydırma da bu kutuyu kullanır, böylece doğru kalır. */
+  .sahne:not(.video) {
+    inset: calc(60px + env(safe-area-inset-top)) 0 env(safe-area-inset-bottom);
+    transition: inset var(--sure-orta) var(--egri-cikis);
+  }
+  .sahne.aciklamali {
+    bottom: calc(64px + env(safe-area-inset-bottom));
+  }
+  .gor.tam-ekran .sahne {
+    inset: 0;
+  }
   .sahne.anim {
-    transition: transform var(--sure-orta) var(--egri-ac);
+    transition: transform var(--sure-orta) var(--egri-ac), inset var(--sure-orta) var(--egri-cikis);
   }
   .sahne.video {
     touch-action: pan-y;
@@ -793,12 +808,12 @@
   }
   .ust {
     top: 0;
-    padding-top: calc(8px + env(safe-area-inset-top));
+    padding: calc(8px + env(safe-area-inset-top)) calc(8px + var(--pay-sag)) 8px calc(8px + var(--pay-sol));
     border-bottom: 1px solid color-mix(in srgb, var(--kenar-ince) 60%, transparent);
   }
   .alt {
     bottom: 0;
-    padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+    padding: 10px calc(16px + var(--pay-sag)) calc(10px + env(safe-area-inset-bottom)) calc(16px + var(--pay-sol));
     border-top: 1px solid color-mix(in srgb, var(--kenar-ince) 60%, transparent);
   }
   .baslik {
@@ -880,10 +895,10 @@
     transition: opacity var(--sure-hizli) var(--egri-cikis), background-color var(--sure-hizli) var(--egri-cikis);
   }
   .yan-ok.sol {
-    left: 16px;
+    left: calc(16px + var(--pay-sol));
   }
   .yan-ok.sag {
-    right: 16px;
+    right: calc(16px + var(--pay-sag));
   }
   @media (min-width: 600px), (hover: hover) and (pointer: fine) {
     .yan-ok {

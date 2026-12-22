@@ -77,9 +77,9 @@
 
   const ad = $derived(gorunenAd ?? oturum.ben?.kullaniciId ?? "");
   const g = $derived(sifreleme.durum);
-  const raySiz = $derived(gezinme.sekil === "telefon");
-  // The rail and the compact strip both have a Görünüm button; only the portrait phone needs the row here (no repeats).
-  // Ray ve kompakt şeridin ikisinde de Görünüm düğmesi var; satır burada yalnızca dikey telefonda gerekir (tekrar yok).
+  const raySiz = $derived(!gezinme.genis);
+  // The rail and the compact strip both have a Görünüm button; only phones need the row here (no repeats).
+  // Ray ve kompakt şeridin ikisinde de Görünüm düğmesi var; satır burada yalnızca telefonda gerekir (tekrar yok).
   const gorunumBurada = $derived(raySiz);
   // Desktop only: phones have no hardware shortcut keys. · Yalnızca masaüstü: telefonda donanım kısayol tuşları yok.
   const masaustu = window.matchMedia("(any-hover: hover) and (any-pointer: fine)").matches;

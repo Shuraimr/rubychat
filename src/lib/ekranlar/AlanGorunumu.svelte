@@ -409,6 +409,11 @@
   @container (min-width: 760px) {
     .liste-ic { max-width: 45rem; margin: 0 auto; padding: 8px 1.5rem 0; }
   }
+  /* Landscape phone: rooms in two columns under their full-width titles · Yatay telefon: odalar, tam genişlikteki başlıklarının altında iki sütun */
+  @container (min-width: 32rem) {
+    :global([data-sekil="yatay"]) .liste-ic { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; column-gap: 4px; max-width: none; padding: 0; }
+    :global([data-sekil="yatay"]) .liste-ic > :is(.konu, .onizleme-kart, .grup-baslik), :global([data-sekil="yatay"]) .liste-ic > :global(.bos) { grid-column: 1 / -1; }
+  }
   .konu { padding: 4px 16px 8px; font-size: .875rem; line-height: 1.45; color: var(--yazi-2); }
   .onizleme-kart { margin: 4px 16px 8px; padding: 16px; border-radius: 1.5rem; background: var(--yuzey-2); border: 1px solid var(--kenar-ince); display: grid; gap: 12px; }
   .onizleme-kart p { font-size: .875rem; color: var(--yazi-2); }

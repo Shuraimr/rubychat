@@ -97,8 +97,12 @@
     const vh = window.visualViewport?.height ?? window.innerHeight;
     const mw = el.offsetWidth;
     const mh = el.offsetHeight;
-    const sol = Math.max(16, Math.min(x - 24, vw - mw - 16));
-    const ustKonum = y + 12 + mh > vh - 8 ? Math.max(8, y - mh - 12) : y + 12;
+    // Clear of the camera cut-out and the phone's own buttons, which stand at the sides in landscape. · Yatayda yanlarda duran kamera deliğinden ve telefonun kendi tuşlarından uzak.
+    const kok = getComputedStyle(document.documentElement);
+    const pay = (ad: string) => Math.max(16, 8 + (parseFloat(kok.getPropertyValue(ad)) || 0));
+    const sol = Math.max(pay("--pay-sol"), Math.min(x - 24, vw - mw - pay("--pay-sag")));
+    // Above the finger when there is no room below, and never past the bottom edge. · Altta yer yoksa parmağın üstünde, alt kenarı da hiç aşmadan.
+    const ustKonum = y + 12 + mh > vh - 8 ? Math.max(8, Math.min(y - mh - 12, vh - mh - 8)) : y + 12;
     el.style.left = `${sol}px`;
     el.style.top = `${ustKonum}px`;
     el.style.transformOrigin = `${x - sol}px ${y - ustKonum}px`;
@@ -140,6 +144,12 @@
   }
   .govde::-webkit-scrollbar { display: none; }
   .menu.genis { width: min(20rem, calc(100vw - 2rem)); }
+  /* Landscape phone: the actions of a message in two columns, all of them in sight · Yatay telefon: mesajın eylemleri iki sütun, hepsi göz önünde */
+  :global([data-sekil="yatay"]) .menu.genis { width: min(32rem, calc(100vw - 2rem - var(--pay-sol) - var(--pay-sag))); max-width: none; gap: 6px; }
+  :global([data-sekil="yatay"]) .genis .govde { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  :global([data-sekil="yatay"]) .genis .govde > :not(.satir) { grid-column: 1 / -1; }
+  :global([data-sekil="yatay"]) .genis .karolar button { min-height: 3.25rem; }
+  :global([data-sekil="yatay"]) .genis .ust { align-self: flex-start; width: min(22rem, 100%); }
   .kart { background: var(--yuzey-ust); border-radius: 1.75rem; box-shadow: var(--kat-2); }
   .ust { flex: none; padding: .25rem .5rem; }
   .govde { min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 8px; display: grid; grid-template-columns: minmax(0, 1fr); }

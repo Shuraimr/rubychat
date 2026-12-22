@@ -6,12 +6,16 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.verify.domain.DomainVerificationManager
 import android.content.pm.verify.domain.DomainVerificationUserState
+import android.content.res.Configuration
 import android.media.AudioAttributes
 import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
 import android.media.AudioFocusRequest
 import android.media.AudioManager
 import androidx.core.content.ContextCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import android.graphics.Color
 import android.net.Uri
 import android.os.Build
@@ -412,6 +416,7 @@ class MainActivity : TauriActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     enableEdgeToEdge()
     super.onCreate(savedInstanceState)
+    durumCubuguAyarla(resources.configuration)
     // Native calls: libwebrtc must find its Java classes from a Java thread (see android_jni.rs). After super.onCreate, the library is loaded.
     // Yerel aramalar: libwebrtc Java sınıflarını bir Java iş parçacığından bulmalı (bkz. android_jni.rs). super.onCreate'ten sonra kütüphane yüklüdür.
     WebrtcKoprusu.baslat(applicationContext)
@@ -419,6 +424,26 @@ class MainActivity : TauriActivity() {
     baglantiHazir = false
     Bildirimci.sayfaSifirla()
     niyetIsle(intent)
+  }
+
+  /**
+   * A phone held sideways is under 400 dp high and the status bar takes a tenth of it: hide it there, a swipe from the edge brings it
+   * back for a moment. Tablets (600 dp and wider on their short side) and upright phones keep it. The page follows by itself: its
+   * safe-area insets shrink. The activity is not recreated on rotation (configChanges), so this runs on every change.
+   * Yan tutulan telefon 400 dp'den alçaktır ve durum çubuğu onda birini alır: orada gizle, kenardan kaydırınca bir anlığına döner.
+   * Tabletler (kısa kenarı 600 dp ve üstü) ve dik telefonlar onu korur. Sayfa kendiliğinden uyar: güvenli alan payları küçülür.
+   * Dönüşte etkinlik yeniden kurulmaz (configChanges), bu yüzden her değişimde çalışır.
+   */
+  private fun durumCubuguAyarla(ayar: Configuration) {
+    val yatayTelefon = ayar.orientation == Configuration.ORIENTATION_LANDSCAPE && ayar.smallestScreenWidthDp < 600
+    val denetci = WindowCompat.getInsetsController(window, window.decorView)
+    denetci.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+    if (yatayTelefon) denetci.hide(WindowInsetsCompat.Type.statusBars()) else denetci.show(WindowInsetsCompat.Type.statusBars())
+  }
+
+  override fun onConfigurationChanged(newConfig: Configuration) {
+    super.onConfigurationChanged(newConfig)
+    durumCubuguAyarla(newConfig)
   }
 
   override fun onNewIntent(intent: Intent) {

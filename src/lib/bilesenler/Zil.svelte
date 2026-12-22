@@ -1,7 +1,7 @@
 <!--
-  Notification center bell button: 44px round button in Sohbetler (portrait phone) or labelled rail item in Ray (`ray`).
+  Notification center bell button: 44px round button in Sohbetler (phone) or labelled rail item in Ray (`ray`).
   Shows an accent count badge (99+) and plays a single short scale pulse when unread grows or a flying banner lands.
-  Bildirim merkezi zil düğmesi: Sohbetler'de 44px yuvarlak düğme (dikey telefon) ya da Ray'da etiketli ray öğesi (`ray`).
+  Bildirim merkezi zil düğmesi: Sohbetler'de 44px yuvarlak düğme (telefon) ya da Ray'da etiketli ray öğesi (`ray`).
   Vurgu renginde sayı rozeti (99+) gösterir; okunmamış artınca veya uçan şerit inince bir kez kısa nabız yapar.
 -->
 <script lang="ts">

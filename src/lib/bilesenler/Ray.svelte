@@ -1,12 +1,10 @@
 <!--
-  Side rail: used on wide desktop/tablet and landscape phone (Figma 18:555 / 15:708).
+  Side rail of the wide layout: desktop and tablet (Figma 18:555). Phones have the dock (AltDock).
    - Top: Chats (unread badge), Spaces, Explore
    - Bottom: Notifications (bell + unread badge via Zil), Appearance, Profile (account avatar)
-   - Labels are shown on both wide desktop and landscape phone (`kompakt`, .6875rem labels; left padding respects env(safe-area-inset-left)).
-  Yan ray: geniş masaüstü/tablet ve yatay telefonda kullanılır (Figma 18:555 / 15:708).
+  Geniş düzenin yan rayı: masaüstü ve tablet (Figma 18:555). Telefonda dock vardır (AltDock).
    - Üstte: Sohbetler (okunmamış rozeti), Alanlar, Keşfet
    - Altta: Bildirimler (Zil ile zil + okunmamış rozeti), Görünüm, Profil (hesap avatarı)
-   - Etiketler hem geniş masaüstünde hem yatay telefonda (`kompakt`, .6875rem etiketler; sol dolgu env(safe-area-inset-left) payını korur) görünür.
 -->
 <script lang="ts">
   import { gezinme, type Sekme } from "../durum/gezinme.svelte";
@@ -18,8 +16,6 @@
   import Ikon, { type IkonAdi } from "./Ikon.svelte";
   import Zil from "./Zil.svelte";
 
-  let { kompakt = false }: { kompakt?: boolean } = $props();
-
   const ogeler: { sekme: Sekme; ikon: IkonAdi; etiket: "gezinme.sohbetler" | "gezinme.alanlar" }[] = [
     { sekme: "sohbetler", ikon: "sohbet", etiket: "gezinme.sohbetler" },
     { sekme: "alanlar", ikon: "izgara", etiket: "gezinme.alanlar" },
@@ -27,7 +23,7 @@
   const harf = $derived((oturum.ben?.kullaniciId ?? "#").replace(/^@/, "").charAt(0).toUpperCase() || "#");
 </script>
 
-<nav class="ray" class:kompakt aria-label={t("gezinme.baslik")}>
+<nav class="ray" aria-label={t("gezinme.baslik")}>
   <div class="ust">
     {#each ogeler as o (o.sekme)}
       {@const aktif = gezinme.sekme === o.sekme && !gezinme.benAlt}
@@ -56,14 +52,14 @@
     </button>
   </div>
   <div class="alt">
-    <Zil ray {kompakt} />
+    <Zil ray />
     <button class="oge" aria-label={t("gorunum.baslik")} class:aktif={gezinme.benAlt === "gorunum"} onclick={() => gezinme.benAltAc("gorunum")}>
       <span class="hap"><span class="zemin-hap"></span><span class="simge"><Ikon ad="palet" boyut={22} dolu={gezinme.benAlt === "gorunum"} /></span></span>
       <span class="etiket">{t("ray.gorunum")}</span>
     </button>
     <button class="oge" class:aktif={gezinme.sekme === "ben" && gezinme.benAlt !== "gorunum"} aria-current={gezinme.sekme === "ben" ? "page" : undefined} aria-label={t("profil.baslik")} onclick={() => gezinme.sekmeSec("ben")}>
       <span class="hap avatar-hap">
-        <Avatar {harf} boyut={kompakt ? 26 : 32} mxc={oturum.profil?.avatarMxc ?? null} />
+        <Avatar {harf} boyut={32} mxc={oturum.profil?.avatarMxc ?? null} />
         {#if sifreleme.noktaVar}<span class="nokta" role="img" aria-label={t("guvenlik.baslik")}></span>{/if}
       </span>
       <span class="etiket">{t("profil.baslik")}</span>
@@ -78,32 +74,18 @@
     overflow-y: auto; overflow-x: hidden; scrollbar-width: none;
   }
   .ray::-webkit-scrollbar { display: none; }
-  /* Landscape phone: slightly tighter vertical rhythm so all 6 labelled items fit without scrolling on 390px height. */
-  /* Yatay telefon: 6 etiketli öğenin 390px yükseklikte kaydırmadan sığması için biraz daha sıkı dikey aralık. */
-  .ray.kompakt {
-    width: calc(72px + env(safe-area-inset-left));
-    padding: calc(4px + env(safe-area-inset-top)) 0 calc(4px + env(safe-area-inset-bottom)) env(safe-area-inset-left);
-    gap: 4px;
-  }
   .ust, .alt { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 100%; }
-  .kompakt .ust, .kompakt .alt { gap: 2px; }
   .oge { width: 100%; min-height: 56px; padding: 0 2px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: var(--yazi-2); }
-  .kompakt .oge { min-height: 46px; gap: 2px; }
   .hap { position: relative; width: 56px; height: 32px; display: inline-flex; align-items: center; justify-content: center; }
-  .kompakt .hap { height: 28px; }
   .zemin-hap { position: absolute; inset: 0; border-radius: 16px; background: var(--ton); opacity: 0; transform: scaleX(.5); transition: transform var(--sure-orta) var(--egri-ac), opacity var(--sure-orta) var(--egri-cikis); }
-  .kompakt .zemin-hap { border-radius: 14px; inset: 0 4px; }
   .aktif .zemin-hap { opacity: 1; transform: scaleX(1); }
   @media (hover: hover) { .oge:not(.aktif):hover .zemin-hap { opacity: 1; transform: scaleX(1); background: var(--yuzey-3); } }
   .simge { position: relative; display: inline-flex; }
   .aktif .simge { color: var(--ton-ustu); }
   .avatar-hap { height: 40px; }
-  .kompakt .avatar-hap { height: 28px; }
   .nokta { position: absolute; top: 2px; right: 10px; width: 8px; height: 8px; border-radius: 4px; background: var(--vurgu); border: 2px solid var(--yuzey-2); box-sizing: content-box; }
-  .kompakt .nokta { top: -1px; right: 12px; }
   /* The size of the strip's labels: the longest one ("Notifications") just fits. · Şeridin etiketleriyle aynı boy: en uzunu ("Notifications") tam sığar. */
   .etiket { font-size: .6875rem; line-height: 1.33; max-width: 100%; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .kompakt .etiket { line-height: 1.2; }
   .aktif { color: var(--yazi); }
   .aktif .etiket { font-weight: 600; }
 </style>

@@ -4,7 +4,8 @@
 # Windows'u olmayan biri orada ne olduğunu görebilir.
 #
 #   pwsh paket/dene-windows.ps1 -Kurucu rubychat-X-x64-setup.exe -Cikti goruntuler [-Sunucu http://localhost:8008]
-# With a server (dene-sunucu.sh) it also signs in, chats, and waits for a notification. · Sunucuyla (dene-sunucu.sh) giriş yapar, yazışır ve bildirim bekler.
+# With -Sunucu it starts the one that dene-sunucu.sh installed, signs in, chats, and waits for a notification.
+# -Sunucu verilince dene-sunucu.sh'nin kurduğunu açar, giriş yapar, yazışır ve bildirim bekler.
 param([Parameter(Mandatory)][string]$Kurucu, [Parameter(Mandatory)][string]$Cikti, [string]$Sunucu = '')
 $ErrorActionPreference = 'Stop'
 $Kurucu = (Resolve-Path $Kurucu).Path
@@ -35,6 +36,16 @@ function SayfaHazir { try { [bool]((Invoke-RestMethod http://127.0.0.1:9222/json
 
 try { Set-DisplayResolution -Width 1600 -Height 900 -Force -ErrorAction Stop } catch { Write-Host "çözünürlük değişmedi: $_" }
 Get-Process | Where-Object { $_.MainWindowTitle } | ForEach-Object { Write-Host "açık pencere: $($_.ProcessName) · $($_.MainWindowTitle)" }
+# The server lives as long as this script. · Sunucu bu betik kadar yaşar.
+$wsl = $null
+if ($Sunucu) {
+  $gunluk = "$env:TEMP\sunucu.log"
+  $wsl = Start-Process wsl -ArgumentList '-d', 'Ubuntu-24.04', '-u', 'root', '--', 'bash', 'paket/dene-sunucu.sh', 'calistir' -RedirectStandardOutput $gunluk -RedirectStandardError "$gunluk.hata" -WindowStyle Hidden -PassThru
+  $acik = Bekle { (Get-Content $gunluk -Raw -ErrorAction SilentlyContinue) -match 'HAZIR' } 120
+  if ($acik) { $acik = Bekle { try { [bool](Invoke-RestMethod "$Sunucu/_matrix/client/versions" -TimeoutSec 3) } catch { $false } } 20 }
+  Bak $acik 'deneme sunucusu açık'
+  if (-not $acik) { Get-Content $gunluk, "$gunluk.hata" -Tail 40 -ErrorAction SilentlyContinue; $Sunucu = '' }
+}
 # WSL greets us with a window of its own. · WSL bizi kendi penceresiyle karşılıyor.
 Get-Process wslsettings -ErrorAction SilentlyContinue | Stop-Process -Force
 (New-Object -ComObject Shell.Application).MinimizeAll()
@@ -124,6 +135,7 @@ try {
 } catch { Kotu "beklenmeyen hata: $_"; Cek 'hata' }
 finally {
   if ($film -and -not $film.HasExited) { $film.StandardInput.Write('q'); if (-not $film.WaitForExit(20000)) { $film.Kill() } }
+  if ($wsl -and -not $wsl.HasExited) { $wsl.Kill() }
   # Crashes that Windows noted · Windows'un not ettiği çökmeler
   Get-WinEvent -FilterHashtable @{ LogName = 'Application'; ProviderName = 'Application Error'; StartTime = (Get-Date).AddMinutes(-20) } -ErrorAction SilentlyContinue |
     Where-Object Message -like '*rubychat*' | ForEach-Object { Kotu "çökme: $($_.Message)" }

@@ -497,6 +497,15 @@ Ayarlar › Sohbet › "Gelen gidenleri göster" (`gelenGiden`) girip çıkanlar
 
 Sayfa kapanınca (`onkapat`) aldığı değerler boşalır: gerekeni kapatmadan önce sabite al (yeni alan bu yüzden boş sohbet gibi açılıyordu).
 
+### Yatay telefon (2026-12-23)
+- Ekranın şekli `gezinme.sekil`: `telefon` | `yatay` (alçak ve 1024px'ten dar) | `tablet`. Kök öğedeki `data-sekil` aynı bilgiyi CSS'e verir.
+- Yatay telefon ayrı bir uygulama değildir: dikeyle aynı bileşen ağacıdır. Telefon çevrilince açık oda, okunan yer ve yarım mesaj olduğu gibi kalır.
+  Yeni ekran yazarken `gezinme.yatay` ile ayrı ağaç kurma; farkı `:global([data-sekil="yatay"])` ile stilde ver.
+- Dock sol kenarda dik durur, listeler iki sütundur, oda bütün ekranı kaplar; başlık, mesajlar ve yazma alanı ortadaki tek sütunu paylaşır (`--yatay-sutun`).
+- Kamera deliği ve gezinme çubuğu yanlarda kalır: tam ekran her sayfa ve katman yan boşluğuna `--pay-sol` / `--pay-sag` ekler
+  (`tokens.css`; `.ekran.yatay` içinde sıfırdır, orada yeri kabuk bırakır).
+- Android'de durum çubuğu yatayda gizlenir (`MainActivity.durumCubuguAyarla`), kenardan çekince görünür. Tabletler yan yana düzende kalır.
+
 ### Denemeler ve denetim
 - `npm test` = `araclar/deneme.mjs`: `araclar/denemeler/*.mjs` içindeki saf modül denemeleri, saniyeler sürer, `denetim.yml`de de çalışır.
 - `.github/workflows/arka-uc.yml`: Rust değişince masaüstü derlemesi + birim denemeleri + gerçek sunucu denemesi. Kotlin'i yalnızca `surum.yml`nin deneme çalışması derler.
