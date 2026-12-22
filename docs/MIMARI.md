@@ -436,7 +436,9 @@ Element Call webview'u yerine Android'de de aynı motor çalışır (`yerel-aram
   vazgeçti, 127 = parola penceresi açılamadı → komut.
 - **Flatpak:** `guncelleme_flatpak.rs`, `org.freedesktop.portal.Flatpak` (`CreateUpdateMonitor` → `Update`, sonra `Spawn` 2 = en yeni sürüm, `--yeniden`
   eski kopya kapanana dek bekler). `flatpak/depo.sh` imzalı depo, `rubychat.flatpakref` ve adresi bilen `.flatpak` dosyasını üretir; `surum.yml` depoyu
-  sürümden önce GitHub Pages'e koyar (sır `FLATPAK_ANAHTAR`). 0.1.1 ve öncesinden kurulan kopya adres bilmez ve portal onu güncelleyemez: komut bir kez
+  sürümden önce GitHub Pages'e koyar (https://shuraimr.github.io/rubychat/, `github-pages` ortamı yalnızca `v*` etiketlerinden ve main'den yayın alır).
+  İmza anahtarı `FLATPAK_ANAHTAR` sırrında, tek kopyası orada (parmak izi `2696 E929 389E 214B 89E9 9BFD 9E88 CAED 9C1C E866`). Silinirse yeni anahtar üretilir ve
+  Flatpak kullanıcıları adresi bir kez daha eklemek zorunda kalır. 0.1.1 ve öncesinden kurulan kopya adres bilmez ve portal onu güncelleyemez: komut bir kez
   gösterilir (`rubychat.flatpakrepo` + `install --reinstall`, veriler kalır; kurulu uygulamada `.flatpakref` reddedilir). Yeni sürüm yeni bir izin isterse portal yine kabul etmez: `build-finish` izinlerini değiştirirken hatırla.
 - **Platform katmanı:** `masaustu` takma adı Linux'ta `masaustu_linux.rs`, Windows'ta `masaustu_windows.rs`; ortak kısım `masaustu_ortak.rs`.
   Flatpak dışındaki Linux'ta bildirim `org.freedesktop.Notifications` ile, otomatik başlatma `~/.config/autostart` ile yapılır (Flatpak: portallar).
