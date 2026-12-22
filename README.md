@@ -74,7 +74,7 @@ nix develop -c npm run apk              # Android APK (arm64)
 nix develop -c ./flatpak/derle.sh       # Flatpak bundle
 ```
 
-**Demo mode.** `npm run dev`, then open `http://localhost:1420/?vitrin` in a browser (add `&dil=en` for English). The app runs without the Rust backend, using made-up data. It is only in development builds. The screenshots above come from it.
+**Demo mode.** `npm run dev`, then open `http://localhost:1420/?vitrin` in a browser (add `&dil=en` for English). The app runs without the Rust backend, using made-up data; the screenshots above come from it. `npm run vitrin` builds the same mode as a static web page: the "Dene" (try it) button on [projelerim](https://shuraimr.github.io/projelerim/) opens it. Release builds do not contain the demo mode.
 
 New to the code? Start with [docs/HARITA.md](docs/HARITA.md), a map of the files and where things live. The architecture is described in [docs/MIMARI.md](docs/MIMARI.md). Both are in Turkish; code comments are in English and Turkish.
 

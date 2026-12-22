@@ -55,7 +55,7 @@
       if (lisansYukleniyor) lisansIskelet = true;
     }, 400);
     try {
-      const res = await fetch(`/lisanslar/${dosya}.txt`);
+      const res = await fetch(`${import.meta.env.BASE_URL}lisanslar/${dosya}.txt`);
       if (!res.ok) throw new Error(String(res.status));
       const metin = await res.text();
       lisansOnbellek.set(dosya, metin);

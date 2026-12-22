@@ -15,7 +15,7 @@
 </script>
 
 <span class="maskot" class:hale style:width="{boyut}px" style:height="{boyut}px" aria-hidden="true">
-  <img src="/maskot/{poz}.webp" alt="" width={boyut} height={boyut} loading="lazy" decoding="async" draggable="false" />
+  <img src="{import.meta.env.BASE_URL}maskot/{poz}.webp" alt="" width={boyut} height={boyut} loading="lazy" decoding="async" draggable="false" />
 </span>
 
 <style>

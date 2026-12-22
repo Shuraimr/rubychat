@@ -2,7 +2,9 @@
 // then global styles, then mount the root Svelte component. No inline script: CSP blocks it, so this module does the job.
 // Uygulama girişi: ÖNCE kayıtlı görünümü uygula (<html> öznitelikleri; ilk çizim baştan doğru olsun), sonra genel stiller,
 // sonra kök Svelte bileşeni. Satır içi betik yok: CSP engeller, işi bu modül yapar.
-if (import.meta.env.DEV && new URLSearchParams(location.search).has("vitrin")) {
+// Demo mode: on the dev server with ?vitrin, and always in the web demo (`npm run vitrin`). Release builds drop this branch and src/vitrin/.
+// Vitrin kipi: geliştirme sunucusunda ?vitrin ile, web denemesinde (`npm run vitrin`) her zaman. Yayın derlemesi bu dalı ve src/vitrin/'i atar.
+if (import.meta.env.MODE === "vitrin" || (import.meta.env.DEV && new URLSearchParams(location.search).has("vitrin"))) {
   await import("./vitrin/kur");
 }
 

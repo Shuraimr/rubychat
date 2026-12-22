@@ -34,7 +34,7 @@ kendi baş yorumlarından üretildi; yeni dosya eklersen baş yorumunu yaz, kata
 | Mesaj gruplama | `src/lib/gruplama.ts` (`ayniGrup`, `GRUP_ARALIGI`) |
 | Dış bağlantı | `src/lib/disAc.ts` (onaylı açma) |
 | Kişi/oda rengi | `Avatar` `anahtar={matrixKimligi}` → `--kisi-N-*` (`src/lib/kisiRenk.ts`); kendi avatarın anahtarsız (`--ton`) |
-| Arka uçsuz deneme, ekran görüntüsü | vitrin kipi: `npm run dev` → `/?vitrin` (`&dil=en`); sahte veri `src/vitrin/veri.ts`, komut cevapları `src/vitrin/kur.ts` (yeni komut eklersen orada da cevapla) |
+| Arka uçsuz deneme, ekran görüntüsü | vitrin kipi: `npm run dev` → `/?vitrin` (`&dil=en`); sahte veri `src/vitrin/veri.ts`, komut cevapları `src/vitrin/kur.ts` (yeni komut eklersen orada da cevapla). `npm run vitrin` = web denemesi; projelerim sitesi yayımlar |
 
 ## Sık görev → dosyalar
 | Görev | Önce bunları aç |

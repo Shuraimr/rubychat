@@ -1,6 +1,6 @@
 import { defineConfig } from "vite";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
-import { cpSync, existsSync, rmSync } from "node:fs";
+import { cpSync, existsSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { resolve } from "node:path";
 
 /**
@@ -33,12 +33,27 @@ function elementCallKopyala() {
   };
 }
 
+/**
+ * Web demo only (`npm run vitrin`): ships the sample media of the demo mode as vitrin-medya/, where src/lib/medya/url.ts looks for them.
+ * Yalnızca web denemesi (`npm run vitrin`): vitrin kipinin örnek medyasını vitrin-medya/ olarak ekler; src/lib/medya/url.ts orada arar.
+ */
+function vitrinMedyasi() {
+  return {
+    name: "vitrin-medyasi",
+    generateBundle(this: { emitFile(dosya: { type: "asset"; fileName: string; source: Uint8Array }): string }) {
+      const klasor = resolve("src/vitrin/medya/m");
+      for (const ad of readdirSync(klasor)) this.emitFile({ type: "asset", fileName: `vitrin-medya/m/${ad}`, source: readFileSync(resolve(klasor, ad)) });
+    },
+  };
+}
+
 // Tauri expects a fixed dev port and the dev host on mobile.
 // Tauri sabit bir geliştirme portu ister; telefonda geliştirme sunucusuna ağ adresiyle bağlanır.
 const host = process.env.TAURI_DEV_HOST;
 
-export default defineConfig({
-  plugins: [svelte(), elementCallKopyala()],
+export default defineConfig(({ mode }) => ({
+  // The web demo has no calls, so it leaves out the 40 MB Element Call build · Web denemesinde arama yok; 40 MB'lık Element Call derlemesi girmez
+  plugins: [svelte(), mode === "vitrin" ? vitrinMedyasi() : elementCallKopyala()],
   clearScreen: false,
   server: {
     port: 1420,
@@ -48,4 +63,4 @@ export default defineConfig({
     watch: { ignored: ["**/src-tauri/**"] },
   },
   build: { target: "es2022", sourcemap: false },
-});
+}));

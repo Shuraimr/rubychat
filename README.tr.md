@@ -74,7 +74,7 @@ nix develop -c npm run apk              # Android APK (arm64)
 nix develop -c ./flatpak/derle.sh       # Flatpak paketi
 ```
 
-**Vitrin kipi.** `npm run dev` çalıştır, tarayıcıda `http://localhost:1420/?vitrin` adresini aç (İngilizce için `&dil=en`). Uygulama Rust arka ucu olmadan, uydurma verilerle çalışır. Yalnızca geliştirme derlemesinde vardır; yukarıdaki ekran görüntüleri buradan alındı.
+**Vitrin kipi.** `npm run dev` çalıştır, tarayıcıda `http://localhost:1420/?vitrin` adresini aç (İngilizce için `&dil=en`). Uygulama Rust arka ucu olmadan, uydurma verilerle çalışır; yukarıdaki ekran görüntüleri buradan alındı. `npm run vitrin` aynı kipi durağan bir web sayfası olarak derler: [projelerim](https://shuraimr.github.io/projelerim/) sitesindeki "Dene" düğmesi onu açar. Yayın derlemelerinde vitrin kipi yoktur.
 
 Koda yeni misin? Dosyaların haritası [docs/HARITA.md](docs/HARITA.md)'de, mimari [docs/MIMARI.md](docs/MIMARI.md)'de. Kod yorumları İngilizce ve Türkçe.
 

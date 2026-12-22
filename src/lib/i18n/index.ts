@@ -19,11 +19,11 @@ export function dilSecimi(): DilSecimi {
 }
 
 function coz(): Dil {
-  // Dev-only showcase mode (?vitrin&dil=en|tr) overrides UI language without touching saved preferences.
-  // Yalnızca geliştirmedeki vitrin kipi (?vitrin&dil=en|tr) kayıtlı tercihe dokunmadan arayüz dilini belirler.
-  if (import.meta.env.DEV && typeof location !== "undefined") {
+  // Demo mode only (?vitrin&dil=en|tr, or ?dil= in the web demo): overrides the UI language without touching saved preferences.
+  // Yalnızca vitrin kipi (?vitrin&dil=en|tr ya da web denemesinde ?dil=): kayıtlı tercihe dokunmadan arayüz dilini belirler.
+  if ((import.meta.env.DEV || import.meta.env.MODE === "vitrin") && typeof location !== "undefined") {
     const p = new URLSearchParams(location.search);
-    if (p.has("vitrin")) {
+    if (import.meta.env.MODE === "vitrin" || p.has("vitrin")) {
       const d = p.get("dil");
       if (d === "tr" || d === "en") return d;
     }
