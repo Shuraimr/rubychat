@@ -187,9 +187,24 @@ jobs:
         shell: pwsh
         continue-on-error: true
         run: if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) { choco install ffmpeg -y --no-progress | Select-Object -Last 3 }
+      # Without it the test still installs and opens rubychat, it only cannot chat. · Olmasa da deneme rubychat'i kurup açar, yalnızca yazışamaz.
+      - name: Deneme sunucusunu aç (Synapse, WSL)
+        id: sunucu
+        shell: pwsh
+        continue-on-error: true
+        timeout-minutes: 10
+        run: |
+          wsl --install -d Ubuntu-24.04 --no-launch
+          $gunluk = "$env:RUNNER_TEMP\sunucu.log"
+          Start-Process wsl -ArgumentList '-d', 'Ubuntu-24.04', '-u', 'root', '--', 'bash', 'paket/dene-sunucu.sh' -RedirectStandardOutput $gunluk -RedirectStandardError "$gunluk.hata" -WindowStyle Hidden
+          for ($i = 0; $i -lt 100; $i++) {
+            Start-Sleep 5
+            if ((Get-Content $gunluk -Raw -ErrorAction SilentlyContinue) -match 'HAZIR') { "adres=http://localhost:8008" >> $env:GITHUB_OUTPUT; Invoke-RestMethod http://localhost:8008/_matrix/client/versions | Out-Null; exit 0 }
+          }
+          Get-Content $gunluk, "$gunluk.hata" -Tail 40; exit 1
       - name: Kur, aç, kullan, güncelle, kaldır
         shell: pwsh
-        run: ./paket/dene-windows.ps1 -Kurucu (Get-Item paketler/*-setup.exe).FullName -Cikti goruntuler
+        run: ./paket/dene-windows.ps1 -Kurucu (Get-Item paketler/*-setup.exe).FullName -Cikti goruntuler -Sunucu '${{ steps.sunucu.outputs.adres }}'
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:

@@ -409,12 +409,37 @@ Element Call webview'u yerine Android'de de aynı motor çalışır (`yerel-aram
 
 - `src/lib/tembel.ts`: ayar alt sayfaları, Ben, oda ayarları, arama, tur, kısayol yardımı ve oda paleti `import()` ile ayrı dosya. `Tembel.svelte`
   hazırsa aynı karede çizer, değilse iskelet (`AyarIskeleti.svelte`) gösterip solarak geçer; açılıştan 2,5 sn sonra boşta birer birer ön yüklenir.
-- Sürüm: `git tag vX.Y.Z && git push --tags` → `surum.yml` etiketin `guncelleme.rs` `SURUM`'una eşitliğini denetler, Flatpak'ı ve APK'yi
+- Sürüm: `git tag vX.Y.Z && git push --tags` → `surum.yml` etiketin `guncelleme.rs` `SURUM`'una eşitliğini denetler, Flatpak'ı, APK'yi ve öteki paketleri ("Paketler ve platformlar")
   (Nix kabuğuyla, önceki APK'lerle aynı anahtarla: depo sırları `ANDROID_KEYSTORE_B64` / `ANDROID_KEYSTORE_PASS`) derler, GitHub
-  sürümünü açar. "Run workflow" ikisini yayınlamadan derler (deneme) (sürümde "-" varsa ön sürüm: güncelleyici onu yalnızca "Beta sürümleri al" açıksa ya da çalışan
+  sürümünü açar. "Run workflow" hepsini yayınlamadan derler (deneme) (sürümde "-" varsa ön sürüm: güncelleyici onu yalnızca "Beta sürümleri al" açıksa ya da çalışan
   sürüm de ön sürümse sunar). Numara dört yerde aynıdır (`SURUM`; ön ek olmadan `tauri.conf.json`, `Cargo.toml`, `package.json`), iş akışı denetler. Flatpak dalı beta dahil
   hep `stable`: güncelleme kurulu kopyanın yerine geçer. Notlar `docs/surum-notlari/<etiket>.md` varsa oradan, yoksa otomatik. `denetim.yml` main'e her
   push'ta check + build.
+
+## Paketler ve platformlar (2026-12-23)
+
+`paket.rs` çalışan kopyanın nasıl kurulduğunu bilir; güncelleyici, portallar ve dış programların ortamı buna göre davranır.
+
+| Tür | Nasıl tanınır | Güncelleme |
+|---|---|---|
+| apk | Android | sistem yükleyicisi |
+| flatpak | `/.flatpak-info` | `flatpak install --user --bundle` komutu |
+| appimage | `APPIMAGE` + program `APPDIR` içinde | yeni dosya eskisinin adını alır, uygulama yeniden açılır |
+| deb, rpm | `/usr/lib/rubychat/paket` (paket/linux.sh yazar) | `apt` / `dnf` / `zypper` komutu |
+| kurucu | Windows | kurucu `/P /R /UPDATE` ile çalışır, uygulamayı yeniden açar |
+| diger | hiçbiri (elle derlenmiş, başkasının paketi) | yalnızca sürüm sayfası gösterilir |
+
+- **Platform katmanı:** `masaustu` takma adı Linux'ta `masaustu_linux.rs`, Windows'ta `masaustu_windows.rs`; ortak kısım `masaustu_ortak.rs`.
+  Flatpak dışındaki Linux'ta bildirim `org.freedesktop.Notifications` ile, otomatik başlatma `~/.config/autostart` ile yapılır (Flatpak: portallar).
+- **Windows:** tek kopya adlandırılmış boruyla (ikinci açılış bağlantısını devreder), bildirim WinRT ile (AUMID = `dev.rubyyard.rubychat`), tepsi
+  Tauri'nin `tray-icon`'u, otomatik başlatma HKCU `Run`. Parolalar Kimlik Bilgisi Yöneticisi'nde ham bayt olarak (kayıt sınırı 2560 bayt).
+  Video kodlayıcı ve uygulama içi arama yok; video olduğu gibi gider ama yer / cihaz / zaman bilgisi yine silinir.
+- **AppImage:** kendi kitaplıklarını taşır; dışarıda açılan programlara (`xdg-open`) bu yollar aktarılmaz (`paket::disari_ortami`). İçinden
+  `libwayland-*` çıkarılır: ekran kartı sürücüsü sistemin Wayland kitaplıklarıyla çalışmalı.
+- **Derleme** (`.github/workflows/paketler.yml`): Linux paketleri Ubuntu 22.04 kabında tek programdan (`paket/linux.sh`), Windows kurucusu (NSIS, kullanıcı
+  başına, yönetici izni istemez) GitHub'ın Windows makinesinde. `surum.yml` sürümde bunu çağırır.
+- **Deneme** aynı akışta: `paket/dene-linux.sh` paketi temiz Ubuntu, Debian, Fedora ve openSUSE'ye kurup X11 ve Wayland'da açar;
+  `paket/dene-windows.ps1` + `dene-sayfa.mjs` Windows'ta kurar, açar, günceller, kaldırır. Görüntüler ve Windows filmi çalışmanın "Artifacts" bölümünde.
 
 ## Cila turu (2026-12-22)
 

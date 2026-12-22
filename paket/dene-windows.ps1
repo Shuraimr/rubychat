@@ -3,8 +3,9 @@
 # rubychat'i GitHub'ın Windows makinesine kurar, açar, kullanır, kaldırır. Her adımın görüntüsü ve bütünün filmi -Cikti'ye gider;
 # Windows'u olmayan biri orada ne olduğunu görebilir.
 #
-#   pwsh paket/dene-windows.ps1 -Kurucu rubychat-X-x64-setup.exe -Cikti goruntuler
-param([Parameter(Mandatory)][string]$Kurucu, [Parameter(Mandatory)][string]$Cikti)
+#   pwsh paket/dene-windows.ps1 -Kurucu rubychat-X-x64-setup.exe -Cikti goruntuler [-Sunucu http://localhost:8008]
+# With a server (dene-sunucu.sh) it also signs in, chats, and waits for a notification. · Sunucuyla (dene-sunucu.sh) giriş yapar, yazışır ve bildirim bekler.
+param([Parameter(Mandatory)][string]$Kurucu, [Parameter(Mandatory)][string]$Cikti, [string]$Sunucu = '')
 $ErrorActionPreference = 'Stop'
 $Kurucu = (Resolve-Path $Kurucu).Path
 New-Item -ItemType Directory -Force $Cikti | Out-Null; $Cikti = (Resolve-Path $Cikti).Path
@@ -29,6 +30,8 @@ function Bekle([scriptblock]$ne, [int]$sn = 60) {
   return $false
 }
 function Kopyalar { @(Get-Process rubychat -ErrorAction SilentlyContinue) }
+function Sayfa($asama, $m) { node "$PSScriptRoot\dene-sayfa.mjs" $Cikti $asama $Sunucu; Bak ($LASTEXITCODE -eq 0) $m }
+function SayfaHazir { try { [bool]((Invoke-RestMethod http://127.0.0.1:9222/json/list -TimeoutSec 2) | Where-Object type -eq page) } catch { $false } }
 
 try { Set-DisplayResolution -Width 1600 -Height 900 -Force -ErrorAction Stop } catch { Write-Host "çözünürlük değişmedi: $_" }
 Get-Process | Where-Object { $_.MainWindowTitle } | ForEach-Object { Write-Host "açık pencere: $($_.ProcessName) · $($_.MainWindowTitle)" }
@@ -65,13 +68,13 @@ try {
   $bas = Get-Date
   $p = Start-Process $program -PassThru
   Bak (Bekle { (Kopyalar | Where-Object MainWindowHandle).Count -gt 0 }) 'pencere açıldı'
-  Bak (Bekle { try { (Invoke-RestMethod http://127.0.0.1:9222/json/list -TimeoutSec 2) | Where-Object type -eq page } catch { $false } }) 'sayfa yüklendi'
+  Bak (Bekle { SayfaHazir }) 'sayfa yüklendi'
   Write-Host "  pencere ve sayfa: $([int]((Get-Date) - $bas).TotalMilliseconds) ms"
   Start-Sleep 6; Cek '3-acildi'
   if ($p.HasExited) { Kotu "program kapandı (çıkış kodu $($p.ExitCode))" }
-  node "$PSScriptRoot\dene-sayfa.mjs" $Cikti
-  Bak ($LASTEXITCODE -eq 0) 'sayfa denetimleri'
-  Cek '4-kullanim'
+  Sayfa 'acilis' 'ilk açılış denetimleri'
+  Cek '4-giris'
+  if ($Sunucu) { Sayfa 'giris' 'giriş ve yazışma'; Cek '4-sohbet' }
 
   # ---- A link while it runs goes to the same window · Açıkken gelen bağlantı aynı pencereye gider ----
   Start-Process $program -ArgumentList 'matrix:r/matrix:matrix.org'
@@ -85,6 +88,7 @@ try {
   Bak ((Kopyalar).Count -eq 1) 'pencere kapanınca arka planda kalıyor'
   Bak (-not (Kopyalar | Where-Object MainWindowHandle)) 'pencere gizlendi'
   Cek '6-arka-plan'
+  if ($Sunucu) { node "$PSScriptRoot\dene-sayfa.mjs" $Cikti yaz $Sunucu; Start-Sleep 3; Cek '6-bildirim' }
   Start-Process $program; Start-Sleep 3
   Bak ([bool](Kopyalar | Where-Object MainWindowHandle)) 'yeniden açınca aynı pencere geliyor'
   Cek '7-geri-geldi'
@@ -94,7 +98,8 @@ try {
   $k = Start-Process $Kurucu -ArgumentList '/P', '/R', '/UPDATE' -PassThru
   Bak ($k.WaitForExit(180000) -and $k.ExitCode -eq 0) 'güncelleme kuruldu' "(çıkış kodu $($k.ExitCode))"
   Bak (Bekle { $y = Kopyalar; $y.Count -eq 1 -and $y[0].Id -ne $eski -and $y[0].MainWindowHandle -ne 0 } 40) 'güncellemeden sonra kendiliğinden açıldı'
-  Start-Sleep 5; Cek '8-guncelleme-sonrasi'
+  if ($Sunucu -and (Bekle { SayfaHazir })) { Sayfa 'yeniden' 'güncellemeden sonra oturum' }
+  Start-Sleep 3; Cek '8-guncelleme-sonrasi'
 
   # ---- Removing it · Kaldırma ----
   Kopyalar | Stop-Process -Force; Start-Sleep 1

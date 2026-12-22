@@ -1128,7 +1128,7 @@ function isleyici(komut: string, payload?: InvokeArgs): unknown {
     case "guncelleme_denetle":
       return vitrinGuncelleme(SURUM);
     case "guncelleme_indir":
-      return "";
+      return `/home/elif/İndirilenler/${arg.ad}`;
     case "kurulum_raporu":
       return [];
 
