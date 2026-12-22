@@ -36,7 +36,7 @@ Svelte 5 arayüzü  ──invoke──▶  src-tauri/src/komutlar.rs  ──▶ 
 | `matrix/uyeler.rs` | Üyeler, davet, çıkarma, yasak, yetki, ortak odalar, ayrılmanın bedeli (`ayrilma_bilgisi`) |
 | `matrix/istekler.rs` | Bekleyen davetler, katılma isteklerim, odama girmek isteyenler |
 | `matrix/engelleme.rs` | Engellenenler (`m.ignored_user_list`) ve mesaj şikâyeti |
-| `matrix/bildirim_modu.rs` | Oda başına bildirim modu (push kuralları) ve süreli sessiz |
+| `matrix/bildirim_modu.rs` | Oda başına bildirim modu (push kuralları) ve süreli sessiz. Kurallar SDK'dan okunur ama doğrudan yazılır: SDK isteklerini son eşitlemeye bakarak kurar, art arda iki değişiklikte ikincisi kaybolurdu |
 | `matrix/taslak.rs` | Yarım kalan yazılar; SDK'nın şifreli deposunda, oda başına |
 | `matrix/onay.rs` | Sunucunun şifreyle onay istediği işlemler (UIA), tek yerde |
 | `matrix/arama.rs` | 1:1 sesli arama sinyalleşmesi: TURN bilgisi, `m.call.*` gönder, gelen olayları `arama-olayi` ile ilet |

@@ -345,12 +345,12 @@ async fn listede(app: &AppHandle, oda: &str, uyar: impl Fn(&OdaOzeti) -> bool) -
     komutlar::odalari_al(durum(app)).await.is_ok_and(|l| l.iter().any(|o| o.id == oda && uyar(o)))
 }
 
-/// What the server itself holds, not the app's copy of it: is there a rule that silences this room?
-/// Uygulamanın kopyası değil, sunucunun kendisi: bu odayı susturan bir kural var mı?
-async fn sunucuda_sessiz(app: &AppHandle, oda: &str) -> bool {
-    let Ok(client) = durum(app).client().await else { return true };
-    let Ok(kurallar) = client.send(get_pushrules_all::v3::Request::new()).await else { return true };
-    kurallar.global.override_.iter().any(|k| k.rule_id == oda)
+/// What the server itself holds, not the app's copy of it: is there a rule that silences this room? None = it did not answer.
+/// Uygulamanın kopyası değil, sunucunun kendisi: bu odayı susturan bir kural var mı? None = yanıt vermedi.
+async fn sunucuda_sessiz(app: &AppHandle, oda: &str) -> Option<bool> {
+    let client = durum(app).client().await.ok()?;
+    let kurallar = client.send(get_pushrules_all::v3::Request::new()).await.ok()?;
+    Some(kurallar.global.override_.iter().any(|k| k.rule_id == oda))
 }
 
 async fn davet_var(app: &AppHandle, oda: &str) -> bool {
@@ -705,21 +705,39 @@ async fn mesaj_isleri(app: &AppHandle, ekran: &Ekran, d: &mut Defter, o: &Odalar
     d.bak("listede sessiz", olana_dek(|| listede(app, &oda, |o| o.sessiz)).await);
     d.al("sesi açıldı", bildirim_modu::oda_sesini_ac(app.clone(), durum(app), oda.clone()).await);
     d.bak("listede sesli", olana_dek(|| listede(app, &oda, |o| !o.sessiz)).await);
-    // A finger is faster than the server's echo: no change may get lost behind the one before it.
-    // Parmak, sunucunun yankısından hızlıdır: hiçbir değişiklik kendinden öncekinin arkasında kaybolmamalı.
-    let mut hepsi = true;
-    for sonra in ["ac", "tum", "ac"] {
-        let kip = |k: &str| bildirim_modu::oda_bildirim_modu_yaz(app.clone(), durum(app), oda.clone(), k.into(), None);
-        hepsi &= kip("sessiz").await.is_ok();
-        hepsi &= match sonra {
-            "ac" => bildirim_modu::oda_sesini_ac(app.clone(), durum(app), oda.clone()).await.is_ok(),
-            k => kip(k).await.is_ok(),
+    // A finger is faster than the server's echo: no change may get lost behind the one before it. Asking the server gives the echo time to
+    // come back, so it is asked only after the steps that have a second value: is the room silent there?
+    // Parmak, sunucunun yankısından hızlıdır: hiçbir değişiklik kendinden öncekinin arkasında kaybolmamalı. Sunucuya sormak yankıya dönecek
+    // zaman verir; bu yüzden yalnızca ikinci değeri olan adımlardan sonra sorulur: oda orada sessiz mi?
+    let adimlar = [
+        ("sessiz", None),
+        ("ac", Some(false)),
+        ("sessiz", None),
+        ("ac", None),
+        ("sessiz", Some(true)),
+        ("tum", None),
+        ("sessiz", Some(true)),
+        ("tum", None),
+        ("sessiz", None),
+        ("tum", Some(false)),
+        ("sessiz", None),
+        ("ac", Some(false)),
+    ];
+    let mut yanlislar = Vec::new();
+    for (i, (kip, sessiz)) in adimlar.into_iter().enumerate() {
+        let sonuc = match kip {
+            "ac" => bildirim_modu::oda_sesini_ac(app.clone(), durum(app), oda.clone()).await,
+            k => bildirim_modu::oda_bildirim_modu_yaz(app.clone(), durum(app), oda.clone(), k.into(), None).await.map(|_| ()),
         };
-        hepsi &= !sunucuda_sessiz(app, &oda).await;
+        if sonuc.is_err() || (sessiz.is_some() && sunucuda_sessiz(app, &oda).await != sessiz) {
+            yanlislar.push(format!("{}. {kip}", i + 1));
+        }
     }
-    d.bak("susturup hemen açınca sunucuda da sesli", hepsi);
+    d.bak(&format!("art arda susturup açınca sunucu da uydu {yanlislar:?}"), yanlislar.is_empty());
+    let mod_ne = bildirim_modu::oda_bildirim_modu(app.clone(), durum(app), oda.clone()).await;
+    d.bak("sesi açılınca susturulmadan önceki moduna döndü", mod_ne.is_ok_and(|m| m.kip == "tum" && !m.varsayilan));
     tokio::time::sleep(Duration::from_secs(1)).await;
-    d.bak("yankılar gelince de sesli kaldı", listede(app, &oda, |o| !o.sessiz).await);
+    d.bak("yankılar gelince de listede sesli", olana_dek(|| listede(app, &oda, |o| !o.sessiz)).await);
     d.al("oda kapandı", komutlar::odayi_kapat(durum(app), oda.clone()).await);
     d.al("okunmadı yapıldı", komutlar::okunmadi_isaretle(durum(app), oda.clone()).await);
     d.bak("listede işaretli", olana_dek(|| listede(app, &oda, |o| o.isaretli)).await);
