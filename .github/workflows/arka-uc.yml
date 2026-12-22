@@ -35,7 +35,10 @@ jobs:
           sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libgtk-3-dev libsoup-3.0-dev librsvg2-dev \
             libdbus-1-dev libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev
       - uses: dtolnay/rust-toolchain@stable
-      - uses: actions/cache@v4
+      # Restored and saved apart: the compiled dependencies are kept even when our own code fails to compile, which is exactly when the next run comes soon.
+      # Ayrı ayrı alınır ve saklanır: derlenmiş bağımlılıklar kendi kodumuz derlenmese de kalır; sonraki çalışma tam o zaman hemen gelir.
+      - uses: actions/cache/restore@v4
+        id: onbellek
         with:
           path: |
             ~/.cargo/registry
@@ -46,4 +49,13 @@ jobs:
       # Tauri looks for the built interface while compiling; the tests do not need its content. · Tauri derlerken arayüzün çıktısını arar; denemelere içeriği gerekmez.
       - run: mkdir -p dist
       # Cargo.toml optimizes the dependencies of dev builds; here compiling fast matters more. · Cargo.toml geliştirme derlemelerinde bağımlılıkları iyileştirir; burada hızlı derlemek daha önemli.
-      - run: cargo test --locked --lib --manifest-path src-tauri/Cargo.toml --config 'profile.dev.package."*".opt-level=0' --config 'profile.dev.debug=false'
+      - id: derle
+        run: cargo test --locked --lib --manifest-path src-tauri/Cargo.toml --config 'profile.dev.package."*".opt-level=0' --config 'profile.dev.debug=false'
+      - uses: actions/cache/save@v4
+        if: ${{ !cancelled() && steps.derle.outcome != 'skipped' && steps.onbellek.outputs.cache-hit != 'true' }}
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            src-tauri/target
+          key: arka-uc-${{ hashFiles('src-tauri/Cargo.lock') }}
