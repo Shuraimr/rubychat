@@ -1,0 +1,114 @@
+# Installs rubychat on GitHub's Windows machine, opens it, uses it, removes it. Pictures of every step and a film of the whole go to -Cikti,
+# so somebody without Windows can see what happens there.
+# rubychat'i GitHub'ın Windows makinesine kurar, açar, kullanır, kaldırır. Her adımın görüntüsü ve bütünün filmi -Cikti'ye gider;
+# Windows'u olmayan biri orada ne olduğunu görebilir.
+#
+#   pwsh paket/dene-windows.ps1 -Kurucu rubychat-X-x64-setup.exe -Cikti goruntuler
+param([Parameter(Mandatory)][string]$Kurucu, [Parameter(Mandatory)][string]$Cikti)
+$ErrorActionPreference = 'Stop'
+$Kurucu = (Resolve-Path $Kurucu).Path
+New-Item -ItemType Directory -Force $Cikti | Out-Null; $Cikti = (Resolve-Path $Cikti).Path
+Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+$script:hata = 0
+function Iyi($m) { Write-Host "✓ $m" }
+function Kotu($m) { Write-Host "✗ $m"; $script:hata++ }
+function Bak([bool]$kosul, $m, $ek = '') { if ($kosul) { Iyi $m } else { Kotu "$m $ek" } }
+
+# The whole screen as a picture · Bütün ekranın görüntüsü
+function Cek($ad) {
+  $e = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+  $r = New-Object System.Drawing.Bitmap $e.Width, $e.Height
+  $g = [System.Drawing.Graphics]::FromImage($r)
+  $g.CopyFromScreen($e.Location, [System.Drawing.Point]::Empty, $e.Size)
+  $r.Save("$Cikti\$ad.png"); $g.Dispose(); $r.Dispose()
+}
+# Waits until something is true · Bir şey doğru olana dek bekler
+function Bekle([scriptblock]$ne, [int]$sn = 60) {
+  $son = (Get-Date).AddSeconds($sn)
+  while ((Get-Date) -lt $son) { if (& $ne) { return $true }; Start-Sleep -Milliseconds 300 }
+  return $false
+}
+function Kopyalar { @(Get-Process rubychat -ErrorAction SilentlyContinue) }
+
+try { Set-DisplayResolution -Width 1600 -Height 900 -Force -ErrorAction Stop } catch { Write-Host "çözünürlük değişmedi: $_" }
+Get-Process | Where-Object { $_.MainWindowTitle } | ForEach-Object { Write-Host "açık pencere: $($_.ProcessName) · $($_.MainWindowTitle)" }
+(New-Object -ComObject Shell.Application).MinimizeAll()
+
+$film = $null
+if (Get-Command ffmpeg -ErrorAction SilentlyContinue) {
+  $b = New-Object System.Diagnostics.ProcessStartInfo 'ffmpeg', "-hide_banner -loglevel error -y -f gdigrab -framerate 12 -i desktop -vf scale=1280:-2 -c:v libx264 -preset veryfast -crf 26 -pix_fmt yuv420p `"$Cikti\film.mp4`""
+  $b.RedirectStandardInput = $true; $b.UseShellExecute = $false
+  $film = [System.Diagnostics.Process]::Start($b)
+} else { Write-Host 'ffmpeg yok: film çekilmiyor' }
+
+$klasor = "$env:LOCALAPPDATA\rubychat"; $program = "$klasor\rubychat.exe"
+$kaldirAnahtari = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\rubychat'
+try {
+  # ---- The installer, first as a person sees it · Kurucu, önce insanın gördüğü gibi ----
+  $k = Start-Process $Kurucu -PassThru
+  Start-Sleep 4; Cek '1-kurucu'
+  Get-Process | Where-Object { $_.Path -eq $Kurucu -or $_.Id -eq $k.Id } | Stop-Process -Force -ErrorAction SilentlyContinue
+  Start-Sleep 1
+  $k = Start-Process $Kurucu -ArgumentList '/P' -PassThru
+  Start-Sleep 2; Cek '2-kuruluyor'
+  Bak ($k.WaitForExit(180000) -and $k.ExitCode -eq 0) 'kurucu bitti' "(çıkış kodu $($k.ExitCode))"
+  Bak (Test-Path $program) 'program yerinde'
+  Bak (Test-Path $kaldirAnahtari) 'uygulama listesinde görünüyor'
+  $kisayol = Get-ChildItem "$env:APPDATA\Microsoft\Windows\Start Menu\Programs" -Recurse -Filter 'rubychat.lnk'
+  Bak ([bool]$kisayol) 'Başlat menüsünde kısayolu var'
+  Bak ((Get-ItemProperty 'HKCU:\Software\Classes\matrix\shell\open\command' -ErrorAction SilentlyContinue).'(default)' -like '*rubychat.exe*') 'matrix: bağlantıları rubychat''e bağlı'
+
+  # ---- First start; the extra port only lets this script talk to the page · İlk açılış; ek kapı yalnızca bu betik sayfayla konuşsun diye ----
+  Kopyalar | Stop-Process -Force -ErrorAction SilentlyContinue
+  $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9222 --remote-allow-origins=*'
+  $env:RUST_BACKTRACE = '1'
+  $bas = Get-Date
+  $p = Start-Process $program -PassThru
+  Bak (Bekle { (Kopyalar | Where-Object MainWindowHandle).Count -gt 0 }) 'pencere açıldı'
+  Bak (Bekle { try { (Invoke-RestMethod http://127.0.0.1:9222/json/list -TimeoutSec 2) | Where-Object type -eq page } catch { $false } }) 'sayfa yüklendi'
+  Write-Host "  pencere ve sayfa: $([int]((Get-Date) - $bas).TotalMilliseconds) ms"
+  Start-Sleep 6; Cek '3-acildi'
+  if ($p.HasExited) { Kotu "program kapandı (çıkış kodu $($p.ExitCode))" }
+  node "$PSScriptRoot\dene-sayfa.mjs" $Cikti
+  Bak ($LASTEXITCODE -eq 0) 'sayfa denetimleri'
+  Cek '4-kullanim'
+
+  # ---- A link while it runs goes to the same window · Açıkken gelen bağlantı aynı pencereye gider ----
+  Start-Process $program -ArgumentList 'matrix:r/matrix:matrix.org'
+  Start-Sleep 4
+  Bak ((Kopyalar).Count -eq 1) 'ikinci açılış yeni kopya bırakmadı' "($((Kopyalar).Count) kopya)"
+  Cek '5-baglanti'
+
+  # ---- Closing the window keeps it next to the clock · Pencereyi kapatınca saatin yanında kalır ----
+  Kopyalar | ForEach-Object { [void]$_.CloseMainWindow() }
+  Start-Sleep 3
+  Bak ((Kopyalar).Count -eq 1) 'pencere kapanınca arka planda kalıyor'
+  Bak (-not (Kopyalar | Where-Object MainWindowHandle)) 'pencere gizlendi'
+  Cek '6-arka-plan'
+  Start-Process $program; Start-Sleep 3
+  Bak ([bool](Kopyalar | Where-Object MainWindowHandle)) 'yeniden açınca aynı pencere geliyor'
+  Cek '7-geri-geldi'
+
+  # ---- Installing over a running copy, as an update does · Çalışan kopyanın üstüne kurmak, güncellemenin yaptığı gibi ----
+  $eski = (Kopyalar)[0].Id
+  $k = Start-Process $Kurucu -ArgumentList '/P', '/R', '/UPDATE' -PassThru
+  Bak ($k.WaitForExit(180000) -and $k.ExitCode -eq 0) 'güncelleme kuruldu' "(çıkış kodu $($k.ExitCode))"
+  Bak (Bekle { $y = Kopyalar; $y.Count -eq 1 -and $y[0].Id -ne $eski -and $y[0].MainWindowHandle -ne 0 } 40) 'güncellemeden sonra kendiliğinden açıldı'
+  Start-Sleep 5; Cek '8-guncelleme-sonrasi'
+
+  # ---- Removing it · Kaldırma ----
+  Kopyalar | Stop-Process -Force; Start-Sleep 1
+  $s = Start-Process "$klasor\uninstall.exe" -ArgumentList '/S' -PassThru; [void]$s.WaitForExit(60000)
+  Bak (Bekle { -not (Test-Path $program) } 40) 'program silindi'
+  Bak (Bekle { -not (Test-Path $kaldirAnahtari) } 10) 'uygulama listesinden çıktı'
+  Bak (-not (Test-Path 'HKCU:\Software\Classes\AppUserModelId\dev.rubyyard.rubychat')) 'bildirim kaydı silindi'
+  Bak (-not (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -ErrorAction SilentlyContinue).rubychat) 'açılışta başlama kaydı yok'
+} catch { Kotu "beklenmeyen hata: $_"; Cek 'hata' }
+finally {
+  if ($film -and -not $film.HasExited) { $film.StandardInput.Write('q'); if (-not $film.WaitForExit(20000)) { $film.Kill() } }
+  # Crashes that Windows noted · Windows'un not ettiği çökmeler
+  Get-WinEvent -FilterHashtable @{ LogName = 'Application'; ProviderName = 'Application Error'; StartTime = (Get-Date).AddMinutes(-20) } -ErrorAction SilentlyContinue |
+    Where-Object Message -like '*rubychat*' | ForEach-Object { Kotu "çökme: $($_.Message)" }
+  Get-ChildItem $Cikti | ForEach-Object { Write-Host "  $($_.Name) $([int]($_.Length / 1KB)) KB" }
+}
+if ($script:hata) { Write-Host "== $($script:hata) HATA"; exit 1 } else { Write-Host '== tamam' }

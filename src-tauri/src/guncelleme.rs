@@ -560,25 +560,86 @@ pub fn guncelleme_izin_ac() -> Sonuc<()> {
     }
 }
 
-/// Launches the Android package installer for a verified APK inside our update cache directory.
-/// Güncelleme önbellek klasöründeki doğrulanmış APK için Android paket yükleyicisini başlatır.
+/// Installs the verified file inside our update cache: Android's own installer, the Windows one, or the AppImage takes the old one's place.
+/// The last two close the app and open the new version.
+/// Güncelleme önbelleğimizdeki doğrulanmış dosyayı kurar: Android'in kendi yükleyicisi, Windows kurucusu ya da AppImage eskisinin yerini
+/// alır. Son ikisi uygulamayı kapatıp yeni sürümü açar.
 #[tauri::command]
-pub fn guncelleme_kur(app: AppHandle, yol: String) -> Sonuc<bool> {
-    if cfg!(target_os = "android") {
-        let kok = std::fs::canonicalize(app.path().app_cache_dir()?.join("guncelleme"))
-            .map_err(|_| Hata::Diger(sec("güncelleme klasörü bulunamadı", "the update folder was not found").into()))?;
-        let dosya = std::fs::canonicalize(&yol)
-            .map_err(|_| Hata::Diger(sec("güncelleme dosyası bulunamadı", "the update file was not found").into()))?;
-        // Refuse anything outside our own update cache folder so a caller cannot feed arbitrary paths to FileProvider.
-        // Çağıranın FileProvider'a rastgele yol verememesi için kendi güncelleme önbellek klasörümüz dışındakileri reddet.
-        if !dosya.starts_with(&kok) || dosya.extension().and_then(|e| e.to_str()) != Some("apk") {
-            return Err(Hata::Diger(sec("geçersiz güncelleme yolu", "invalid update path").into()));
-        }
-        crate::android_jni::guncelleme_kur(&dosya.to_string_lossy()).map_err(Hata::Diger)
-    } else {
-        let _ = (app, yol);
-        Err(Hata::Diger("flatpak: komutla kurulur".into()))
+pub async fn guncelleme_kur(app: AppHandle, yol: String) -> Sonuc<bool> {
+    let tur = paket::tur();
+    let Some(son) = tur.dosya_sonu().filter(|_| tur.kendi_kurar()) else {
+        return Err(Hata::Diger("bu paket komutla kurulur".into()));
+    };
+    let kok = std::fs::canonicalize(hedef_klasor(&app)?)
+        .map_err(|_| Hata::Diger(sec("güncelleme klasörü bulunamadı", "the update folder was not found").into()))?;
+    let dosya = std::fs::canonicalize(&yol)
+        .map_err(|_| Hata::Diger(sec("güncelleme dosyası bulunamadı", "the update file was not found").into()))?;
+    // Refuse anything outside our own update cache folder: a caller must not get arbitrary files installed or run.
+    // Kendi güncelleme önbellek klasörümüz dışındakileri reddet: çağıran rastgele dosya kurduramamalı ya da çalıştıramamalı.
+    if !dosya.starts_with(&kok) || !dosya.to_string_lossy().ends_with(son) {
+        return Err(Hata::Diger(sec("geçersiz güncelleme yolu", "invalid update path").into()));
     }
+    if tur == Paket::Apk {
+        return crate::android_jni::guncelleme_kur(&dosya.to_string_lossy()).map_err(Hata::Diger);
+    }
+    #[cfg(target_os = "linux")]
+    {
+        let yeni = tokio::task::spawn_blocking(move || appimage_degistir(&dosya)).await.map_err(|e| Hata::Depolama(e.to_string()))??;
+        kapaninca_ac(&yeni)?;
+        crate::arka_plan::uygulamadan_cik(app);
+    }
+    #[cfg(windows)]
+    {
+        // The installer stops a copy that still runs, so the databases are closed before it starts. · Kurucu hâlâ çalışan kopyayı durdurur; bu yüzden veritabanları o başlamadan kapatılır.
+        let client = app.state::<crate::durum::AppState>().oturum.read().await.as_ref().map(|o| o.client.clone());
+        if let Some(c) = client {
+            crate::matrix::oturum::dosyalari_birak(&c).await;
+        }
+        // /P: progress only, no questions · /R: open rubychat afterwards · /UPDATE: keep the shortcuts as they are.
+        // /P: yalnızca ilerleme, soru yok · /R: sonra rubychat'i aç · /UPDATE: kısayollara dokunma.
+        std::process::Command::new(&yol).args(["/P", "/R", "/UPDATE"]).spawn()?;
+        crate::arka_plan::uygulamadan_cik(app);
+    }
+    Ok(true)
+}
+
+/// The new file takes the old one's name, so shortcuts and the autostart entry stay right. Returns that path.
+/// Yeni dosya eskisinin adını alır; kısayollar ve otomatik başlatma kaydı doğru kalır. O yolu döndürür.
+#[cfg(target_os = "linux")]
+fn appimage_degistir(yeni: &std::path::Path) -> Sonuc<PathBuf> {
+    use std::os::unix::fs::PermissionsExt;
+    let eski = paket::appimage_yolu().ok_or_else(|| Hata::Diger("AppImage yolu yok".into()))?;
+    let eski = std::fs::canonicalize(eski)?;
+    let ad = eski.file_name().unwrap_or_default().to_string_lossy().into_owned();
+    // Beside the old one first: a rename inside one folder cannot stop halfway. · Önce eskisinin yanına: aynı klasör içinde yeniden adlandırma yarıda kalamaz.
+    let ara = eski.with_file_name(format!(".{ad}.yeni"));
+    let sonuc = std::fs::copy(yeni, &ara)
+        .and_then(|_| std::fs::set_permissions(&ara, std::fs::Permissions::from_mode(0o755)))
+        .and_then(|()| std::fs::rename(&ara, &eski));
+    if let Err(e) = sonuc {
+        let _ = std::fs::remove_file(&ara);
+        let klasor = eski.parent().unwrap_or(&eski).display();
+        return Err(Hata::Depolama(format!("{} ({klasor}): {e}", sec("AppImage'ın bulunduğu klasöre yazılamadı", "could not write to the AppImage's folder"))));
+    }
+    let _ = std::fs::remove_file(yeni);
+    Ok(eski)
+}
+
+/// Opens the program once this process is gone: until then the running copy would answer for it.
+/// Programı bu süreç bitince açar: o zamana dek onun yerine çalışan kopya yanıt verirdi.
+#[cfg(target_os = "linux")]
+fn kapaninca_ac(program: &std::path::Path) -> std::io::Result<()> {
+    use std::{os::unix::process::CommandExt, process::Stdio};
+    let mut k = std::process::Command::new("/bin/sh");
+    k.args(["-c", r#"while kill -0 "$1" 2>/dev/null; do sleep 0.2; done; exec "$2""#, "sh"])
+        .arg(std::process::id().to_string())
+        .arg(program)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .process_group(0);
+    paket::disari_ortami(&mut k);
+    k.spawn().map(|_| ())
 }
 
 #[cfg(test)]
@@ -614,7 +675,7 @@ mod testler {
                     serde_json::from_value(json).unwrap()
                 })
                 .collect();
-            let (yeni, kurulu) = ayikla(liste, &Surum::ayristir(mevcut).unwrap(), beta);
+            let (yeni, kurulu) = ayikla(liste, &Surum::ayristir(mevcut).unwrap(), beta, Paket::Deb);
             (yeni.map(|s| s.surum), kurulu.map(|s| s.surum))
         };
         let b = |s: &str| Some(s.to_owned());
@@ -626,6 +687,27 @@ mod testler {
             assert_eq!(ayir(&["v0.1.0", "v0.1.0-beta.17"], "0.1.0-beta.17", beta), (b("0.1.0"), b("0.1.0-beta.17")), "beta'dan çıkış");
             assert_eq!(ayir(&["v0.1.0", "v0.1.0-beta.17"], "0.1.0", beta), (None, b("0.1.0")), "beta'ya geri dönülmez");
         }
+    }
+
+    #[test]
+    fn her_kurulum_kendi_dosyasini_gorur() {
+        let ozet = "a".repeat(64);
+        let adlar = ["rubychat-0.2.0.apk", "rubychat-0.2.0-x86_64.flatpak", "rubychat-0.2.0-x86_64.AppImage", "rubychat-0.2.0-amd64.deb", "rubychat-0.2.0-x86_64.rpm", "rubychat-0.2.0-x64-setup.exe"];
+        let dosyalar: Vec<_> = adlar
+            .iter()
+            .map(|a| serde_json::json!({ "name": a, "browser_download_url": format!("{INDIRME_ONEKI}v0.2.0/{a}"), "size": 1, "digest": format!("sha256:{ozet}") }))
+            .collect();
+        let bul = |tur: Paket| {
+            let r = serde_json::json!({ "tag_name": "v0.2.0", "draft": false, "prerelease": false, "body": "", "published_at": null, "html_url": "", "assets": dosyalar });
+            let (yeni, _) = ayikla(vec![serde_json::from_value(r).unwrap()], &Surum::ayristir("0.1.1").unwrap(), false, tur);
+            yeni.unwrap().dosya
+        };
+        for (tur, ad) in [Paket::Apk, Paket::Flatpak, Paket::AppImage, Paket::Deb, Paket::Rpm, Paket::Kurucu].into_iter().zip(adlar) {
+            let v = bul(tur).unwrap();
+            assert_eq!((v.ad.as_str(), v.sha256.as_deref()), (ad, Some(ozet.as_str())));
+            assert!(indirme_dogrula(&v.url, &v.ad).is_ok(), "{ad}");
+        }
+        assert!(bul(Paket::Diger).is_none());
     }
 
     #[test]

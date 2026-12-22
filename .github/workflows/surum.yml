@@ -1,17 +1,17 @@
-# Release: pushing a tag like v0.1.0-beta.17 builds the desktop Flatpak AND the Android APK on GitHub and publishes the release with both.
-# The in-app updater (src-tauri/src/guncelleme.rs) reads these releases, so the asset names must not change:
-# "*-x86_64.flatpak" for desktop and "*.apk" for Android.
-# Sürüm: v0.1.0-beta.17 gibi bir etiket push'lanınca masaüstü Flatpak'i VE Android APK'si GitHub'da derlenir, sürüm ikisiyle yayınlanır.
-# Uygulama içi güncelleyici (src-tauri/src/guncelleme.rs) bu sürümleri okur; bu yüzden dosya adları değişmemeli:
-# masaüstü için "*-x86_64.flatpak", Android için "*.apk".
+# Release: pushing a tag like v0.2.0 builds everything on GitHub and publishes the release: Android APK, Flatpak, and from paketler.yml
+# .deb, .rpm, .AppImage and the Windows installer.
+# The in-app updater reads these releases and knows its own file by the end of its name (`dosya_sonu` in src-tauri/src/paket.rs): do not change them.
+# Sürüm: v0.2.0 gibi bir etiket push'lanınca her şey GitHub'da derlenir ve yayınlanır: Android APK, Flatpak ve paketler.yml'den
+# .deb, .rpm, .AppImage ile Windows kurucusu.
+# Uygulama içi güncelleyici bu sürümleri okur ve kendi dosyasını adının sonundan tanır (src-tauri/src/paket.rs `dosya_sonu`): değiştirme.
 #
 # The APK is signed with the SAME key as every earlier APK (repository secrets ANDROID_KEYSTORE_B64 / ANDROID_KEYSTORE_PASS):
 # Android only accepts an update signed by the key the installed app was signed with.
 # APK, önceki bütün APK'lerle AYNI anahtarla imzalanır (depo sırları ANDROID_KEYSTORE_B64 / ANDROID_KEYSTORE_PASS):
 # Android güncellemeyi yalnızca kurulu uygulamayı imzalayan anahtarla imzalanmışsa kabul eder.
 #
-# "Run workflow" (workflow_dispatch) builds both without publishing: a dry run, the files stay as downloadable artifacts.
-# "Run workflow" (workflow_dispatch) ikisini yayınlamadan derler: deneme çalışması, dosyalar indirilebilir yapıt olarak kalır.
+# "Run workflow" (workflow_dispatch) builds them without publishing: a dry run, the files stay as downloadable artifacts.
+# "Run workflow" (workflow_dispatch) hepsini yayınlamadan derler: deneme çalışması, dosyalar indirilebilir yapıt olarak kalır.
 name: Sürüm
 
 on:
@@ -150,9 +150,14 @@ jobs:
           path: rubychat-*.apk
           if-no-files-found: error
 
+  paketler:
+    name: Öteki paketler
+    needs: denetle
+    uses: ./.github/workflows/paketler.yml
+
   yayinla:
     name: Sürümü yayınla
-    needs: [denetle, flatpak, apk]
+    needs: [denetle, flatpak, apk, paketler]
     if: github.ref_type == 'tag'
     runs-on: ubuntu-24.04
     steps:
@@ -163,6 +168,12 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: apk
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux-paketleri
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-kurucusu
       # Notes come from docs/surum-notlari/<tag>.md when it exists (written in Turkish, with the update command);
       # otherwise GitHub lists the commits. A version with a "-" (beta, rc) is a prerelease: the updater only offers it with Beta on.
       # Notlar varsa docs/surum-notlari/<etiket>.md'den gelir (Türkçe, güncelleme komutuyla); yoksa GitHub commit'leri listeler.
@@ -176,4 +187,5 @@ jobs:
           bayrak=()
           case "$surum" in *-*) bayrak+=(--prerelease);; esac
           if [ -f "$notlar" ]; then bayrak+=(--notes-file "$notlar"); else bayrak+=(--generate-notes); fi
-          gh release create "$GITHUB_REF_NAME" --title "rubychat $surum" "${bayrak[@]}" rubychat-*-x86_64.flatpak rubychat-*.apk
+          gh release create "$GITHUB_REF_NAME" --title "rubychat $surum" "${bayrak[@]}" \
+            rubychat-*-x64-setup.exe rubychat-*.apk rubychat-*-x86_64.flatpak rubychat-*-amd64.deb rubychat-*-x86_64.rpm rubychat-*-x86_64.AppImage

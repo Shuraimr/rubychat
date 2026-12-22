@@ -1,0 +1,197 @@
+# .deb, .rpm and .AppImage for Linux, the installer for Windows: built here, then installed and opened on clean machines. Nobody has to own
+# a Windows PC or five distributions to know that they work: every try leaves pictures (Windows a film too) among the run's artifacts.
+# surum.yml calls this for a release; a pull request that touches the packaging runs it too.
+# Linux için .deb, .rpm ve .AppImage, Windows için kurucu: burada derlenir, sonra temiz makinelerde kurulup açılır. Çalıştıklarını bilmek için
+# kimsenin Windows bilgisayarı ya da beş dağıtımı olması gerekmez: her deneme, çalışmanın yapıtlarına görüntü (Windows ayrıca film) bırakır.
+# Sürümde surum.yml çağırır; paketlemeye dokunan çekme isteği de çalıştırır.
+name: Paketler
+
+on:
+  workflow_call:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "paket/**"
+      - ".github/workflows/paketler.yml"
+      - "src-tauri/Cargo.lock"
+      - "src-tauri/tauri.conf.json"
+      - "src-tauri/src/masaustu_*.rs"
+      - "src-tauri/src/paket.rs"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: paketler-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  TAURI_CLI: 2.12.6 # same as in flake.lock and paket/linux.sh · flake.lock ve paket/linux.sh'deki ile aynı
+
+jobs:
+  linux:
+    name: Linux paketleri (deb, rpm, AppImage)
+    runs-on: ubuntu-24.04
+    container: ubuntu:22.04
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Araçlar ve kitaplıklar
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          apt-get update -q
+          apt-get install -yq --no-install-recommends ca-certificates curl git file xz-utils zstd unzip build-essential cmake pkg-config dpkg-dev rpm desktop-file-utils xdg-utils \
+            libwebkit2gtk-4.1-dev libgtk-3-dev libsoup-3.0-dev librsvg2-dev libdbus-1-dev libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev libva-dev \
+            gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-plugins-ugly gstreamer1.0-libav gstreamer1.0-pulseaudio gstreamer1.0-gl
+          # libwebrtc needs a clang newer than the one in this Ubuntu. · libwebrtc bu Ubuntu'dakinden yeni bir clang ister.
+          curl -fsSL https://apt.llvm.org/llvm-snapshot.gpg.key -o /etc/apt/trusted.gpg.d/llvm.asc
+          echo "deb https://apt.llvm.org/jammy/ llvm-toolchain-jammy-23 main" > /etc/apt/sources.list.d/llvm.list
+          apt-get update -q && apt-get install -yq --no-install-recommends clang-23 lld-23
+          echo /usr/lib/llvm-23/bin >> "$GITHUB_PATH"
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            src-tauri/target/release
+            !src-tauri/target/release/bundle
+          key: paket-linux-${{ hashFiles('src-tauri/Cargo.lock') }}
+          restore-keys: paket-linux-
+      - run: npm ci
+      - run: paket/linux.sh cikti
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-paketleri
+          path: cikti/*
+          if-no-files-found: error
+
+  linux-dene:
+    name: Dene · ${{ matrix.sistem }} · ${{ matrix.tur }}
+    needs: linux
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { sistem: "ubuntu:22.04", tur: deb }
+          - { sistem: "ubuntu:24.04", tur: deb }
+          - { sistem: "ubuntu:26.04", tur: deb }
+          - { sistem: "debian:13", tur: deb }
+          - { sistem: "fedora:latest", tur: rpm }
+          - { sistem: "opensuse/tumbleweed:latest", tur: rpm }
+          - { sistem: "ubuntu:24.04", tur: AppImage }
+          - { sistem: "fedora:latest", tur: AppImage }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux-paketleri
+          path: paketler
+      - name: Kur ve aç
+        run: docker run --rm --shm-size=1g -v "$PWD:/is" -w /is "${{ matrix.sistem }}" bash -c './paket/dene-linux.sh paketler/*.${{ matrix.tur }} goruntuler'
+      - id: ad
+        if: ${{ !cancelled() }}
+        run: echo "ad=$(echo '${{ matrix.sistem }}-${{ matrix.tur }}' | tr ':/' '--')" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: goruntu-${{ steps.ad.outputs.ad }}
+          path: goruntuler
+
+  windows:
+    name: Windows kurucusu
+    runs-on: windows-2025
+    env:
+      # Ready-made assembler output of aws-lc; otherwise NASM must be installed. · aws-lc'nin hazır assembler çıktısı; yoksa NASM kurmak gerekir.
+      AWS_LC_SYS_PREBUILT_NASM: 1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      # Kept even when our own code fails to compile: that is exactly when the next run comes soon. · Kendi kodumuz derlenmese de saklanır: sonraki çalışma tam o zaman hemen gelir.
+      - uses: actions/cache/restore@v4
+        id: onbellek
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            src-tauri/target/release/deps
+            src-tauri/target/release/build
+            src-tauri/target/release/.fingerprint
+          key: paket-windows-${{ hashFiles('src-tauri/Cargo.lock') }}
+          restore-keys: paket-windows-
+      - run: npm ci
+      - run: npm run build
+      - id: derle
+        run: cargo build --release --locked --features tauri/custom-protocol --bin rubychat --manifest-path src-tauri/Cargo.toml
+      # Windows only loads the dialogs of today for a program that asks for them; the app does, a test program has to be given the same note.
+      # Windows bugünkü iletişim kutularını yalnızca isteyen programa yükler; uygulama ister, deneme programına aynı not elle verilir.
+      - name: Birim denemeleri
+        shell: pwsh
+        run: |
+          $satir = cargo test --release --locked --lib --no-run --features tauri/custom-protocol --manifest-path src-tauri/Cargo.toml --message-format=json | ForEach-Object { $_ | ConvertFrom-Json } | Where-Object { $_.executable -and $_.profile.test }
+          if ($LASTEXITCODE) { exit 1 }
+          $program = $satir[-1].executable
+          $not = "$env:RUNNER_TEMP\deneme.manifest"
+          '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0"><dependency><dependentAssembly><assemblyIdentity type="win32" name="Microsoft.Windows.Common-Controls" version="6.0.0.0" processorArchitecture="*" publicKeyToken="6595b64144ccf1df" language="*"/></dependentAssembly></dependency></assembly>' | Set-Content $not
+          $mt = Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\bin\*\x64\mt.exe' | Select-Object -Last 1
+          & $mt.FullName -nologo -manifest $not "-outputresource:$program;#1"
+          & $program
+          exit $LASTEXITCODE
+      - uses: actions/cache/save@v4
+        if: ${{ !cancelled() && steps.derle.outcome != 'skipped' && steps.onbellek.outputs.cache-hit != 'true' }}
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            src-tauri/target/release/deps
+            src-tauri/target/release/build
+            src-tauri/target/release/.fingerprint
+          key: paket-windows-${{ hashFiles('src-tauri/Cargo.lock') }}
+      - name: Kurucu
+        shell: bash
+        run: |
+          surum=$(sed -n 's/^pub const SURUM: &str = "\(.*\)";/\1/p' src-tauri/src/guncelleme.rs | tr -d '\r')
+          npx --yes "@tauri-apps/cli@$TAURI_CLI" bundle --verbose --bundles nsis
+          mkdir -p cikti && cp src-tauri/target/release/bundle/nsis/*-setup.exe "cikti/rubychat-$surum-x64-setup.exe" && ls -la cikti
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-kurucusu
+          path: cikti/*
+          if-no-files-found: error
+
+  windows-dene:
+    name: Dene · Windows
+    needs: windows
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-kurucusu
+          path: paketler
+      - name: Film için ffmpeg
+        shell: pwsh
+        continue-on-error: true
+        run: if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) { choco install ffmpeg -y --no-progress | Select-Object -Last 3 }
+      - name: Kur, aç, kullan, güncelle, kaldır
+        shell: pwsh
+        run: ./paket/dene-windows.ps1 -Kurucu (Get-Item paketler/*-setup.exe).FullName -Cikti goruntuler
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: goruntu-windows
+          path: goruntuler

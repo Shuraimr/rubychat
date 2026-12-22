@@ -22,7 +22,21 @@
   },
   "bundle": {
     "active": true,
-    "targets": "all",
-    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"]
+    "targets": ["appimage", "nsis"],
+    "publisher": "rubyyard",
+    "homepage": "https://github.com/Shuraimr/rubychat",
+    "license": "AGPL-3.0-or-later",
+    "category": "SocialNetworking",
+    "shortDescription": "Encrypted chat on the Matrix network",
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
+    "linux": { "appimage": { "bundleMediaFramework": true } },
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": ["English", "Turkish"],
+        "installerIcon": "icons/icon.ico",
+        "installerHooks": "../paket/windows.nsh"
+      }
+    }
   }
 }
