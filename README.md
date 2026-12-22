@@ -51,7 +51,7 @@ Both packages are on the [Releases](https://github.com/Shuraimr/rubychat/release
 - **Messaging:** replies, edits, deletes, forwarding, reactions, pinned messages, polls, stickers and sticker packs, read receipts, typing notices.
 - **Photos and video:** compressed before sending; crop photos and trim videos first.
 - **Encryption:** on by default, with device verification (emoji comparison), cross-signing and key backup or recovery.
-- **People and rooms:** direct messages, invites and knock requests, a People panel, and moderation (invite, kick, ban, power levels).
+- **People and rooms:** direct messages, invites and knock requests, a People panel, blocking and reporting, and moderation (invite, kick, ban, power levels).
 - **Spaces and discovery:** browse room directories on any server, preview a room before joining, and create and manage spaces.
 - **Links:** `matrix.to` and `matrix:` links open in rubychat on Android and Linux.
 - **Calls:** one-to-one voice calls; group calls through Element Call are experimental.

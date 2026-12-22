@@ -51,7 +51,7 @@ rubychat, açık ve merkezsiz mesajlaşma ağı [Matrix](https://matrix.org) iç
 - **Mesajlaşma:** yanıt, düzenleme, silme, iletme, tepkiler, sabit mesajlar, anketler, çıkartmalar ve çıkartma paketleri, okundu bilgisi, "yazıyor" göstergesi.
 - **Fotoğraf ve video:** göndermeden önce sıkıştırılır; fotoğrafı kırpabilir, videoyu kesebilirsin.
 - **Şifreleme:** varsayılan olarak açık; cihaz doğrulama (emoji karşılaştırma), çapraz imza, anahtar yedeği ve kurtarma.
-- **Kişiler ve odalar:** özel mesajlar, davetler ve katılma istekleri, Kişiler paneli ve yönetim (davet, çıkarma, yasaklama, yetki seviyeleri).
+- **Kişiler ve odalar:** özel mesajlar, davetler ve katılma istekleri, Kişiler paneli, engelleme ve şikâyet, yönetim (davet, çıkarma, yasaklama, yetki seviyeleri).
 - **Alanlar ve keşif:** herhangi bir sunucunun oda dizinine göz at, katılmadan önce odayı önizle, alan aç ve yönet.
 - **Bağlantılar:** `matrix.to` ve `matrix:` bağlantıları Android'de ve Linux'ta rubychat'te açılır.
 - **Aramalar:** bire bir sesli arama; Element Call ile grup aramaları deneysel.
