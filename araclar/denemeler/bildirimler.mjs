@@ -37,6 +37,9 @@ export default async function (t, yukle) {
     assert.equal(zil.ogeler, once, "ikinci kez bir şey değişmez");
     zil.guncellemeleriEsle("0.1.0-beta.10", null);
     assert.deepEqual(durum(), ["0.1.0-beta.10 kurulu"], "geri çekilen sürüm sunulmaz");
+    surum("0.1.0");
+    zil.guncellemeleriEsle("0.1.0");
+    assert.deepEqual(durum(), ["0.1.0 kurulu"], "beta'dan çıkış da bir güncellemedir");
     zil.guncellemeleriEsle("0.1.0-beta.12", null);
     assert.deepEqual(durum(), []);
   });

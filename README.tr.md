@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Shuraimr/rubychat/releases/latest"><img alt="Son sürüm" src="https://img.shields.io/github/v/release/Shuraimr/rubychat?include_prereleases&label=s%C3%BCr%C3%BCm&color=9DB4FF&labelColor=1E1E21"></a>
+  <a href="https://github.com/Shuraimr/rubychat/releases/latest"><img alt="Son sürüm" src="https://img.shields.io/github/v/release/Shuraimr/rubychat?label=s%C3%BCr%C3%BCm&color=9DB4FF&labelColor=1E1E21"></a>
   <img alt="Platformlar" src="https://img.shields.io/badge/platform-Android%20%C2%B7%20Linux-9DB4FF?labelColor=1E1E21">
   <a href="LICENSE"><img alt="Lisans" src="https://img.shields.io/badge/lisans-AGPL--3.0--or--later-9DB4FF?labelColor=1E1E21"></a>
   <a href="https://matrix.org"><img alt="Matrix" src="https://img.shields.io/badge/protokol-Matrix-9DB4FF?labelColor=1E1E21"></a>
@@ -18,7 +18,7 @@ rubychat, açık ve merkezsiz mesajlaşma ağı [Matrix](https://matrix.org) iç
 
 [rubyyard](https://github.com/Shuraimr/rubyyard) ailesinin parçasıdır; [Tauri 2](https://tauri.app), [matrix-rust-sdk](https://github.com/matrix-org/matrix-rust-sdk) ve [Svelte 5](https://svelte.dev) ile yazıldı.
 
-> **Beta.** rubychat genç ve hızlı değişiyor. Pürüzle karşılaşırsan [Issues](https://github.com/Shuraimr/rubychat/issues)'a yaz.
+> rubychat genç ve hızlı değişiyor. Pürüzle karşılaşırsan [Issues](https://github.com/Shuraimr/rubychat/issues)'a yaz.
 
 ## İndir
 

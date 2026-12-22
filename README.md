@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Shuraimr/rubychat/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/Shuraimr/rubychat?include_prereleases&label=release&color=9DB4FF&labelColor=1E1E21"></a>
+  <a href="https://github.com/Shuraimr/rubychat/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/Shuraimr/rubychat?label=release&color=9DB4FF&labelColor=1E1E21"></a>
   <img alt="Platforms" src="https://img.shields.io/badge/platforms-Android%20%C2%B7%20Linux-9DB4FF?labelColor=1E1E21">
   <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/license-AGPL--3.0--or--later-9DB4FF?labelColor=1E1E21"></a>
   <a href="https://matrix.org"><img alt="Matrix" src="https://img.shields.io/badge/protocol-Matrix-9DB4FF?labelColor=1E1E21"></a>
@@ -18,7 +18,7 @@ rubychat is a chat app for [Matrix](https://matrix.org), the open, decentralised
 
 It is part of the [rubyyard](https://github.com/Shuraimr/rubyyard) family and is written with [Tauri 2](https://tauri.app), [matrix-rust-sdk](https://github.com/matrix-org/matrix-rust-sdk) and [Svelte 5](https://svelte.dev).
 
-> **Beta.** rubychat is young and changes quickly. Expect rough edges and report them in [Issues](https://github.com/Shuraimr/rubychat/issues).
+> rubychat is young and changes quickly. If you hit a rough edge, tell us in [Issues](https://github.com/Shuraimr/rubychat/issues).
 
 ## Download
 

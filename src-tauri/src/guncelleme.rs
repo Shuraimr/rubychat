@@ -23,11 +23,11 @@ use crate::{
     hata::{Hata, Sonuc},
 };
 
-/// Real version of the app (Cargo.toml / tauri.conf.json stay at "0.1.0"; prerelease tags live here).
-/// Bump this constant whenever cutting a new release.
-/// Uygulamanın gerçek sürümü (Cargo.toml / tauri.conf.json "0.1.0" olarak kalır; ön sürüm etiketleri burada taşınır).
-/// Yeni sürüm çıkarırken bu sabiti güncelle.
-pub const SURUM: &str = "0.1.0-beta.17";
+/// Real version of the app, with its prerelease part ("0.2.0-beta.1"). tauri.conf.json, Cargo.toml and package.json carry the same number
+/// without that part: Android takes versionCode from it and refuses a lower one. surum.yml checks that they agree.
+/// Uygulamanın gerçek sürümü, ön sürüm parçasıyla ("0.2.0-beta.1"). tauri.conf.json, Cargo.toml ve package.json aynı numarayı o parça
+/// olmadan taşır: Android versionCode'u oradan alır ve düşüğünü kurmaz. Uyuştuklarını surum.yml denetler.
+pub const SURUM: &str = "0.1.0";
 
 const SURUMLER_URL: &str = "https://api.github.com/repos/Shuraimr/rubychat/releases?per_page=15";
 const INDIRME_ONEKI: &str = "https://github.com/Shuraimr/rubychat/releases/download/";
@@ -611,6 +611,10 @@ mod testler {
         assert_eq!(ayir(&["v0.1.0-beta.9", "v0.1.0-beta.8"], "0.1.0-beta.9", true), (None, b("0.1.0-beta.9")));
         assert_eq!(ayir(&["?v0.2.0", "v0.1.1"], "0.1.0", true), (b("0.1.1"), None), "taslak sunulmaz");
         assert_eq!(ayir(&["v0.2.0-beta.1", "v0.1.1"], "0.1.0", false), (b("0.1.1"), None), "beta istenmedi");
+        for beta in [true, false] {
+            assert_eq!(ayir(&["v0.1.0", "v0.1.0-beta.17"], "0.1.0-beta.17", beta), (b("0.1.0"), b("0.1.0-beta.17")), "beta'dan çıkış");
+            assert_eq!(ayir(&["v0.1.0", "v0.1.0-beta.17"], "0.1.0", beta), (None, b("0.1.0")), "beta'ya geri dönülmez");
+        }
     }
 
     #[test]

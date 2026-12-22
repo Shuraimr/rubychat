@@ -41,6 +41,8 @@ export interface TercihDeger {
   kisayolIpucuAcik: boolean;
   /** Check GitHub Releases automatically at start and every 12h · Açılışta ve 12 saatte bir GitHub Releases'ı otomatik denetle */
   guncellemeOtomatik: boolean;
+  /** Offer beta releases too; a beta build gets them anyway · Beta sürümleri de sun; beta sürüm onları zaten alır */
+  guncellemeBeta: boolean;
   /** Release version the user chose to skip until a newer one comes out · Kullanıcının yenisi çıkana dek atlamayı seçtiği sürüm */
   guncellemeAtlanan: string | null;
   /** First-run onboarding tour completed/skipped (always true when upgrading from an older version) · İlk kurulum tanıtım turu görüldü/geçildi (eski sürümden yükseltmede hep true) */
@@ -65,7 +67,7 @@ const VARSAYILAN: TercihDeger = {
   titresim: true, saat24: true, enterGonder: true, gelenGiden: true, baglantiOnizleme: "hepsi", sifreliOnizle: false, resimKalitesi: "standart",
   bildirimAcik: true, bildirimOnizleme: true, bildirimTitresim: true, arkaPlan: true, acilistaBaslat: false,
   klipyAnahtar: "", kompakt: "otomatik", listeGizli: false, sohbetKlasoru: true, kisilerPaneli: false, ctrlKisayol: false, kisayolIpucuAcik: false,
-  guncellemeOtomatik: true, guncellemeAtlanan: null,
+  guncellemeOtomatik: true, guncellemeBeta: false, guncellemeAtlanan: null,
   turGoruldu: false, raporGosterildi: false, rubychatKartiKapali: false,
   gizlilikUstveriSil: true, gizlilikDosyaAdiGizle: true, gizlilikGizliOkundu: false, gizlilikYaziyorKapat: false, gizlilikCevrimiciGizle: false,
 };
@@ -76,7 +78,7 @@ function oku(): TercihDeger {
   try {
     const ham = localStorage.getItem(ANAHTAR);
     const h = JSON.parse(ham ?? "{}") as Record<string, unknown>;
-    for (const k of ["titresim", "saat24", "enterGonder", "gelenGiden", "sifreliOnizle", "bildirimAcik", "bildirimOnizleme", "bildirimTitresim", "arkaPlan", "acilistaBaslat", "listeGizli", "sohbetKlasoru", "kisilerPaneli", "ctrlKisayol", "kisayolIpucuAcik", "guncellemeOtomatik", "raporGosterildi", "rubychatKartiKapali", "gizlilikUstveriSil", "gizlilikDosyaAdiGizle", "gizlilikGizliOkundu", "gizlilikYaziyorKapat", "gizlilikCevrimiciGizle"] as const) {
+    for (const k of ["titresim", "saat24", "enterGonder", "gelenGiden", "sifreliOnizle", "bildirimAcik", "bildirimOnizleme", "bildirimTitresim", "arkaPlan", "acilistaBaslat", "listeGizli", "sohbetKlasoru", "kisilerPaneli", "ctrlKisayol", "kisayolIpucuAcik", "guncellemeOtomatik", "guncellemeBeta", "raporGosterildi", "rubychatKartiKapali", "gizlilikUstveriSil", "gizlilikDosyaAdiGizle", "gizlilikGizliOkundu", "gizlilikYaziyorKapat", "gizlilikCevrimiciGizle"] as const) {
       if (typeof h[k] === "boolean") g[k] = h[k] as boolean;
     }
     if (typeof h.turGoruldu === "boolean") {

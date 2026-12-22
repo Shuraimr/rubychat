@@ -45,6 +45,12 @@ jobs:
           if [ "$etiket" != "$kod" ]; then
             echo "::error::Etiket ($etiket) guncelleme.rs SURUM ($kod) ile aynı değil"; exit 1
           fi
+          # Android takes its version from tauri.conf.json: without the "-beta.N" part it is the same number. · Android sürümünü tauri.conf.json'dan alır: "-beta.N" parçası olmadan aynı numaradır.
+          for dosya in src-tauri/tauri.conf.json package.json; do
+            v=$(jq -r .version "$dosya"); [ "$v" = "${kod%%-*}" ] || { echo "::error::$dosya sürümü ($v) SURUM ($kod) ile uyuşmuyor"; exit 1; }
+          done
+          v=$(sed -n 's/^version = "\(.*\)"$/\1/p' src-tauri/Cargo.toml | head -1)
+          [ "$v" = "${kod%%-*}" ] || { echo "::error::Cargo.toml sürümü ($v) SURUM ($kod) ile uyuşmuyor"; exit 1; }
           echo "surum=$etiket" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@v4
         with:

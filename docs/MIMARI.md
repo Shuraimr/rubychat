@@ -411,7 +411,9 @@ Element Call webview'u yerine Android'de de aynı motor çalışır (`yerel-aram
   hazırsa aynı karede çizer, değilse iskelet (`AyarIskeleti.svelte`) gösterip solarak geçer; açılıştan 2,5 sn sonra boşta birer birer ön yüklenir.
 - Sürüm: `git tag vX.Y.Z && git push --tags` → `surum.yml` etiketin `guncelleme.rs` `SURUM`'una eşitliğini denetler, Flatpak'ı ve APK'yi
   (Nix kabuğuyla, önceki APK'lerle aynı anahtarla: depo sırları `ANDROID_KEYSTORE_B64` / `ANDROID_KEYSTORE_PASS`) derler, GitHub
-  sürümünü açar. "Run workflow" ikisini yayınlamadan derler (deneme) (sürümde "-" varsa ön sürüm). Notlar `docs/surum-notlari/<etiket>.md` varsa oradan, yoksa otomatik. `denetim.yml` main'e her
+  sürümünü açar. "Run workflow" ikisini yayınlamadan derler (deneme) (sürümde "-" varsa ön sürüm: güncelleyici onu yalnızca "Beta sürümleri al" açıksa ya da çalışan
+  sürüm de ön sürümse sunar). Numara dört yerde aynıdır (`SURUM`; ön ek olmadan `tauri.conf.json`, `Cargo.toml`, `package.json`), iş akışı denetler. Flatpak dalı beta dahil
+  hep `stable`: güncelleme kurulu kopyanın yerine geçer. Notlar `docs/surum-notlari/<etiket>.md` varsa oradan, yoksa otomatik. `denetim.yml` main'e her
   push'ta check + build.
 
 ## Cila turu (2026-12-22)

@@ -1,7 +1,7 @@
 <!--
-  Ben › Güncellemeler: installed version, manual check, automatic-check toggle, beta channel status chip (read-only on prerelease),
+  Ben › Güncellemeler: installed version, manual check, automatic-check and beta toggles (beta is a read-only status on a prerelease),
   skipped version management, and link to GitHub Releases.
-  Ben › Güncellemeler: yüklü sürüm, elle denetim, otomatik denetim anahtarı, beta kanalı durum çipi (ön sürümde salt okunur),
+  Ben › Güncellemeler: yüklü sürüm, elle denetim, otomatik denetim ve beta anahtarları (beta, ön sürümde yalnızca okunan bir durumdur),
   atlanan sürüm yönetimi ve GitHub Releases bağlantısı.
 -->
 <script lang="ts">
@@ -89,17 +89,25 @@
             etiket={t("guncelleme.otomatik")}
           />
         </div>
-        <!-- Beta channel is always active on prerelease builds; shown as an honest status chip instead of a no-op switch. -->
-        <!-- Beta kanalı ön sürümlerde her zaman açıktır; işlevsiz bir anahtar yerine dürüst bir durum çipi olarak gösterilir. -->
+        <!-- On a prerelease betas cannot be turned off: an honest status chip instead of a switch that does nothing. -->
+        <!-- Ön sürümde beta kapatılamaz: işlevsiz bir anahtar yerine dürüst bir durum çipi. -->
         <div class="ay-satir">
-          <span class="ay-simge"><Ikon ad="kilit" boyut={20} /></span>
-          <span class="ay-yan">
+          <span class="ay-simge"><Ikon ad={guncelleme.betaZorunlu ? "kilit" : "yildiz"} boyut={20} /></span>
+          {#if guncelleme.betaZorunlu}
+            <span class="ay-yan">
+              <span class="ay-metin">
+                <strong>{t("guncelleme.beta")}</strong>
+                <span>{t("guncelleme.betaZorunlu")}</span>
+              </span>
+              <span class="cip ton">{t("durum.acik")}</span>
+            </span>
+          {:else}
             <span class="ay-metin">
               <strong>{t("guncelleme.beta")}</strong>
               <span>{t("guncelleme.betaAlt")}</span>
             </span>
-            <span class="cip ton">{t("durum.acik")}</span>
-          </span>
+            <Anahtar acik={tercihler.d.guncellemeBeta} degis={(v) => void guncelleme.betaYaz(v)} etiket={t("guncelleme.beta")} />
+          {/if}
         </div>
       </div>
     </section>

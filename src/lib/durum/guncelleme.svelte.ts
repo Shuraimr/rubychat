@@ -75,7 +75,7 @@ class Guncelleme {
   readonly android = androidPlatform();
 
   /** Beta releases stay forced on as long as the running build itself is a prerelease (contains "-"). · Çalışan sürüm ön sürüm ("-") olduğu sürece beta kapatılamaz. */
-  betaZorunlu = $derived(!this.mevcutSurum || this.mevcutSurum.includes("-"));
+  betaZorunlu = $derived(this.mevcutSurum.includes("-"));
 
   /** Downloadable asset for the current platform · Bu platform için indirilebilir sürüm varlığı */
   varlik = $derived<Varlik | null>(this.bilgi?.yeni ? (this.android ? this.bilgi.yeni.apk : this.bilgi.yeni.flatpak) : null);
@@ -116,8 +116,7 @@ class Guncelleme {
     this.hata = null;
     try {
       if (!this.mevcutSurum) await this.surumYukle();
-      // Beta stays true while running a prerelease (and always true per product policy until stable). · Ön sürümde beta her zaman true gönderilir.
-      const b = await guncellemeDenetle(true);
+      const b = await guncellemeDenetle(this.betaZorunlu || tercihler.d.guncellemeBeta);
       this.bilgi = b;
       this.mevcutSurum = b.mevcut;
       const simdi = Date.now();
@@ -134,6 +133,13 @@ class Guncelleme {
         this.durum = this.bilgi?.yeni ? "var" : oncekiDurum;
       }
     }
+  }
+
+  /** What is on offer depends on this, so it is asked again at once; a check that already runs still carries the old answer. · Sunulan sürüm buna bağlı olduğundan hemen yeniden sorulur; o an süren denetim hâlâ eski yanıtı taşır. */
+  async betaYaz(v: boolean) {
+    tercihler.yaz("guncellemeBeta", v);
+    await this.#denetim;
+    await this.denetle(true);
   }
 
   /** A version is announced once; after that its row in the bell and on the Me tab is enough. Whoever asked is already looking at the answer. · Bir sürüm bir kez duyurulur; sonrasında zildeki ve Ben sekmesindeki satırı yeter. Soran kişi yanıta zaten bakıyor. */

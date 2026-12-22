@@ -10,6 +10,7 @@ Ayrıntı: `docs/MIMARI.md` "Cila turu". Kutular yalnızca telefonda ya da masa�
 - [ ] Alan kurma, hemen içinde oda kurma, var olan odaları ekleme, alandan ayrılma
 - [ ] Yetki verme, susturma, çıkarma, yasaklama, engelleme; "mesajlarını da sil" ile yasaklayınca pencere hemen kapanıyor
 - [ ] "Katıldı / ayrıldı" satırları ve ayarlardan kapatılması
+- [ ] beta.17'den 0.1.0'a uygulama içinden geçiş: telefonda üstüne kurulum, Linux'ta yeni kopyanın açılması ve eskisinin silinmesi
 - [ ] Güncelleme bildirimi: kurunca "rubychat … kuruldu"ya dönüyor, notları açıyor
 - [ ] Android: yanıtlanan bildirim ikinci kez ses çıkarmıyor; yedeklemeye uygulama verisi girmiyor
 - [ ] Yan şeritte Sohbetler klasörü, "+" menüsü ve zil kartının açılışı

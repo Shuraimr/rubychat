@@ -282,7 +282,7 @@ export function vitrinVerisiOlustur(): VitrinVerisi {
       ad: en ? "rubychat dev" : "rubychat geliştirme",
       avatarHarf: "R",
       avatarMxc: null,
-      sonMesaj: en ? "beta.10 opened smoothly on phone" : "beta.10 telefonda sorunsuz açıldı",
+      sonMesaj: en ? "0.1.0 opened smoothly on phone" : "0.1.0 telefonda sorunsuz açıldı",
       sonGonderen: "Elif",
       sonZaman: bugun(14, 32),
       okunmamis: 3,
@@ -608,7 +608,7 @@ export function vitrinVerisiOlustur(): VitrinVerisi {
         gonderen: elifId,
         gonderenAd: "Elif",
         zaman: bugun(14, 32),
-        metin: en ? "beta.10 opened smoothly on phone" : "beta.10 telefonda sorunsuz açıldı",
+        metin: en ? "0.1.0 opened smoothly on phone" : "0.1.0 telefonda sorunsuz açıldı",
       }),
     ],
 
