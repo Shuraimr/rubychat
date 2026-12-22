@@ -75,6 +75,9 @@ pub struct AcikZaman {
     pub eski_yer: Option<ZamanYeri>,
     /// The last jump or return: a slower, earlier one may no longer change the place. · Son atlama ya da dönüş: daha yavaş, önceki biri artık yeri değiştiremez.
     pub gidis: u64,
+    /// Which opening this is, numbered by the UI. Commands may overtake each other: a "close" or an "open" with a smaller number came late.
+    /// Bunun kaçıncı açılış olduğu, arayüz numaralar. Komutlar birbirini geçebilir: daha küçük numaralı bir "kapat" ya da "aç" geç kalmıştır.
+    pub acilis: u64,
 }
 
 impl AcikZaman {

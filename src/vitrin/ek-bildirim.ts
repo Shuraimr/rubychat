@@ -10,7 +10,7 @@ const adres = new URLSearchParams(location.search);
 const NOTLAR = "## Yenilikler\n- Odaya **katılanlar ve ayrılanlar** sohbette görünür\n- Eski mesajlar kaydırırken beklemeden gelir\n- Kısa adres: `#kitap-kulubu`\n\n## Düzeltmeler\n- Davet kabul edilince oda hemen açılır";
 
 const KOMUTLAR: Partial<Record<PaketTuru, string>> = {
-  flatpak: "flatpak install --user --reinstall https://shuraimr.github.io/rubychat/rubychat.flatpakref",
+  flatpak: "flatpak remote-add --user --if-not-exists rubychat https://shuraimr.github.io/rubychat/rubychat.flatpakrepo && flatpak install --user --reinstall rubychat dev.rubyyard.rubychat",
   deb: "sudo apt install {dosya}",
   rpm: "sudo dnf install {dosya}",
 };

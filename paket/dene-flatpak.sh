@@ -59,8 +59,10 @@ veri="$HOME/.var/app/$KIMLIK/data/deneme"; mkdir -p "$(dirname "$veri")" && echo
 yayinla 5
 guncelle uc; kod=$?
 [ $kod = 3 ] && iyi "yolu olmadığını anlayıp komutu gösteriyor" || { kotu "beklenen çıkış 3, gelen $kod"; tail -20 "$CIKTI/uc.log"; }
-grep -q "flatpak install --user --reinstall https://.*flatpakref" "$CIKTI/uc.log" || kotu "komut gösterilmedi"
-flatpak install --user -y --noninteractive --reinstall "$IS/site/rubychat.flatpakref" > "$CIKTI/yeniden.log" 2>&1
+# Exactly the command people are shown, only with this machine's address. · İnsanlara gösterilen komutun ta kendisi, yalnızca bu makinenin adresiyle.
+komut=$(grep "^flatpak remote-add" "$CIKTI/uc.log" | sed -e "s|https://[^ ]*/rubychat\.flatpakrepo|$ADRES/rubychat.flatpakrepo|" -e "s/flatpak install /flatpak install -y --noninteractive /")
+[ -n "$komut" ] || kotu "komut gösterilmedi"
+bash -c "$komut" > "$CIKTI/yeniden.log" 2>&1
 if [ "$(kurulu)" = "$(yayindaki)" ]; then iyi "komut yeni sürümü kurdu"; else kotu "komut kurmadı"; tail -20 "$CIKTI/yeniden.log"; fi
 [ "$(cat "$veri" 2>/dev/null)" = hesap ] && iyi "hesabın dosyaları yerinde" || kotu "hesabın dosyaları silindi"
 yayinla 6

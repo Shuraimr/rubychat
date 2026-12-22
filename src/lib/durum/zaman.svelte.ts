@@ -73,8 +73,8 @@ class Zaman {
   davetEdebilir = $state(false);
   yeniOda = $state<string | null>(null);
   /** The OTHER people typing right now, read from the shared client-wide typing store · Şu an yazan DİĞER kişiler; ortak istemci geneli yazanlar deposundan okunur */
-  #aktifId = $state<string | null>(null);
-  yazanlar = $derived<KisiBilgisi[]>(this.#aktifId ? yazanlarDurum.al(this.#aktifId) : []);
+  #yazilanOda = $state<string | null>(null);
+  yazanlar = $derived<KisiBilgisi[]>(this.#yazilanOda ? yazanlarDurum.al(this.#yazilanOda) : []);
   /** Index of the first row the backend itself has · Arka ucun kendisinde olan ilk satırın sırası */
   canliBas = 0;
 
@@ -83,6 +83,20 @@ class Zaman {
    *  Geldikleri gibi, tek tek satırlar. `ogeler` bunları oda olayları toplanmış olarak gösterir (odaOlaylari.ts); mesajları karşılaştıran,
    *  birleştiren ve hatırlayan her şey bunlarla çalışır. */
   #ham: ZamanOgesi[] = [];
+  /** The open room. Plain on purpose, like the two numbers below: while Svelte takes a component down it hands out the OLD value of any state
+   *  that changed in the same update. The room screen being left asked "am I still the open one?", heard yes, and closed the room just opened.
+   *  Açık oda. Aşağıdaki iki sayı gibi bilerek düz: Svelte bir bileşeni kaldırırken, aynı güncellemede değişen durumun ESKİ değerini verir.
+   *  Bırakılan oda ekranı "açık olan hâlâ ben miyim?" diye soruyor, evet yanıtını alıyor ve az önce açılan odayı kapatıyordu. */
+  #oda: string | null = null;
+  /** The ticket of the room screen the open room belongs to · Açık odanın ait olduğu oda ekranının bileti */
+  #sahip = 0;
+  /** Which opening this is, told to the backend: commands may overtake each other on the way there, a late "close" must not hit a newer opening.
+   *  Bunun kaçıncı açılış olduğu; arka uca da söylenir: komutlar yolda birbirini geçebilir, geç kalan bir "kapat" daha yeni bir açılışa değmemeli. */
+  #acilis = 0;
+  /** Starts at the clock: after a reload the numbers go on from above the ones the backend knows · Saatten başlar: sayfa yenilenince sayılar arka ucun bildiklerinin üstünden sürer */
+  #sayac = Date.now();
+  /** The backend has sent a list since the room was opened · Oda açılalı beri arka uç bir liste yolladı */
+  #listeGeldi = false;
   #hamCanliBas = 0;
   #yer = bosYer();
   /** The live place, kept while an old one is shown · Eski bir yer gösterilirken saklanan canlı yer */
@@ -113,7 +127,7 @@ class Zaman {
   }
 
   #tamGuncelleme(g: ZamanGuncelleme) {
-    if (g.odaId !== this.#aktifId) return;
+    if (g.odaId !== this.#oda) return;
     // Fresh objects from the IPC: messages that did not change get their old object back, so their bubbles do no work.
     // IPC'den taze nesneler gelir: değişmeyen mesajlara eski nesneleri geri verilir, balonları iş yapmaz.
     const adli = paylas(this.#ham, g.ogeler.map((o) => adlandir(o, this.#yankilar)), (o) => o.id);
@@ -122,7 +136,7 @@ class Zaman {
 
   #farkGuncelleme(f: ZamanFark) {
     // A delta only fits the list it was made for; a change of place always starts with a whole list. · Fark yalnızca yapıldığı listeye uyar; yer değişimi hep bütün listeyle başlar.
-    if (f.odaId !== this.#aktifId || f.odak !== this.odak) return;
+    if (f.odaId !== this.#oda || f.odak !== this.odak) return;
     this.#uygula(f, f.sira, new Map(f.degisen.map((o) => [o.id, adlandir(o, this.#yankilar)])));
   }
 
@@ -166,6 +180,7 @@ class Zaman {
     }
     this.#goster({ ...yer, canli, basa: g.basaUlasildi }, liste);
 
+    this.#listeGeldi = true;
     this.odak = g.odak;
     if (!ayniMi(this.sabitler, g.sabitler)) this.sabitler = g.sabitler;
     this.sabitleyebilir = g.sabitleyebilir;
@@ -226,9 +241,15 @@ class Zaman {
     this.eskiHata = false;
   }
 
-  /** Saves the outgoing room's snapshot and clears live fields synchronously; returns the old room id to close in Rust. · Çıkılan odanın görüntüsünü saklar ve canlı alanları eşzamanlı temizler; Rust'ta kapatılacak eski oda kimliğini döndürür. */
-  #temizle(): string | null {
-    const eski = this.#aktifId;
+  /** Did the backend answer this opening at all? · Arka uç bu açılışa hiç yanıt verdi mi? */
+  get yanitVerdi() {
+    return this.#listeGeldi;
+  }
+
+  /** Saves the outgoing room's snapshot, clears live fields synchronously and closes it in Rust. · Çıkılan odanın görüntüsünü saklar, canlı alanları eşzamanlı temizler ve odayı Rust'ta kapatır. */
+  #temizle(): Promise<void> {
+    const eski = this.#oda;
+    const acilis = this.#acilis;
     if (eski) {
       onYukle.odaKapandi(eski);
       // An old place is not what the room looks like next time · Eski bir yer, odanın bir dahaki sefere görüneceği hâl değildir
@@ -249,7 +270,9 @@ class Zaman {
     this.#ham = [];
     this.#hamCanliBas = 0;
     this.onbellekten = false;
-    this.#aktifId = null;
+    this.#oda = null;
+    this.#yazilanOda = null;
+    this.#listeGeldi = false;
     this.#olc = null;
     this.bilgi = null;
     this.ogeler = [];
@@ -263,19 +286,28 @@ class Zaman {
     this.basaUlasildi = false;
     this.yukleniyor = false;
     this.hata = null;
-    return eski;
+    return eski ? odayiKapat(eski, acilis).catch((e) => console.error(e)) : Promise.resolve();
   }
 
-  async ac(odaId: string) {
-    if (this.#aktifId === odaId) return;
+  /** A room screen takes one when it appears and closes the room with it when it goes. · Oda ekranı belirirken bir bilet alır, giderken odayı onunla kapatır. */
+  biletAl(): number {
+    return ++this.#sayac;
+  }
+
+  /** The room now belongs to the screen with this ticket. When the window changes shape a new screen takes over a room that is already open.
+   *  Oda artık bu biletli ekranındır. Pencerenin şekli değişince yeni ekran, zaten açık olan odayı devralır. */
+  async ac(odaId: string, bilet = this.biletAl()) {
+    this.#sahip = bilet;
+    if (this.#oda === odaId) return;
     // Close the previous room in the background so switching chats shows cached messages on frame 0 without awaiting an IPC close first.
     // Önceki odayı arka planda kapat; sohbet değiştirirken IPC kapanışını beklemeden önbellekteki mesajlar 0. karede çizilsin.
-    const onceki = this.#temizle();
-    if (onceki) void odayiKapat(onceki).catch((e) => console.error(e));
+    void this.#temizle();
 
     // Set the id and hydrate from cache BEFORE any await so the UI paints cached messages immediately and never drops early events.
     // Herhangi bir await'ten ÖNCE kimliği yaz ve önbellekten doldur ki arayüz önbellekteki mesajları hemen çizsin ve erken olayları kaçırmasın.
-    this.#aktifId = odaId;
+    this.#oda = odaId;
+    this.#yazilanOda = odaId;
+    const acilis = (this.#acilis = this.biletAl());
     const eski = bellek.get(odaId);
     const ozet = odalar.liste.find((o) => o.id === odaId);
     if (eski) {
@@ -311,40 +343,40 @@ class Zaman {
     this.#olc = acilisOlc(this.onbellekten);
     onYukle.odaAcildi(odaId);
 
-    await this.#dinleyicileriKur();
-    if (this.#aktifId !== odaId) return;
-
     try {
-      const bilgi = await odayiAc(odaId);
-      if (this.#aktifId === odaId) this.bilgi = bilgi;
+      await this.#dinleyicileriKur();
+      if (this.#acilis !== acilis) return;
+      const bilgi = await odayiAc(odaId, acilis);
+      if (this.#acilis === acilis && this.#oda === odaId) this.bilgi = bilgi;
       // Left before it finished opening: the late timeline must not stay open. · Açılmadan çıkıldı: geç gelen çizelge açık kalmasın.
-      else void odayiKapat(odaId).catch(() => {});
+      else void odayiKapat(odaId, acilis).catch(() => {});
     } catch (e) {
-      if (this.#aktifId === odaId) {
+      if (this.#acilis === acilis && this.#oda === odaId) {
         this.hata = e as Hata;
         this.yukleniyor = false;
       }
     }
   }
 
-  /** `beklenen`: close only if that room is still the open one. A room screen that leaves late (after its exit animation)
-   * must not close the room opened meanwhile. · `beklenen`: yalnızca o oda hâlâ açıksa kapat. Geç ayrılan (çıkış
-   * animasyonundan sonra) bir oda ekranı bu arada açılan odayı kapatmamalı. */
-  async kapat(beklenen?: string) {
-    if (beklenen !== undefined && this.#aktifId !== beklenen) return;
-    const eski = this.#temizle();
-    if (eski) {
-      try {
-        await odayiKapat(eski);
-      } catch (e) {
-        console.error(e);
-      }
-    }
+  /** With a ticket: closes only what belongs to that screen. A screen that leaves late (after its exit animation, or because the window changed
+   *  shape) must not close the room another one has opened or taken over meanwhile.
+   *  Biletle: yalnızca o ekrana ait olanı kapatır. Geç ayrılan (çıkış animasyonundan sonra ya da pencerenin şekli değiştiği için) bir ekran, bu
+   *  arada başkasının açtığı ya da devraldığı odayı kapatmamalı. */
+  async kapat(bilet?: number) {
+    if (bilet !== undefined && bilet !== this.#sahip) return;
+    await this.#temizle();
+  }
+
+  /** From scratch, for the screen that holds the ticket · Bileti elinde tutan ekran için baştan */
+  async yeniden(odaId: string, bilet: number) {
+    if (bilet !== this.#sahip) return;
+    await this.kapat(bilet);
+    if (bilet === this.#sahip) await this.ac(odaId, bilet);
   }
 
   /** Asks for `adet` older messages; answers through the list. One page at a time. · `adet` eski mesaj ister; yanıt listeyle gelir. Her seferinde tek sayfa. */
   async eskileriYukle(adet = 100) {
-    const id = this.#aktifId;
+    const id = this.#oda;
     if (!id || this.eskiYukleniyor || this.arkaBasa) return;
     const sira = ++this.#sayfaSira;
     this.eskiYukleniyor = true;
@@ -361,7 +393,7 @@ class Zaman {
 
   /** In an old place: the messages after it · Eski bir yerdeyken: ondan sonraki mesajlar */
   async yenileriYukle() {
-    const id = this.#aktifId;
+    const id = this.#oda;
     const odak = this.odak;
     if (!id || odak === null || this.ileriYukleniyor) return;
     this.ileriYukleniyor = true;
@@ -370,12 +402,12 @@ class Zaman {
     } catch (e) {
       console.error(e);
     }
-    if (this.#aktifId === id && this.odak === odak) this.ileriYukleniyor = false;
+    if (this.#oda === id && this.odak === odak) this.ileriYukleniyor = false;
   }
 
   /** Brings a message of this room into view, however old. False = it cannot be found. · Bu odanın bir mesajını, ne kadar eski olursa olsun görünüme getirir. False = bulunamadı. */
   async yereGit(olayId: string): Promise<boolean> {
-    const id = this.#aktifId;
+    const id = this.#oda;
     if (!id) return false;
     const sira = ++this.#gidisSira;
     const burada = (l: Iterable<ZamanOgesi>) => {
@@ -388,7 +420,7 @@ class Zaman {
         this.#donuluyor = false;
         const bulundu = await olayaGit(id, olayId);
         // Another room, or another jump, came first · Araya başka bir oda ya da başka bir atlama girdi
-        if (this.#aktifId !== id || sira !== this.#gidisSira) return true;
+        if (this.#oda !== id || sira !== this.#gidisSira) return true;
         if (!bulundu) return false;
         // The old place came with its own target · Eski yer kendi hedefiyle geldi
         if (this.odak === olayId) return true;
@@ -403,7 +435,7 @@ class Zaman {
 
   /** Back to the newest messages, at once: the live list was kept · En yeni mesajlara hemen dön: canlı liste saklıydı */
   async canliyaDon() {
-    const id = this.#aktifId;
+    const id = this.#oda;
     if (!id || this.odak === null) return;
     const yer = this.#canliYer ?? bosYer();
     this.#canliYer = null;
@@ -427,7 +459,7 @@ class Zaman {
     const onsuz = (l: ZamanOgesi[]) => l.filter((o) => o.gonderen !== kullaniciId);
     for (const [id, k] of bellek) bellek.set(id, { ...k, ogeler: dondur(onsuz(k.ogeler), true) });
     if (this.#canliYer) this.#canliYer = { ...this.#canliYer, eskiler: onsuz(this.#canliYer.eskiler) };
-    if (this.#aktifId) this.#goster({ ...this.#yer, eskiler: onsuz(this.#yer.eskiler) }, onsuz([...this.#yer.canli.values()]));
+    if (this.#oda) this.#goster({ ...this.#yer, eskiler: onsuz(this.#yer.eskiler) }, onsuz([...this.#yer.canli.values()]));
   }
 
   /** Sends text; `html` = formatted body, `yanitOlayId` = reply target, `bahsedilenler`/`odaBahset` = `m.mentions` · Metin yollar; `html` = biçimli gövde, `yanitOlayId` = yanıtlanan mesaj, `bahsedilenler`/`odaBahset` = `m.mentions` */
@@ -438,26 +470,26 @@ class Zaman {
     bahsedilenler: string[] = [],
     odaBahset = false,
   ) {
-    if (!this.#aktifId) return;
-    await mesajGonder({ odaId: this.#aktifId, metin, html, yanitOlayId, bahsedilenler, odaBahset });
+    if (!this.#oda) return;
+    await mesajGonder({ odaId: this.#oda, metin, html, yanitOlayId, bahsedilenler, odaBahset });
   }
 
   async yenidenDene(ogeId: string) {
-    if (!this.#aktifId) return;
-    await mesajYenidenDene(this.#aktifId, ogeId);
+    if (!this.#oda) return;
+    await mesajYenidenDene(this.#oda, ogeId);
   }
 
   /** Drops a message that was not sent; the ones behind it go out. · Gönderilmemiş mesajı bırakır; arkasındakiler yola çıkar. */
   async vazgec(ogeId: string) {
-    if (!this.#aktifId) return;
-    await medyaGonderimiIptal(this.#aktifId, ogeId);
+    if (!this.#oda) return;
+    await medyaGonderimiIptal(this.#oda, ogeId);
   }
 
   /** A room prepared in the background. It may know less than we do (only the newest messages after a gap), so it is joined, not swapped in.
    *  Arka planda hazırlanan oda. Bizden azını biliyor olabilir (boşluktan sonra yalnızca en yeniler); bu yüzden yerine geçmez, eklenir. */
   hazirla(g: ZamanHazir) {
     const z = g.zaman;
-    if (z.odaId === this.#aktifId) return;
+    if (z.odaId === this.#oda) return;
     const gelen = dondur(z.ogeler.map((o) => adlandir(o, new Map())), true);
     if (gelen.length === 0) return;
     const onceki = bellek.get(z.odaId);
@@ -473,9 +505,9 @@ class Zaman {
 
   /** Tells the server I have read up to the newest message; false = it did not get through · En yeni mesaja dek okuduğumu sunucuya bildirir; false = ulaşmadı */
   async okundu(): Promise<boolean> {
-    if (!this.#aktifId) return false;
+    if (!this.#oda) return false;
     try {
-      await okunduIsaretle(this.#aktifId);
+      await okunduIsaretle(this.#oda);
       return true;
     } catch (e) {
       console.error(e);

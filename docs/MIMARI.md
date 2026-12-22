@@ -437,7 +437,7 @@ Element Call webview'u yerine Android'de de aynı motor çalışır (`yerel-aram
 - **Flatpak:** `guncelleme_flatpak.rs`, `org.freedesktop.portal.Flatpak` (`CreateUpdateMonitor` → `Update`, sonra `Spawn` 2 = en yeni sürüm, `--yeniden`
   eski kopya kapanana dek bekler). `flatpak/depo.sh` imzalı depo, `rubychat.flatpakref` ve adresi bilen `.flatpak` dosyasını üretir; `surum.yml` depoyu
   sürümden önce GitHub Pages'e koyar (sır `FLATPAK_ANAHTAR`). 0.1.1 ve öncesinden kurulan kopya adres bilmez ve portal onu güncelleyemez: komut bir kez
-  gösterilir (`--reinstall`, veriler kalır). Yeni sürüm yeni bir izin isterse portal yine kabul etmez: `build-finish` izinlerini değiştirirken hatırla.
+  gösterilir (`rubychat.flatpakrepo` + `install --reinstall`, veriler kalır; kurulu uygulamada `.flatpakref` reddedilir). Yeni sürüm yeni bir izin isterse portal yine kabul etmez: `build-finish` izinlerini değiştirirken hatırla.
 - **Platform katmanı:** `masaustu` takma adı Linux'ta `masaustu_linux.rs`, Windows'ta `masaustu_windows.rs`; ortak kısım `masaustu_ortak.rs`.
   Flatpak dışındaki Linux'ta bildirim `org.freedesktop.Notifications` ile, otomatik başlatma `~/.config/autostart` ile yapılır (Flatpak: portallar).
 - **Windows:** tek kopya adlandırılmış boruyla (ikinci açılış bağlantısını devreder), bildirim WinRT ile (AUMID = `dev.rubyyard.rubychat`), tepsi

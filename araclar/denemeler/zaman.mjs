@@ -177,6 +177,42 @@ export default async function (t, yukle) {
     assert.equal(zaman.arkaBasa, false, "arka uç ulaşmadı: istemeye devam");
   });
 
+  await t.test("giden oda ekranı yalnızca kendi odasını kapatır", async () => {
+    await ac();
+    const komutlar = () => cagrilar.splice(0).filter(([ad]) => ad === "odayi_ac" || ad === "odayi_kapat").map(([ad, a]) => [ad.slice(6), a.odaId, a.acilis]);
+    komutlar();
+    // Room to room: the new screen opens first, the old one leaves after it · Odadan odaya: önce yeni ekran açar, eskisi ondan sonra gider
+    const bir = zaman.biletAl();
+    await zaman.ac("!a:x", bir);
+    const iki = zaman.biletAl();
+    const bekle = zaman.ac("!b:x", iki);
+    await zaman.kapat(bir);
+    await bekle;
+    yay("zaman-guncellendi", ortak({ odaId: "!b:x", ogeler: [tarih(), ...dizi(1, 3)] }));
+    assert.deepEqual(olaylar(zaman.ogeler), [1, 2, 3], "yeni oda açık kaldı");
+    const [k, a] = komutlar();
+    assert.deepEqual([k[0], k[1], a[0], a[1]], ["kapat", "!a:x", "ac", "!b:x"]);
+    assert.ok(a[2] > k[2], "arka uç hangisinin yeni olduğunu bilir");
+    // The window changes shape: another screen takes the same room over · Pencerenin şekli değişir: aynı odayı başka bir ekran devralır
+    const uc = zaman.biletAl();
+    await zaman.ac("!b:x", uc);
+    await zaman.kapat(iki);
+    yay("zaman-guncellendi", ortak({ odaId: "!b:x", ogeler: [tarih(), ...dizi(1, 4)] }));
+    assert.deepEqual(olaylar(zaman.ogeler), [1, 2, 3, 4]);
+    assert.deepEqual(komutlar(), [], "oda ne kapandı ne yeniden açıldı");
+    // Opened again from scratch, then left · Baştan açılır, sonra bırakılır
+    await zaman.yeniden("!b:x", iki);
+    assert.deepEqual(komutlar(), [], "eski ekranın sözü geçmez");
+    assert.equal(zaman.yanitVerdi, true);
+    await zaman.yeniden("!b:x", uc);
+    assert.equal(zaman.yanitVerdi, false);
+    const [k2, a2] = komutlar();
+    assert.ok(k2[0] === "kapat" && a2[0] === "ac" && a2[2] > k2[2]);
+    await zaman.kapat(uc);
+    assert.deepEqual(komutlar(), [["kapat", "!b:x", a2[2]]]);
+    assert.equal(zaman.ogeler.length, 0);
+  });
+
   await t.test("arka planda hazırlanan kısa liste, hatırlananların yerine geçmez", async () => {
     await ac();
     tam([tarih(), ...dizi(1, 30)]);

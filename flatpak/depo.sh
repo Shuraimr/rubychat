@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Turns the finished app folder into what people install from: a signed repository with its .flatpakref (the update address, published on
-# GitHub Pages by surum.yml) and one .flatpak file that knows this address. Installed either way, rubychat can update itself (guncelleme_flatpak.rs).
+# GitHub Pages by surum.yml; the .flatpakrepo moves an older copy to it) and one .flatpak file that knows this address. Installed either way, rubychat can update itself (guncelleme_flatpak.rs).
 # Bitmiş uygulama klasörünü insanların kurduğu şeye çevirir: imzalı depo ile .flatpakref'i (güncelleme adresi; surum.yml GitHub Pages'te
-# yayınlar) ve bu adresi bilen tek .flatpak dosyası. İkisinden hangisiyle kurulursa kurulsun rubychat kendini güncelleyebilir (guncelleme_flatpak.rs).
+# yayınlar; .flatpakrepo eski bir kopyayı ona taşır) ve bu adresi bilen tek .flatpak dosyası. İkisinden hangisiyle kurulursa kurulsun rubychat kendini güncelleyebilir (guncelleme_flatpak.rs).
 #
 #   flatpak/depo.sh <app folder · uygulama klasörü> <address · adres> <site folder · site klasörü> [<file.flatpak>]
 #
@@ -38,6 +38,13 @@ Url=$ADRES/depo
 Homepage=https://github.com/Shuraimr/rubychat
 IsRuntime=false
 RuntimeRepo=$FLATHUB
+GPGKey=$(base64 -w0 "$SITE/rubychat.gpg")
+EOF
+cat > "$SITE/rubychat.flatpakrepo" <<EOF
+[Flatpak Repo]
+Title=rubychat
+Url=$ADRES/depo
+Homepage=https://github.com/Shuraimr/rubychat
 GPGKey=$(base64 -w0 "$SITE/rubychat.gpg")
 EOF
 # Somebody who opens the address in a browser belongs on the project's page. · Adresi tarayıcıda açan kişinin yeri projenin sayfası.

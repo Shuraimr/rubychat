@@ -102,7 +102,8 @@
 
   // Open first, so the very first frame draws this room and not the one that was open before (the parent re-creates this component per room
   // with {#key}). · Önce aç; ilk kare önceden açık olan odayı değil bunu çizsin (üst bileşen {#key} ile her odada yeniden kurar).
-  void zaman.ac(buOda);
+  const bilet = zaman.biletAl();
+  void zaman.ac(buOda, bilet);
   /** Which rows are drawn, where the view stays, when more is loaded · Hangi satırlar çizilir, görünüm nerede durur, ne zaman daha fazlası yüklenir */
   const cizelge = new Cizelge();
 
@@ -139,23 +140,30 @@
     return () => clearTimeout(z);
   });
 
-  // If the room has not answered in 15 s, show the error state instead of waiting forever (a hung command used to leave an empty dark screen).
-  // Oda 15 sn içinde cevap vermediyse sonsuza dek beklemek yerine hata durumunu göster (takılan bir komut boş, karanlık bir ekran bırakıyordu).
+  // Nothing to show may never last: no answer in 10 s → the room is opened once more by itself; still nothing after 20 s → say so, with a way
+  // to try again. Whatever the cause, the placeholders do not stay for good.
+  // Gösterilecek bir şeyin olmaması asla sürmemeli: 10 sn yanıt yoksa oda bir kez kendiliğinden yeniden açılır; 20 sn sonra hâlâ yoksa bunu söyle
+  // ve yeniden deneme yolu ver. Sebebi ne olursa olsun yer tutucular temelli kalmaz.
   let zamanAsimi = $state(false);
   $effect(() => {
-    if (!zaman.yukleniyor || bilgi) {
-      zamanAsimi = false;
-      return;
-    }
-    const z = setTimeout(() => (zamanAsimi = true), 15_000);
-    return () => clearTimeout(z);
+    if (!ilkSayfaYolda || zamanAsimi) return;
+    const bir = setTimeout(() => zaman.yanitVerdi || void zaman.yeniden(buOda, bilet), 10_000);
+    const iki = setTimeout(() => (zamanAsimi = true), 20_000);
+    return () => {
+      clearTimeout(bir);
+      clearTimeout(iki);
+    };
+  });
+  // It came after all · Sonunda geldi
+  $effect(() => {
+    if (!ilkSayfaYolda) zamanAsimi = false;
   });
   function yenidenAc() {
     zamanAsimi = false;
-    void zaman.kapat().then(() => zaman.ac(odaId));
+    void zaman.yeniden(buOda, bilet);
   }
 
-  onDestroy(() => void zaman.kapat(odaId));
+  onDestroy(() => void zaman.kapat(bilet));
 
   async function gonder(metin: string, html: string | null, yanitOlayId: string | null, bahsedilenler: string[] = [], odaBahset = false) {
     // What I send goes to the end of the room: that is where the view goes too (cizelge.svelte.ts), also from an old place.

@@ -53,7 +53,12 @@ impl Paket {
             // Betas are not at the address, only on GitHub. From the address once, and every later update comes by itself.
             // Betalar adreste değil, yalnızca GitHub'da. Adresten bir kez kurulunca sonraki güncellemeler kendiliğinden gelir.
             Paket::Flatpak if on_surum => Some("flatpak install --user --bundle {dosya}"),
-            Paket::Flatpak => Some("flatpak install --user --reinstall https://shuraimr.github.io/rubychat/rubychat.flatpakref"),
+            // The .flatpakref would be shorter, but Flatpak refuses it for an app that is installed, `--reinstall` or not.
+            // .flatpakref daha kısa olurdu ama Flatpak, kurulu bir uygulama için onu `--reinstall` ile de kabul etmez.
+            Paket::Flatpak => Some(concat!(
+                "flatpak remote-add --user --if-not-exists rubychat https://shuraimr.github.io/rubychat/rubychat.flatpakrepo",
+                " && flatpak install --user --reinstall rubychat dev.rubyyard.rubychat"
+            )),
             Paket::Deb => Some("sudo apt install {dosya}"),
             Paket::Rpm if suse_mi() => Some("sudo zypper install --allow-unsigned-rpm {dosya}"),
             Paket::Rpm => Some("sudo dnf install {dosya}"),

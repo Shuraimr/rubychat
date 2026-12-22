@@ -23,7 +23,7 @@ import type { YerelDurum } from "../lib/arama-ec/tipler";
 import { SIRADAN_ODA, vitrinVerisiOlustur } from "./veri";
 import { ekMesajOlayBilgisi, ekMesajVeriHazirla } from "./ek-mesaj";
 import { ekMedyaVeriHazirla } from "./ek-medya";
-import { gecmisDilimi, gecmisKomut, gecmisKonsolu, gecmisKur, engelliler } from "./ek-gecmis";
+import { gecmisDilimi, gecmisKomut, gecmisKonsolu, gecmisKur, engelliler, odaAcik } from "./ek-gecmis";
 import { ekGizlilikKomut } from "./ek-gizlilik";
 import { ekKesfetOdaBul, ekKesfetSorgula, ekKesfetVeriHazirla } from "./ek-kesfet";
 import { ekOda2VeriHazirla, ekOda2YazanlariYayinla } from "./ek-oda2";
@@ -284,6 +284,7 @@ function zamanYuk(odaId: string): ZamanGuncelleme {
 
 function zamanYayinla(odaId: string) {
   queueMicrotask(() => {
+    if (!odaAcik(odaId)) return;
     void emit("zaman-guncellendi", zamanYuk(odaId));
     const yazan = veri.yazanlar[odaId] ?? [];
     if (yazan.length > 0) void emit("yaziyor-guncellendi", { odaId, kisiler: yazan });
@@ -649,7 +650,6 @@ function isleyici(komut: string, payload?: InvokeArgs): unknown {
       };
       return { ...bilgi };
     }
-    case "odayi_kapat":
     case "yaziyor_bildir":
     case "mesaj_yeniden_dene":
     case "anket_olustur":

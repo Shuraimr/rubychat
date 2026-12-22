@@ -31,6 +31,10 @@ interface Yer {
 }
 const yerler: Record<string, Yer> = {};
 let acikOda: string | null = null;
+/** Number of the opening `acikOda` belongs to · `acikOda`nın ait olduğu açılışın numarası */
+let acilis = 0;
+/** A closed room says nothing, as in the real app · Kapalı oda, gerçek uygulamadaki gibi hiçbir şey söylemez */
+export const odaAcik = (odaId: string) => acikOda === odaId;
 
 const METINLER: Record<"tr" | "en", string[]> = {
   tr: [
@@ -196,10 +200,15 @@ export function gecmisKomut(veri: VitrinVerisi, komut: string, arg: Record<strin
   const uzunluk = () => (veri.zamanlar[odaId] ?? []).length;
   switch (komut) {
     case "odayi_ac":
+      if (acikOda === odaId && Number(arg.acilis) < acilis) return undefined;
       acikOda = odaId;
+      acilis = Number(arg.acilis);
       y.odak = null;
       yayinla(odaId);
       return undefined;
+    case "odayi_kapat":
+      if (acikOda === odaId && Number(arg.acilis) >= acilis) acikOda = null;
+      return null;
     case "geri_sayfala":
       return bekle(GECIKME).then(() => {
         if (adres.has("gecmisHata")) throw { tur: "ag", mesaj: "vitrin" };

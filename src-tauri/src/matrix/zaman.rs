@@ -896,7 +896,7 @@ fn olay_var_mi(ogeler: &Vector<Arc<TimelineItem>>, aranan: &EventId) -> bool {
 
 /// Opens (or re-uses) the room's timeline and starts forwarding updates.
 /// Odanın zaman çizelgesini açar (ya da var olanı kullanır) ve güncellemeleri iletmeye başlar.
-pub async fn ac(app: AppHandle, durum: &AppState, client: &Client, oda_id: &str) -> Sonuc<OdaBilgisi> {
+pub async fn ac(app: AppHandle, durum: &AppState, client: &Client, oda_id: &str, acilis: u64) -> Sonuc<OdaBilgisi> {
     #[cfg(debug_assertions)]
     let acilis_bas = Instant::now();
     let id = RoomId::parse(oda_id)?;
@@ -922,7 +922,15 @@ pub async fn ac(app: AppHandle, durum: &AppState, client: &Client, oda_id: &str)
 
     // The lock is not held while a cold timeline is built: another room must be able to open meanwhile.
     // Soğuk çizelge kurulurken kilit tutulmaz: bu arada başka bir oda açılabilmeli.
-    let onceki = durum.zamanlar.lock().await.remove(&id);
+    let onceki = {
+        let mut zamanlar = durum.zamanlar.lock().await;
+        if zamanlar.get(&id).is_some_and(|o| o.acilis > acilis) {
+            // Overtaken on the way here: the room already stands open for a newer visit. · Yolda geçildi: oda daha yeni bir ziyaret için zaten açık.
+            drop(zamanlar);
+            return Ok(bilgi_kur(&room).await);
+        }
+        zamanlar.remove(&id)
+    };
     let hazir = match onceki {
         Some(o) => {
             o.birak();
@@ -951,16 +959,27 @@ pub async fn ac(app: AppHandle, durum: &AppState, client: &Client, oda_id: &str)
         canli.birak();
         return Err(Hata::OturumYok);
     }
-    if let Some(o) = durum.zamanlar.lock().await.insert(id, AcikZaman { canli, eski_yer: None, gidis: yeni_gidis() }) {
-        // The same room was opened twice at once: the newer one wins. · Aynı oda aynı anda iki kez açıldı: yenisi kalır.
+    // The same room was opened twice at once: the newer one stays, whichever finished first. · Aynı oda aynı anda iki kez açıldı: hangisi önce bitmiş olursa olsun yenisi kalır.
+    let mut zamanlar = durum.zamanlar.lock().await;
+    if zamanlar.get(&id).is_some_and(|o| o.acilis > acilis) {
+        canli.birak();
+    } else if let Some(o) = zamanlar.insert(id, AcikZaman { canli, eski_yer: None, gidis: yeni_gidis(), acilis }) {
         o.birak();
     }
     Ok(bilgi)
 }
 
-pub async fn kapat(durum: &AppState, oda_id: &str) -> Sonuc<()> {
+/// Ends the visit numbered `acilis` (or an earlier one). A room that was opened again since then stays open.
+/// `acilis` numaralı (ya da daha önceki) ziyareti bitirir. O zamandan beri yeniden açılan oda açık kalır.
+pub async fn kapat(durum: &AppState, oda_id: &str, acilis: u64) -> Sonuc<()> {
     let id = RoomId::parse(oda_id)?;
-    let kapanan = durum.zamanlar.lock().await.remove(&id);
+    let kapanan = {
+        let mut zamanlar = durum.zamanlar.lock().await;
+        if zamanlar.get(&id).is_some_and(|o| o.acilis > acilis) {
+            return Ok(());
+        }
+        zamanlar.remove(&id)
+    };
     if let Some(a) = kapanan {
         a.birak();
         crate::matrix::onyukle::geri_koy(id, a.canli.zaman).await;

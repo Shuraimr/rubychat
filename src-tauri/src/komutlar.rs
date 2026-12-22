@@ -428,16 +428,16 @@ pub async fn oda_sabitle(app: AppHandle, durum: State<'_, AppState>, oda_id: Str
 }
 
 #[tauri::command]
-pub async fn odayi_ac(app: AppHandle, durum: State<'_, AppState>, oda_id: String) -> Sonuc<OdaBilgisi> {
+pub async fn odayi_ac(app: AppHandle, durum: State<'_, AppState>, oda_id: String, acilis: u64) -> Sonuc<OdaBilgisi> {
     let client = durum.client().await?;
     // Its system notification is no longer needed once the room is open. · Oda açılınca sistem bildirimine artık gerek yok.
     bildirim::oda_acildi(&oda_id);
-    zaman::ac(app, &durum, &client, &oda_id).await
+    zaman::ac(app, &durum, &client, &oda_id, acilis).await
 }
 
 #[tauri::command]
-pub async fn odayi_kapat(durum: State<'_, AppState>, oda_id: String) -> Sonuc<()> {
-    zaman::kapat(&durum, &oda_id).await
+pub async fn odayi_kapat(durum: State<'_, AppState>, oda_id: String, acilis: u64) -> Sonuc<()> {
+    zaman::kapat(&durum, &oda_id, acilis).await
 }
 
 #[tauri::command]
