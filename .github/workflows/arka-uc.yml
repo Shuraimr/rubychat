@@ -61,7 +61,9 @@ jobs:
           mkdir -p "$VERI" && chmod 777 "$VERI"
           docker run --rm -v "$VERI:/data" -e SYNAPSE_SERVER_NAME=deneme.yerel -e SYNAPSE_REPORT_STATS=no "$IMAJ" generate
           # No rate limits: the test does in a minute what people do in a day. · Hız sınırı yok: deneme, insanların bir günde yaptığını bir dakikada yapar.
+          # The empty line matters: the generated file does not end with one. · Boş satır gerekli: üretilen dosya satır sonuyla bitmez.
           sudo tee -a "$VERI/homeserver.yaml" > /dev/null <<'YAML'
+
           rc_message: &serbest { per_second: 10000, burst_count: 10000 }
           rc_admin_redaction: *serbest
           rc_joins_per_room: *serbest
