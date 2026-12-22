@@ -19,7 +19,10 @@ use matrix_sdk::{
     encryption::verification::{SasVerification, VerificationRequestState},
     room::MessagesOptions,
     ruma::{
-        api::client::room::{create_room::v3 as kur, upgrade_room},
+        api::client::{
+            push::get_pushrules_all,
+            room::{create_room::v3 as kur, upgrade_room},
+        },
         events::{
             key::verification::request::ToDeviceKeyVerificationRequestEvent,
             reaction::ReactionEventContent,
@@ -340,6 +343,14 @@ async fn yolla(oda: &Room, n: u32) -> String {
 
 async fn listede(app: &AppHandle, oda: &str, uyar: impl Fn(&OdaOzeti) -> bool) -> bool {
     komutlar::odalari_al(durum(app)).await.is_ok_and(|l| l.iter().any(|o| o.id == oda && uyar(o)))
+}
+
+/// What the server itself holds, not the app's copy of it: is there a rule that silences this room?
+/// Uygulamanın kopyası değil, sunucunun kendisi: bu odayı susturan bir kural var mı?
+async fn sunucuda_sessiz(app: &AppHandle, oda: &str) -> bool {
+    let Ok(client) = durum(app).client().await else { return true };
+    let Ok(kurallar) = client.send(get_pushrules_all::v3::Request::new()).await else { return true };
+    kurallar.global.override_.iter().any(|k| k.rule_id == oda)
 }
 
 async fn davet_var(app: &AppHandle, oda: &str) -> bool {
@@ -694,6 +705,21 @@ async fn mesaj_isleri(app: &AppHandle, ekran: &Ekran, d: &mut Defter, o: &Odalar
     d.bak("listede sessiz", olana_dek(|| listede(app, &oda, |o| o.sessiz)).await);
     d.al("sesi açıldı", bildirim_modu::oda_sesini_ac(app.clone(), durum(app), oda.clone()).await);
     d.bak("listede sesli", olana_dek(|| listede(app, &oda, |o| !o.sessiz)).await);
+    // A finger is faster than the server's echo: no change may get lost behind the one before it.
+    // Parmak, sunucunun yankısından hızlıdır: hiçbir değişiklik kendinden öncekinin arkasında kaybolmamalı.
+    let mut hepsi = true;
+    for sonra in ["ac", "tum", "ac"] {
+        let kip = |k: &str| bildirim_modu::oda_bildirim_modu_yaz(app.clone(), durum(app), oda.clone(), k.into(), None);
+        hepsi &= kip("sessiz").await.is_ok();
+        hepsi &= match sonra {
+            "ac" => bildirim_modu::oda_sesini_ac(app.clone(), durum(app), oda.clone()).await.is_ok(),
+            k => kip(k).await.is_ok(),
+        };
+        hepsi &= !sunucuda_sessiz(app, &oda).await;
+    }
+    d.bak("susturup hemen açınca sunucuda da sesli", hepsi);
+    tokio::time::sleep(Duration::from_secs(1)).await;
+    d.bak("yankılar gelince de sesli kaldı", listede(app, &oda, |o| !o.sessiz).await);
     d.al("oda kapandı", komutlar::odayi_kapat(durum(app), oda.clone()).await);
     d.al("okunmadı yapıldı", komutlar::okunmadi_isaretle(durum(app), oda.clone()).await);
     d.bak("listede işaretli", olana_dek(|| listede(app, &oda, |o| o.isaretli)).await);
