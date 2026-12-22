@@ -94,6 +94,10 @@
     geriOn: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',
     ileriOn: '<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>',
     gozKapali: '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><path d="M1 1l22 22"/>',
+    // Picture editing: crop, mirror, back to the start · Resim düzenleme: kırp, aynala, başa dön
+    kirp: '<path d="M7 2v13a2 2 0 0 0 2 2h13"/><path d="M2 7h13a2 2 0 0 1 2 2v13"/>',
+    aynala: '<path d="M12 3v18"/><path d="M8.500 8 3 17h5.500z"/><path d="m15.500 8 5.500 9h-5.500z"/>',
+    sifirla: '<path d="M3 12a9 9 0 1 0 3-6.700L3 8"/><path d="M3 3v5h5"/>',
   } as const;
   export type IkonAdi = keyof typeof YOLLAR;
 </script>

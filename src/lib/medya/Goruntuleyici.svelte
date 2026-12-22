@@ -662,7 +662,9 @@
     position: absolute;
     inset: 0;
     background: var(--zemin);
-    opacity: calc(0.96 * var(--perde, 1));
+    /* Solid at rest: at 0.96 the chat showed through as a ghost beside a tall picture. Dragging the picture away still reveals it.
+       Dururken dolu: 0.96'da uzun resmin yanında sohbet hayalet gibi seçiliyordu. Resim aşağı çekilince yine açılır. */
+    opacity: var(--perde, 1);
     transition: opacity var(--sure-hizli) var(--egri-cikis);
   }
   .sahne {
