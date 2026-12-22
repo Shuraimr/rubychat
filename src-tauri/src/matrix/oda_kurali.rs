@@ -204,10 +204,12 @@ pub(crate) async fn uyelik_yansisin(oda: &Room, kim: &UserId, beklenen: &[Member
     }
 }
 
-/// A room just created or joined has no name until the sync brings its state; opened at once it would show its id.
-/// Az önce kurulan ya da girilen odanın adı, eşitleme durumunu getirene dek yoktur; hemen açılsa kimliği görünürdü.
-pub(crate) async fn ad_gelsin(oda: &Room) {
-    yansisin(|| async move { oda.cached_display_name().is_some() }).await;
+/// A room just created or joined has neither name nor rights until the sync brings its state; opened at once it would show its id and
+/// refuse its own creator. The rights are the sign to wait for: a name is made up even for a room about which nothing has come yet.
+/// Az önce kurulan ya da girilen odanın, eşitleme durumunu getirene dek ne adı ne yetkileri vardır; hemen açılsa kimliği görünür, kendi
+/// kurucusunu geri çevirirdi. Beklenecek işaret yetkilerdir: ad, hakkında henüz hiçbir şey gelmemiş oda için bile uydurulur.
+pub(crate) async fn durumu_gelsin(oda: &Room) {
+    yansisin(|| async move { oda.power_levels().await.is_ok() }).await;
 }
 
 #[cfg(test)]

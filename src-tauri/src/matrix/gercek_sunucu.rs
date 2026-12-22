@@ -16,15 +16,20 @@ use std::{
 use matrix_sdk::{
     room::MessagesOptions,
     ruma::{
-        api::client::room::create_room::v3 as kur,
+        api::client::room::{create_room::v3 as kur, upgrade_room},
         events::{
-            room::{join_rules::RoomJoinRulesEventContent, member::MembershipState, message::RoomMessageEventContent},
+            reaction::ReactionEventContent,
+            relation::Annotation,
+            room::{
+                join_rules::RoomJoinRulesEventContent, member::MembershipState, message::RoomMessageEventContent,
+                pinned_events::RoomPinnedEventsEventContent,
+            },
             space::child::SpaceChildEventContent,
             InitialStateEvent,
         },
         room::{JoinRule, RoomType},
         serde::Raw,
-        OwnedRoomId, RoomId, ServerName, UserId,
+        EventId, OwnedRoomId, RoomId, RoomVersionId, ServerName, UserId,
     },
     sliding_sync::VersionBuilder,
     Client, Room, RoomState,
@@ -35,7 +40,7 @@ use tauri::{AppHandle, Listener, Manager, State};
 
 use super::{
     alan_yonetimi::{self, AyarDegisikligi},
-    alanlar, engelleme, esitleme, istekler, kesif,
+    alanlar, bildirim_modu, engelleme, esitleme, eylemler, istekler, kesif,
     olusturma::{self, YeniOda},
     taslak, uyeler, zaman,
 };
@@ -43,7 +48,7 @@ use crate::{
     durum::AppState,
     hata::{Hata, Sonuc},
     komutlar,
-    tipler::{EsitlemeDurumuAdi, GirisIstegi, MesajGonderIstegi, OdaOzeti, Taslak},
+    tipler::{AnketIstegi, EsitlemeDurumuAdi, GirisIstegi, MesajGonderIstegi, OdaOzeti, Taslak},
 };
 
 const SIFRE: &str = "deneme-parolasi";
@@ -119,6 +124,7 @@ fn ozet(sayilar: &[u32]) -> String {
 #[derive(Default)]
 struct Liste {
     odak: Option<String>,
+    yeni_oda: Option<String>,
     basa: bool,
     sira: Vec<String>,
     ogeler: HashMap<String, Value>,
@@ -145,6 +151,7 @@ impl Liste {
         let doluydu = !self.sira.is_empty();
         self.odak = odak;
         self.basa = v["basaUlasildi"] == true;
+        self.yeni_oda = v["yeniOda"].as_str().map(str::to_owned);
         let gelen = v[if tam { "ogeler" } else { "degisen" }].as_array().cloned().unwrap_or_default();
         if tam {
             self.ogeler.clear();
@@ -196,6 +203,15 @@ impl Ekran {
 
     fn odak(&self, oda: &str) -> Option<String> {
         self.oku(oda, |l| l.odak.clone())
+    }
+
+    /// Waits until the row that `hangi` picks looks as it should · `hangi`nin seçtiği satır olması gerektiği gibi görünene dek bekler
+    async fn satir(&self, oda: &str, hangi: impl Fn(&Value) -> bool, nasil: impl Fn(&Value) -> bool) -> bool {
+        olana_dek(|| async { self.oku(oda, |l| l.sira.iter().filter_map(|id| l.ogeler.get(id)).any(|o| hangi(o) && nasil(o))) }).await
+    }
+
+    fn olay(&self, oda: &str, hangi: impl Fn(&Value) -> bool) -> String {
+        self.oku(oda, |l| l.sira.iter().filter_map(|id| l.ogeler.get(id)).find(|o| hangi(o)).map(|o| yazi(&o["olayId"]))).unwrap_or_default()
     }
 
     fn sonuncu(&self, oda: &str, metin: &str) -> bool {
@@ -252,7 +268,8 @@ impl Kisi {
     async fn okudu(&self, oda: &str, metin: &str) -> bool {
         let Some(oda) = self.c.get_room(&kimlik(oda)) else { return false };
         let Ok(sayfa) = oda.messages(MessagesOptions::backward()).await else { return false };
-        sayfa.chunk.iter().any(|o| o.raw().json().get().contains(metin))
+        // Parsed first: the server may send "ı" as "\\u0131". · Önce çözülür: sunucu "ı"yı "\\u0131" diye yollayabilir.
+        sayfa.chunk.iter().filter_map(|o| serde_json::from_str::<Value>(o.raw().json().get()).ok()).any(|o| o["content"].to_string().contains(metin))
     }
 }
 
@@ -310,6 +327,8 @@ async fn oda_kurma(app: &AppHandle, d: &mut Defter) -> Odalar {
     let kapi = d.al("kapısı çalınan oda kuruldu", olusturma::oda_olustur(durum(app), yeni("Kapı", "istek")).await).unwrap_or_default();
     let kurulan = olusturma::oda_olustur(durum(app), YeniOda { alan: true, adres: Some("alan".into()), ..yeni("Alan", "acik") }).await;
     let alan = d.al("alan kuruldu", kurulan).unwrap_or_default();
+    let y = alan_yonetimi::alan_yetkim(durum(app), alan.clone()).await;
+    d.bak("kurucusu yeni alanı hemen yönetebiliyor", y.is_ok_and(|y| y.cocuk_yonetebilir && y.ayar_degistirebilir && y.davet_edebilir));
     let kurulan = olusturma::oda_olustur(durum(app), YeniOda { ust_alan: Some(alan.clone()), istek_de: true, ..yeni("Alan odası", "alan") }).await;
     let alan_odasi = d.al("alanın içinde oda kuruldu", kurulan).unwrap_or_default();
 
@@ -425,6 +444,23 @@ async fn alan_isleri(app: &AppHandle, d: &mut Defter, o: &Odalar, ayse: &Kisi, m
     d.bak("önerilen olarak görünüyor", olana_dek(|| async { cocuk(app, &o.alan, &o.kediler).await.is_some_and(|c| c.1) }).await);
     d.al("alandan çıkarıldı", alan_yonetimi::alandan_cikar(durum(app), o.alan.clone(), o.kediler.clone()).await);
     d.bak("çıkan oda alanda yok", olana_dek(|| async { cocuk(app, &o.alan, &o.kediler).await.is_none() }).await);
+    let uc = vec![o.kediler.clone(), o.gizli.clone(), o.kapi.clone()];
+    d.bak("üç oda birden, üyelere açılarak eklendi", matches!(alan_yonetimi::alana_oda_ekle(durum(app), o.alan.clone(), uc.clone(), true).await, Ok(3)));
+    let ucu_de = || async {
+        for id in &uc {
+            if cocuk(app, &o.alan, id).await.is_none() {
+                return false;
+            }
+        }
+        true
+    };
+    d.bak("üçü de alanda", olana_dek(ucu_de).await);
+    let kural = |id: String| async move { alan_yonetimi::oda_ayarlari(durum(app), id).await.map(|a| (a.katilim, a.istek_de)).unwrap_or_default() };
+    let kurallar = [kural(o.gizli.clone()).await, kural(o.kapi.clone()).await, kural(o.kediler.clone()).await];
+    d.bak(
+        &format!("kapalı olan üyelere açıldı, kapısı çalınan ikisini de kabul ediyor, açık olan açık kaldı: {kurallar:?}"),
+        kurallar.iter().map(|(k, istek)| (k.as_str(), *istek)).collect::<Vec<_>>() == [("alan", false), ("alan", true), ("acik", false)],
+    );
 
     let alan = ayse.oda_kur("Ayşe'nin alanı", JoinRule::Public, true).await;
     let ici = ayse.oda_kur("Bahçe", JoinRule::Public, false).await;
@@ -528,6 +564,78 @@ async fn ozel_sohbet(app: &AppHandle, ekran: &Ekran, d: &mut Defter, ayse: &Kisi
     d.bak("yanıtı çözülmüş göründü", olana_dek(|| async { ekran.sonuncu(&dm, "selam rakun") }).await);
 }
 
+async fn mesaj_isleri(app: &AppHandle, ekran: &Ekran, d: &mut Defter, o: &Odalar, ayse: &Kisi, mehmet: &Kisi) {
+    let oda = o.gizli.clone();
+    d.al("şifreli oda açıldı", komutlar::odayi_ac(app.clone(), durum(app), oda.clone()).await);
+    d.al("yazdım", yaz(app, &oda, "ilk").await);
+    d.bak("gitti", olana_dek(|| async { ekran.sonuncu(&oda, "ilk") }).await);
+    let ilk = ekran.olay(&oda, |o| o["metin"] == "ilk");
+    let bu = |o: &Value| o["olayId"] == ilk.as_str();
+
+    let istek = MesajGonderIstegi {
+        oda_id: oda.clone(),
+        metin: "yanıtım".into(),
+        html: None,
+        yanit_olay_id: Some(ilk.clone()),
+        bahsedilenler: Vec::new(),
+        oda_bahset: false,
+    };
+    d.al("yanıtladım", komutlar::mesaj_gonder(durum(app), istek).await);
+    let alinti = |o: &Value| o["yanit"]["olayId"] == ilk.as_str() && o["yanit"]["metin"] == "ilk";
+    d.bak("yanıt neyi yanıtladığını gösteriyor", ekran.satir(&oda, |o| o["metin"] == "yanıtım", alinti).await);
+    d.bak("Ayşe yanıtı okudu", olana_dek(|| ayse.okudu(&oda, "yanıtım")).await);
+
+    d.al("düzelttim", eylemler::mesaj_duzenle(durum(app), oda.clone(), ilk.clone(), "düzeltilmiş".into(), None, None, None).await);
+    d.bak("düzeltme göründü", ekran.satir(&oda, bu, |o| o["metin"] == "düzeltilmiş" && o["duzenlendi"] == true).await);
+
+    let tepki = |sayi: u64, benim: bool| move |o: &Value| o["tepkiler"][0]["sayi"] == sayi && o["tepkiler"][0]["benim"] == benim;
+    d.bak("tepki verdim", matches!(eylemler::tepki_degistir(durum(app), oda.clone(), ilk.clone(), "👍".into()).await, Ok(true)));
+    d.bak("tepkim göründü", ekran.satir(&oda, bu, tepki(1, true)).await);
+    if let (Some(a), Ok(id)) = (ayse.c.get_room(&kimlik(&oda)), EventId::parse(&ilk)) {
+        d.bak("Ayşe de verdi", a.send(ReactionEventContent::new(Annotation::new(id, "👍".into()))).await.is_ok());
+    }
+    d.bak("ikisi birlikte sayılıyor", ekran.satir(&oda, bu, tepki(2, true)).await);
+    d.bak("tepkimi aldım", matches!(eylemler::tepki_degistir(durum(app), oda.clone(), ilk.clone(), "👍".into()).await, Ok(false)));
+    d.bak("Ayşe'ninki kaldı", ekran.satir(&oda, bu, tepki(1, false)).await);
+
+    let anket = AnketIstegi { oda_id: oda.clone(), soru: "Nerede?".into(), secenekler: vec!["park".into(), "ev".into()], acik: true, coklu: false };
+    d.al("anket açtım", eylemler::anket_olustur(durum(app), anket).await);
+    d.bak("anket göründü", ekran.satir(&oda, |o| o["anket"]["soru"] == "Nerede?", |o| o["durum"] == "gonderildi" && !o["olayId"].is_null()).await);
+    let anket = ekran.olay(&oda, |o| o["anket"]["soru"] == "Nerede?");
+    let ev = ekran.oku(&oda, |l| l.ogeler.values().find(|o| o["olayId"] == anket.as_str()).map(|o| yazi(&o["anket"]["secenekler"][1]["id"])).unwrap_or_default());
+    d.al("oy verdim", eylemler::anket_oy_ver(durum(app), oda.clone(), anket.clone(), vec![ev]).await);
+    d.bak("oyum sayıldı", ekran.satir(&oda, |o| o["olayId"] == anket.as_str(), |o| o["anket"]["toplamOy"] == 1 && o["anket"]["secenekler"][1]["benim"] == true).await);
+
+    d.bak("Ayşe yanıtı ve anketi görüyor", olana_dek(|| ayse.okudu(&oda, "Nerede?")).await);
+    let yanit = ekran.olay(&oda, |o| o["metin"] == "yanıtım");
+    d.al("yanıtı açık odaya ilettim", eylemler::mesaj_ilet(durum(app), oda.clone(), yanit, o.kediler.clone()).await);
+    d.bak("Mehmet iletileni okudu", olana_dek(|| mehmet.okudu(&o.kediler, "yanıtım")).await);
+    d.al("ilk mesajı sildim", eylemler::mesaj_sil(durum(app), oda.clone(), ilk.clone()).await);
+    d.bak("silindiği görünüyor", ekran.satir(&oda, bu, |o| o["tur"] == "silindi").await);
+
+    let sustur = bildirim_modu::oda_bildirim_modu_yaz(app.clone(), durum(app), oda.clone(), "sessiz".into(), None).await;
+    d.al("oda susturuldu", sustur.map(|_| ()));
+    d.bak("listede sessiz", olana_dek(|| listede(app, &oda, |o| o.sessiz)).await);
+    d.al("sesi açıldı", bildirim_modu::oda_sesini_ac(app.clone(), durum(app), oda.clone()).await);
+    d.bak("listede sesli", olana_dek(|| listede(app, &oda, |o| !o.sessiz)).await);
+    d.al("oda kapandı", komutlar::odayi_kapat(durum(app), oda.clone()).await);
+    d.al("okunmadı yapıldı", komutlar::okunmadi_isaretle(durum(app), oda.clone()).await);
+    d.bak("listede işaretli", olana_dek(|| listede(app, &oda, |o| o.isaretli)).await);
+    d.al("okundu işaretlendi", komutlar::okundu_isaretle(durum(app), oda.clone()).await);
+    d.bak("işareti kalktı", olana_dek(|| listede(app, &oda, |o| !o.isaretli && o.okunmamis == 0)).await);
+}
+
+async fn tasinan_oda(app: &AppHandle, ekran: &Ekran, d: &mut Defter, ayse: &Kisi) {
+    let eski = ayse.oda_kur("Taşınan", JoinRule::Public, false).await.room_id().to_string();
+    d.al("odaya katıldım", alanlar::alana_katil(durum(app), eski.clone(), vec![SUNUCU_ADI.into()]).await);
+    d.al("oda açıldı", komutlar::odayi_ac(app.clone(), durum(app), eski.clone()).await);
+    let tasi = ayse.c.send(upgrade_room::v3::Request::new(kimlik(&eski), RoomVersionId::V12)).await;
+    let Ok(yeni) = tasi.map(|y| y.replacement_room.to_string()) else { return d.bak("Ayşe odayı taşıyamadı", false) };
+    d.bak("eski oda yenisini gösteriyor", olana_dek(|| async { ekran.oku(&eski, |l| l.yeni_oda.as_deref() == Some(yeni.as_str())) }).await);
+    d.bak("yeni odaya geçtim", matches!(alanlar::yeni_odaya_gec(durum(app), eski.clone()).await, Ok(y) if y == yeni));
+    d.bak("yeni oda aynı adla listede", olana_dek(|| listede(app, &yeni, |o| o.ad == "Taşınan")).await);
+}
+
 /// Loads older messages until the start of the room · Odanın başına dek eski mesaj yükler
 async fn basa_dek(app: &AppHandle, ekran: &Ekran, d: &mut Defter, oda: &str) {
     for _ in 0..20 {
@@ -553,6 +661,16 @@ async fn mesaj_yukleme(app: &AppHandle, ekran: &Ekran, d: &mut Defter, mehmet: &
     d.al("oda açıldı", komutlar::odayi_ac(app.clone(), durum(app), id.clone()).await);
     d.bak("en yeni mesaj göründü", olana_dek(|| async { ekran.sayilar(&id).last() == Some(&300) }).await);
     println!("        {} ms sonra: {}", bas.elapsed().as_millis(), ozet(&ekran.sayilar(&id)));
+
+    // Pinned messages far above what is loaded · Yüklenenin çok üstündeki sabit mesajlar
+    let sabitler = [9, 19, 299].iter().filter_map(|i| EventId::parse(&olaylar[*i]).ok()).collect();
+    d.bak("Mehmet üç mesaj sabitledi", oda.send_state_event(RoomPinnedEventsEventContent::new(sabitler)).await.is_ok());
+    let sabit = || async {
+        let l = eylemler::sabit_mesajlar(durum(app), id.clone()).await.unwrap_or_default();
+        let metinler: Vec<String> = l.into_iter().filter_map(|m| m.metin).collect();
+        metinler == ["m10", "m20", "m300"]
+    };
+    d.bak("sabitler metinleriyle ve sırasıyla", olana_dek(sabit).await);
 
     // To an old message, on from there, back to the newest · Eski bir mesaja, oradan ileriye, yeniden en yeniye
     let bas = Instant::now();
@@ -659,7 +777,9 @@ async fn hepsi(app: &AppHandle, ekran: &Ekran, sunucu: &str, d: &mut Defter) {
     ayarlar(app, d, &o, &mehmet).await;
     uye_isleri(app, d, &o, &mehmet).await;
     ozel_sohbet(app, ekran, d, &ayse).await;
+    mesaj_isleri(app, ekran, d, &o, &ayse, &mehmet).await;
     mesaj_yukleme(app, ekran, d, &mehmet).await;
+    tasinan_oda(app, ekran, d, &ayse).await;
     engel_ve_taslak(app, d, &o, &ben, &mehmet).await;
     hesaplar(app, d, &o, giris).await;
 }

@@ -20,7 +20,7 @@ use tauri::{AppHandle, Emitter, State};
 use tokio::task::JoinHandle;
 
 use super::{
-    oda_kurali::{bekleyen_durum, uyelik_yansisin},
+    oda_kurali::{bekleyen_durum, durumu_gelsin, uyelik_yansisin},
     odalar::{avatar_mxc, bas_harf, oda_adi},
 };
 use crate::{
@@ -130,7 +130,9 @@ pub async fn davet_kabul(durum: State<'_, AppState>, oda_id: String) -> Sonuc<()
     oda.join().await.map_err(|e| match Hata::from(e) {
         Hata::Yetki(_) => Hata::DavetBitti,
         diger => diger,
-    })
+    })?;
+    durumu_gelsin(&oda).await;
+    Ok(())
 }
 
 /// Declines an invitation or takes back my own join request. · Daveti reddeder ya da kendi katılma isteğimi geri çeker.

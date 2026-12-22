@@ -57,7 +57,9 @@
     try {
       const sonuc = await zamanAsimli(eklenebilirOdalar(alanId));
       eklenebilirOdaOnbellekYaz(alanId, sonuc);
-      if (!kapandi) liste = sonuc;
+      if (kapandi) return;
+      liste = sonuc;
+      for (const id of Object.keys(secili)) if (!sonuc.some((o) => o.id === id)) delete secili[id];
     } catch (e) {
       if (!kapandi && liste.length === 0) hata = hataCoz(e);
     } finally {
@@ -101,7 +103,7 @@
     mesgul = true;
     islemHata = null;
     try {
-      const eklenen = await zamanAsimli(alanaOdaEkle(alanId, seciliIdler, kapaliVar && uyelereAc));
+      const eklenen = await zamanAsimli(alanaOdaEkle(alanId, seciliIdler, kapaliVar && uyelereAc), 20_000 + seciliSayi * 3_000);
       if (kapandi) return;
       bildirim.goster(
         eklenen === 1 ? t("alanYonet.birOdaEklendi") : t("alanYonet.nOdaEklendi", { n: eklenen }),
@@ -113,6 +115,7 @@
     } catch (e) {
       if (kapandi) return;
       islemHata = hataCoz(e);
+      void yukle(); // some may be in already: only the rest stays to try again · bir kısmı eklenmiş olabilir: yeniden denenecek olarak yalnızca kalanlar dursun
     } finally {
       mesgul = false;
     }

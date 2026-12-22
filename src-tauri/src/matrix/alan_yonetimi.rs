@@ -12,6 +12,7 @@
 //! boş içerik = kaldırıldı). Çocuk `m.space.parent` ile geri işaret edebilir. "Alan üyeleri katılabilir" = alanın üyeliğine izin
 //! veren `restricted` katılma kuralı.
 
+use futures_util::{stream, StreamExt};
 use matrix_sdk::{
     ruma::{
         api::client::room::Visibility,
@@ -21,7 +22,7 @@ use matrix_sdk::{
             StateEventType, TimelineEventType,
         },
         room::{AllowRule, JoinRule, Restricted},
-        Int, OwnedRoomAliasId, RoomId,
+        Int, OwnedRoomAliasId, OwnedServerName, RoomId,
     },
     Client, Room, RoomState,
 };
@@ -33,7 +34,7 @@ use crate::{
     durum::AppState,
     hata::{Hata, Sonuc},
     matrix::{
-        oda_kurali::{gecmis_adi, gecmis_coz, katilma_kurali, kural_adi, yansisin, yol, ARAMA_UYELIGI},
+        oda_kurali::{durumu_gelsin, gecmis_adi, gecmis_coz, katilma_kurali, kural_adi, yansisin, yol, ARAMA_UYELIGI},
         odalar::bas_harf,
         olusturma::{adres_coz, yetkili_alan},
     },
@@ -178,6 +179,8 @@ pub async fn alan_yetkim(durum: State<'_, AppState>, alan_id: String) -> Sonuc<A
     if alan.state() != RoomState::Joined {
         return Ok(AlanYetkim { cocuk_yonetebilir: false, ayar_degistirebilir: false, davet_edebilir: false });
     }
+    // Asked right after the space is made or joined · Alan kurulur ya da girilir girilmez sorulur
+    durumu_gelsin(&alan).await;
     let pl = alan.power_levels().await.map_err(mx)?;
     let ben = alan.own_user_id();
     Ok(AlanYetkim {
@@ -243,24 +246,34 @@ pub async fn alana_oda_ekle(durum: State<'_, AppState>, alan_id: String, oda_idl
     let client = durum.client().await?;
     let alan = yetkili_alan(&client, &alan_id).await?;
     let alan_yolu = yol(&client, &alan).await;
-    let mut eklenen = 0;
-    for id in oda_idler.iter().take(50) {
-        let oda = oda_bul(&client, id)?;
-        alan.send_state_event_for_key(oda.room_id(), SpaceChildEventContent::new(yol(&client, &oda).await)).await?;
-        eklenen += 1;
-        if yazabilir(&oda, StateEventType::SpaceParent).await {
-            // Best effort: the child link alone is enough for the space to list it · En iyi çaba: alanın listelemesi için çocuk bağı yeter
-            let _ = oda.send_state_event_for_key(alan.room_id(), SpaceParentEventContent::new(alan_yolu.clone())).await;
-        }
-        if uyelere_ac {
-            if let Some(kural) = uyelere_acan_kural(&oda, alan.room_id()) {
-                if yazabilir(&oda, StateEventType::RoomJoinRules).await {
-                    oda.privacy_settings().update_join_rule(kural).await?;
-                }
+    // Four rooms at a time: one after another, a long selection takes longer than anybody waits.
+    // Aynı anda dört oda: art arda eklenen uzun bir seçim, kimsenin beklemeyeceği kadar sürer.
+    let sonuclar: Vec<Sonuc<()>> = stream::iter(oda_idler.into_iter().take(50))
+        .map(|id| {
+            let (client, alan, alan_yolu) = (client.clone(), alan.clone(), alan_yolu.clone());
+            async move { odayi_ekle(&client, &alan, alan_yolu, &id, uyelere_ac).await }
+        })
+        .buffered(4)
+        .collect()
+        .await;
+    Ok(sonuclar.into_iter().collect::<Sonuc<Vec<()>>>()?.len() as u32)
+}
+
+async fn odayi_ekle(client: &Client, alan: &Room, alan_yolu: Vec<OwnedServerName>, id: &str, uyelere_ac: bool) -> Sonuc<()> {
+    let oda = oda_bul(client, id)?;
+    alan.send_state_event_for_key(oda.room_id(), SpaceChildEventContent::new(yol(client, &oda).await)).await?;
+    if yazabilir(&oda, StateEventType::SpaceParent).await {
+        // Best effort: the child link alone is enough for the space to list it · En iyi çaba: alanın listelemesi için çocuk bağı yeter
+        let _ = oda.send_state_event_for_key(alan.room_id(), SpaceParentEventContent::new(alan_yolu)).await;
+    }
+    if uyelere_ac {
+        if let Some(kural) = uyelere_acan_kural(&oda, alan.room_id()) {
+            if yazabilir(&oda, StateEventType::RoomJoinRules).await {
+                oda.privacy_settings().update_join_rule(kural).await?;
             }
         }
     }
-    Ok(eklenen)
+    Ok(())
 }
 
 /// Takes a room out of the space (the room itself is not deleted). · Odayı alandan çıkarır (odanın kendisi silinmez).

@@ -19,7 +19,7 @@ use crate::{
     hata::{Hata, Sonuc},
     matrix::{
         kesif::BulunanOda,
-        oda_kurali::{ad_gelsin, bekleyen_durum, giris_yolu, uyesiyim, yol},
+        oda_kurali::{durumu_gelsin, bekleyen_durum, giris_yolu, uyesiyim, yol},
         odalar::bas_harf,
     },
     tipler::{AlanIcerigi, AlanOgesi},
@@ -93,7 +93,7 @@ pub async fn alana_katil(durum: State<'_, AppState>, kimlik: String, via: Vec<St
     let hedef = RoomOrAliasId::parse(&kimlik).map_err(|e| Hata::Diger(e.to_string()))?;
     let sunucular: Vec<OwnedServerName> = via.iter().filter_map(|v| ServerName::parse(v).ok()).collect();
     let oda = client.join_room_by_id_or_alias(&hedef, &sunucular).await?;
-    ad_gelsin(&oda).await;
+    durumu_gelsin(&oda).await;
     Ok(oda.room_id().to_string())
 }
 
@@ -112,7 +112,7 @@ pub async fn yeni_odaya_gec(durum: State<'_, AppState>, oda_id: String) -> Sonuc
     let sunucular = eski.route().await.unwrap_or_default();
     let hedef = RoomOrAliasId::parse(yeni.as_str()).map_err(|e| Hata::Diger(e.to_string()))?;
     let oda = client.join_room_by_id_or_alias(&hedef, &sunucular).await?;
-    ad_gelsin(&oda).await;
+    durumu_gelsin(&oda).await;
     Ok(oda.room_id().to_string())
 }
 

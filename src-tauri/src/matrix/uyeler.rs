@@ -23,7 +23,7 @@ use crate::{
     durum::AppState,
     hata::{Hata, Sonuc},
     matrix::{
-        oda_kurali::{ad_gelsin, uyelik_yansisin, yansisin},
+        oda_kurali::{durumu_gelsin, uyelik_yansisin, yansisin},
         odalar::dm_mi,
     },
     tipler::{AyrilmaBilgisi, BenimYetkilerim, Uye},
@@ -302,6 +302,7 @@ pub async fn dm_ac(durum: State<'_, AppState>, kullanici_id: String) -> Sonuc<St
         Some(Dm::Acik(oda)) => return Ok(oda.room_id().to_string()),
         Some(Dm::Davet(oda)) => {
             oda.join().await?;
+            durumu_gelsin(&oda).await;
             return Ok(oda.room_id().to_string());
         }
         Some(Dm::Ayrilmis(oda)) => {
@@ -313,7 +314,7 @@ pub async fn dm_ac(durum: State<'_, AppState>, kullanici_id: String) -> Sonuc<St
         None => {}
     }
     let oda = client.create_dm(&hedef).await?;
-    ad_gelsin(&oda).await;
+    durumu_gelsin(&oda).await;
     Ok(oda.room_id().to_string())
 }
 

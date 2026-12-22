@@ -27,8 +27,8 @@ use crate::{
     durum::AppState,
     hata::{Hata, Sonuc},
     matrix::{
-        alan_yonetimi::{mx, oda_bul, yazabilir},
-        oda_kurali::{ad_gelsin, ilk_yetkiler, katilma_kurali, yol},
+        alan_yonetimi::{mx, oda_bul},
+        oda_kurali::{durumu_gelsin, ilk_yetkiler, katilma_kurali, yol},
     },
 };
 
@@ -73,13 +73,19 @@ pub(crate) fn adres_coz(client: &Client, yazilan: &str) -> Sonuc<OwnedRoomAliasI
     adres_kur(yazilan, client.user_id().ok_or(Hata::OturumYok)?.server_name())
 }
 
-/// The space, if I may add rooms to it. · Alan; ona oda ekleyebiliyorsam.
+/// The space, unless I may not add rooms to it. One made a moment ago may not have told its rights yet: not knowing is not "no", then the
+/// server decides.
+/// Alan; ona oda ekleyemiyorsam hata. Az önce kurulan alanın yetkileri henüz gelmemiş olabilir: bilmemek "hayır" değildir, o zaman kararı
+/// sunucu verir.
 pub(crate) async fn yetkili_alan(client: &Client, alan_id: &str) -> Sonuc<Room> {
     let alan = oda_bul(client, alan_id)?;
-    if !yazabilir(&alan, StateEventType::SpaceChild).await {
-        return Err(Hata::Yetki(sec("bu alana oda ekleme yetkin yok", "you have no permission to add rooms to this space").into()));
+    durumu_gelsin(&alan).await;
+    match alan.power_levels().await {
+        Ok(pl) if !pl.user_can_send_state(alan.own_user_id(), StateEventType::SpaceChild) => {
+            Err(Hata::Yetki(sec("bu alana oda ekleme yetkin yok", "you have no permission to add rooms to this space").into()))
+        }
+        _ => Ok(alan),
     }
-    Ok(alan)
 }
 
 /// The space lists the room from now on. A second try, because one lost request would undo the whole creation.
@@ -146,7 +152,7 @@ pub async fn oda_olustur(durum: State<'_, AppState>, istek: YeniOda) -> Sonuc<St
             return Err(e);
         }
     }
-    ad_gelsin(&oda).await;
+    durumu_gelsin(&oda).await;
     Ok(oda.room_id().to_string())
 }
 

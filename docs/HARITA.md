@@ -99,7 +99,7 @@ kendi baş yorumlarından üretildi; yeni dosya eklersen baş yorumunu yaz, kata
 | `AdresAlani.svelte` | 132 | The room address field: "#" and ":my-server" are fixed, only the middle is typed, and it says while typing whether the address is free. |  |
 | `AdresleKatil.svelte` | 77 | "Join by address": an address, a room id or a pasted link. It does not join blindly: the room is shown first (name, members, whether it is |  |
 | `AlanSatiri.svelte` | 109 | One row of the space screens: a joined room / space opens when tapped; a room that is not joined shows its name, topic and member |  |
-| `AlanaOdaEkle.svelte` | 251 | Add existing rooms to a space (bottom sheet on phones, anchored card on wide screens via AltSayfa). |  |
+| `AlanaOdaEkle.svelte` | 254 | Add existing rooms to a space (bottom sheet on phones, anchored card on wide screens via AltSayfa). |  |
 | `AltDock.svelte` | 285 | Phone dock (Figma 24 |  |
 | `AltSayfa.svelte` | 177 | Modal sheet: a bottom sheet on phones (24px top corners, rises 280ms with a slight spring, drag the handle down >=30% to close) |  |
 | `Anahtar.svelte` | 31 | Switch (design section 3): 52x32 track inside a 52x48 hit area. Used by Ben, Görünüm and room settings. |  |

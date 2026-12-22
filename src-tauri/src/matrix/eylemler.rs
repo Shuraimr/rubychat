@@ -3,15 +3,17 @@
 //! "Metin gönder"in ötesindeki mesaj eylemleri: tepki, silme, düzenleme, yazıyor, sabitleme, anket, iletme, çıkartma, varlık.
 //! Her komut ince: çizelge işi `zaman.rs`te, paketler `paketler.rs`te.
 
+use futures_util::{stream, StreamExt};
 use matrix_sdk::{
     ruma::{
         api::client::presence::get_presence,
         events::{relation::{InReplyTo, Reply}, room::message::{Relation, RoomMessageEventContent}, room::ImageInfo, sticker::StickerEventContent, AnyMessageLikeEventContent},
         presence::PresenceState,
-        EventId, OwnedMxcUri, RoomId, UInt, UserId,
+        EventId, OwnedEventId, OwnedMxcUri, RoomId, UInt, UserId,
     },
     Client, Room,
 };
+use matrix_sdk_ui::Timeline;
 use tauri::State;
 
 use crate::{
@@ -85,10 +87,38 @@ pub async fn mesaj_sabitle(durum: State<'_, AppState>, oda_id: String, olay_id: 
     Ok(())
 }
 
-/// The pinned messages with a one-line text each, in pin order. Text comes from the open timeline when the event is loaded,
-/// otherwise from the event cache / server (an undecryptable event shows no text).
-/// Sabit mesajlar, her biri tek satır metinle, sabitlenme sırasıyla. Olay yüklüyse metin açık çizelgeden, değilse olay önbelleğinden /
-/// sunucudan gelir (çözülemeyen olay metinsiz görünür).
+/// One pinned message with a one-line text. Text comes from the open timeline when the event is loaded, otherwise from the event cache /
+/// server (an undecryptable event shows no text).
+/// Tek satır metniyle bir sabit mesaj. Olay yüklüyse metin açık çizelgeden, değilse olay önbelleğinden / sunucudan gelir (çözülemeyen olay
+/// metinsiz görünür).
+async fn sabit_mesaj(oda: &Room, zaman: Option<&Timeline>, id: OwnedEventId) -> SabitMesaj {
+    let mut m = SabitMesaj { olay_id: id.to_string(), gonderen_ad: None, metin: None };
+    let yuklu = match zaman {
+        Some(z) => z.item_by_event_id(&id).await,
+        None => None,
+    };
+    if let Some(oge) = yuklu {
+        m.metin = zaman::icerik_metni(oge.content());
+        m.gonderen_ad = Some(zaman::kisi_bilgisi(oda, oge.sender()).await.ad);
+    } else if let Ok(olay) = oda.load_or_fetch_event(&id, None).await {
+        let ham = olay.raw();
+        let tur = ham.get_field::<String>("type").ok().flatten();
+        let icerik = ham.get_field::<serde_json::Value>("content").ok().flatten();
+        m.metin = match tur.as_deref() {
+            Some("m.room.message") => icerik.and_then(|c| c.get("body").and_then(|b| b.as_str()).map(|b| b.lines().next().unwrap_or("").chars().take(140).collect::<String>())),
+            Some("m.room.encrypted") => Some(sec("Şifreli mesaj", "Encrypted message").to_owned()),
+            Some("m.sticker") => Some(sec("Çıkartma", "Sticker").to_owned()),
+            _ => None,
+        };
+        if let Some(g) = ham.get_field::<String>("sender").ok().flatten().and_then(|g| UserId::parse(&g).ok()) {
+            m.gonderen_ad = Some(zaman::kisi_bilgisi(oda, &g).await.ad);
+        }
+    }
+    m
+}
+
+/// The pinned messages, in pin order. Asked for whenever a room opens, so the old ones are fetched side by side, not one after another.
+/// Sabit mesajlar, sabitlenme sırasıyla. Her oda açılışında istenir; bu yüzden eskiler art arda değil yan yana getirilir.
 #[tauri::command]
 pub async fn sabit_mesajlar(durum: State<'_, AppState>, oda_id: String) -> Sonuc<Vec<SabitMesaj>> {
     let client = durum.client().await?;
@@ -98,33 +128,14 @@ pub async fn sabit_mesajlar(durum: State<'_, AppState>, oda_id: String) -> Sonuc
         None => oda.load_pinned_events().await?.unwrap_or_default(),
     };
     let zaman = zaman::canli_zaman(&durum, &oda_id).await.ok();
-    let mut sonuc = Vec::with_capacity(idler.len());
-    for id in idler {
-        let mut m = SabitMesaj { olay_id: id.to_string(), gonderen_ad: None, metin: None };
-        let yuklu = match &zaman {
-            Some(z) => z.item_by_event_id(&id).await,
-            None => None,
-        };
-        if let Some(oge) = yuklu {
-            m.metin = zaman::icerik_metni(oge.content());
-            m.gonderen_ad = Some(zaman::kisi_bilgisi(&oda, oge.sender()).await.ad);
-        } else if let Ok(olay) = oda.load_or_fetch_event(&id, None).await {
-            let ham = olay.raw();
-            let tur = ham.get_field::<String>("type").ok().flatten();
-            let icerik = ham.get_field::<serde_json::Value>("content").ok().flatten();
-            m.metin = match tur.as_deref() {
-                Some("m.room.message") => icerik.and_then(|c| c.get("body").and_then(|b| b.as_str()).map(|b| b.lines().next().unwrap_or("").chars().take(140).collect::<String>())),
-                Some("m.room.encrypted") => Some(sec("Şifreli mesaj", "Encrypted message").to_owned()),
-                Some("m.sticker") => Some(sec("Çıkartma", "Sticker").to_owned()),
-                _ => None,
-            };
-            if let Some(g) = ham.get_field::<String>("sender").ok().flatten().and_then(|g| UserId::parse(&g).ok()) {
-                m.gonderen_ad = Some(zaman::kisi_bilgisi(&oda, &g).await.ad);
-            }
-        }
-        sonuc.push(m);
-    }
-    Ok(sonuc)
+    Ok(stream::iter(idler)
+        .map(|id| {
+            let (oda, zaman) = (oda.clone(), zaman.clone());
+            async move { sabit_mesaj(&oda, zaman.as_deref(), id).await }
+        })
+        .buffered(8)
+        .collect()
+        .await)
 }
 
 // ---- Polls · Anketler ----

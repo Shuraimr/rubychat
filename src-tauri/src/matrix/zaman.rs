@@ -137,21 +137,22 @@ struct Yetki {
     davet_edebilir: bool,
 }
 
-async fn yetki_oku(room: &Room, ben: &UserId) -> Yetki {
+/// While the rights are not known yet: offer the ordinary things. · Yetkiler henüz bilinmezken: olağan olanı sun.
+const BILINMEYEN_YETKI: Yetki = Yetki { kendini_silebilir: true, baskasini_silebilir: false, sabitleyebilir: false, yazabilir: true, davet_edebilir: false };
+
+/// `None` = the sync has not brought them yet · `None` = eşitleme henüz getirmedi
+async fn yetki_oku(room: &Room, ben: &UserId) -> Option<Yetki> {
     // The type that really goes out: in an encrypted room every message is an `m.room.encrypted`.
     // Gerçekten giden tür: şifreli odada her mesaj bir `m.room.encrypted`tir.
     let mesaj = if room.encryption_state().is_encrypted() { MessageLikeEventType::RoomEncrypted } else { MessageLikeEventType::RoomMessage };
-    match room.power_levels().await {
-        Ok(pl) => Yetki {
-            kendini_silebilir: pl.user_can_redact_own_event(ben),
-            baskasini_silebilir: pl.user_can_redact_event_of_other(ben),
-            sabitleyebilir: pl.user_can_send_state(ben, StateEventType::RoomPinnedEvents),
-            yazabilir: pl.user_can_send_message(ben, mesaj),
-            davet_edebilir: pl.user_can_invite(ben),
-        },
-        // Not known yet: offer the ordinary things. · Henüz bilinmiyor: olağan olanı sun.
-        Err(_) => Yetki { kendini_silebilir: true, baskasini_silebilir: false, sabitleyebilir: false, yazabilir: true, davet_edebilir: false },
-    }
+    let pl = room.power_levels().await.ok()?;
+    Some(Yetki {
+        kendini_silebilir: pl.user_can_redact_own_event(ben),
+        baskasini_silebilir: pl.user_can_redact_event_of_other(ben),
+        sabitleyebilir: pl.user_can_send_state(ben, StateEventType::RoomPinnedEvents),
+        yazabilir: pl.user_can_send_message(ben, mesaj),
+        davet_edebilir: pl.user_can_invite(ben),
+    })
 }
 
 /// Cached room permissions so rapid timeline diffs skip repeated state-store reads.
@@ -229,10 +230,12 @@ async fn baglam_kur(
         Some(y) => y,
         None => {
             let y = yetki_oku(room, &ben).await;
-            if let Some(yer) = yetki_onbellek {
-                *yer = Some(YetkiOnbellek { yetki: y, zaman: Instant::now() });
+            // Only what is known is kept: a guess would stay on the screen after the real rights came.
+            // Yalnızca bilinen saklanır: tahmin, gerçek yetkiler geldikten sonra da ekranda kalırdı.
+            if let (Some(yer), Some(yetki)) = (yetki_onbellek, y) {
+                *yer = Some(YetkiOnbellek { yetki, zaman: Instant::now() });
             }
-            y
+            y.unwrap_or(BILINMEYEN_YETKI)
         }
     };
     let yeni_oda = room.successor_room().map(|y| y.room_id.to_string());
