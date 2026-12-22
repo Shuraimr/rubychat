@@ -1233,8 +1233,9 @@ pub async fn ileri_sayfala(durum: &AppState, oda_id: &str) -> Sonuc<()> {
     }
     let ogeler = yer.zaman.items().await;
     let son = ogeler.iter().rev().find_map(|o| o.as_event().and_then(|e| e.event_id()).map(|e| e.to_owned()));
+    let canli = canli_zaman(durum, oda_id).await?;
     let bulustu = match son {
-        Some(olay) => canlida_ac(&canli_zaman(durum, oda_id).await?, &olay).await?,
+        Some(olay) => canlida_ac(&canli, &olay).await?,
         None => false,
     };
     // First these messages, then the live list: the two overlap, so the reader's place does not move. · Önce bu mesajlar, sonra canlı liste: ikisi örtüşür, okuyanın yeri oynamaz.

@@ -969,7 +969,7 @@
   .kipler::-webkit-scrollbar { display: none; }
   .kip {
     flex: none; display: inline-flex; align-items: center; gap: .375rem;
-    height: 2rem; padding: 0 .75rem; border-radius: .75rem;
+    height: 2rem; padding: 0 .5625rem; border-radius: .75rem;
     font-size: .8125rem; font-weight: 500; color: var(--yazi-2); white-space: nowrap;
   }
   .kip:hover { color: var(--yazi); background: var(--yuzey-3); }
