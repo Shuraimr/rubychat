@@ -1,14 +1,14 @@
 # rubychat · Yapılacaklar
 
-## 0. Cila turu (2026-12-22): kodlandı, vitrinde denendi; gerçek hesapla denenecek
+## 0. Cila turu (2026-12-22): vitrinde ve CI'da gerçek bir sunucuda denendi; gerçek hesapla ve cihazda denenecek
 Ayrıntı: `docs/MIMARI.md` "Cila turu". Kutular yalnızca telefonda ya da masaüstünde denenince işaretlenir.
 - [ ] Oda açılışı: önce cihazdaki mesajlar, sonra yenileri; hızlı yukarı kaydırmada boşluk ya da sıçrama yok
 - [ ] Alıntıya, sabit mesaja ve arama sonucuna dokununca eski yere gidiş; "en yeni mesaja in" ile dönüş
 - [ ] Oda kurma: özel, herkese açık, alan üyelerine açık, kapı çalınan; adresin boş/dolu olduğunun yazarken söylenmesi
 - [ ] Davet gönderme, kabul, ret, geri çekme; davet bildirimi yanıtlanınca kalkıyor
 - [ ] Keşfet'ten, alandan, adresle ve bağlantıyla katılma (rubychat'in paylaştığı bağlantı dahil)
-- [ ] Alan kurma, içinde oda kurma, var olan odayı ekleme, alandan ayrılma
-- [ ] Yetki verme, susturma, çıkarma, yasaklama, engelleme
+- [ ] Alan kurma, hemen içinde oda kurma, var olan odaları ekleme, alandan ayrılma
+- [ ] Yetki verme, susturma, çıkarma, yasaklama, engelleme; "mesajlarını da sil" ile yasaklayınca pencere hemen kapanıyor
 - [ ] "Katıldı / ayrıldı" satırları ve ayarlardan kapatılması
 - [ ] Güncelleme bildirimi: kurunca "rubychat … kuruldu"ya dönüyor, notları açıyor
 - [ ] Android: yanıtlanan bildirim ikinci kez ses çıkarmıyor; yedeklemeye uygulama verisi girmiyor

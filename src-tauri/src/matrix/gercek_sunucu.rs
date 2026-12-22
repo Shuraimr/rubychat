@@ -268,7 +268,7 @@ impl Kisi {
     async fn okudu(&self, oda: &str, metin: &str) -> bool {
         let Some(oda) = self.c.get_room(&kimlik(oda)) else { return false };
         let Ok(sayfa) = oda.messages(MessagesOptions::backward()).await else { return false };
-        // Parsed first: the server may send "ı" as "\\u0131". · Önce çözülür: sunucu "ı"yı "\\u0131" diye yollayabilir.
+        // Parsed first: the server may send "ı" as "\u0131". · Önce çözülür: sunucu "ı"yı "\u0131" diye yollayabilir.
         sayfa.chunk.iter().filter_map(|o| serde_json::from_str::<Value>(o.raw().json().get()).ok()).any(|o| o["content"].to_string().contains(metin))
     }
 }

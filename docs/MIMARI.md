@@ -426,6 +426,9 @@ Rust ve Kotlin tarafı ilk kez GitHub Actions'ta derlenir; arayüz vitrin kipind
 - **Bağlantı ve adres** (`lib/matrisBaglanti.ts` saf çözücü, `lib/baglanti/bul.ts` metinde bulma, `durum/matrisBaglanti.svelte.ts` akış):
   `matrix.to`, `matrix:` ve düz yazılmış `#oda:sunucu` / `@kişi:sunucu` dokunulabilir. Bulunamayan adres, ulaşılamayan sunucu ve zaman aşımı ayrı
   söylenir (`OnizlemeSorunu`); var olmayan odaya "Katıl" önerilmez.
+- **Sunucu "tamam" dedi, burada ne zaman görünür?** (`oda_kurali.rs`): değişiklik yerel kopyaya eşitlemeyle gelir, arayüz ise hemen okur. Komut dönmeden
+  `yansisin` / `uyelik_yansisin` / `durumu_gelsin` en çok iki saniye bekler. Yeni oda için işaret yetkilerdir, ad değil: SDK hiçbir şey gelmeden de
+  boş bir ad üretir. Bilinmeyen yetki "yok" sayılmaz ve saklanmaz.
 - **Özel sohbet kuralı** yalnızca Rust'ta (`odalar.rs` `dm_mi`): iki kişilik adlı grup özel sohbet sayılmaz.
 - **Kişi kartı** (`KullaniciKarti.svelte`): geri alınamayan ya da karşı tarafın hissedeceği iş önce sorar (`SilOnay`). Engelleme yalnızca buradadır ve
   yasaklamadan ayrıdır. "Susturulmuş" = yetkisi odanın varsayılanının altında. Yasaklananın son 24 saatini silmek de ayrı komuttur (`mesajlarini_sil`):

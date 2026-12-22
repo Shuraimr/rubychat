@@ -55,7 +55,7 @@ jobs:
       # Uygulamanın kendi komutları gerçek, boş bir sunucuya karşı: odalar, davetler, alanlar, mesaj yükleme (src/matrix/gercek_sunucu.rs).
       - name: Deneme sunucusunu aç (Synapse)
         env:
-          IMAJ: ghcr.io/element-hq/synapse:latest
+          IMAJ: ghcr.io/element-hq/synapse:v1.167.1
         run: |
           VERI="$RUNNER_TEMP/synapse"
           mkdir -p "$VERI" && chmod 777 "$VERI"
