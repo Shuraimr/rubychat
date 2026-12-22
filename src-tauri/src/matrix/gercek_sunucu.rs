@@ -34,6 +34,7 @@ use matrix_sdk::{
             space::child::SpaceChildEventContent,
             InitialStateEvent,
         },
+        push::Action,
         room::{JoinRule, RoomType},
         serde::Raw,
         EventId, OwnedRoomId, RoomId, RoomVersionId, ServerName, UserId,
@@ -345,12 +346,19 @@ async fn listede(app: &AppHandle, oda: &str, uyar: impl Fn(&OdaOzeti) -> bool) -
     komutlar::odalari_al(durum(app)).await.is_ok_and(|l| l.iter().any(|o| o.id == oda && uyar(o)))
 }
 
-/// What the server itself holds, not the app's copy of it: is there a rule that silences this room? None = it did not answer.
-/// Uygulamanın kopyası değil, sunucunun kendisi: bu odayı susturan bir kural var mı? None = yanıt vermedi.
-async fn sunucuda_sessiz(app: &AppHandle, oda: &str) -> Option<bool> {
-    let client = durum(app).client().await.ok()?;
-    let kurallar = client.send(get_pushrules_all::v3::Request::new()).await.ok()?;
-    Some(kurallar.global.override_.iter().any(|k| k.rule_id == oda))
+/// What the server itself holds for this room, not the app's copy of it. "yok" = no rule, the account's default applies.
+/// Bu oda için uygulamanın kopyası değil, sunucunun kendisindeki. "yok" = kural yok, hesabın varsayılanı geçerli.
+async fn sunucudaki_mod(app: &AppHandle, oda: &str) -> &'static str {
+    let Ok(client) = durum(app).client().await else { return "istemci yok" };
+    let Ok(kurallar) = client.send(get_pushrules_all::v3::Request::new()).await else { return "yanıt yok" };
+    if kurallar.global.override_.iter().any(|k| k.rule_id == oda) {
+        return "sessiz";
+    }
+    match kurallar.global.room.iter().find(|k| k.rule_id.as_str() == oda) {
+        Some(k) if k.actions.iter().any(|a| matches!(a, Action::Notify)) => "tum",
+        Some(_) => "bahsetme",
+        None => "yok",
+    }
 }
 
 async fn davet_var(app: &AppHandle, oda: &str) -> bool {
@@ -706,36 +714,49 @@ async fn mesaj_isleri(app: &AppHandle, ekran: &Ekran, d: &mut Defter, o: &Odalar
     d.al("sesi açıldı", bildirim_modu::oda_sesini_ac(app.clone(), durum(app), oda.clone()).await);
     d.bak("listede sesli", olana_dek(|| listede(app, &oda, |o| !o.sessiz)).await);
     // A finger is faster than the server's echo: no change may get lost behind the one before it. Asking the server gives the echo time to
-    // come back, so it is asked only after the steps that have a second value: is the room silent there?
+    // come back, so it is asked only after the steps that have a second value: the mode that must be there.
     // Parmak, sunucunun yankısından hızlıdır: hiçbir değişiklik kendinden öncekinin arkasında kaybolmamalı. Sunucuya sormak yankıya dönecek
-    // zaman verir; bu yüzden yalnızca ikinci değeri olan adımlardan sonra sorulur: oda orada sessiz mi?
+    // zaman verir; bu yüzden yalnızca ikinci değeri olan adımlardan sonra sorulur: orada olması gereken mod.
     let adimlar = [
         ("sessiz", None),
-        ("ac", Some(false)),
+        ("ac", Some("yok")),
         ("sessiz", None),
         ("ac", None),
-        ("sessiz", Some(true)),
+        ("sessiz", Some("sessiz")),
         ("tum", None),
-        ("sessiz", Some(true)),
+        ("sessiz", Some("sessiz")),
         ("tum", None),
         ("sessiz", None),
-        ("tum", Some(false)),
+        ("tum", Some("tum")),
         ("sessiz", None),
-        ("ac", Some(false)),
+        // Back to what it was before the mute, not to the default · Varsayılana değil, susturulmadan önceki hâline
+        ("ac", Some("tum")),
+        ("bahsetme", None),
+        ("sessiz", None),
+        ("ac", None),
+        ("sessiz", None),
+        ("ac", Some("bahsetme")),
+        ("tum", Some("tum")),
     ];
     let mut yanlislar = Vec::new();
-    for (i, (kip, sessiz)) in adimlar.into_iter().enumerate() {
+    for (i, (kip, beklenen)) in adimlar.into_iter().enumerate() {
         let sonuc = match kip {
             "ac" => bildirim_modu::oda_sesini_ac(app.clone(), durum(app), oda.clone()).await,
             k => bildirim_modu::oda_bildirim_modu_yaz(app.clone(), durum(app), oda.clone(), k.into(), None).await.map(|_| ()),
         };
-        if sonuc.is_err() || (sessiz.is_some() && sunucuda_sessiz(app, &oda).await != sessiz) {
-            yanlislar.push(format!("{}. {kip}", i + 1));
+        if let Err(e) = sonuc {
+            yanlislar.push(format!("{}. {kip}: {e}", i + 1));
+        }
+        if let Some(b) = beklenen {
+            let olan = sunucudaki_mod(app, &oda).await;
+            if olan != b {
+                yanlislar.push(format!("{}. {kip}: {b} yerine {olan}", i + 1));
+            }
         }
     }
     d.bak(&format!("art arda susturup açınca sunucu da uydu {yanlislar:?}"), yanlislar.is_empty());
     let mod_ne = bildirim_modu::oda_bildirim_modu(app.clone(), durum(app), oda.clone()).await;
-    d.bak("sesi açılınca susturulmadan önceki moduna döndü", mod_ne.is_ok_and(|m| m.kip == "tum" && !m.varsayilan));
+    d.bak("bildirim sayfası da aynı modu söylüyor", mod_ne.is_ok_and(|m| m.kip == "tum" && !m.varsayilan));
     tokio::time::sleep(Duration::from_secs(1)).await;
     d.bak("yankılar gelince de listede sesli", olana_dek(|| listede(app, &oda, |o| !o.sessiz)).await);
     d.al("oda kapandı", komutlar::odayi_kapat(durum(app), oda.clone()).await);

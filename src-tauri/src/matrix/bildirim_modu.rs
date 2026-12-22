@@ -11,7 +11,7 @@ use std::{
     collections::{HashMap, HashSet},
     path::{Path, PathBuf},
     sync::Mutex,
-    time::{Duration, SystemTime, UNIX_EPOCH},
+    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
 use futures_util::future::try_join_all;
@@ -24,7 +24,7 @@ use matrix_sdk::{
             Action, EventMatchConditionData, NewConditionalPushRule, NewPushRule, NewSimplePushRule, PushCondition, RuleKind, Ruleset,
             SoundTweakValue, Tweak,
         },
-        OwnedRoomId, RoomId,
+        OwnedRoomId, OwnedUserId, RoomId,
     },
     Client, Room,
 };
@@ -51,6 +51,21 @@ static DOSYA_KILIDI: Mutex<()> = Mutex::new(());
 /// Changes go to the server one after the other, in the order they were asked for: the last tap decides.
 /// Değişiklikler sunucuya istendikleri sırayla, birer birer gider: son dokunuş geçerlidir.
 static SIRA: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
+/// A mode written here a moment ago · Az önce burada yazılmış bir mod
+struct Yazilan {
+    kisi: OwnedUserId,
+    oda: OwnedRoomId,
+    kip: Option<RoomNotificationMode>,
+    an: Instant,
+}
+
+/// The echo of an earlier change may still arrive after a later one and put the old mode back into the SDK's memory for a moment. Muting
+/// again just then took "muted" for the mode to return to, and "all messages" was lost. So what was written here counts for a while.
+/// Önceki bir değişikliğin yankısı, sonrakinden sonra gelip SDK'nın belleğine bir an için eski modu geri koyabilir. Tam o sırada yeniden
+/// susturunca geri dönülecek mod "sessiz" sanılıyor, "bütün mesajlar" ayarı kayboluyordu. Bu yüzden burada yazılan bir süre geçerlidir.
+static YAZILANLAR: Mutex<Vec<Yazilan>> = Mutex::new(Vec::new());
+const YANKI_SURESI: Duration = Duration::from_secs(5);
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
 struct SessizKaydi {
@@ -139,6 +154,21 @@ pub fn sessiz_mi(oda: &Room) -> bool {
     oda.cached_user_defined_notification_mode() == Some(RoomNotificationMode::Mute)
 }
 
+/// The mode the user gave the room; None = the account's default. · Kullanıcının odaya verdiği mod; None = hesabın varsayılanı.
+fn simdiki_mod(oda: &Room) -> Option<RoomNotificationMode> {
+    let yazilanlar = YAZILANLAR.lock().unwrap_or_else(|e| e.into_inner());
+    match yazilanlar.iter().find(|y| *y.oda == *oda.room_id() && *y.kisi == *oda.own_user_id() && y.an.elapsed() < YANKI_SURESI) {
+        Some(y) => y.kip,
+        None => oda.cached_user_defined_notification_mode(),
+    }
+}
+
+fn yazilani_hatirla(oda: &Room, kip: Option<RoomNotificationMode>) {
+    let mut yazilanlar = YAZILANLAR.lock().unwrap_or_else(|e| e.into_inner());
+    yazilanlar.retain(|y| y.an.elapsed() < YANKI_SURESI && !(*y.oda == *oda.room_id() && *y.kisi == *oda.own_user_id()));
+    yazilanlar.push(Yazilan { kisi: oda.own_user_id().to_owned(), oda: oda.room_id().to_owned(), kip, an: Instant::now() });
+}
+
 /// The rule that gives a room this mode. Its id is the room's own, as every client writes it.
 /// Odaya bu modu veren kural. Kimliği, her istemcinin yazdığı gibi, odanınkidir.
 fn kural(oda: &RoomId, m: RoomNotificationMode) -> NewPushRule {
@@ -217,13 +247,14 @@ async fn goster(app: &AppHandle, client: &Client, oda: &Room, m: Option<RoomNoti
         Some(m) => oda.update_cached_user_defined_notification_mode(m),
         None => oda.clear_user_defined_notification_mode(),
     }
+    yazilani_hatirla(oda, m);
     esitleme::odayi_yayinla(app, client, oda.room_id()).await;
 }
 
 /// Changes the room's mode: on the screen at once, on the server right behind; if that fails the screen goes back.
 /// Odanın modunu değiştirir: ekranda hemen, hemen arkasından sunucuda; o başarısız olursa ekran geri döner.
 async fn modu_degistir(app: &AppHandle, client: &Client, oda: &Room, yeni: Option<RoomNotificationMode>) -> Sonuc<()> {
-    let onceki = oda.cached_user_defined_notification_mode();
+    let onceki = simdiki_mod(oda);
     goster(app, client, oda, yeni).await;
     let sonuc = kurali_yaz(client, oda.room_id(), yeni).await;
     if sonuc.is_err() {
@@ -243,9 +274,7 @@ pub async fn oda_bildirim_modu(app: AppHandle, durum: State<'_, AppState>, oda_i
     let oda = client.get_room(&id).ok_or(Hata::OdaBulunamadi)?;
     let ayarlar = client.notification_settings().await;
 
-    // The same source as the chat list: it already knows a change the sync has not brought back yet.
-    // Sohbet listesiyle aynı kaynak: eşitlemenin henüz geri getirmediği değişikliği de bilir.
-    let (kip_mod, varsayilan) = match oda.cached_user_defined_notification_mode() {
+    let (kip_mod, varsayilan) = match simdiki_mod(&oda) {
         Some(m) => (m, false),
         None => {
             let sifreli = if oda.latest_encryption_state().await.map(|d| d.is_encrypted()).unwrap_or(false) {
@@ -299,7 +328,7 @@ pub async fn oda_bildirim_modu_yaz(
     // restores `Mute`. · Sessize almadan ÖNCEKİ modu oku. Zaten sessizdeyse (örn. 1 saat -> 8 saat) ilk `onceki` değerini koru; hiçbir
     // şey yeniden sessiz kurmasın.
     let kayit = if yeni_mod == RoomNotificationMode::Mute {
-        let onceki = match oda.cached_user_defined_notification_mode() {
+        let onceki = match simdiki_mod(&oda) {
             Some(RoomNotificationMode::Mute) => harita_oku(&veri).await.remove(&oda_id).and_then(|k| k.onceki),
             onceki => onceki.map(|m| mod_adi(m).to_owned()),
         };
