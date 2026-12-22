@@ -898,7 +898,8 @@ async fn kopma(app: &AppHandle, ekran: &Ekran, d: &mut Defter, kablo: &mut Kablo
     d.al("kapanmadan yazdım", yaz(app, &id, "kapanmadan önce").await);
     d.bak("o da bekliyor", bekliyor("kapanmadan önce").await);
     match komutlar::oturumu_birak(&durum(app)).await {
-        Some(p) => komutlar::parki_kapat(p).await,
+        // As if the process had ended: the old session must not go on beside the new one. · Süreç bitmiş gibi: eski oturum yenisinin yanında sürmemeli.
+        Some(p) => d.bak("kapanan oturum gerçekten bitti", komutlar::parki_bitir(p).await),
         None => d.bak("kapatılacak oturum yok", false),
     }
     ekran.0.lock().unwrap().clear();

@@ -170,9 +170,28 @@ pub(crate) async fn parki_kapat(p: ParkliOturum) {
     for g in p.kalici {
         g.abort();
     }
+    // What still waits stays on the disk; nothing more goes out from here. · Hâlâ bekleyen diskte kalır; buradan artık bir şey gitmez.
+    p.client.send_queue().set_enabled(false).await;
     if let Some(d) = p.dizin {
         d.durdur().await;
     }
+}
+
+/// Closes it and waits until nothing uses its files any more: a second client on the same store must not meet the first one.
+/// False when something still holds on to it after five seconds. · Kapatır ve dosyalarını kullanan kalmayana dek bekler: aynı depodaki
+/// ikinci istemci birincisiyle karşılaşmamalı. Beş saniye sonra hâlâ tutan varsa false.
+pub(crate) async fn parki_bitir(p: ParkliOturum) -> bool {
+    use tokio::sync::broadcast::error::RecvError;
+    // The client and its sending tasks own this channel together: it closes when the last of them is gone.
+    // Bu kanalın sahibi istemci ile gönderim görevleridir: sonuncusu da gidince kapanır.
+    let mut kanal = p.client.send_queue().subscribe();
+    parki_kapat(p).await;
+    let bitti = async { while !matches!(kanal.recv().await, Err(RecvError::Closed)) {} };
+    let bitti = tokio::time::timeout(std::time::Duration::from_secs(5), bitti).await.is_ok();
+    if !bitti {
+        warn!("kapatılan oturum beş saniyede bırakılmadı");
+    }
+    bitti
 }
 
 #[tauri::command]
@@ -218,7 +237,7 @@ async fn ikizse_birak(app: &AppHandle, veri: &std::path::Path, client: &matrix_s
 pub async fn giris(app: AppHandle, durum: State<'_, AppState>, istek: GirisIstegi) -> Sonuc<Ben> {
     let _kilit = durum.kilit.lock().await;
     if let Some(p) = aktif_parki_al(&app, &durum).await {
-        parki_kapat(p).await;
+        parki_bitir(p).await;
     }
     let veri = veri_dizini(&app)?;
     let (client, ben) = oturum::sifreyle_giris(&veri, &istek.sunucu, &istek.kullanici, &istek.sifre).await?;
@@ -250,7 +269,7 @@ pub async fn cihaz_girisi_bekle(app: AppHandle, durum: State<'_, AppState>) -> S
         return Err(Hata::Diger("iptal".into()));
     }
     if let Some(p) = aktif_parki_al(&app, &durum).await {
-        parki_kapat(p).await;
+        parki_bitir(p).await;
     }
     let veri = veri_dizini(&app)?;
     let (client, ben) = cihaz_giris::bitir(&veri, onay).await?;
