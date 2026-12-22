@@ -512,6 +512,8 @@ async fn suresi_dolanlari_isle(app: &AppHandle, client: &Client, ayarlar: &Notif
 
 #[cfg(test)]
 mod testler {
+    use matrix_sdk::ruma::UserId;
+
     use super::*;
 
     /// A mute some client left under a name of its own has to go too, or "unmute" would leave the room silent.
@@ -524,7 +526,8 @@ mod testler {
             let bu_oda = PushCondition::EventMatch(EventMatchConditionData::new("room_id".into(), oda.to_string()));
             NewPushRule::Override(NewConditionalPushRule::new(ad.into(), vec![bu_oda], vec![]))
         };
-        let mut kurallar = Ruleset::new();
+        // The set every account starts with; none of its rules is about one room. · Her hesabın başladığı küme; hiçbir kuralı tek bir odaya ait değil.
+        let mut kurallar = Ruleset::server_default(&UserId::parse("@ben:ornek.org").unwrap());
         for k in [adli("eski-ad", &oda), adli("baskasinin", &baska), kural(&oda, RoomNotificationMode::Mute)] {
             kurallar.insert(k, None, None).unwrap();
         }
