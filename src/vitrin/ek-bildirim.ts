@@ -1,21 +1,26 @@
-// Preview: notices. `&bildirim` lets a few messages and a mention arrive, `&guncelleme` offers a newer version (`=hata`: the check fails).
-// Vitrin: bildirimler. `&bildirim` birkaç mesaj ve bir bahsetme getirir, `&guncelleme` daha yeni bir sürüm sunar (`=hata`: denetim başarısız olur).
-import type { GuncellemeBilgisi, OdaListeFarki, UygulamaIciBildirim, YayimlananSurum } from "../lib/api/tipler";
+// Preview: notices. `&bildirim` lets a few messages and a mention arrive, `&guncelleme` offers a newer version (`=hata`: the check fails),
+// `&paket=deb|rpm|appimage|kurucu|diger` as that kind of installation.
+// Vitrin: bildirimler. `&bildirim` birkaç mesaj ve bir bahsetme getirir, `&guncelleme` daha yeni bir sürüm sunar (`=hata`: denetim başarısız olur),
+// `&paket=deb|rpm|appimage|kurucu|diger` o kurulum türündeymiş gibi.
+import type { GuncellemeBilgisi, OdaListeFarki, PaketTuru, UygulamaIciBildirim, YayimlananSurum } from "../lib/api/tipler";
 import type { VitrinVerisi } from "./veri";
 
 const adres = new URLSearchParams(location.search);
 
 const NOTLAR = "## Yenilikler\n- Odaya **katılanlar ve ayrılanlar** sohbette görünür\n- Eski mesajlar kaydırırken beklemeden gelir\n- Kısa adres: `#kitap-kulubu`\n\n## Düzeltmeler\n- Davet kabul edilince oda hemen açılır";
 
+const KOMUTLAR: Partial<Record<PaketTuru, string>> = { flatpak: "flatpak install --user --bundle", deb: "sudo apt install", rpm: "sudo dnf install" };
+const paket = (adres.get("paket") ?? "flatpak") as PaketTuru;
+
 function surum(ad: string): YayimlananSurum {
-  return { surum: ad, etiket: `v${ad}`, notlar: NOTLAR, tarih: "2026-12-20T10:00:00Z", sayfa: "https://github.com/Shuraimr/rubychat/releases", apk: null, flatpak: { ad: "rubychat.flatpak", url: "https://github.com/Shuraimr/rubychat/releases", boyut: 48_000_000, sha256: null } };
+  return { surum: ad, etiket: `v${ad}`, notlar: NOTLAR, tarih: "2026-12-20T10:00:00Z", sayfa: "https://github.com/Shuraimr/rubychat/releases", dosya: paket === "diger" ? null : { ad: `rubychat.${paket}`, url: "https://github.com/Shuraimr/rubychat/releases", boyut: 48_000_000, sha256: null } };
 }
 
 export async function vitrinGuncelleme(mevcut: string): Promise<GuncellemeBilgisi> {
   await new Promise((r) => setTimeout(r, 900));
   const kip = adres.get("guncelleme");
   if (kip === "hata") throw { tur: "ag", mesaj: "GitHub HTTP 503" };
-  return { mevcut, yeni: kip === null ? null : surum(mevcut.replace(/\d+$/, (n) => String(+n + 1))), kurulu: surum(mevcut) };
+  return { mevcut, yeni: kip === null ? null : surum(mevcut.replace(/\d+$/, (n) => String(+n + 1))), kurulu: surum(mevcut), paket, komut: KOMUTLAR[paket] ?? null };
 }
 
 /** Each message comes the way the backend sends it: the notice first, the list's new count a moment later. · Her mesaj arka ucun yolladığı gibi gelir: önce bildirim, az sonra listedeki yeni sayı. */

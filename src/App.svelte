@@ -12,7 +12,7 @@
   import { onMount, untrack } from "svelte";
   import { gizlilikAyarla, uygulamadanCik } from "./lib/api/komutlar";
   import type { BulunanOda } from "./lib/api/tipler";
-  import { masaustuLinux } from "./lib/pano";
+  import { masaustuUygulama, masaustuWindows } from "./lib/pano";
   import { altYeriOlc } from "./lib/alt-yer";
   import { kayCik, kayGir } from "./lib/gecis";
   import { klavyeyiIzle } from "./lib/klavye";
@@ -197,11 +197,17 @@
     const birak = [altYeriOlc(), klavyeyiIzle(), dokunmaBaslat(), capaBaslat(), klavyeBaslat(), matrisBaglantiBaslat(), fareGezinmeBaslat()];
     // Desktop: Ctrl+Q quits for real, since the close button only hides the window while it runs in the background.
     // Masaüstü: Ctrl+Q gerçekten çıkar; arka planda çalışırken kapatma düğmesi pencereyi yalnızca gizler.
-    if (masaustuLinux) {
+    if (masaustuUygulama) {
       const cik = (e: KeyboardEvent) => {
-        if (e.ctrlKey && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "q") {
+        const tek = e.ctrlKey && !e.altKey && !e.shiftKey;
+        const tus = e.key.toLowerCase();
+        if (tek && tus === "q") {
           e.preventDefault();
           void uygulamadanCik().catch(() => {});
+        } else if (masaustuWindows && ((tek && ["r", "p", "u", "g", "j"].includes(tus)) || ["F3", "F5", "F7"].includes(e.key))) {
+          // WebView2 brings the browser's own keys along: reload, print, find next. They mean nothing in an app.
+          // WebView2 tarayıcının kendi tuşlarını da getirir: yenile, yazdır, sonrakini bul. Uygulamada bir anlamları yok.
+          e.preventDefault();
         }
       };
       window.addEventListener("keydown", cik);

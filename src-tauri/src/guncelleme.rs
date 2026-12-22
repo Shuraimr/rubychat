@@ -1,8 +1,10 @@
-//! In-app update check, verified download, and Android installer bridge (GitHub Releases).
-//! Uygulama içi güncelleme denetimi, doğrulanmış indirme ve Android kurulum köprüsü (GitHub Releases).
+//! In-app updates from GitHub Releases: the check, the verified download of the file this copy was installed from (paket.rs), and the
+//! installation where the app can do it itself (Android, AppImage, Windows). The other Linux packages belong to the package manager.
+//! GitHub Releases'tan uygulama içi güncelleme: denetim, bu kopyanın kurulduğu türden dosyanın doğrulanmış indirmesi (paket.rs) ve
+//! uygulamanın kendisinin yapabildiği yerde kurulum (Android, AppImage, Windows). Öteki Linux paketleri paket yöneticisinindir.
 //!
-//! No new crates: HTTP uses `matrix_sdk::reqwest`, and SHA-256 uses GLib on Linux / `MessageDigest` on Android.
-//! Yeni crate yok: HTTP için `matrix_sdk::reqwest`, SHA-256 için Linux'ta GLib, Android'de `MessageDigest` kullanılır.
+//! HTTP uses `matrix_sdk::reqwest`; SHA-256 uses GLib on Linux, `MessageDigest` on Android and `sha2` on Windows.
+//! HTTP için `matrix_sdk::reqwest`; SHA-256 için Linux'ta GLib, Android'de `MessageDigest`, Windows'ta `sha2` kullanılır.
 
 use std::{
     cmp::Ordering,
@@ -21,6 +23,7 @@ use tauri::{AppHandle, Emitter, Manager};
 use crate::{
     dil::sec,
     hata::{Hata, Sonuc},
+    paket::{self, Paket},
 };
 
 /// Real version of the app, with its prerelease part ("0.2.0-beta.1"). tauri.conf.json, Cargo.toml and package.json carry the same number
@@ -53,8 +56,8 @@ pub struct YayimlananSurum {
     pub notlar: String,
     pub tarih: String,
     pub sayfa: String,
-    pub apk: Option<Varlik>,
-    pub flatpak: Option<Varlik>,
+    /// The file for this kind of installation; a release may lack it. · Bu kurulum türünün dosyası; sürümde bulunmayabilir.
+    pub dosya: Option<Varlik>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -64,6 +67,10 @@ pub struct GuncellemeBilgisi {
     pub yeni: Option<YayimlananSurum>,
     /// The running version itself, for its notes · Çalışan sürümün kendisi, notları için
     pub kurulu: Option<YayimlananSurum>,
+    /// `Paket::ad` of this copy · Bu kopyanın `Paket::ad`ı
+    pub paket: &'static str,
+    /// What installs the downloaded file, without its path; None where the app does it itself. · İndirilen dosyayı kuran komut, yolu olmadan; uygulamanın kendisi kuruyorsa None.
+    pub komut: Option<&'static str>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -245,7 +252,7 @@ fn indirme_dogrula(url: &str, ad: &str) -> Sonuc<()> {
     let ad_gecerli = !ad.is_empty()
         && !ad.contains("..")
         && ad.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-'))
-        && (ad.ends_with(".apk") || ad.ends_with(".flatpak"));
+        && [".apk", ".flatpak", ".AppImage", ".deb", ".rpm", "-setup.exe"].iter().any(|son| ad.ends_with(son));
     if !ad_gecerli {
         return Err(Hata::Diger(sec("geçersiz dosya adı", "invalid file name").into()));
     }
@@ -260,27 +267,22 @@ pub fn uygulama_surumu() -> &'static str {
 }
 
 /// What the interface shows of a release · Bir sürümden arayüzde gösterilenler
-fn yayimlanan(r: GithubSurum) -> YayimlananSurum {
+fn yayimlanan(r: GithubSurum, tur: Paket) -> YayimlananSurum {
     let notlar = r.body.unwrap_or_default();
     let etiket = r.tag_name.trim();
     let surum = etiket.strip_prefix('v').or_else(|| etiket.strip_prefix('V')).unwrap_or(etiket).to_owned();
-    let apk = r
-        .assets
-        .iter()
-        .find(|v| v.name.ends_with(".apk") && !v.name.contains(".idsig"))
-        .map(|v| varlik_yap(v, &notlar, "APK"));
-    let flatpak = r.assets.iter().find(|v| v.name.ends_with("-x86_64.flatpak")).map(|v| varlik_yap(v, &notlar, "Flatpak"));
-    YayimlananSurum { surum, etiket: r.tag_name, notlar, tarih: r.published_at.unwrap_or_default(), sayfa: r.html_url, apk, flatpak }
+    let dosya = tur.dosya_sonu().and_then(|son| r.assets.iter().find(|v| v.name.ends_with(son))).map(|v| varlik_yap(v, &notlar, tur.ad()));
+    YayimlananSurum { surum, etiket: r.tag_name, notlar, tarih: r.published_at.unwrap_or_default(), sayfa: r.html_url, dosya }
 }
 
 /// (the newest release after `mevcut`, the release of `mevcut` itself) · (`mevcut`tan sonraki en yeni sürüm, `mevcut`un kendi sürümü)
-fn ayikla(liste: Vec<GithubSurum>, mevcut: &Surum, beta: bool) -> (Option<YayimlananSurum>, Option<YayimlananSurum>) {
+fn ayikla(liste: Vec<GithubSurum>, mevcut: &Surum, beta: bool, tur: Paket) -> (Option<YayimlananSurum>, Option<YayimlananSurum>) {
     let mut en_yeni: Option<(Surum, GithubSurum)> = None;
     let mut kurulu = None;
     for kayit in liste.into_iter().filter(|k| !k.draft) {
         let Some(s) = Surum::ayristir(&kayit.tag_name) else { continue };
         if s == *mevcut {
-            kurulu = Some(yayimlanan(kayit));
+            kurulu = Some(yayimlanan(kayit, tur));
             continue;
         }
         let sunulur = beta || !(kayit.prerelease || s.on_surum.is_some());
@@ -288,7 +290,7 @@ fn ayikla(liste: Vec<GithubSurum>, mevcut: &Surum, beta: bool) -> (Option<Yayiml
             en_yeni = Some((s, kayit));
         }
     }
-    (en_yeni.map(|(_, k)| yayimlanan(k)), kurulu)
+    (en_yeni.map(|(_, k)| yayimlanan(k, tur)), kurulu)
 }
 
 /// Checks GitHub Releases for a version newer than `SURUM`.
@@ -316,12 +318,12 @@ pub async fn guncelleme_denetle(beta: bool) -> Sonuc<GuncellemeBilgisi> {
     let liste: Vec<GithubSurum> = serde_json::from_slice(&bayt).map_err(|e| Hata::Ag(e.to_string()))?;
 
     let mevcut = Surum::ayristir(SURUM).ok_or_else(|| Hata::Diger(sec("mevcut sürüm ayrıştırılamadı", "the current version could not be read").into()))?;
-    let (yeni, kurulu) = ayikla(liste, &mevcut, beta);
-    Ok(GuncellemeBilgisi { mevcut: SURUM.to_owned(), yeni, kurulu })
+    let tur = paket::tur();
+    let (yeni, kurulu) = ayikla(liste, &mevcut, beta, tur);
+    Ok(GuncellemeBilgisi { mevcut: SURUM.to_owned(), yeni, kurulu, paket: tur.ad(), komut: tur.kurma_komutu() })
 }
 
-/// Platform SHA-256 calculation without adding a digest crate: GLib on Linux, Android `MessageDigest` over JNI.
-/// Özet crate'i eklemeden platforma özgü SHA-256 hesabı: Linux'ta GLib, Android'de JNI üzerinden `MessageDigest`.
+/// SHA-256 with what each platform already has · Her platformda zaten olanla SHA-256
 fn dosya_sha256(yol: &std::path::Path) -> Sonuc<String> {
     if cfg!(target_os = "android") {
         let s = yol.to_string_lossy();
@@ -348,15 +350,24 @@ fn dosya_sha256(yol: &std::path::Path) -> Sonuc<String> {
             .map(|s| s.to_string().to_ascii_lowercase())
             .ok_or_else(|| Hata::Diger(sec("SHA-256 hesaplanamadı", "SHA-256 could not be computed").into()))
     }
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(windows)]
+    {
+        use sha2::{Digest, Sha256};
+        let mut ozet = Sha256::new();
+        std::io::copy(&mut std::fs::File::open(yol)?, &mut ozet)?;
+        Ok(ozet.finalize().iter().map(|b| format!("{b:02x}")).collect())
+    }
+    #[cfg(not(any(target_os = "linux", windows)))]
     {
         let _ = yol;
         Err(Hata::Diger(sec("bu platformda özet doğrulama desteklenmiyor", "checksum verification is not supported on this platform").into()))
     }
 }
 
+/// A file the app installs itself goes to its own cache; one the user installs goes where they can find it.
+/// Uygulamanın kendisinin kurduğu dosya kendi önbelleğine, kullanıcının kuracağı dosya bulabileceği yere iner.
 fn hedef_klasor(app: &AppHandle) -> Sonuc<PathBuf> {
-    if cfg!(target_os = "android") {
+    if paket::tur().kendi_kurar() {
         Ok(app.path().app_cache_dir()?.join("guncelleme"))
     } else {
         Ok(app.path().download_dir()?)

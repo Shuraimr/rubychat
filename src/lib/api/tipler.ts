@@ -730,9 +730,12 @@ export interface YayimlananSurum {
   notlar: string;
   tarih: string;
   sayfa: string;
-  apk: Varlik | null;
-  flatpak: Varlik | null;
+  /** The file for this kind of installation; a release may lack it · Bu kurulum türünün dosyası; sürümde bulunmayabilir */
+  dosya: Varlik | null;
 }
+
+/** How this copy was installed (paket.rs) · Bu kopya nasıl kuruldu (paket.rs) */
+export type PaketTuru = "apk" | "flatpak" | "appimage" | "deb" | "rpm" | "kurucu" | "diger";
 
 export interface GuncellemeBilgisi {
   mevcut: string;
@@ -740,6 +743,9 @@ export interface GuncellemeBilgisi {
   yeni: YayimlananSurum | null;
   /** The running version itself, for its notes; null when it is no longer among the latest releases · Çalışan sürümün kendisi, notları için; son sürümler arasında değilse null */
   kurulu: YayimlananSurum | null;
+  paket: PaketTuru;
+  /** What installs the downloaded file, without its path; null where the app does it itself · İndirilen dosyayı kuran komut, yolu olmadan; uygulamanın kendisi kuruyorsa null */
+  komut: string | null;
 }
 
 /** Event "guncelleme-ilerleme": bytes downloaded so far · "guncelleme-ilerleme" olayı: şimdiye dek indirilen bayt */

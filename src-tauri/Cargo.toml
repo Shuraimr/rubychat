@@ -103,8 +103,21 @@ rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs"],
 keyring = { version = "3", default-features = false, features = ["apple-native"] }
 [target.'cfg(target_os = "windows")'.dependencies]
 keyring = { version = "3", default-features = false, features = ["windows-native"] }
-# Already in the dependency tree through tao/wry: same versions, so nothing new is downloaded.
-# tao/wry yoluyla zaten bağımlılık ağacında: aynı sürümler, yeni bir şey inmez.
+# All of these are in the lock file already (tauri, wry, matrix-sdk): same versions, nothing new is downloaded. MIT / Apache-2.0.
+# Hepsi kilit dosyasında zaten var (tauri, wry, matrix-sdk): aynı sürümler, yeni bir şey inmez. MIT / Apache-2.0.
+# Tray icon · Tepsi simgesi
+tauri = { version = "2", features = ["tray-icon"] }
+# Notifications, registry, application id (src/masaustu_windows.rs) · Bildirimler, kayıt defteri, uygulama kimliği
+windows = { version = "0.62", features = [
+  "Data_Xml_Dom", "Foundation", "UI_Notifications",
+  "Win32_Foundation", "Win32_Security", "Win32_System_Registry", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging",
+] }
+# The notification's app icon as a file · Bildirimdeki uygulama simgesi, dosya olarak
+png = "0.18"
+# Checksum of a downloaded update · İndirilen güncellemenin özeti
+sha2 = "0.10"
+# Named pipe: a second start hands its links to the running copy. · Adlandırılmış boru: ikinci açılış bağlantılarını çalışan kopyaya devreder.
+tokio = { version = "1", features = ["net", "io-util"] }
 [target.'cfg(target_os = "android")'.dependencies]
 # reqwest 0.13 verifies TLS certificates with Android's own verifier through this crate; it must be
 # initialised once via JNI (see lib.rs) or the first HTTPS request panics. It uses jni 0.22, hence the alias.

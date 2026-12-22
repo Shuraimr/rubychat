@@ -55,7 +55,7 @@ export const enL = {
   "kurulumRaporu.tepsiUyari": "System tray not found",
   "kurulumRaporu.tepsiUyariAlt": "GNOME requires the AppIndicator extension; closing the window keeps the app running invisibly",
   "kurulumRaporu.tepsiYardim": "System tray icons are off by default on GNOME. Install and enable the \"AppIndicator and KStatusNotifierItem Support\" extension from GNOME Extensions to show the tray icon. Without it, rubychat still runs in the background and reopens when you click its app icon.",
-  "kurulumRaporu.anahtar_deposu": "Secret keyring (Secret Service)",
+  "kurulumRaporu.anahtar_deposu": "Secret keyring",
   "kurulumRaporu.anahtar_deposuEksik": "Session credentials cannot be stored securely",
   "kurulumRaporu.pipewire": "Camera and microphone (PipeWire)",
   "kurulumRaporu.pipewireUyari": "PipeWire not found; audio and screen sharing may not work",

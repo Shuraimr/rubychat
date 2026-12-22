@@ -58,13 +58,32 @@ mod masaustu {
         keyring::Entry::new(&format!("{SERVIS}{}", crate::profil_eki()), anahtar).map_err(|e| Hata::Depolama(format!("{}: {e}", sec("anahtarlık", "keyring"))))
     }
 
+    // Windows keeps at most 2560 bytes in one entry, and stores a password as UTF-16: long tokens fit twice as well as plain bytes.
+    // Windows bir kayıtta en çok 2560 bayt tutar ve parolayı UTF-16 saklar: uzun belirteçler düz bayt olarak iki kat rahat sığar.
+    #[cfg(windows)]
+    fn al(g: &keyring::Entry) -> keyring::Result<String> {
+        String::from_utf8(g.get_secret()?).map_err(|e| keyring::Error::BadEncoding(e.into_bytes()))
+    }
+    #[cfg(windows)]
+    fn koy(g: &keyring::Entry, deger: &str) -> keyring::Result<()> {
+        g.set_secret(deger.as_bytes())
+    }
+    #[cfg(not(windows))]
+    fn al(g: &keyring::Entry) -> keyring::Result<String> {
+        g.get_password()
+    }
+    #[cfg(not(windows))]
+    fn koy(g: &keyring::Entry, deger: &str) -> keyring::Result<()> {
+        g.set_password(deger)
+    }
+
     impl GizliDepo for Anahtarlik {
         fn ad(&self) -> &'static str {
             "anahtarlik"
         }
 
         fn oku(&self, anahtar: &str) -> Sonuc<Option<String>> {
-            match giris(anahtar)?.get_password() {
+            match al(&giris(anahtar)?) {
                 Ok(d) => Ok(Some(d)),
                 Err(keyring::Error::NoEntry) => Ok(None),
                 Err(e) => Err(Hata::Depolama(format!("{}: {e}", sec("anahtarlık okunamadı", "the keyring could not be read")))),
@@ -72,7 +91,7 @@ mod masaustu {
         }
 
         fn yaz(&self, anahtar: &str, deger: &str) -> Sonuc<()> {
-            giris(anahtar)?.set_password(deger).map_err(|e| Hata::Depolama(format!("{}: {e}", sec("anahtarlığa yazılamadı", "the keyring could not be written"))))
+            koy(&giris(anahtar)?, deger).map_err(|e| Hata::Depolama(format!("{}: {e}", sec("anahtarlığa yazılamadı", "the keyring could not be written"))))
         }
 
         fn sil(&self, anahtar: &str) -> Sonuc<()> {

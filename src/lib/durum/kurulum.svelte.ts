@@ -57,7 +57,7 @@ export function raporSatirMetni(s: RaporSatiri): RaporMetni {
       break;
     case "anahtar_deposu":
       baslik = t("kurulumRaporu.anahtar_deposu");
-      aciklama = s.durum !== "tamam" ? t("kurulumRaporu.anahtar_deposuEksik") : "";
+      aciklama = s.durum !== "tamam" ? t("kurulumRaporu.anahtar_deposuEksik") : deger;
       break;
     case "pipewire":
       baslik = t("kurulumRaporu.pipewire");

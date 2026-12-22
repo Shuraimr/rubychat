@@ -3,6 +3,9 @@
 import { panoResim, panoYaz } from "./api/komutlar";
 
 export const masaustuLinux = /linux/i.test(navigator.userAgent) && !/android/i.test(navigator.userAgent);
+export const masaustuWindows = /windows nt/i.test(navigator.userAgent);
+/** The desktop app: tray icon, background, Ctrl+Q (masaustu_ortak.rs) · Masaüstü uygulaması: tepsi simgesi, arka plan, Ctrl+Q (masaustu_ortak.rs) */
+export const masaustuUygulama = masaustuLinux || masaustuWindows;
 
 /** Throws when nothing could be written: the caller says so. · Hiçbir şey yazılamazsa hata atar: çağıran söyler. */
 export async function panoyaYaz(metin: string): Promise<void> {

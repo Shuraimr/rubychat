@@ -91,12 +91,12 @@ pub fn onbellekteki_liste(client: &Client) -> Option<Vec<OdaOzeti>> {
     Some(liste)
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", windows))]
 fn tepsi_guncelle(harita: &HashMap<String, OdaOzeti>) {
     // A muted room asks for attention only when it mentions me or I marked it (same rule as `dikkatIster` in odalar.svelte.ts).
     // Sessize alınan oda yalnızca benden bahsederse ya da ben işaretlediysem dikkat ister (odalar.svelte.ts'teki `dikkatIster` ile aynı kural).
     let dikkat = |o: &&OdaOzeti| !o.davet && !o.alan && (o.bahsedilme > 0 || o.isaretli || (!o.sessiz && o.okunmamis > 0));
-    crate::masaustu_linux::tepsi_okunmamis(harita.values().filter(dikkat).count());
+    crate::masaustu::tepsi_okunmamis(harita.values().filter(dikkat).count());
 }
 
 /// Registers `LatestEvents::listen_to_room` in a background task so the room-list publisher is NEVER blocked for seconds:
@@ -193,7 +193,7 @@ pub async fn odalari_yayinla(app: &AppHandle, client: &Client) {
         let mut kilit = SON_ODALAR.lock().unwrap_or_else(|e| e.into_inner());
         let ayni_kullanici = kilit.as_ref().is_some_and(|(s, _)| *s == kullanici);
         if !ayni_kullanici {
-            #[cfg(target_os = "linux")]
+            #[cfg(any(target_os = "linux", windows))]
             tepsi_guncelle(&yeni_harita);
             *kilit = Some((kullanici, yeni_harita));
             (true, None)
@@ -212,7 +212,7 @@ pub async fn odalari_yayinla(app: &AppHandle, client: &Client) {
             let silinen: Vec<String> = eski.keys().filter(|id| !yeni_harita.contains_key(*id)).cloned().collect();
             bitenler.extend(silinen.iter().cloned());
             *eski = yeni_harita;
-            #[cfg(target_os = "linux")]
+            #[cfg(any(target_os = "linux", windows))]
             tepsi_guncelle(eski);
             let f = (!guncellenen.is_empty() || !silinen.is_empty()).then_some(OdaListeFarki { guncellenen, silinen });
             (false, f)
@@ -335,7 +335,7 @@ pub(crate) async fn degisenleri_yayinla(app: &AppHandle, client: &Client, mut ki
         if guncellenen.is_empty() && silinen.is_empty() {
             None
         } else {
-            #[cfg(target_os = "linux")]
+            #[cfg(any(target_os = "linux", windows))]
             tepsi_guncelle(eski);
             Some(OdaListeFarki { guncellenen, silinen })
         }

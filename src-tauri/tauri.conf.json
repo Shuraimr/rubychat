@@ -17,6 +17,9 @@
       "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: medya: http://medya.localhost https://i.ytimg.com https://opengraph.githubassets.com https://static.klipy.com https://static1.klipy.com https://static2.klipy.com; connect-src 'self' ipc: http://ipc.localhost https://www.youtube.com https://api.github.com https://api.klipy.com; media-src 'self' blob: medya: http://medya.localhost https://static.klipy.com https://static1.klipy.com https://static2.klipy.com; frame-src https://www.youtube-nocookie.com https: ec: http://ec.localhost https://call.element.io"
     }
   },
+  "plugins": {
+    "deep-link": { "desktop": { "schemes": ["matrix"] } }
+  },
   "bundle": {
     "active": true,
     "targets": "all",

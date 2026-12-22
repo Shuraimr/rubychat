@@ -11,6 +11,10 @@ mod hata;
 mod kurulum_raporu;
 #[cfg(target_os = "linux")]
 mod masaustu_linux;
+#[cfg(any(target_os = "linux", windows))]
+mod masaustu_ortak;
+#[cfg(windows)]
+mod masaustu_windows;
 #[cfg(target_os = "linux")]
 mod tepsi_linux;
 mod arka_plan;
@@ -19,18 +23,35 @@ mod komutlar;
 mod matrix;
 mod medya;
 mod mp4_temizle;
+mod paket;
 #[cfg(target_os = "linux")]
 mod video_sikistir;
 mod tipler;
 
+// The desktop system calls, one name for both systems. · Masaüstünün sistem çağrıları, iki sistem için tek ad.
+#[cfg(target_os = "linux")]
+use masaustu_linux as masaustu;
+#[cfg(windows)]
+use masaustu_windows as masaustu;
 use tauri::Manager;
+
+/// Where Tauri keeps the app's data too; needed before there is an app to ask. · Tauri'nin uygulama verisini tuttuğu yer; soracak uygulama daha yokken gerekir.
+#[cfg(windows)]
+fn veri_tabani() -> Option<std::path::PathBuf> {
+    std::env::var_os("APPDATA").filter(|v| !v.is_empty()).map(Into::into)
+}
+
+#[cfg(not(any(windows, target_os = "android")))]
+fn veri_tabani() -> Option<std::path::PathBuf> {
+    match std::env::var_os("XDG_DATA_HOME") {
+        Some(v) if !v.is_empty() => Some(v.into()),
+        _ => Some(std::path::PathBuf::from(std::env::var_os("HOME").filter(|v| !v.is_empty())?).join(".local/share")),
+    }
+}
 
 #[cfg(not(target_os = "android"))]
 fn gunluk_dosyasi_ac() -> Option<std::fs::File> {
-    let taban = match std::env::var_os("XDG_DATA_HOME") {
-        Some(v) if !v.is_empty() => std::path::PathBuf::from(v),
-        _ => std::path::PathBuf::from(std::env::var_os("HOME").filter(|v| !v.is_empty())?).join(".local/share"),
-    };
+    let taban = veri_tabani()?;
     let klasor = taban.join(format!("dev.rubyyard.rubychat{}", profil_eki()));
     std::fs::create_dir_all(&klasor).ok()?;
     let yol = klasor.join("gunluk.txt");
@@ -131,8 +152,8 @@ pub fn run() {
         std::env::set_var("LC_NUMERIC", "C");
     }
     gunlukleri_baslat();
-    #[cfg(target_os = "linux")]
-    if !masaustu_linux::ilk_kopya_mi() {
+    #[cfg(any(target_os = "linux", windows))]
+    if !masaustu::ilk_kopya_mi() {
         return;
     }
     #[cfg(target_os = "android")]
@@ -163,14 +184,14 @@ pub fn run() {
             app.manage(durum);
             // Started by the autostart entry: hide the window before the main loop ever draws it.
             // Otomatik başlatma kaydıyla açıldı: pencereyi ana döngü onu hiç çizmeden gizle.
-            #[cfg(target_os = "linux")]
-            if std::env::args().any(|a| a == masaustu_linux::GIZLI_BASLAT) {
-                masaustu_linux::pencereyi_gizle(app.handle());
+            #[cfg(any(target_os = "linux", windows))]
+            if std::env::args().any(|a| a == masaustu::GIZLI_BASLAT) {
+                masaustu::pencereyi_gizle(app.handle());
             }
             // Desktop: restore the session while the webview is still starting. Android waits for the page (its keystore and TLS
             // glue want the activity up first).
             // Masaüstü: webview daha açılırken oturumu geri yükle. Android sayfayı bekler (keystore ve TLS bağları önce etkinliği ister).
-            #[cfg(target_os = "linux")]
+            #[cfg(any(target_os = "linux", windows))]
             {
                 let a = app.handle().clone();
                 tauri::async_runtime::spawn(async move {
@@ -181,22 +202,21 @@ pub fn run() {
             }
             // Linux: WebKitGTK ships WebRTC / media capture off; Element Call needs them. · Linux: WebKitGTK WebRTC / medya yakalamayı kapalı getirir; Element Call'un ihtiyacı var.
             #[cfg(target_os = "linux")]
-            {
-                matrix::ec::linux_medya_ac(app.handle());
-                masaustu_linux::dinle(app.handle());
-            }
+            matrix::ec::linux_medya_ac(app.handle());
+            #[cfg(any(target_os = "linux", windows))]
+            masaustu::dinle(app.handle());
             Ok(())
         })
-        // Closing the main window hides it while "run in the background" is on (masaustu_linux.rs). · "Arka planda çalış" açıkken ana pencereyi kapatmak onu gizler.
+        // Closing the main window hides it while "run in the background" is on (masaustu_ortak.rs). · "Arka planda çalış" açıkken ana pencereyi kapatmak onu gizler.
         .on_window_event(|pencere, olay| {
-            #[cfg(target_os = "linux")]
+            #[cfg(any(target_os = "linux", windows))]
             if let tauri::WindowEvent::CloseRequested { api, .. } = olay {
-                if pencere.label() == "main" && masaustu_linux::arka_planda_kal() {
+                if pencere.label() == "main" && masaustu::arka_planda_kal() {
                     api.prevent_close();
-                    masaustu_linux::pencereyi_gizle(pencere.app_handle());
+                    masaustu::pencereyi_gizle(pencere.app_handle());
                 }
             }
-            #[cfg(not(target_os = "linux"))]
+            #[cfg(not(any(target_os = "linux", windows)))]
             let _ = (pencere, olay);
         })
         .invoke_handler(tauri::generate_handler![
@@ -246,6 +266,7 @@ pub fn run() {
             komutlar::bildirim_izni_durumu,
             komutlar::bildirim_izni_iste,
             komutlar::bildirim_ayarlarini_ac,
+            komutlar::disarida_ac,
             komutlar::bildirim_bekleyen_oda,
             komutlar::bekleyen_baglantilari_al,
             komutlar::uygulama_arka_planda,

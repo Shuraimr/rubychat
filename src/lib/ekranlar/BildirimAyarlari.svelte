@@ -21,6 +21,7 @@
   import { hataCoz } from "../bilesenler/BosDurum.svelte";
   import Ikon from "../bilesenler/Ikon.svelte";
   import SilOnay from "../bilesenler/SilOnay.svelte";
+  import { masaustuWindows } from "../pano";
   import { arkaPlanAyarla, arkaPlanVar, bildirimIzni, bildirimIzniAc, pilAyariAc, pilMuafMi } from "../bildirim-sistem";
   import { bildirim } from "../durum/bildirim.svelte";
   import { gezinme } from "../durum/gezinme.svelte";
@@ -180,7 +181,7 @@
             </button>
           {/if}
         </div>
-        <p class="ay-not">{t(android ? "ayar.arkaPlanNot" : "ayar.arkaPlanNotMasaustu")}</p>
+        <p class="ay-not">{t(android ? "ayar.arkaPlanNot" : masaustuWindows ? "ayar.arkaPlanNotWindows" : "ayar.arkaPlanNotMasaustu")}</p>
       </section>
 
       {#if !android}

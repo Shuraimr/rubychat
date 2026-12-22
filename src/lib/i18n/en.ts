@@ -718,6 +718,7 @@ export const en: Record<Anahtar, string> = {
   "ayar.arkaPlanAltMasaustu": "Closing the window keeps rubychat in the background: messages sync, notifications arrive.",
   "ayar.acilistaBaslat": "Start at login",
   "ayar.acilistaBaslatAlt": "Starts in the background without a window when you turn on the computer.",
+  "ayar.arkaPlanNotWindows": "To quit completely, press Ctrl+Q, use the menu of the icon next to the clock, or the button below.",
   "ayar.arkaPlanNotMasaustu": "To quit completely, press Ctrl+Q or the button below. On GNOME you can also quit it from the background apps list.",
   "ayar.uygulamadanCik": "Quit rubychat",
   "ayar.pil": "Remove battery restriction",

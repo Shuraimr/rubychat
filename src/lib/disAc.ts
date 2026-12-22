@@ -2,10 +2,10 @@ import { invoke } from "@tauri-apps/api/core";
 import { baglantiTercihi, siteOf, type AcmaYolu } from "./durum/baglantiTercihi.svelte";
 
 // Opening a web address. On Android the native bridge (RubyBaglanti, MainActivity.kt) does it: a browser tab inside the app (Custom Tab, the
-// phone's own browser with its logins), the browser app itself, or one chosen app. Elsewhere tauri-plugin-opener. window.open does nothing
+// phone's own browser with its logins), the browser app itself, or one chosen app. Elsewhere the system's browser (`disarida_ac`, komutlar.rs). window.open does nothing
 // inside the Android WebView, so it is used only in a plain browser (development). A failure is thrown so the caller can say it.
 // Web adresi açma. Android'de yerel köprü (RubyBaglanti, MainActivity.kt) yapar: uygulamanın içinde tarayıcı sekmesi (Custom Tab; telefonun
-// kendi tarayıcısı, oturumlarıyla), tarayıcının kendisi ya da seçilen bir uygulama. Başka yerde tauri-plugin-opener. window.open Android
+// kendi tarayıcısı, oturumlarıyla), tarayıcının kendisi ya da seçilen bir uygulama. Başka yerde sistemin tarayıcısı (`disarida_ac`, komutlar.rs). window.open Android
 // WebView'da hiçbir şey yapmaz; yalnızca düz tarayıcıda (geliştirme) kullanılır. Hata fırlatılır, çağıran söyler.
 interface Kopru {
   ac(url: string, yol: string, renk: string): boolean;
@@ -53,7 +53,7 @@ export async function disariAc(url: string, yol?: AcmaYolu): Promise<void> {
     // A chosen app can be uninstalled later: fall back to the tab. · Seçilen uygulama sonradan kaldırılmış olabilir: sekmeye düş.
     if (k.ac(url, istenen, renk) || k.ac(url, "sekme", renk)) return;
   }
-  if ("__TAURI_INTERNALS__" in window) await invoke("plugin:opener|open_url", { url });
+  if ("__TAURI_INTERNALS__" in window) await invoke("disarida_ac", { url });
   else window.open(url, "_blank", "noopener,noreferrer");
 }
 

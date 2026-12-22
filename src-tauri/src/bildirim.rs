@@ -373,17 +373,17 @@ async fn sistem_bildirimi(client: &Client, oda: &Room, kart: Kart) {
             Err(e) => warn!("bildirim görevi çöktü: {e}"),
         }
     } else {
-        #[cfg(target_os = "linux")]
+        #[cfg(any(target_os = "linux", windows))]
         {
             let (gonderen_avatar, oda_avatar) = bildirim_avatarlari(client, oda, avatar).await;
             let simge = gonderen_avatar.or(oda_avatar);
             let (baslik, govde) = if oda_ad == gonderen_ad { (oda_ad, metin) } else { (oda_ad, format!("{gonderen_ad}: {metin}")) };
             let _ = tokio::task::spawn_blocking(move || {
-                crate::masaustu_linux::bildirim_goster(&oda_id, &baslik, &govde, simge.as_deref())
+                crate::masaustu::bildirim_goster(&oda_id, &baslik, &govde, simge.as_deref())
             })
             .await;
         }
-        #[cfg(not(target_os = "linux"))]
+        #[cfg(not(any(target_os = "linux", windows)))]
         let _ = avatar;
     }
 }
@@ -394,10 +394,10 @@ pub fn oda_acildi(oda_id: &str) {
     if cfg!(target_os = "android") {
         android_jni::bildirim_temizle(oda_id);
     }
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", windows))]
     {
         let oda = oda_id.to_owned();
-        tauri::async_runtime::spawn_blocking(move || crate::masaustu_linux::bildirim_temizle(&oda));
+        tauri::async_runtime::spawn_blocking(move || crate::masaustu::bildirim_temizle(&oda));
     }
 }
 
@@ -407,11 +407,14 @@ pub fn hepsini_temizle() {
     if cfg!(target_os = "android") {
         android_jni::bildirim_hepsini_temizle();
     }
-    #[cfg(target_os = "linux")]
-    tauri::async_runtime::spawn_blocking(crate::masaustu_linux::bildirim_hepsini_temizle);
+    #[cfg(any(target_os = "linux", windows))]
+    tauri::async_runtime::spawn_blocking(crate::masaustu::bildirim_hepsini_temizle);
 }
 
 pub fn izin_var() -> bool {
+    #[cfg(windows)]
+    return crate::masaustu::bildirim_izni();
+    #[cfg(not(windows))]
     if cfg!(target_os = "android") { android_jni::bildirim_izni_var() } else { true }
 }
 

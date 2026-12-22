@@ -6044,11 +6044,13 @@ dependencies = [
  "matrix-sdk-ui",
  "mime",
  "ndk-context",
+ "png",
  "rand 0.9.5",
  "rustls",
  "rustls-platform-verifier",
  "serde",
  "serde_json",
+ "sha2 0.10.9",
  "tantivy",
  "tauri",
  "tauri-build",
@@ -6060,6 +6062,7 @@ dependencies = [
  "tracing-subscriber",
  "url",
  "webkit2gtk",
+ "windows",
 ]
 
 [[package]]

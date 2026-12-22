@@ -1,7 +1,7 @@
 // In-app update store: checks GitHub Releases, handles Android unknown-sources permission and return resume,
-// streams download progress, verifies SHA-256 (in Rust) and triggers Android install or desktop Flatpak instructions.
+// streams download progress, verifies SHA-256 (in Rust), then installs (Android, AppImage, Windows) or shows the command (other Linux packages).
 // Uygulama içi güncelleme deposu: GitHub Releases'ı denetler, Android bilinmeyen kaynak izni ve dönüşünü yönetir,
-// indirme ilerlemesini izler, SHA-256 doğrulamasını (Rust'ta) bekler ve Android kurulumu ya da masaüstü Flatpak yönergesini açar.
+// indirme ilerlemesini izler, SHA-256 doğrulamasını (Rust'ta) bekler; sonra kurar (Android, AppImage, Windows) ya da komutu gösterir (öteki Linux paketleri).
 import type { UnlistenFn } from "@tauri-apps/api/event";
 import {
   guncellemeDenetle,
@@ -71,14 +71,19 @@ class Guncelleme {
   #denetim: Promise<void> | null = null;
   #elle = false;
 
-  /** True on Android; determines whether APK or Flatpak asset is selected. · Android'de true; APK veya Flatpak varlığı buna göre seçilir. */
+  /** Android asks for a permission first and has its own installer screen. · Android önce izin ister ve kendi yükleme ekranı vardır. */
   readonly android = androidPlatform();
+  /** The app replaces itself and opens again. · Uygulama kendini değiştirip yeniden açılır. */
+  yerineGecer = $derived(this.bilgi?.paket === "appimage" || this.bilgi?.paket === "kurucu");
+  /** Somebody else's package: only its maker can update it. · Başkasının paketi: yalnızca yapan güncelleyebilir. */
+  yabanci = $derived(this.bilgi?.paket === "diger");
+  kuruluyor = $state(false);
 
   /** Beta releases stay forced on as long as the running build itself is a prerelease (contains "-"). · Çalışan sürüm ön sürüm ("-") olduğu sürece beta kapatılamaz. */
   betaZorunlu = $derived(this.mevcutSurum.includes("-"));
 
   /** Downloadable asset for the current platform · Bu platform için indirilebilir sürüm varlığı */
-  varlik = $derived<Varlik | null>(this.bilgi?.yeni ? (this.android ? this.bilgi.yeni.apk : this.bilgi.yeni.flatpak) : null);
+  varlik = $derived<Varlik | null>(this.bilgi?.yeni?.dosya ?? null);
 
   async surumYukle() {
     if (this.mevcutSurum) return;
@@ -305,13 +310,17 @@ class Guncelleme {
     }
   }
 
-  async kurTekrar() {
-    if (!this.android || !this.indirilenYol) return;
+  /** Android: opens the installer again. Elsewhere the app closes here and the new version opens. · Android: yükleyiciyi yeniden açar. Başka yerde uygulama burada kapanır, yeni sürüm açılır. */
+  async kur() {
+    if (!(this.android || this.yerineGecer) || !this.indirilenYol || this.kuruluyor) return;
+    this.kuruluyor = true;
     try {
       await guncellemeKur(this.indirilenYol);
     } catch (e) {
       this.durum = "hata";
       this.hata = hataMetni(e);
+    } finally {
+      this.kuruluyor = false;
     }
   }
 
