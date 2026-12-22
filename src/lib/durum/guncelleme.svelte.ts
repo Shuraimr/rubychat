@@ -1,7 +1,7 @@
 // In-app update store: checks GitHub Releases, handles Android unknown-sources permission and return resume,
-// streams download progress, verifies SHA-256 (in Rust), then installs (Android, AppImage, Windows) or shows the command (other Linux packages).
+// streams download progress, verifies SHA-256 (in Rust), then installs. A command is shown only where the system gives the app no way to do it.
 // Uygulama içi güncelleme deposu: GitHub Releases'ı denetler, Android bilinmeyen kaynak izni ve dönüşünü yönetir,
-// indirme ilerlemesini izler, SHA-256 doğrulamasını (Rust'ta) bekler; sonra kurar (Android, AppImage, Windows) ya da komutu gösterir (öteki Linux paketleri).
+// indirme ilerlemesini izler, SHA-256 doğrulamasını (Rust'ta) bekler, sonra kurar. Komut yalnızca sistem uygulamaya başka yol bırakmazsa gösterilir.
 import type { UnlistenFn } from "@tauri-apps/api/event";
 import {
   guncellemeDenetle,
@@ -10,6 +10,7 @@ import {
   guncellemeIzinAc,
   guncellemeIzinVar,
   guncellemeKur,
+  guncellemePortaldan,
   uygulamaSurumu,
 } from "../api/komutlar";
 import { guncellemeIlerlemesiniDinle } from "../api/olaylar";
@@ -73,8 +74,13 @@ class Guncelleme {
 
   /** Android asks for a permission first and has its own installer screen. · Android önce izin ister ve kendi yükleme ekranı vardır. */
   readonly android = androidPlatform();
-  /** The app replaces itself and opens again. · Uygulama kendini değiştirip yeniden açılır. */
-  yerineGecer = $derived(this.bilgi?.paket === "appimage" || this.bilgi?.paket === "kurucu");
+  /** Flatpak installs from its own address; betas are not there, only on GitHub. · Flatpak kendi adresinden kurar; betalar orada değil, yalnızca GitHub'da. */
+  portaldan = $derived(this.bilgi?.paket === "flatpak" && !this.bilgi.yeni?.surum.includes("-"));
+  /** The system asks for the password in its own window. · Sistem parolayı kendi penceresinde sorar. */
+  parolali = $derived(this.bilgi?.paket === "deb" || this.bilgi?.paket === "rpm");
+  /** This system left the app no way to install: the command is shown. · Bu sistem uygulamaya kurma yolu bırakmadı: komut gösterilir. */
+  #yolYok = $state(false);
+  komutla = $derived(this.#yolYok || (this.bilgi?.paket === "flatpak" && !this.portaldan));
   /** Somebody else's package: only its maker can update it. · Başkasının paketi: yalnızca yapan güncelleyebilir. */
   yabanci = $derived(this.bilgi?.paket === "diger");
   kuruluyor = $state(false);
@@ -277,18 +283,24 @@ class Guncelleme {
     this.durum = "indiriliyor";
     this.hata = null;
     this.indirilenYol = null;
-    this.ilerleme = { indirilen: 0, toplam: v.boyut };
+    this.#yolYok = false;
+    this.ilerleme = { indirilen: 0, toplam: this.portaldan ? 100 : v.boyut };
 
     let dinlemeBirak: UnlistenFn | null = null;
     try {
       dinlemeBirak = await guncellemeIlerlemesiniDinle((o) => {
         const toplam = o.toplam > 0 ? o.toplam : v.boyut;
         this.ilerleme = { indirilen: o.indirilen, toplam };
-        if (toplam > 0 && o.indirilen >= toplam && this.durum === "indiriliyor") {
+        if (!this.portaldan && toplam > 0 && o.indirilen >= toplam && this.durum === "indiriliyor") {
           this.durum = "dogrulaniyor";
         }
       });
 
+      if (this.portaldan) {
+        this.#yolYok = (await guncellemePortaldan()) === "komutla";
+        this.durum = "hazir";
+        return;
+      }
       const yol = await guncellemeIndir(v.url, v.ad, v.sha256);
       this.indirilenYol = yol;
       this.durum = "hazir";
@@ -312,10 +324,11 @@ class Guncelleme {
 
   /** Android: opens the installer again. Elsewhere the app closes here and the new version opens. · Android: yükleyiciyi yeniden açar. Başka yerde uygulama burada kapanır, yeni sürüm açılır. */
   async kur() {
-    if (!(this.android || this.yerineGecer) || !this.indirilenYol || this.kuruluyor) return;
+    if (this.komutla || !(this.indirilenYol || this.portaldan) || this.kuruluyor) return;
     this.kuruluyor = true;
     try {
-      await guncellemeKur(this.indirilenYol);
+      // "vazgecildi": the button stays, for another try. · "vazgecildi": düğme yeniden denemek için durur.
+      this.#yolYok = (await guncellemeKur(this.indirilenYol ?? "")) === "komutla";
     } catch (e) {
       this.durum = "hata";
       this.hata = hataMetni(e);

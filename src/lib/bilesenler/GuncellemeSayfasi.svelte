@@ -97,9 +97,7 @@
   );
   const yuzde = $derived(Math.round(oran * 100));
 
-  const kurmaKomutu = $derived(
-    guncelleme.indirilenYol && guncelleme.bilgi?.komut ? `${guncelleme.bilgi.komut} ${kabukYol(guncelleme.indirilenYol)}` : "",
-  );
+  const kurmaKomutu = $derived((guncelleme.bilgi?.komut ?? "").replace("{dosya}", () => kabukYol(guncelleme.indirilenYol ?? "")));
 
   const sayfaBaslik = $derived.by(() => {
     switch (guncelleme.durum) {
@@ -187,11 +185,14 @@
           <div class="cubuk-dolgu" style:transform="scaleX({oran})"></div>
         </div>
         <div class="ilerleme-metin">
-          <span class="boyut">{#if toplamBayt > 0}{mbYaz(indirilenBayt)} / {mbYaz(toplamBayt)} MB{:else}{mbYaz(indirilenBayt)} MB{/if}</span>
+          <span class="boyut">{#if guncelleme.portaldan}{t("guncelleme.flatpakKuruyor")}{:else if toplamBayt > 0}{mbYaz(indirilenBayt)} / {mbYaz(toplamBayt)} MB{:else}{mbYaz(indirilenBayt)} MB{/if}</span>
           <span class="yuzde">%{yuzde}</span>
         </div>
       </div>
 
+      {#if guncelleme.portaldan}
+        <p class="kucuk-not">{t("guncelleme.flatpakSorabilir")}</p>
+      {:else}
       <ul class="durum-adimlar">
         {#if guncelleme.android}
           <li class="tamam"><span class="adim-isaret" aria-hidden="true"><Ikon ad="onay" boyut={18} /></span><span>{t("guncelleme.adimIzin")}</span></li>
@@ -210,14 +211,13 @@
         </li>
         <li>
           <span class="adim-isaret" aria-hidden="true"><span class="nokta-bekle"></span></span>
-          <span>{t(guncelleme.android ? "guncelleme.adimKur" : guncelleme.yerineGecer ? "guncelleme.adimYerineGec" : "guncelleme.adimHazirla")}</span>
+          <span>{t(guncelleme.android ? "guncelleme.adimKur" : guncelleme.komutla ? "guncelleme.adimHazirla" : "guncelleme.adimYerineGec")}</span>
         </li>
       </ul>
-
-      <p class="kucuk-not">{t("guncelleme.cikabilirsin")}</p>
+      {/if}
     {:else if guncelleme.durum === "hazir"}
-      {#if !guncelleme.android && !guncelleme.yerineGecer}
-        <p class="aciklama">{t("guncelleme.komutAciklama")}</p>
+      {#if guncelleme.komutla}
+        <p class="aciklama">{t(guncelleme.portaldan ? "guncelleme.adresAciklama" : guncelleme.parolali ? "guncelleme.parolasizAciklama" : "guncelleme.komutAciklama")}</p>
         {#if guncelleme.indirilenYol}
           <div class="dosya-satir">
             <span class="tamam-simge" aria-hidden="true"><Ikon ad="onay" boyut={20} /></span>
@@ -226,18 +226,18 @@
               <span class="sha-etiket">{t("guncelleme.shaEsles")}</span>
             </span>
           </div>
-          <div class="komut-kutu">
-            <code class="komut">{kurmaKomutu}</code>
-            <button class="buton tonlu kopya-dugme" type="button" onclick={() => void komutuKopyala()}>
-              <Ikon ad={kopyalandi ? "onay" : "kopya"} boyut={18} />
-              {kopyalandi ? t("guncelleme.kopyalandi") : t("guncelleme.kopyala")}
-            </button>
-          </div>
         {/if}
+        <div class="komut-kutu">
+          <code class="komut">{kurmaKomutu}</code>
+          <button class="buton tonlu kopya-dugme" type="button" onclick={() => void komutuKopyala()}>
+            <Ikon ad={kopyalandi ? "onay" : "kopya"} boyut={18} />
+            {kopyalandi ? t("guncelleme.kopyalandi") : t("guncelleme.kopyala")}
+          </button>
+        </div>
       {:else}
         <div class="kahraman">
           <span class="simge-kutu tamam" aria-hidden="true"><Ikon ad="onay" boyut={24} /></span>
-          <p class="aciklama">{t(guncelleme.android ? "guncelleme.androidHazirAciklama" : "guncelleme.yerineGecAciklama")}</p>
+          <p class="aciklama">{t(guncelleme.android ? "guncelleme.androidHazirAciklama" : guncelleme.portaldan ? "guncelleme.portalHazirAciklama" : guncelleme.parolali ? "guncelleme.parolaAciklama" : "guncelleme.yerineGecAciklama")}</p>
         </div>
       {/if}
     {:else if guncelleme.durum === "hata"}
@@ -278,7 +278,7 @@
       {:else if guncelleme.durum === "indiriliyor" || guncelleme.durum === "dogrulaniyor"}
         <button class="buton cizgili" type="button" onclick={() => guncelleme.iptal()}>{t("eylem.iptal")}</button>
       {:else if guncelleme.durum === "hazir"}
-        {#if !guncelleme.android && !guncelleme.yerineGecer}
+        {#if guncelleme.komutla}
           <div class="form-eylem">
             {#if guncelleme.indirilenYol}
               <button class="buton tonlu" type="button" onclick={() => void klasoruAc()}>
@@ -289,7 +289,7 @@
           </div>
         {:else}
           <button class="buton birincil" type="button" disabled={guncelleme.kuruluyor} onclick={() => void guncelleme.kur()}>
-            {#if guncelleme.kuruluyor}<span class="yuklenme" aria-hidden="true"></span>{/if}{t(guncelleme.android ? "guncelleme.yuklemeyiAc" : "guncelleme.kurYenidenAc")}
+            {#if guncelleme.kuruluyor}<span class="yuklenme" aria-hidden="true"></span>{/if}{t(guncelleme.android ? "guncelleme.yuklemeyiAc" : guncelleme.portaldan ? "guncelleme.yenidenAc" : "guncelleme.kurYenidenAc")}
           </button>
           <button class="buton cizgili" type="button" onclick={() => guncelleme.sayfaKapat()}>{t(guncelleme.android ? "eylem.tamam" : "guncelleme.sonra")}</button>
         {/if}

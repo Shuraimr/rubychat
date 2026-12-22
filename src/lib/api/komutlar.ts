@@ -52,6 +52,7 @@ import type {
   BulunanOda,
   KesifSayfasi,
   GuncellemeBilgisi,
+  KurmaSonucu,
   RaporSatiri,
   OlayBilgisi,
 } from "./tipler";
@@ -327,7 +328,9 @@ export const guncellemeIndir = (url: string, ad: string, sha256: string | null) 
 export const guncellemeIptal = () => cagir<void>("guncelleme_iptal");
 export const guncellemeIzinVar = () => cagir<boolean>("guncelleme_izin_var");
 export const guncellemeIzinAc = () => cagir<void>("guncelleme_izin_ac");
-export const guncellemeKur = (yol: string) => cagir<boolean>("guncelleme_kur", { yol });
+/** Flatpak only: installs from the package's own address, with the same progress event · Yalnızca Flatpak: paketin kendi adresinden kurar, ilerleme olayı aynı */
+export const guncellemePortaldan = () => cagir<KurmaSonucu>("guncelleme_portaldan");
+export const guncellemeKur = (yol: string) => cagir<KurmaSonucu>("guncelleme_kur", { yol });
 export const kurulumRaporu = () => cagir<RaporSatiri[]>("kurulum_raporu");
 export const kurulumDuzelt = (eylem: string) => cagir<void>("kurulum_duzelt", { eylem });
 /** Detailed metadata for a single message (`matrix/olay_bilgisi.rs`) · Tek bir mesajın ayrıntılı üstverisi */

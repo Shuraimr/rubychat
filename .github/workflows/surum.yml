@@ -1,8 +1,8 @@
-# Release: pushing a tag like v0.2.0 builds everything on GitHub and publishes the release: Android APK, Flatpak, and from paketler.yml
-# .deb, .rpm, .AppImage and the Windows installer.
+# Release: pushing a tag like v0.2.0 builds everything on GitHub and publishes the release: Android APK, and from paketler.yml Flatpak,
+# .deb, .rpm, .AppImage and the Windows installer. The Flatpak also goes to its update address on GitHub Pages (flatpak/depo.sh).
 # The in-app updater reads these releases and knows its own file by the end of its name (`dosya_sonu` in src-tauri/src/paket.rs): do not change them.
-# Sürüm: v0.2.0 gibi bir etiket push'lanınca her şey GitHub'da derlenir ve yayınlanır: Android APK, Flatpak ve paketler.yml'den
-# .deb, .rpm, .AppImage ile Windows kurucusu.
+# Sürüm: v0.2.0 gibi bir etiket push'lanınca her şey GitHub'da derlenir ve yayınlanır: Android APK ve paketler.yml'den Flatpak,
+# .deb, .rpm, .AppImage ile Windows kurucusu. Flatpak ayrıca GitHub Pages'teki güncelleme adresine gider (flatpak/depo.sh).
 # Uygulama içi güncelleyici bu sürümleri okur ve kendi dosyasını adının sonundan tanır (src-tauri/src/paket.rs `dosya_sonu`): değiştirme.
 #
 # The APK is signed with the SAME key as every earlier APK (repository secrets ANDROID_KEYSTORE_B64 / ANDROID_KEYSTORE_PASS):
@@ -60,47 +60,6 @@ jobs:
       - run: npm run check
       - run: npm run build
 
-  flatpak:
-    name: Masaüstü Flatpak (x86_64)
-    needs: denetle
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - uses: dtolnay/rust-toolchain@stable
-      - name: Flatpak ve GNOME SDK
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y flatpak
-          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-          flatpak install --user -y --noninteractive flathub org.gnome.Sdk//51 org.gnome.Platform//51 org.freedesktop.Sdk.Extension.llvm23//26.08
-      # Crates are cached between releases; derle.sh builds offline, so they are fetched once here.
-      # Crate'ler sürümler arasında önbellekte kalır; derle.sh çevrimdışı derler, bu yüzden burada bir kez indirilir.
-      - uses: actions/cache@v4
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            src-tauri/target/flatpak/hedef
-          key: flatpak-${{ hashFiles('src-tauri/Cargo.lock') }}
-          restore-keys: flatpak-
-      - run: cargo fetch --locked --manifest-path src-tauri/Cargo.toml
-      - run: npm ci
-      - name: Derle
-        env:
-          CARGO_BUILD_JOBS: 4
-        run: |
-          export RUST_BIN="$(rustc --print sysroot)/bin"
-          ./flatpak/derle.sh "$PWD/rubychat-${{ needs.denetle.outputs.surum }}-x86_64.flatpak"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: flatpak
-          path: rubychat-*-x86_64.flatpak
-          if-no-files-found: error
-
   apk:
     name: Android APK (arm64)
     needs: denetle
@@ -154,11 +113,36 @@ jobs:
     name: Öteki paketler
     needs: denetle
     uses: ./.github/workflows/paketler.yml
+    secrets: inherit
+
+  # Before the release itself: the moment the app sees the new version, its address must already have it. Betas stay on the release page.
+  # Sürümün kendisinden önce: uygulama yeni sürümü gördüğü an adresinde de bulunmalı. Betalar yalnızca sürüm sayfasında kalır.
+  adres:
+    name: Flatpak güncelleme adresi
+    needs: [denetle, apk, paketler]
+    if: github.ref_type == 'tag' && !contains(github.ref_name, '-')
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.adres.outputs.page_url }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: flatpak-adresi
+          path: site
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: adres
+        uses: actions/deploy-pages@v4
 
   yayinla:
     name: Sürümü yayınla
-    needs: [denetle, flatpak, apk, paketler]
-    if: github.ref_type == 'tag'
+    needs: [denetle, apk, paketler, adres]
+    if: ${{ !cancelled() && github.ref_type == 'tag' && needs.apk.result == 'success' && needs.paketler.result == 'success' && (needs.adres.result == 'success' || needs.adres.result == 'skipped') }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4

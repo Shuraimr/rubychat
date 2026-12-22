@@ -97,7 +97,7 @@
     </section>
   {:else}
     <form class="kart" onsubmit={gonder}>
-      <div class="maskot-yer"><Maskot poz={kimlikHatasi ? "hata" : "selam"} boyut={180} hale /></div>
+      <div class="maskot-yer"><Maskot poz={kimlikHatasi ? "hata" : "selam"} boyut={160} hale /></div>
       <h1>{t("giris.hosgeldin")}</h1>
       <p class="alt">{t("giris.hosgeldinAlt")}</p>
 
@@ -138,7 +138,8 @@
   /* Wide window: centred; auto margins never cut the top off in a short one. · Geniş pencere: ortalı; kısa pencerede üst kesilmez. */
   @media (min-width: 700px) { .kart { margin-block: auto; } }
   .kart.merkez { align-items: center; text-align: center; padding-top: 48px; }
-  .maskot-yer { display: flex; justify-content: center; padding: 8px 0 4px; }
+  /* The halo reaches 12% beyond the mascot's box. · Hale, maskotun kutusunu %12 aşar. */
+  .maskot-yer { display: flex; justify-content: center; padding: 20px 0 16px; }
   h1 { font-size: 1.5rem; line-height: 1.25; font-weight: 600; }
   .alt { font-size: .9375rem; color: var(--yazi-2); }
   /* Floating label: the label sits inside the box and floats up when the field has text or focus (placeholder=" " trick). */

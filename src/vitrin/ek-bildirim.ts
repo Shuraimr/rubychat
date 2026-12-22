@@ -1,7 +1,7 @@
 // Preview: notices. `&bildirim` lets a few messages and a mention arrive, `&guncelleme` offers a newer version (`=hata`: the check fails),
-// `&paket=deb|rpm|appimage|kurucu|diger` as that kind of installation.
+// `&paket=deb|rpm|appimage|kurucu|diger` as that kind of installation, `&kur=komutla|vazgecildi`: how installing it ends.
 // Vitrin: bildirimler. `&bildirim` birkaç mesaj ve bir bahsetme getirir, `&guncelleme` daha yeni bir sürüm sunar (`=hata`: denetim başarısız olur),
-// `&paket=deb|rpm|appimage|kurucu|diger` o kurulum türündeymiş gibi.
+// `&paket=deb|rpm|appimage|kurucu|diger` o kurulum türündeymiş gibi, `&kur=komutla|vazgecildi`: kurulumun nasıl biteceği.
 import type { GuncellemeBilgisi, OdaListeFarki, PaketTuru, UygulamaIciBildirim, YayimlananSurum } from "../lib/api/tipler";
 import type { VitrinVerisi } from "./veri";
 
@@ -9,7 +9,11 @@ const adres = new URLSearchParams(location.search);
 
 const NOTLAR = "## Yenilikler\n- Odaya **katılanlar ve ayrılanlar** sohbette görünür\n- Eski mesajlar kaydırırken beklemeden gelir\n- Kısa adres: `#kitap-kulubu`\n\n## Düzeltmeler\n- Davet kabul edilince oda hemen açılır";
 
-const KOMUTLAR: Partial<Record<PaketTuru, string>> = { flatpak: "flatpak install --user --bundle", deb: "sudo apt install", rpm: "sudo dnf install" };
+const KOMUTLAR: Partial<Record<PaketTuru, string>> = {
+  flatpak: "flatpak install --user --reinstall https://shuraimr.github.io/rubychat/rubychat.flatpakref",
+  deb: "sudo apt install {dosya}",
+  rpm: "sudo dnf install {dosya}",
+};
 const paket = (adres.get("paket") ?? "flatpak") as PaketTuru;
 
 function surum(ad: string): YayimlananSurum {
@@ -21,6 +25,14 @@ export async function vitrinGuncelleme(mevcut: string): Promise<GuncellemeBilgis
   const kip = adres.get("guncelleme");
   if (kip === "hata") throw { tur: "ag", mesaj: "GitHub HTTP 503" };
   return { mevcut, yeni: kip === null ? null : surum(mevcut.replace(/\d+$/, (n) => String(+n + 1))), kurulu: surum(mevcut), paket, komut: KOMUTLAR[paket] ?? null };
+}
+
+export async function vitrinKurulum(ilerlemeli: boolean, bildir: (yuzde: number) => void): Promise<string> {
+  for (let y = 0; y <= 100; y += 20) {
+    if (ilerlemeli) bildir(y);
+    await new Promise((r) => setTimeout(r, 400));
+  }
+  return adres.get("kur") ?? "tamam";
 }
 
 /** Each message comes the way the backend sends it: the notice first, the list's new count a moment later. · Her mesaj arka ucun yolladığı gibi gelir: önce bildirim, az sonra listedeki yeni sayı. */

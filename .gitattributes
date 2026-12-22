@@ -1,0 +1,4 @@
+# Windows machines would otherwise get these with their own line endings, and no shell can read them then.
+# Yoksa Windows makineleri bunları kendi satır sonlarıyla alır ve hiçbir kabuk okuyamaz.
+*.sh text eol=lf
+*.policy text eol=lf

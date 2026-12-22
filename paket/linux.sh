@@ -30,6 +30,9 @@ for b in 32 64 128; do install -Dm644 "src-tauri/icons/${b}x${b}.png" "$kok/usr/
 install -Dm644 src-tauri/icons/128x128@2x.png "$kok/usr/share/icons/hicolor/256x256/apps/$KIMLIK.png"
 install -Dm644 src-tauri/icons/icon.png "$kok/usr/share/icons/hicolor/512x512/apps/$KIMLIK.png"
 desktop-file-validate "$kok/usr/share/applications/$KIMLIK.desktop"
+# The app updates itself with these two: the system asks for the password, the small program installs. · Uygulama kendini bu ikisiyle günceller: sistem parolayı sorar, küçük program kurar.
+install -Dm755 paket/kur.sh "$kok/usr/lib/rubychat/kur"
+install -Dm644 paket/$KIMLIK.policy "$kok/usr/share/polkit-1/actions/$KIMLIK.policy"
 OZET="Encrypted chat on the Matrix network"
 ACIKLAMA="rubychat is a chat client for the Matrix network with end-to-end encryption, spaces, polls, stickers and group calls."
 
@@ -50,7 +53,7 @@ Architecture: amd64
 Maintainer: rubyyard <noreply@github.com>
 Installed-Size: $(du -sk --exclude=DEBIAN "$d" | cut -f1)
 Depends: $bagli, libpulse0
-Recommends: gstreamer1.0-plugins-good, gstreamer1.0-plugins-bad, gstreamer1.0-plugins-ugly, gstreamer1.0-libav, gnome-keyring | libkf6wallet-bin | kwallet6 | libkf5wallet-bin | keepassxc
+Recommends: pkexec | policykit-1, gstreamer1.0-plugins-good, gstreamer1.0-plugins-bad, gstreamer1.0-plugins-ugly, gstreamer1.0-libav, gnome-keyring | libkf6wallet-bin | kwallet6 | libkf5wallet-bin | keepassxc
 Section: net
 Priority: optional
 Homepage: https://github.com/Shuraimr/rubychat
@@ -78,6 +81,7 @@ Summary: $OZET
 License: AGPL-3.0-or-later
 URL: https://github.com/Shuraimr/rubychat
 Requires: libpulse.so.0()(64bit)
+Recommends: /usr/bin/pkexec
 Recommends: gstreamer1-plugins-good
 Recommends: gstreamer1-plugins-bad-free
 Recommends: gstreamer1-plugin-openh264
@@ -96,6 +100,7 @@ cp -a $r/. %{buildroot}/
 /usr/lib/rubychat
 /usr/share/applications/$KIMLIK.desktop
 /usr/share/metainfo/$KIMLIK.metainfo.xml
+/usr/share/polkit-1/actions/$KIMLIK.policy
 /usr/share/icons/hicolor/*/apps/$KIMLIK.png
 %license /usr/share/licenses/rubychat/LICENSE
 EOF

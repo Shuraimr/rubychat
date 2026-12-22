@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Installs one package on a clean system the way a person would, opens rubychat on X11 and on Wayland and takes a picture of each.
+# Then the package's own installer (paket/kur.sh) puts a later file in, as an update from inside the app does.
 # Fails when a library is missing, the program ends by itself or the window stays blank.
 # Bir paketi temiz bir sisteme insanların yaptığı gibi kurar, rubychat'i X11'de ve Wayland'da açıp birer görüntü alır.
+# Sonra paketin kendi kurucusu (paket/kur.sh), uygulamanın içinden gelen güncellemedeki gibi yeni bir dosya kurar.
 # Kitaplık eksikse, program kendiliğinden kapanırsa ya da pencere boş kalırsa hata verir.
 #
 #   paket/dene-linux.sh <package · paket> <folder for pictures · görüntü klasörü>
@@ -38,7 +40,7 @@ case "$PAKET" in
     iyi "paket kuruldu"
     program=/usr/bin/rubychat
     eksik=$(ldd "$program" | grep "not found"); [ -z "$eksik" ] && iyi "bütün kitaplıklar yerinde" || kotu "eksik kitaplık: $eksik"
-    for f in /usr/share/applications/dev.rubyyard.rubychat.desktop /usr/lib/rubychat/paket; do [ -s "$f" ] || kotu "yok: $f"; done
+    for f in /usr/share/applications/dev.rubyyard.rubychat.desktop /usr/lib/rubychat/paket /usr/lib/rubychat/kur /usr/share/polkit-1/actions/dev.rubyyard.rubychat.policy; do [ -s "$f" ] || kotu "yok: $f"; done
     ;;
 esac
 
@@ -79,6 +81,17 @@ if [ ! -S $XDG_RUNTIME_DIR/wl-deneme ]; then
 fi
 if [ -S $XDG_RUNTIME_DIR/wl-deneme ]; then unset DISPLAY; WAYLAND_DISPLAY=wl-deneme GDK_BACKEND=wayland ac wayland
 else kotu "deneme için Wayland açılamadı"; tail -5 "$CIKTI/weston.log"; fi
+
+# ---- The update's last step, as root · Güncellemenin son adımı, root olarak ----
+case "$PAKET" in *.AppImage) ;; *)
+  cp /usr/lib/rubychat/kur /tmp/kur
+  ozet=$(sha256sum "$PAKET" | cut -d' ' -f1)
+  # Taken out first: the same version would count as already there. · Önce kaldırılır: aynı sürüm zaten kurulu sayılırdı.
+  if command -v apt-get >/dev/null; then apt-get remove -yq rubychat; elif command -v dnf >/dev/null; then dnf remove -yq rubychat; else zypper --non-interactive remove rubychat; fi > /dev/null 2>&1
+  [ -e /usr/bin/rubychat ] && kotu "paket kaldırılamadı"
+  /tmp/kur "$PAKET" "${ozet%?}x" > "$CIKTI/guncelle.log" 2>&1; [ $? = 65 ] && [ ! -e /usr/bin/rubychat ] && iyi "özeti tutmayan dosyayı kurmuyor" || kotu "özeti tutmayan dosya kuruldu"
+  if /tmp/kur "$PAKET" "$ozet" > "$CIKTI/guncelle.log" 2>&1 && [ -x /usr/bin/rubychat ]; then iyi "güncellemeyi kuruyor"; else kotu "güncelleme kurulamadı"; tail -20 "$CIKTI/guncelle.log"; fi
+;; esac
 
 [ $hata = 0 ] && echo "== tamam" || echo "== HATA VAR"
 exit $hata

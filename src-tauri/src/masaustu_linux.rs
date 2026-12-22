@@ -7,7 +7,11 @@
 //!  - sistem bildirimleri: Flatpak masaüstü portalıyla (ek izin istemez), öteki paketler doğrudan bildirim servisine: portal,
 //!    korumalı alanda olmayan programın hangi uygulama olduğunu bilemez.
 
-use std::{collections::BTreeMap, sync::Mutex};
+use std::{
+    collections::BTreeMap,
+    sync::Mutex,
+    time::{Duration, Instant},
+};
 
 use gtk::gdk_pixbuf::Pixbuf;
 use tauri::AppHandle;
@@ -33,6 +37,11 @@ const PORTAL_BILDIRIM: &str = "org.freedesktop.portal.Notification";
 /// The notification service itself · Bildirim servisinin kendisi
 const SERVIS: &str = "org.freedesktop.Notifications";
 const SERVIS_YOL: &str = "/org/freedesktop/Notifications";
+
+/// Given to the copy that an update opens: the old one is still closing, so wait for it instead of handing over to it.
+/// Güncellemenin açtığı kopyaya verilir: eskisi hâlâ kapanıyordur; işi ona devretme, gitmesini bekle.
+pub const YENIDEN: &str = "--yeniden";
+const YENIDEN_BEKLE: Duration = Duration::from_secs(20);
 
 const PENCERE_XML: &str = r#"
 <node>
@@ -72,18 +81,28 @@ pub fn ilk_kopya_mi() -> bool {
     };
     // 4 = do not wait in the queue; the answer 3 = somebody else owns the name. · 4 = sırada bekleme; 3 yanıtı = ad başkasında.
     let istek = (ad(), 4u32).to_variant();
-    let yanit = yol.call_sync(
-        Some("org.freedesktop.DBus"),
-        "/org/freedesktop/DBus",
-        "org.freedesktop.DBus",
-        "RequestName",
-        Some(&istek),
-        None,
-        DBusCallFlags::NONE,
-        3000,
-        Cancellable::NONE,
-    );
-    let sahip_baska = matches!(yanit, Ok(v) if v.child_value(0).get::<u32>() == Some(3));
+    let ad_iste = || {
+        let yanit = yol.call_sync(
+            Some("org.freedesktop.DBus"),
+            "/org/freedesktop/DBus",
+            "org.freedesktop.DBus",
+            "RequestName",
+            Some(&istek),
+            None,
+            DBusCallFlags::NONE,
+            3000,
+            Cancellable::NONE,
+        );
+        matches!(yanit, Ok(v) if v.child_value(0).get::<u32>() == Some(3))
+    };
+    let mut sahip_baska = ad_iste();
+    if sahip_baska && std::env::args().any(|a| a == YENIDEN) {
+        let son = Instant::now() + YENIDEN_BEKLE;
+        while sahip_baska && Instant::now() < son {
+            std::thread::sleep(Duration::from_millis(200));
+            sahip_baska = ad_iste();
+        }
+    }
     if sahip_baska {
         // Direct method call to our well-known name instead of a broadcast signal: Flatpak's xdg-dbus-proxy drops peer signals
         // from another unique name, while calls to our own app-id name are always allowed.

@@ -30,7 +30,7 @@ import { ekOda2VeriHazirla, ekOda2YazanlariYayinla } from "./ek-oda2";
 import { ekListeCanliBaslat, ekListeOdaSirala, ekListeVeriHazirla } from "./ek-liste";
 import { vitrinAyarlarHataDenetle } from "./ek-ayarlar";
 import { odaKomut, odaSistemiKur } from "./ek-odalar";
-import { bildirimYolla, vitrinGuncelleme } from "./ek-bildirim";
+import { bildirimYolla, vitrinGuncelleme, vitrinKurulum } from "./ek-bildirim";
 
 /** `&surum=0.2.0-beta.1` shows the app as that version. · `&surum=0.2.0-beta.1` uygulamayı o sürümmüş gibi gösterir. */
 const SURUM = new URLSearchParams(location.search).get("surum") ?? "0.1.1";
@@ -1049,8 +1049,10 @@ function isleyici(komut: string, payload?: InvokeArgs): unknown {
       return vitrinAramaKipi !== null;
     case "pano_yaz":
     case "guncelleme_izin_var":
-    case "guncelleme_kur":
       return false;
+    case "guncelleme_portaldan":
+    case "guncelleme_kur":
+      return vitrinKurulum(komut === "guncelleme_portaldan", (y) => void emit("guncelleme-ilerleme", { indirilen: y, toplam: 100 }));
     case "yerel_arama_kare": {
       if (!vitrinAramaKipi) return new ArrayBuffer(0);
       const sonra = typeof arg.sonra === "number" ? arg.sonra : 0;

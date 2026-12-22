@@ -9,6 +9,8 @@ mod dil;
 mod durum;
 mod gizli_depo;
 mod guncelleme;
+#[cfg(target_os = "linux")]
+mod guncelleme_flatpak;
 mod hata;
 mod kurulum_raporu;
 #[cfg(target_os = "linux")]
@@ -154,6 +156,10 @@ pub fn run() {
         std::env::set_var("LC_NUMERIC", "C");
     }
     gunlukleri_baslat();
+    #[cfg(target_os = "linux")]
+    if paket::flatpak_mi() && std::env::args().any(|a| a == "--guncelle") {
+        std::process::exit(guncelleme_flatpak::komut_satirindan());
+    }
     #[cfg(any(target_os = "linux", windows))]
     if !masaustu::ilk_kopya_mi() {
         return;
@@ -384,6 +390,7 @@ pub fn run() {
             guncelleme::guncelleme_izin_var,
             guncelleme::guncelleme_izin_ac,
             guncelleme::guncelleme_kur,
+            guncelleme::guncelleme_portaldan,
             kurulum_raporu::kurulum_raporu,
             kurulum_raporu::kurulum_duzelt,
             matrix::olay_bilgisi::olay_bilgisi,

@@ -46,23 +46,19 @@ impl Paket {
         }
     }
 
-    /// The command that installs a downloaded file; the UI adds the path. None = the app does it itself, or there is no command.
-    /// İndirilen dosyayı kuran komut; yolu arayüz ekler. None = uygulama kendisi yapar ya da komut yok.
-    pub fn kurma_komutu(self) -> Option<&'static str> {
+    /// The way out when the app cannot install the update itself (no password window, no portal); the UI puts the file's path in `{dosya}`.
+    /// Uygulama güncellemeyi kendisi kuramazsa (parola penceresi ya da portal yoksa) çıkış yolu; arayüz `{dosya}` yerine dosyanın yolunu koyar.
+    pub fn kurma_komutu(self, on_surum: bool) -> Option<&'static str> {
         match self {
-            Paket::Flatpak => Some("flatpak install --user --bundle"),
-            Paket::Deb => Some("sudo apt install"),
-            Paket::Rpm if suse_mi() => Some("sudo zypper install --allow-unsigned-rpm"),
-            Paket::Rpm => Some("sudo dnf install"),
+            // Betas are not at the address, only on GitHub. From the address once, and every later update comes by itself.
+            // Betalar adreste değil, yalnızca GitHub'da. Adresten bir kez kurulunca sonraki güncellemeler kendiliğinden gelir.
+            Paket::Flatpak if on_surum => Some("flatpak install --user --bundle {dosya}"),
+            Paket::Flatpak => Some("flatpak install --user --reinstall https://shuraimr.github.io/rubychat/rubychat.flatpakref"),
+            Paket::Deb => Some("sudo apt install {dosya}"),
+            Paket::Rpm if suse_mi() => Some("sudo zypper install --allow-unsigned-rpm {dosya}"),
+            Paket::Rpm => Some("sudo dnf install {dosya}"),
             _ => None,
         }
-    }
-}
-
-impl Paket {
-    /// Does the app install the update itself? · Güncellemeyi uygulama kendisi mi kurar?
-    pub fn kendi_kurar(self) -> bool {
-        matches!(self, Paket::Apk | Paket::AppImage | Paket::Kurucu)
     }
 }
 

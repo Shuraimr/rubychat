@@ -35,6 +35,8 @@ function SayfaHazir { try { [bool]((Invoke-RestMethod http://127.0.0.1:9222/json
 
 try { Set-DisplayResolution -Width 1600 -Height 900 -Force -ErrorAction Stop } catch { Write-Host "çözünürlük değişmedi: $_" }
 Get-Process | Where-Object { $_.MainWindowTitle } | ForEach-Object { Write-Host "açık pencere: $($_.ProcessName) · $($_.MainWindowTitle)" }
+# WSL greets us with a window of its own. · WSL bizi kendi penceresiyle karşılıyor.
+Get-Process wslsettings -ErrorAction SilentlyContinue | Stop-Process -Force
 (New-Object -ComObject Shell.Application).MinimizeAll()
 
 $film = $null
