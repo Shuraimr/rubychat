@@ -41,8 +41,11 @@ jobs:
         env:
           DEBIAN_FRONTEND: noninteractive
         run: |
+          printf 'Acquire::Retries "5";\nAcquire::http::Timeout "30";\n' > /etc/apt/apt.conf.d/80sabir
           apt-get update -q
-          apt-get install -yq --no-install-recommends ca-certificates curl git file xz-utils zstd unzip build-essential cmake pkg-config dpkg-dev rpm desktop-file-utils xdg-utils \
+          # The indicator library is only for Tauri's packer, which looks for it because the Windows version uses its tray icon.
+          # Gösterge kitaplığı yalnızca Tauri'nin paketleyicisi için: Windows sürümü onun tepsi simgesini kullandığından onu arar.
+          apt-get install -yq --no-install-recommends libayatana-appindicator3-dev ca-certificates curl git file xz-utils zstd unzip build-essential cmake pkg-config dpkg-dev rpm desktop-file-utils xdg-utils \
             libwebkit2gtk-4.1-dev libgtk-3-dev libsoup-3.0-dev librsvg2-dev libdbus-1-dev libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev libva-dev \
             gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-plugins-ugly gstreamer1.0-libav gstreamer1.0-pulseaudio gstreamer1.0-gl
           # libwebrtc needs a clang newer than the one in this Ubuntu. · libwebrtc bu Ubuntu'dakinden yeni bir clang ister.
@@ -55,17 +58,31 @@ jobs:
         with:
           node-version: 22
       - uses: dtolnay/rust-toolchain@stable
-      - uses: actions/cache@v4
+      # Kept even when a package fails, as below for Windows · Aşağıdaki Windows'taki gibi, paket çıkmasa da saklanır
+      - uses: actions/cache/restore@v4
+        id: onbellek
         with:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
-            src-tauri/target/release
-            !src-tauri/target/release/bundle
+            src-tauri/target/release/deps
+            src-tauri/target/release/build
+            src-tauri/target/release/.fingerprint
           key: paket-linux-${{ hashFiles('src-tauri/Cargo.lock') }}
           restore-keys: paket-linux-
       - run: npm ci
-      - run: paket/linux.sh cikti
+      - id: derle
+        run: paket/linux.sh cikti
+      - uses: actions/cache/save@v4
+        if: ${{ !cancelled() && steps.derle.outcome != 'skipped' && steps.onbellek.outputs.cache-hit != 'true' }}
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            src-tauri/target/release/deps
+            src-tauri/target/release/build
+            src-tauri/target/release/.fingerprint
+          key: paket-linux-${{ hashFiles('src-tauri/Cargo.lock') }}
       - uses: actions/upload-artifact@v4
         with:
           name: linux-paketleri
