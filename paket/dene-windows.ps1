@@ -31,6 +31,21 @@ function Bekle([scriptblock]$ne, [int]$sn = 60) {
   return $false
 }
 function Kopyalar { @(Get-Process rubychat -ErrorAction SilentlyContinue) }
+# Looked up by its title: tao keeps an invisible helper window that Windows counts as visible, so MainWindowHandle is never empty.
+# Başlığıyla aranır: tao'nun Windows'a göre "görünür" sayılan görünmez bir yardımcı penceresi var, MainWindowHandle bu yüzden hiç boş kalmaz.
+Add-Type -Namespace Deneme -Name Win -MemberDefinition @'
+[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string sinif, string baslik);
+[DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr p);
+[DllImport("user32.dll")] public static extern bool PostMessage(IntPtr p, uint ileti, IntPtr w, IntPtr l);
+[DllImport("user32.dll")] public static extern void keybd_event(byte tus, byte tarama, uint bayrak, UIntPtr ek);
+'@
+function Pencere($baslik = 'rubychat') { [Deneme.Win]::FindWindow([NullString]::Value, $baslik) }
+function Gorunuyor { $p = Pencere; $p -ne [IntPtr]::Zero -and [Deneme.Win]::IsWindowVisible($p) }
+function Kapat($baslik = 'rubychat') { $p = Pencere $baslik; if ($p -ne [IntPtr]::Zero) { [void][Deneme.Win]::PostMessage($p, 0x10, [IntPtr]::Zero, [IntPtr]::Zero) } }
+function Tus([byte[]]$tuslar) {
+  foreach ($t in $tuslar) { [Deneme.Win]::keybd_event($t, 0, 0, [UIntPtr]::Zero) }
+  [array]::Reverse($tuslar); foreach ($t in $tuslar) { [Deneme.Win]::keybd_event($t, 0, 2, [UIntPtr]::Zero) }
+}
 function Sayfa($asama, $m) { node "$PSScriptRoot\dene-sayfa.mjs" $Cikti $asama $Sunucu; Bak ($LASTEXITCODE -eq 0) $m }
 function SayfaHazir { try { [bool]((Invoke-RestMethod http://127.0.0.1:9222/json/list -TimeoutSec 2) | Where-Object type -eq page) } catch { $false } }
 
@@ -48,6 +63,7 @@ if ($Sunucu) {
 }
 # WSL greets us with a window of its own. · WSL bizi kendi penceresiyle karşılıyor.
 Get-Process wslsettings -ErrorAction SilentlyContinue | Stop-Process -Force
+Kapat 'System Properties'
 (New-Object -ComObject Shell.Application).MinimizeAll()
 
 $film = $null
@@ -84,7 +100,7 @@ try {
   $env:RUST_BACKTRACE = '1'
   $bas = Get-Date
   $p = Start-Process $program -PassThru
-  Bak (Bekle { (Kopyalar | Where-Object MainWindowHandle).Count -gt 0 }) 'pencere açıldı'
+  Bak (Bekle { Gorunuyor }) 'pencere açıldı'
   $hazir = Bekle { SayfaHazir }
   Bak $hazir 'sayfa yüklendi'
   if (-not $hazir) {
@@ -107,21 +123,23 @@ try {
 
   # ---- Closing the window keeps it next to the clock; without an account there is nothing to wait for and it ends ----
   # ---- Pencereyi kapatınca saatin yanında kalır; hesap yoksa bekleyecek bir şey de yoktur, kapanır ----
-  Kopyalar | ForEach-Object { [void]$_.CloseMainWindow() }
+  Kapat
   Start-Sleep 3
   if ($girdi) { Bak ((Kopyalar).Count -eq 1) 'pencere kapanınca arka planda kalıyor' } else { Bak ((Kopyalar).Count -eq 0) 'hesap yokken kapatınca bitiyor' }
-  Bak (-not (Kopyalar | Where-Object MainWindowHandle)) 'pencere gizlendi'
+  Bak (-not (Gorunuyor)) 'pencere gizlendi'
   Cek '6-arka-plan'
-  if ($girdi) { node "$PSScriptRoot\dene-sayfa.mjs" $Cikti yaz $Sunucu; Start-Sleep 3; Cek '6-bildirim' }
-  Start-Process $program; Start-Sleep 3
-  Bak ([bool](Kopyalar | Where-Object MainWindowHandle)) 'yeniden açınca aynı pencere geliyor'
-  Cek '7-geri-geldi'
+  if ($girdi) { node "$PSScriptRoot\dene-sayfa.mjs" $Cikti yaz $Sunucu; Start-Sleep 3
+    # This machine is on "do not disturb": the notification waits in the centre (Win+N). · Bu makine "rahatsız etme"de: bildirim merkezde bekler (Win+N).
+    Tus 0x5B, 0x4E; Start-Sleep 3; Cek '6-bildirim'; Tus 0x1B; Start-Sleep 1 }
+  Start-Process $program
+  Bak (Bekle { Gorunuyor } 15) 'yeniden açınca aynı pencere geliyor'
+  Start-Sleep 2; Cek '7-geri-geldi'
 
   # ---- Installing over a running copy, as an update does · Çalışan kopyanın üstüne kurmak, güncellemenin yaptığı gibi ----
   $eski = (Kopyalar)[0].Id
   $k = Start-Process $Kurucu -ArgumentList '/P', '/R', '/UPDATE' -PassThru
   Bak ($k.WaitForExit(180000) -and $k.ExitCode -eq 0) 'güncelleme kuruldu' "(çıkış kodu $($k.ExitCode))"
-  Bak (Bekle { $y = Kopyalar; $y.Count -eq 1 -and $y[0].Id -ne $eski -and $y[0].MainWindowHandle -ne 0 } 40) 'güncellemeden sonra kendiliğinden açıldı'
+  Bak (Bekle { $y = Kopyalar; $y.Count -eq 1 -and $y[0].Id -ne $eski -and (Gorunuyor) } 40) 'güncellemeden sonra kendiliğinden açıldı'
   if ($girdi -and (Bekle { SayfaHazir })) { Sayfa 'yeniden' 'güncellemeden sonra oturum' }
   Start-Sleep 3; Cek '8-guncelleme-sonrasi'
 

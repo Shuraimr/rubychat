@@ -79,6 +79,13 @@ if (asama === "acilis") {
   const g = await komut("guncelleme_denetle", { beta: false });
   bak(g.tamam?.paket === "kurucu", "güncelleyici Windows kurucusunu arıyor", JSON.stringify(g));
   await calistir(`document.querySelector(".tur-kap .gec")?.click()`);
+  // The setup report follows the tour once; a person reads it and presses "Done". · Kurulum raporu turun ardından bir kez açılır; insan okuyup "Tamam"a basar.
+  const bitti = ".rapor .altlik .birincil";
+  bak(await bekle(`document.querySelector("${bitti}")`, 15), "kurulum raporu açılıyor", await ekran());
+  await uyu(1500);
+  await cek("sayfa-0-rapor");
+  await calistir(`document.querySelector("${bitti}")?.click()`);
+  bak(await bekle(`!document.querySelector("${bitti}")`, 5), "rapor kapanıyor");
   bak(await bekle(`document.querySelector("form.kart input[autocomplete=username]")`, 10), "giriş ekranı geliyor", await ekran());
   await uyu(800);
 }
