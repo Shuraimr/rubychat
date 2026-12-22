@@ -109,6 +109,12 @@ pub fn calisma_suresi_ms() -> u128 {
     BASLANGIC.get().map(|b| b.elapsed().as_millis()).unwrap_or(0)
 }
 
+/// tauri.conf.json and the built interface, compiled in. In one place because the real-server test starts the app too (matrix/gercek_sunucu.rs).
+/// tauri.conf.json ve derlenmiş arayüz, ikiliye gömülü. Tek yerde; çünkü gerçek sunucu denemesi de uygulamayı başlatır (matrix/gercek_sunucu.rs).
+fn baglam() -> tauri::Context {
+    tauri::generate_context!()
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     BASLANGIC.get_or_init(std::time::Instant::now);
@@ -208,11 +214,14 @@ pub fn run() {
             komutlar::odayi_ac,
             komutlar::odayi_kapat,
             komutlar::geri_sayfala,
+            komutlar::ileri_sayfala,
+            komutlar::canliya_don,
             komutlar::mesaj_ara,
             komutlar::dizin_durumu,
             komutlar::olaya_git,
             komutlar::mesaj_gonder,
             komutlar::okundu_isaretle,
+            komutlar::okunmadi_isaretle,
             komutlar::mesaj_yeniden_dene,
             komutlar::arama_turn_sunuculari,
             komutlar::arama_olayi_gonder,
@@ -252,11 +261,15 @@ pub fn run() {
             matrix::uyeler::uye_davet_et,
             matrix::uyeler::uye_cikar,
             matrix::uyeler::uye_yasakla,
+            matrix::uyeler::mesajlarini_sil,
             matrix::uyeler::yasak_kaldir,
             matrix::uyeler::guc_ayarla,
+            matrix::uyeler::ortak_odalar,
             matrix::uyeler::dm_ac,
-            matrix::uyeler::oda_olustur,
+            matrix::uyeler::ayrilma_bilgisi,
             matrix::uyeler::oda_ayril,
+            matrix::olusturma::oda_olustur,
+            matrix::olusturma::adres_uygun,
             matrix::onyukle::odalari_hazirla,
             matrix::onizleme::oda_onizleme,
             matrix::istekler::istekleri_al,
@@ -277,16 +290,23 @@ pub fn run() {
             matrix::eylemler::mesaj_ilet,
             matrix::eylemler::cikartma_gonder,
             matrix::eylemler::varlik_durumu,
+            matrix::engelleme::kullanici_engelle,
+            matrix::engelleme::engellenenler,
+            matrix::engelleme::mesaj_sikayet,
+            matrix::taslak::taslaklari_al,
+            matrix::taslak::taslak_yaz,
             matrix::galeri::oda_galerisi,
             matrix::bildirim_modu::oda_bildirim_modu,
             matrix::bildirim_modu::oda_bildirim_modu_yaz,
+            matrix::bildirim_modu::oda_sesini_ac,
             matrix::paketler::emoji_paketleri,
             matrix::alanlar::alanlari_al,
             matrix::alanlar::alan_icerigi,
             matrix::alanlar::alana_katil,
+            matrix::alanlar::yeni_odaya_gec,
             matrix::alanlar::baglanti_onizle,
+            matrix::alanlar::oda_baglantisi,
             matrix::alan_yonetimi::alan_yetkim,
-            matrix::alan_yonetimi::alanda_oda_olustur,
             matrix::alan_yonetimi::eklenebilir_odalar,
             matrix::alan_yonetimi::alana_oda_ekle,
             matrix::alan_yonetimi::alandan_cikar,
@@ -344,6 +364,6 @@ pub fn run() {
             matrix::gizlilik::yukleme_siniri,
             matrix::medya::video_akilli_sikistir,
         ])
-        .run(tauri::generate_context!())
+        .run(baglam())
         .expect("rubychat başlatılamadı");
 }

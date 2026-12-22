@@ -8,36 +8,41 @@
   import { odaOnizleme } from "../api/komutlar";
   import type { BulunanOda, OnizlemeMesaji } from "../api/tipler";
   import { bildirim } from "../durum/bildirim.svelte";
+  import type { OnizlemeSorunu } from "../durum/matrisBaglanti.svelte";
+  import { girilemez, GIRIS_METNI, GIRIS_NEDENI, odaEylemi } from "../durum/odayaGir.svelte";
   import { t } from "../i18n";
   import { panoyaYaz } from "../pano";
   import { goreliZaman } from "../zaman-bicim";
   import AltSayfa from "./AltSayfa.svelte";
   import Avatar from "./Avatar.svelte";
+  import BosDurum from "./BosDurum.svelte";
   import Ikon from "./Ikon.svelte";
 
   let {
     oda,
     kimlik = "",
     yukleniyor = false,
-    onizlemeYok = false,
+    sorun = null,
     mesgul = false,
     gomulu = false,
     onkatil,
     onkapat,
+    onyeniden,
   }: {
     oda: BulunanOda | null;
     /** Fallback room id or alias while preview is loading or unavailable · Önizleme yüklenirken ya da alınamadığında yedek oda kimliği veya takma ad */
     kimlik?: string;
     /** Fetching summary from the server · Sunucudan oda özeti getiriliyor */
     yukleniyor?: boolean;
-    /** Server refused preview: show only the identity and Join · Sunucu önizleme vermedi: yalnızca kimlik ve Katıl göster */
-    onizlemeYok?: boolean;
+    /** Why there is nothing to show of the room · Odadan neden gösterecek bir şey yok */
+    sorun?: OnizlemeSorunu | null;
     /** Join / open action in progress · Katılma işlemi sürüyor */
     mesgul?: boolean;
     /** Render embedded in the room column instead of an AltSayfa modal · AltSayfa penceresi yerine oda sütununda gömülü çiz */
     gomulu?: boolean;
     onkatil: () => void | Promise<void>;
     onkapat?: () => void;
+    onyeniden?: () => void;
   } = $props();
 
   let mesajlar = $state<OnizlemeMesaji[]>([]);
@@ -92,19 +97,20 @@
   const sayi = (n: number) => new Intl.NumberFormat(undefined, { notation: n >= 10000 ? "compact" : "standard" }).format(n);
   const ad = $derived(oda ? (oda.ad ?? oda.adres ?? oda.odaId) : kimlik);
   const harf = $derived(ad.replace(/^[#!]/, "").slice(0, 1).toUpperCase() || "#");
-  const adres = $derived(oda?.adres ?? (kimlik.startsWith("#") ? kimlik : null));
-  const dugmeMetin = $derived(
-    oda
-      ? oda.uye
-        ? t("kesfet.ac")
-        : oda.katilim === "kapi"
-          ? t("kesfet.iste")
-          : t("kesfet.katil")
-      : t("kesfet.katil"),
-  );
+  /** Left out when it already stands as the name · Zaten ad olarak yazıyorsa çıkarılır */
+  const adres = $derived.by(() => {
+    const a = oda?.adres ?? (kimlik.startsWith("#") ? kimlik : null);
+    return a === ad ? null : a;
+  });
+  /** The server may not know how many are inside · Sunucu içeride kaç kişi olduğunu bilmeyebilir */
+  const uyeMetin = $derived(oda && oda.uyeSayisi > 0 ? t("kesfet.uye", { n: sayi(oda.uyeSayisi) }) : null);
+  const eylem = $derived(oda ? odaEylemi(oda) : "katil");
+  const dugmeMetin = $derived(t(GIRIS_METNI[eylem]));
+  const neden = $derived(GIRIS_NEDENI[eylem]);
+  const girisCipi = $derived(t(oda?.katilim === "acik" ? "kesfet.herkeseAcik" : oda?.katilim === "kapi" ? "istek.gonderBaslik" : "giris.kapali"));
 
   async function adresiKopyala() {
-    const hedef = adres ?? oda?.odaId ?? kimlik;
+    const hedef = oda?.adres ?? (kimlik || oda?.odaId);
     if (!hedef) return;
     try {
       await panoyaYaz(hedef);
@@ -115,125 +121,103 @@
   }
 </script>
 
-{#if gomulu}
+{#if gomulu && oda}
   <div class="oniz-gomulu">
     <div class="oniz-gomulu-ic">
-      {#if oda}
-        <Avatar {harf} mxc={oda.avatarMxc} boyut={80} anahtar={oda.odaId} />
-        <div class="gomulu-baslik">
-          <h2>{ad}</h2>
-          {#if adres}
-            <span class="gomulu-adres">{adres}</span>
-          {/if}
-        </div>
-
-        <div class="gomulu-cipler">
-          <span class="gomulu-cip">{t("kesfet.uye", { n: sayi(oda.uyeSayisi) })}</span>
-          <span class="gomulu-cip">{oda.katilim === "kapi" ? t("istek.gonderBaslik") : t("kesfet.herkeseAcik")}</span>
-          {#if oda.alan}
-            <span class="gomulu-cip">{t("kesfet.alanEtiket")}</span>
-          {:else if mesajlar.length > 0}
-            <span class="gomulu-cip">{t("kesfet.gecmisGorulur")}</span>
-          {/if}
-        </div>
-
-        {#if oda.konu}
-          <p class="gomulu-konu">{oda.konu}</p>
+      <Avatar {harf} mxc={oda.avatarMxc} boyut={80} anahtar={oda.odaId} />
+      <div class="gomulu-baslik">
+        <h2>{ad}</h2>
+        {#if adres}
+          <span class="gomulu-adres">{adres}</span>
         {/if}
+      </div>
 
-        <div class="gomulu-eylemler">
-          <button
-            class="buton {oda.uye ? 'tonlu' : 'birincil'} gomulu-katil"
-            type="button"
-            disabled={mesgul || yukleniyor}
-            onclick={() => void onkatil()}
-          >
-            {#if mesgul}<span class="yuklenme"></span>{/if}
-            {dugmeMetin}
-          </button>
-          <button
-            class="buton cizgili gomulu-kopya"
-            type="button"
-            aria-label={t("bilgi.adres")}
-            title={t("bilgi.adres")}
-            onclick={() => void adresiKopyala()}
-          >
-            <Ikon ad="kopya" boyut={18} />
-            {t("menu.kopyala")}
-          </button>
-        </div>
+      <div class="gomulu-cipler">
+        {#if uyeMetin}<span class="cip">{uyeMetin}</span>{/if}
+        <span class="cip">{girisCipi}</span>
+        {#if oda.alan}
+          <span class="cip">{t("kesfet.alanEtiket")}</span>
+        {:else if mesajlar.length > 0}
+          <span class="cip">{t("kesfet.gecmisGorulur")}</span>
+        {/if}
+      </div>
 
-        {#if !oda.alan}
-          {#if mesajYukleniyor}
-            {#if mesajIskelet}
-              <div class="oniz-iskelet gomulu-iskelet" aria-hidden="true">
-                <div class="parilti satir-1"></div>
-                <div class="parilti satir-2"></div>
-              </div>
-            {/if}
-          {:else if mesajlar.length > 0}
-            <section class="oniz-mesajlar gomulu-mesajlar">
-              <h3>{t("kesfet.sonMesajlar")}</h3>
-              <div class="oniz-kutu">
-                {#each mesajlar as m (m.olayId)}
-                  <div class="oniz-satir">
-                    <div class="oniz-meta">
-                      <strong>{m.gonderenAd}</strong>
-                      <span>{goreliZaman(m.zaman)}</span>
-                    </div>
-                    <p>{m.metin}</p>
+      {#if oda.konu}
+        <p class="gomulu-konu">{oda.konu}</p>
+      {/if}
+      {#if neden}<p class="oniz-not">{t(neden)}</p>{/if}
+
+      <div class="gomulu-eylemler">
+        <button
+          class="buton {eylem === 'ac' ? 'tonlu' : 'birincil'} gomulu-katil"
+          type="button"
+          disabled={mesgul || yukleniyor || girilemez(eylem)}
+          onclick={() => void onkatil()}
+        >
+          {#if mesgul}<span class="yuklenme"></span>{/if}
+          {dugmeMetin}
+        </button>
+        <button
+          class="buton cizgili gomulu-kopya"
+          type="button"
+          aria-label={t("bilgi.adres")}
+          title={t("bilgi.adres")}
+          onclick={() => void adresiKopyala()}
+        >
+          <Ikon ad="kopya" boyut={18} />
+          {t("menu.kopyala")}
+        </button>
+      </div>
+
+      {#if !oda.alan}
+        {#if mesajYukleniyor}
+          {#if mesajIskelet}
+            <div class="oniz-iskelet gomulu-iskelet" aria-hidden="true">
+              <div class="parilti satir-1"></div>
+              <div class="parilti satir-2"></div>
+            </div>
+          {/if}
+        {:else if mesajlar.length > 0}
+          <section class="oniz-mesajlar gomulu-mesajlar">
+            <h3>{t("kesfet.sonMesajlar")}</h3>
+            <div class="oniz-kutu">
+              {#each mesajlar as m (m.olayId)}
+                <div class="oniz-satir">
+                  <div class="oniz-meta">
+                    <strong>{m.gonderenAd}</strong>
+                    <span>{goreliZaman(m.zaman)}</span>
                   </div>
-                {/each}
-              </div>
-            </section>
-          {:else}
-            <p class="oniz-not">{t("kesfet.onizlemeKapali")}</p>
-          {/if}
+                  <p>{m.metin}</p>
+                </div>
+              {/each}
+            </div>
+          </section>
+        {:else}
+          <p class="oniz-not">{t("kesfet.onizlemeKapali")}</p>
         {/if}
-      {:else}
-        <Avatar {harf} boyut={80} />
-        <div class="gomulu-baslik">
-          <h2>{ad}</h2>
-          {#if yukleniyor}
-            <span class="gomulu-alt">{t("matrisBaglanti.yukleniyor")}</span>
-          {/if}
-        </div>
-        {#if yukleniyor && iskeletGoster}
-          <div class="oniz-iskelet gomulu-iskelet" aria-hidden="true">
-            <div class="parilti satir-1"></div>
-            <div class="parilti satir-2"></div>
-          </div>
-        {:else if onizlemeYok}
-          <p class="oniz-not">{t("matrisBaglanti.onizlemeYok")}</p>
-        {/if}
-        <div class="gomulu-eylemler">
-          <button
-            class="buton birincil gomulu-katil"
-            type="button"
-            disabled={mesgul || yukleniyor}
-            onclick={() => void onkatil()}
-          >
-            {#if mesgul}<span class="yuklenme"></span>{/if}
-            {dugmeMetin}
-          </button>
-        </div>
       {/if}
     </div>
   </div>
 {:else}
-  <AltSayfa baslik={ad} onkapat={() => onkapat?.()}>
-    {#if oda}
+  <!-- The title says the name; below it stands only what is new · Adı başlık söyler; altında yalnızca yeni olan durur -->
+  <AltSayfa baslik={ad} onkapat={() => onkapat?.()} altlik={sorun && sorun.tur !== "gizli" ? undefined : altlik}>
+    {#if sorun?.tur === "yok"}
+      <BosDurum maskot="hata" baslik={t("matrisBaglanti.yokBaslik")} metin={t("matrisBaglanti.yokAlt")} />
+    {:else if sorun?.tur === "sorulamadi"}
+      <BosDurum maskot="hata" baslik={t("matrisBaglanti.sorulamadi")} metin={sorun.metin} eylem={t("eylem.yenidenDene")} onEylem={() => onyeniden?.()} />
+    {:else if oda}
       <div class="oniz-ust">
         <Avatar {harf} mxc={oda.avatarMxc} boyut={56} anahtar={oda.odaId} />
         <div class="oniz-kimlik">
-          <strong>{ad}{#if oda.alan}<span class="etiket">{t("kesfet.alanEtiket")}</span>{/if}</strong>
-          <span>{#if adres}{adres} · {/if}{t("kesfet.uye", { n: sayi(oda.uyeSayisi) })}</span>
+          {#if adres}<strong>{adres}</strong>{/if}
+          <span>{[oda.alan && t("kesfet.alanEtiket"), uyeMetin, girisCipi].filter(Boolean).join(" · ")}</span>
         </div>
       </div>
 
       {#if oda.konu}
         <p class="oniz-konu">{oda.konu}</p>
       {/if}
+      {#if neden}<p class="oniz-not">{t(neden)}</p>{/if}
 
       {#if !oda.alan}
         {#if mesajYukleniyor}
@@ -264,37 +248,30 @@
       {/if}
     {:else}
       <div class="oniz-ust">
-        <Avatar {harf} boyut={56} />
-        <div class="oniz-kimlik">
-          <strong>{ad}</strong>
-          {#if yukleniyor}
-            <span>{t("matrisBaglanti.yukleniyor")}</span>
-          {/if}
-        </div>
+        <Avatar {harf} boyut={56} anahtar={kimlik} />
+        <div class="oniz-kimlik"><span>{t(yukleniyor ? "matrisBaglanti.yukleniyor" : "matrisBaglanti.onizlemeYok")}</span></div>
       </div>
       {#if yukleniyor && iskeletGoster}
         <div class="oniz-iskelet" aria-hidden="true">
           <div class="parilti satir-1"></div>
           <div class="parilti satir-2"></div>
         </div>
-      {:else if onizlemeYok}
-        <p class="oniz-not">{t("matrisBaglanti.onizlemeYok")}</p>
       {/if}
     {/if}
-
-    {#snippet altlik()}
-      <button
-        class="buton {oda?.uye ? 'tonlu' : 'birincil'}"
-        type="button"
-        disabled={mesgul || yukleniyor}
-        onclick={() => void onkatil()}
-      >
-        {#if mesgul}<span class="yuklenme"></span>{/if}
-        {dugmeMetin}
-      </button>
-    {/snippet}
   </AltSayfa>
 {/if}
+
+{#snippet altlik()}
+  <button
+    class="buton {eylem === 'ac' ? 'tonlu' : 'birincil'}"
+    type="button"
+    disabled={mesgul || yukleniyor || girilemez(eylem)}
+    onclick={() => void onkatil()}
+  >
+    {#if mesgul}<span class="yuklenme"></span>{/if}
+    {dugmeMetin}
+  </button>
+{/snippet}
 
 <style>
   .oniz-gomulu {
@@ -336,27 +313,11 @@
     color: var(--yazi-2);
     overflow-wrap: anywhere;
   }
-  .gomulu-alt {
-    font-size: .875rem;
-    color: var(--yazi-2);
-  }
   .gomulu-cipler {
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
     gap: 8px;
-  }
-  .gomulu-cip {
-    display: inline-flex;
-    align-items: center;
-    padding: 6px 12px;
-    border-radius: 999px;
-    background: var(--yuzey-2);
-    border: 1px solid var(--kenar-ince);
-    font-size: .8125rem;
-    font-weight: 500;
-    color: var(--yazi-2);
-    white-space: nowrap;
   }
   .gomulu-konu {
     font-size: .9375rem;
@@ -407,8 +368,7 @@
     gap: 4px;
   }
   .oniz-kimlik strong {
-    font-family: var(--baslik-tipi);
-    font-size: 1.0625rem;
+    font-size: .9375rem;
     font-weight: 600;
     line-height: 1.3;
     overflow-wrap: anywhere;
@@ -417,16 +377,6 @@
     font-size: .8125rem;
     color: var(--yazi-2);
     overflow-wrap: anywhere;
-  }
-  .etiket {
-    margin-left: 6px;
-    padding: 1px 6px;
-    border-radius: 6px;
-    background: var(--yuzey-2);
-    font-size: .6875rem;
-    font-weight: 600;
-    color: var(--yazi-2);
-    vertical-align: 2px;
   }
   .oniz-konu {
     font-size: .9375rem;
@@ -439,9 +389,9 @@
     gap: 8px;
   }
   .oniz-mesajlar h3 {
-    font-size: .75rem;
-    font-weight: 700;
-    letter-spacing: .06em;
+    font-family: var(--yazi-tipi);
+    font-size: .8125rem;
+    font-weight: 600;
     color: var(--yazi-2);
   }
   .oniz-kutu {

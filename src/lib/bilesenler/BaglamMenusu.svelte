@@ -40,7 +40,7 @@
     /** Optional custom header inside the menu card (e.g. avatar + name + address) · Menü kartı içinde isteğe bağlı özel başlık (ör. avatar + ad + adres) */
     baslik?: Snippet;
     /** Which message this is about · Hangi mesajla ilgili olduğu */
-    onizleme?: { ad: string; zaman: string; metin: string };
+    onizleme?: { ad: string; zaman: string; metin: string; renk?: string };
   } = $props();
 
   let menuEl: HTMLDivElement | undefined = $state();
@@ -112,7 +112,7 @@
   {#if ust}<div class="ust kart">{@render ust(() => gezinme.katmanKapat(katmanId))}</div>{/if}
   <div class="govde kart">
     {#if baslik}<div class="baslik">{@render baslik()}</div>{/if}
-    {#if onizleme}<div class="onizleme"><span class="kim"><b>{onizleme.ad}</b><small>{onizleme.zaman}</small></span><span class="ne">{onizleme.metin}</span></div>{/if}
+    {#if onizleme}<div class="onizleme"><span class="kim"><b style:color={onizleme.renk}>{onizleme.ad}</b><small>{onizleme.zaman}</small></span><span class="ne">{onizleme.metin}</span></div>{/if}
     {#if karolar.length > 0}
       <div class="karolar" style:--n={karolar.length}>
         {#each karolar as e (e.etiket)}<button role="menuitem" data-dalga onclick={() => yap(e)}><Ikon ad={e.ikon} boyut={22} /><span>{e.etiket}</span></button>{/each}
@@ -130,17 +130,19 @@
   /* Keep below AltSayfa (30/31) so a sheet opened from the menu always rises cleanly above the closing menu. */
   /* AltSayfa'nın (30/31) altında kalır; menüden açılan sayfa kapanan menünün üstünde temizce açılır. */
   .perde { position: fixed; inset: 0; z-index: 28; contain: layout style; background: color-mix(in srgb, var(--zemin) 55%, transparent); }
-  /* Two surfaces: the reactions float above the actions (Material). · İki yüzey: tepkiler eylemlerin üstünde yüzer (Material). */
+  /* Two surfaces: the reactions float above the actions (Material). Only the actions scroll: a scrolling frame around both would cut
+     their shadows off.
+     İki yüzey: tepkiler eylemlerin üstünde yüzer (Material). Yalnızca eylemler kayar: ikisini saran bir kaydırma çerçevesi gölgelerini keserdi. */
   .menu {
-    position: fixed; z-index: 29; contain: layout style; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px;
-    width: max-content; min-width: min(14.5rem, calc(100vw - 2rem)); max-width: min(20rem, calc(100vw - 2rem)); max-height: calc(var(--gorunen-yukseklik, 100vh) - 1rem); overflow-y: auto; scrollbar-width: none;
+    position: fixed; z-index: 29; contain: layout style; display: flex; flex-direction: column; gap: 8px;
+    width: max-content; min-width: min(14.5rem, calc(100vw - 2rem)); max-width: min(20rem, calc(100vw - 2rem)); max-height: calc(var(--gorunen-yukseklik, 100vh) - 1rem);
     outline: none;
   }
-  .menu::-webkit-scrollbar { display: none; }
+  .govde::-webkit-scrollbar { display: none; }
   .menu.genis { width: min(20rem, calc(100vw - 2rem)); }
-  .kart { background: var(--yuzey-3); border-radius: 1.75rem; box-shadow: var(--kat-2); }
-  .ust { padding: .25rem .5rem; }
-  .govde { padding: 8px; display: grid; grid-template-columns: minmax(0, 1fr); }
+  .kart { background: var(--yuzey-ust); border-radius: 1.75rem; box-shadow: var(--kat-2); }
+  .ust { flex: none; padding: .25rem .5rem; }
+  .govde { min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 8px; display: grid; grid-template-columns: minmax(0, 1fr); }
   .baslik { padding: 6px 10px 10px; border-bottom: 1px solid var(--kenar-ince); margin-bottom: 4px; min-width: 0; }
   .onizleme { padding: 6px 10px 10px; display: grid; gap: 2px; min-width: 0; }
   .kim { display: flex; align-items: baseline; gap: 8px; font-size: .8125rem; color: var(--vurgu); }

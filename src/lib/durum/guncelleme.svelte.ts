@@ -13,9 +13,10 @@ import {
   uygulamaSurumu,
 } from "../api/komutlar";
 import { guncellemeIlerlemesiniDinle } from "../api/olaylar";
-import type { GuncellemeBilgisi, GuncellemeIlerleme, Hata, Varlik } from "../api/tipler";
+import type { GuncellemeBilgisi, GuncellemeIlerleme, Hata, Varlik, YayimlananSurum } from "../api/tipler";
 import { androidMi } from "../arama-ec/ses";
 import { t } from "../i18n";
+import { ilkNotSatiri, surumSirala } from "../surum";
 import { bildirimMerkezi } from "./bildirimMerkezi.svelte";
 import { tercihler } from "./tercihler.svelte";
 import { ustBildirim } from "./ustBildirim.svelte";
@@ -47,18 +48,11 @@ function androidPlatform(): boolean {
   return androidMi() || /android/i.test(navigator.userAgent);
 }
 
-function ilkNotSatiri(notlar: string): string {
-  for (const s of notlar.split(/\r?\n/)) {
-    const temiz = s.replace(/^[#*\-•>\s]+/, "").trim();
-    if (temiz && !/^sha-?256/i.test(temiz) && !/^(apk|flatpak):/i.test(temiz)) return temiz;
-  }
-  return "";
-}
-
 function hataMetni(e: unknown): string {
   const h = e as Partial<Hata> | undefined;
-  if (h && typeof h.mesaj === "string" && h.mesaj.trim()) return h.mesaj;
-  return t("hata.diger");
+  // "GitHub HTTP 503" helps nobody; the other messages are written for people. · "GitHub HTTP 503" kimseye yaramaz; öteki iletiler insan için yazılmıştır.
+  if (h?.tur !== "ag" && typeof h?.mesaj === "string" && h.mesaj.trim()) return h.mesaj;
+  return h?.tur === "ag" ? t("guncelleme.ulasilamadi") : t("hata.diger");
 }
 
 class Guncelleme {
@@ -73,12 +67,15 @@ class Guncelleme {
 
   #izinBirak: (() => void) | null = null;
   #izinDenetleniyor = false;
+  /** The check that is running, and whether somebody waits for its answer · Süren denetim ve yanıtını bekleyen biri olup olmadığı */
+  #denetim: Promise<void> | null = null;
+  #elle = false;
 
   /** True on Android; determines whether APK or Flatpak asset is selected. · Android'de true; APK veya Flatpak varlığı buna göre seçilir. */
   readonly android = androidPlatform();
 
   /** Beta releases stay forced on as long as the running build itself is a prerelease (contains "-"). · Çalışan sürüm ön sürüm ("-") olduğu sürece beta kapatılamaz. */
-  betaZorunlu = $derived(!this.mevcutSurum || this.mevcutSurum.includes("-"));
+  betaZorunlu = $derived(this.mevcutSurum.includes("-"));
 
   /** Downloadable asset for the current platform · Bu platform için indirilebilir sürüm varlığı */
   varlik = $derived<Varlik | null>(this.bilgi?.yeni ? (this.android ? this.bilgi.yeni.apk : this.bilgi.yeni.flatpak) : null);
@@ -87,53 +84,78 @@ class Guncelleme {
     if (this.mevcutSurum) return;
     try {
       this.mevcutSurum = await uygulamaSurumu();
+      this.#kuruluyaUydur();
     } catch {
       /* plain browser dev mode · sade tarayıcı geliştirme kipi */
     }
   }
 
-  /** Checks GitHub Releases. `elle = true` reports errors; automatic checks fail silently. · GitHub Releases'ı denetler. `elle = true` hataları gösterir; otomatik denetim sessiz kalır. */
-  async denetle(elle = false) {
-    if (this.durum === "denetleniyor" || this.durum === "indiriliyor" || this.durum === "dogrulaniyor") return;
+  /** What was said about a version ends once it is installed: the notice in the bell, and "skipped". · Bir sürüm için söylenenler o kurulunca biter: zildeki bildirim ve "atlandı". */
+  #kuruluyaUydur() {
+    if (!this.mevcutSurum) return;
+    bildirimMerkezi.guncellemeleriEsle(this.mevcutSurum, this.bilgi ? (this.bilgi.yeni?.surum ?? null) : undefined);
+    const atlanan = tercihler.d.guncellemeAtlanan;
+    if (atlanan && (surumSirala(atlanan, this.mevcutSurum) ?? 0) <= 0) this.atlananGeriAl();
+  }
+
+  /** Checks GitHub Releases. `elle = true` reports errors; automatic checks fail silently. A second call joins the one that is running. · GitHub Releases'ı denetler. `elle = true` hataları gösterir; otomatik denetim sessiz kalır. İkinci çağrı sürene katılır. */
+  denetle(elle = false): Promise<void> {
+    if (this.durum === "indiriliyor" || this.durum === "dogrulaniyor") return Promise.resolve();
+    // Waiting for the permission or for the installer: an automatic check must not take that away. · İzin ya da yükleyici bekleniyor: otomatik denetim bunu elinden almamalı.
+    if (!elle && (this.durum === "izin" || this.durum === "hazir")) return Promise.resolve();
+    this.#elle ||= elle;
+    return (this.#denetim ??= this.#denetle().finally(() => {
+      this.#denetim = null;
+      this.#elle = false;
+    }));
+  }
+
+  async #denetle() {
     const oncekiDurum = this.durum;
     this.durum = "denetleniyor";
     this.hata = null;
     try {
       if (!this.mevcutSurum) await this.surumYukle();
-      // Beta stays true while running a prerelease (and always true per product policy until stable). · Ön sürümde beta her zaman true gönderilir.
-      const b = await guncellemeDenetle(true);
+      const b = await guncellemeDenetle(this.betaZorunlu || tercihler.d.guncellemeBeta);
       this.bilgi = b;
       this.mevcutSurum = b.mevcut;
       const simdi = Date.now();
       this.sonDenetim = simdi;
       sonDenetimYaz(simdi);
-
-      if (b.yeni) {
-        this.durum = "var";
-        const atlandi = tercihler.d.guncellemeAtlanan === b.yeni.surum;
-        if (elle || !atlandi) {
-          const ozet = ilkNotSatiri(b.yeni.notlar) || t("guncelleme.bildirimMetin", { mevcut: b.mevcut, yeni: b.yeni.surum });
-          bildirimMerkezi.ekle({
-            id: `guncelleme:${b.yeni.surum}`,
-            tur: "guncelleme",
-            baslik: t("guncelleme.yeniVar", { surum: b.yeni.surum }),
-            metin: ozet,
-            baglam: t("bildirimMerkezi.guncellemeBaglam"),
-            surum: b.yeni.surum,
-          });
-          if (!this.sayfaAcik) ustBildirim.guncellemeGoster(b.yeni.surum);
-        }
-      } else {
-        this.durum = "guncel";
-      }
+      this.#kuruluyaUydur();
+      this.durum = b.yeni ? "var" : "guncel";
+      if (b.yeni && (this.#elle || tercihler.d.guncellemeAtlanan !== b.yeni.surum)) this.#haberVer(b.mevcut, b.yeni);
     } catch (e) {
-      if (elle) {
+      if (this.#elle) {
         this.durum = "hata";
         this.hata = hataMetni(e);
       } else {
         this.durum = this.bilgi?.yeni ? "var" : oncekiDurum;
       }
     }
+  }
+
+  /** What is on offer depends on this, so it is asked again at once; a check that already runs still carries the old answer. · Sunulan sürüm buna bağlı olduğundan hemen yeniden sorulur; o an süren denetim hâlâ eski yanıtı taşır. */
+  async betaYaz(v: boolean) {
+    tercihler.yaz("guncellemeBeta", v);
+    await this.#denetim;
+    await this.denetle(true);
+  }
+
+  /** A version is announced once; after that its row in the bell and on the Me tab is enough. Whoever asked is already looking at the answer. · Bir sürüm bir kez duyurulur; sonrasında zildeki ve Ben sekmesindeki satırı yeter. Soran kişi yanıta zaten bakıyor. */
+  #haberVer(mevcut: string, yeni: YayimlananSurum) {
+    const id = `guncelleme:${yeni.surum}`;
+    if (bildirimMerkezi.ogeler.some((o) => o.id === id)) return;
+    bildirimMerkezi.ekle({
+      id,
+      tur: "guncelleme",
+      baslik: t("guncelleme.yeniVar", { surum: yeni.surum }),
+      metin: ilkNotSatiri(yeni.notlar) || t("guncelleme.bildirimMetin", { mevcut, yeni: yeni.surum }),
+      baglam: t("bildirimMerkezi.guncellemeBaglam"),
+      surum: yeni.surum,
+      okundu: this.#elle,
+    });
+    if (!this.#elle) ustBildirim.guncellemeGoster(yeni.surum);
   }
 
   /** Starts automatic checks (8 s after login, then every 12 h) and returns a stop function. · Otomatik denetimi başlatır (girişten 8 sn sonra, sonra 12 saatte bir) ve durdurma işlevi döndürür. */
@@ -154,7 +176,10 @@ class Guncelleme {
 
   sayfaAc() {
     this.sayfaAcik = true;
+    if (ustBildirim.kart?.tur === "guncelleme") ustBildirim.kapat();
     void this.surumYukle();
+    // Opened from an older notice, before anything was checked in this run: the page has nothing to show without asking. · Eski bir bildirimden, bu çalışmada henüz denetim yapılmadan açıldı: sormadan sayfada gösterilecek bir şey yok.
+    if (!this.bilgi) void this.denetle(true);
   }
 
   sayfaKapat() {
@@ -168,8 +193,11 @@ class Guncelleme {
   /** Starts update installation: checks unknown-sources permission on Android first, then downloads and verifies. · Güncellemeyi başlatır: Android'de önce yükleme iznine bakar, sonra indirir ve doğrular. */
   async baslat() {
     if (this.durum === "indiriliyor" || this.durum === "dogrulaniyor") return;
+    if (!this.bilgi) await this.denetle(true);
+    // Up to date, or the check failed: the page says which. · Güncel ya da denetim başarısız: hangisi olduğunu sayfa söyler.
+    if (!this.bilgi?.yeni) return;
     const v = this.varlik;
-    if (!this.bilgi?.yeni || !v) {
+    if (!v) {
       this.durum = "hata";
       this.hata = t("guncelleme.varlikYok");
       return;

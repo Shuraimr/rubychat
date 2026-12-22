@@ -3,18 +3,21 @@
 //! "Metin gönder"in ötesindeki mesaj eylemleri: tepki, silme, düzenleme, yazıyor, sabitleme, anket, iletme, çıkartma, varlık.
 //! Her komut ince: çizelge işi `zaman.rs`te, paketler `paketler.rs`te.
 
+use futures_util::{stream, StreamExt};
 use matrix_sdk::{
     ruma::{
         api::client::presence::get_presence,
         events::{relation::{InReplyTo, Reply}, room::message::{Relation, RoomMessageEventContent}, room::ImageInfo, sticker::StickerEventContent, AnyMessageLikeEventContent},
         presence::PresenceState,
-        EventId, OwnedMxcUri, RoomId, UInt, UserId,
+        EventId, OwnedEventId, OwnedMxcUri, RoomId, UInt, UserId,
     },
     Client, Room,
 };
-use tauri::{AppHandle, State};
+use matrix_sdk_ui::Timeline;
+use tauri::State;
 
 use crate::{
+    dil::sec,
     durum::AppState,
     hata::{Hata, Sonuc},
     matrix::zaman,
@@ -70,7 +73,7 @@ pub async fn yaziyor_bildir(durum: State<'_, AppState>, oda_id: String, yaziyor:
 // ---- Pinned messages · Sabit mesajlar ----
 
 #[tauri::command]
-pub async fn mesaj_sabitle(app: AppHandle, durum: State<'_, AppState>, oda_id: String, olay_id: String, sabitle: bool) -> Sonuc<()> {
+pub async fn mesaj_sabitle(durum: State<'_, AppState>, oda_id: String, olay_id: String, sabitle: bool) -> Sonuc<()> {
     let client = durum.client().await?;
     let oda = oda_bul(&client, &oda_id)?;
     let id = EventId::parse(&olay_id)?;
@@ -80,14 +83,42 @@ pub async fn mesaj_sabitle(app: AppHandle, durum: State<'_, AppState>, oda_id: S
         oda.unpin_event(&id).await?;
     }
     // The pinned list is state, not a timeline item: tell the open timeline to re-map. · Sabit listesi durumdur, çizelge öğesi değil: açık çizelgeye yeniden eşlemesini söyle.
-    let _ = zaman::yeniden_yayinla(app, &durum, &oda_id).await;
+    let _ = zaman::yeniden_yayinla(&durum, &oda_id).await;
     Ok(())
 }
 
-/// The pinned messages with a one-line text each, in pin order. Text comes from the open timeline when the event is loaded,
-/// otherwise from the event cache / server (an undecryptable event shows no text).
-/// Sabit mesajlar, her biri tek satır metinle, sabitlenme sırasıyla. Olay yüklüyse metin açık çizelgeden, değilse olay önbelleğinden /
-/// sunucudan gelir (çözülemeyen olay metinsiz görünür).
+/// One pinned message with a one-line text. Text comes from the open timeline when the event is loaded, otherwise from the event cache /
+/// server (an undecryptable event shows no text).
+/// Tek satır metniyle bir sabit mesaj. Olay yüklüyse metin açık çizelgeden, değilse olay önbelleğinden / sunucudan gelir (çözülemeyen olay
+/// metinsiz görünür).
+async fn sabit_mesaj(oda: &Room, zaman: Option<&Timeline>, id: OwnedEventId) -> SabitMesaj {
+    let mut m = SabitMesaj { olay_id: id.to_string(), gonderen_ad: None, metin: None };
+    let yuklu = match zaman {
+        Some(z) => z.item_by_event_id(&id).await,
+        None => None,
+    };
+    if let Some(oge) = yuklu {
+        m.metin = zaman::icerik_metni(oge.content());
+        m.gonderen_ad = Some(zaman::kisi_bilgisi(oda, oge.sender()).await.ad);
+    } else if let Ok(olay) = oda.load_or_fetch_event(&id, None).await {
+        let ham = olay.raw();
+        let tur = ham.get_field::<String>("type").ok().flatten();
+        let icerik = ham.get_field::<serde_json::Value>("content").ok().flatten();
+        m.metin = match tur.as_deref() {
+            Some("m.room.message") => icerik.and_then(|c| c.get("body").and_then(|b| b.as_str()).map(|b| b.lines().next().unwrap_or("").chars().take(140).collect::<String>())),
+            Some("m.room.encrypted") => Some(sec("Şifreli mesaj", "Encrypted message").to_owned()),
+            Some("m.sticker") => Some(sec("Çıkartma", "Sticker").to_owned()),
+            _ => None,
+        };
+        if let Some(g) = ham.get_field::<String>("sender").ok().flatten().and_then(|g| UserId::parse(&g).ok()) {
+            m.gonderen_ad = Some(zaman::kisi_bilgisi(oda, &g).await.ad);
+        }
+    }
+    m
+}
+
+/// The pinned messages, in pin order. Asked for whenever a room opens, so the old ones are fetched side by side, not one after another.
+/// Sabit mesajlar, sabitlenme sırasıyla. Her oda açılışında istenir; bu yüzden eskiler art arda değil yan yana getirilir.
 #[tauri::command]
 pub async fn sabit_mesajlar(durum: State<'_, AppState>, oda_id: String) -> Sonuc<Vec<SabitMesaj>> {
     let client = durum.client().await?;
@@ -96,34 +127,15 @@ pub async fn sabit_mesajlar(durum: State<'_, AppState>, oda_id: String) -> Sonuc
         Some(i) => i,
         None => oda.load_pinned_events().await?.unwrap_or_default(),
     };
-    let zaman = zaman::acik_zaman(&durum, &oda_id).await.ok();
-    let mut sonuc = Vec::with_capacity(idler.len());
-    for id in idler {
-        let mut m = SabitMesaj { olay_id: id.to_string(), gonderen_ad: None, metin: None };
-        let yuklu = match &zaman {
-            Some(z) => z.item_by_event_id(&id).await,
-            None => None,
-        };
-        if let Some(oge) = yuklu {
-            m.metin = zaman::icerik_metni(oge.content());
-            m.gonderen_ad = Some(zaman::kisi_bilgisi(&oda, oge.sender()).await.ad);
-        } else if let Ok(olay) = oda.load_or_fetch_event(&id, None).await {
-            let ham = olay.raw();
-            let tur = ham.get_field::<String>("type").ok().flatten();
-            let icerik = ham.get_field::<serde_json::Value>("content").ok().flatten();
-            m.metin = match tur.as_deref() {
-                Some("m.room.message") => icerik.and_then(|c| c.get("body").and_then(|b| b.as_str()).map(|b| b.lines().next().unwrap_or("").chars().take(140).collect::<String>())),
-                Some("m.room.encrypted") => Some("Şifreli mesaj".to_owned()),
-                Some("m.sticker") => Some("Çıkartma".to_owned()),
-                _ => None,
-            };
-            if let Some(g) = ham.get_field::<String>("sender").ok().flatten().and_then(|g| UserId::parse(&g).ok()) {
-                m.gonderen_ad = Some(zaman::kisi_bilgisi(&oda, &g).await.ad);
-            }
-        }
-        sonuc.push(m);
-    }
-    Ok(sonuc)
+    let zaman = zaman::canli_zaman(&durum, &oda_id).await.ok();
+    Ok(stream::iter(idler)
+        .map(|id| {
+            let (oda, zaman) = (oda.clone(), zaman.clone());
+            async move { sabit_mesaj(&oda, zaman.as_deref(), id).await }
+        })
+        .buffered(8)
+        .collect()
+        .await)
 }
 
 // ---- Polls · Anketler ----
@@ -153,10 +165,10 @@ pub async fn anket_bitir(durum: State<'_, AppState>, oda_id: String, anket_olay_
 pub async fn mesaj_ilet(durum: State<'_, AppState>, kaynak_oda_id: String, olay_id: String, hedef_oda_id: String) -> Sonuc<()> {
     let client = durum.client().await?;
     let hedef = oda_bul(&client, &hedef_oda_id)?;
-    let zaman = zaman::acik_zaman(&durum, &kaynak_oda_id).await?;
     let id = EventId::parse(&olay_id)?;
-    let oge = zaman.item_by_event_id(&id).await.ok_or_else(|| Hata::Diger("mesaj bulunamadı".into()))?;
-    let mesaj = oge.content().as_message().ok_or_else(|| Hata::Diger("bu mesaj iletilemez".into()))?;
+    let zaman = zaman::olayin_zamani(&durum, &kaynak_oda_id, &id).await?;
+    let oge = zaman.item_by_event_id(&id).await.ok_or_else(|| Hata::Diger(sec("mesaj bulunamadı", "message not found").into()))?;
+    let mesaj = oge.content().as_message().ok_or_else(|| Hata::Diger(sec("bu mesaj iletilemez", "this message cannot be forwarded").into()))?;
     // Encrypted media keeps its keys inside the event; an unencrypted room would publish them, and other clients cannot show
     // such a file there. So it is decrypted and uploaded again as an ordinary attachment of the target room.
     // Şifreli medyanın anahtarları olayın içinde durur; şifresiz oda onları açığa yazardı ve öteki istemciler orada böyle bir
@@ -165,7 +177,7 @@ pub async fn mesaj_ilet(durum: State<'_, AppState>, kaynak_oda_id: String, olay_
         if !hedef.latest_encryption_state().await.map(|d| d.is_encrypted()).unwrap_or(true) {
             use matrix_sdk::media::{MediaFormat, MediaRequestParameters};
             let params = MediaRequestParameters { source: kaynak, format: MediaFormat::File };
-            let veri = client.media().get_media_content(&params, true).await.map_err(|e| Hata::Matrix(e.to_string()))?;
+            let veri = client.media().get_media_content(&params, true).await?;
             crate::matrix::kuyruk::boyut_denetle(&client, veri.len() as u64).await?;
             let tur: mime::Mime = tur.and_then(|m| m.parse().ok()).unwrap_or(mime::APPLICATION_OCTET_STREAM);
             hedef
@@ -206,7 +218,7 @@ fn sifreli_medya(t: &matrix_sdk::ruma::events::room::message::MessageType) -> Op
 #[tauri::command]
 pub async fn cikartma_gonder(durum: State<'_, AppState>, istek: CikartmaIstegi) -> Sonuc<()> {
     if !istek.mxc.starts_with("mxc://") {
-        return Err(Hata::Diger("geçersiz çıkartma adresi".into()));
+        return Err(Hata::Diger(sec("geçersiz çıkartma adresi", "invalid sticker address").into()));
     }
     let mut bilgi = ImageInfo::new();
     bilgi.width = istek.genislik.map(UInt::from);
@@ -216,7 +228,7 @@ pub async fn cikartma_gonder(durum: State<'_, AppState>, istek: CikartmaIstegi) 
     if let Some(yanit) = istek.yanit_olay_id.as_deref().filter(|y| !y.is_empty()) {
         icerik.relates_to = Some(Relation::Reply(Reply::new(InReplyTo::new(EventId::parse(yanit)?))));
     }
-    let zaman = zaman::acik_zaman(&durum, &istek.oda_id).await?;
+    let zaman = zaman::gonderim_zamani(&durum, &istek.oda_id).await?;
     zaman.send(AnyMessageLikeEventContent::Sticker(icerik)).await?;
     Ok(())
 }

@@ -51,6 +51,7 @@
       oturum.girildi(ben);
     } catch (e) {
       if (bitti || bu !== tur || (e as Hata).mesaj === "iptal") return;
+      if (oturum.zatenEkli(e)) return void (bitti = true);
       console.error(e);
       hata = hataAnahtari(e);
     }
@@ -99,7 +100,7 @@
     </div>
     <button class="kod" type="button" disabled={!kod} aria-label={t("telefonla.kodKopyala", { kod: kod?.kod ?? "" })} onclick={kopyala}><span>{kod?.kod ?? "······"}</span><Ikon ad="kopya" boyut={20} /></button>
     <button class="buton tonlu" type="button" disabled={!kod} onclick={ac}>{t("telefonla.tarayici")}</button>
-    <p class="bekliyor" role="status"><span class="yuklenme"></span>{t("telefonla.bekliyor")}{#if kod} · {Math.floor(kalan / 60)}:{String(kalan % 60).padStart(2, "0")}{/if}</p>
+    <p class="bekliyor" role="status"><span class="yuklenme"></span>{t("telefonla.bekliyor")}{#if kod}{" · "}{Math.floor(kalan / 60)}:{String(kalan % 60).padStart(2, "0")}{/if}</p>
     <p class="uyari">{t("telefonla.uyari")}</p>
   {/if}
 </section>

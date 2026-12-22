@@ -145,10 +145,9 @@
     min-width: 0;
   }
   h3 {
-    font-size: .75rem;
-    font-weight: 700;
-    letter-spacing: .04em;
-    text-transform: uppercase;
+    font-family: var(--yazi-tipi);
+    font-size: .8125rem;
+    font-weight: 600;
     color: var(--yazi-2);
     padding: 0 4px;
   }

@@ -13,6 +13,7 @@
 
 use std::{
     collections::{HashMap, HashSet},
+    path::PathBuf,
     sync::{
         atomic::{AtomicU64, Ordering},
         Arc, Mutex,
@@ -33,8 +34,8 @@ use tokio::task::JoinHandle;
 use tracing::{info, warn};
 
 use crate::{
-    hata::Sonuc,
-    matrix::odalar,
+    hata::{Hata, Sonuc},
+    matrix::{kuyruk, odalar},
     tipler::{EsitlemeDurumu, EsitlemeDurumuAdi, OdaListeFarki, OdaOzeti},
 };
 
@@ -92,7 +93,10 @@ pub fn onbellekteki_liste(client: &Client) -> Option<Vec<OdaOzeti>> {
 
 #[cfg(target_os = "linux")]
 fn tepsi_guncelle(harita: &HashMap<String, OdaOzeti>) {
-    crate::masaustu_linux::tepsi_okunmamis(harita.values().filter(|o| !o.davet && !o.alan && o.okunmamis > 0).count());
+    // A muted room asks for attention only when it mentions me or I marked it (same rule as `dikkatIster` in odalar.svelte.ts).
+    // Sessize alınan oda yalnızca benden bahsederse ya da ben işaretlediysem dikkat ister (odalar.svelte.ts'teki `dikkatIster` ile aynı kural).
+    let dikkat = |o: &&OdaOzeti| !o.davet && !o.alan && (o.bahsedilme > 0 || o.isaretli || (!o.sessiz && o.okunmamis > 0));
+    crate::masaustu_linux::tepsi_okunmamis(harita.values().filter(dikkat).count());
 }
 
 /// Registers `LatestEvents::listen_to_room` in a background task so the room-list publisher is NEVER blocked for seconds:
@@ -172,12 +176,19 @@ fn son_olaylari_dinle(client: Client, adaylar: &[OdaOzeti]) {
     });
 }
 
+/// The room was read (perhaps on another device) or its invite answered since we last looked: its system notification is out of date.
+/// Son baktığımızdan beri oda okunmuş (belki başka cihazda) ya da daveti yanıtlanmış: sistem bildirimi geçersiz.
+fn bildirimi_bitti(onceki: Option<&OdaOzeti>, yeni: &OdaOzeti) -> bool {
+    onceki.is_some_and(|o| (o.okunmamis > 0 && yeni.okunmamis == 0) || (o.davet && !yeni.davet))
+}
+
 /// Full rebuild + emit. The first call of a session emits the full list (`odalar-guncellendi`); subsequent calls emit only the diff (`odalar-fark`).
 /// Tam yeniden kurma + yayın. Oturumun ilk çağrısı tam listeyi (`odalar-guncellendi`), sonrakiler yalnızca farkı (`odalar-fark`) yollar.
 pub async fn odalari_yayinla(app: &AppHandle, client: &Client) {
     let liste = odalar::liste(client).await;
     let kullanici = kullanici_anahtari(client);
     let yeni_harita: HashMap<String, OdaOzeti> = liste.iter().map(|o| (o.id.clone(), o.clone())).collect();
+    let mut bitenler: Vec<String> = Vec::new();
     let (ilk_kez, fark) = {
         let mut kilit = SON_ODALAR.lock().unwrap_or_else(|e| e.into_inner());
         let ayni_kullanici = kilit.as_ref().is_some_and(|(s, _)| *s == kullanici);
@@ -190,11 +201,16 @@ pub async fn odalari_yayinla(app: &AppHandle, client: &Client) {
             let (_, eski) = kilit.as_mut().unwrap();
             let mut guncellenen = Vec::new();
             for o in &liste {
-                if !eski.get(&o.id).is_some_and(|e| odalar::ayni_ozet(e, o)) {
+                let onceki = eski.get(&o.id);
+                if bildirimi_bitti(onceki, o) {
+                    bitenler.push(o.id.clone());
+                }
+                if !onceki.is_some_and(|e| odalar::ayni_ozet(e, o)) {
                     guncellenen.push(o.clone());
                 }
             }
             let silinen: Vec<String> = eski.keys().filter(|id| !yeni_harita.contains_key(*id)).cloned().collect();
+            bitenler.extend(silinen.iter().cloned());
             *eski = yeni_harita;
             #[cfg(target_os = "linux")]
             tepsi_guncelle(eski);
@@ -202,6 +218,7 @@ pub async fn odalari_yayinla(app: &AppHandle, client: &Client) {
             (false, f)
         }
     };
+    bitenler.iter().for_each(|id| crate::bildirim::oda_acildi(id));
     if ilk_kez {
         ILK_YAYIN.call_once(|| info!("açılış: ilk oda listesi ({} oda) süreç başlangıcından {} ms sonra", liste.len(), crate::calisma_suresi_ms()));
         let _ = app.emit(OLAY_ODALAR, &liste);
@@ -223,7 +240,7 @@ pub async fn odayi_yayinla(app: &AppHandle, client: &Client, id: &RoomId) {
 
 /// Re-summarizes ONLY the dirty rooms (and reconciles removed/added room ids when the room set changed) and emits `odalar-fark`.
 /// YALNIZCA değişen odaları yeniden özetler (oda kümesi değiştiyse eklenen/silinen kimlikleri eşleştirir) ve `odalar-fark` yayınlar.
-async fn degisenleri_yayinla(app: &AppHandle, client: &Client, mut kirli: HashSet<OwnedRoomId>, kume_kontrol: bool) {
+pub(crate) async fn degisenleri_yayinla(app: &AppHandle, client: &Client, mut kirli: HashSet<OwnedRoomId>, kume_kontrol: bool) {
     let kullanici = kullanici_anahtari(client);
     let hazir = {
         let kilit = SON_ODALAR.lock().unwrap_or_else(|e| e.into_inner());
@@ -279,6 +296,7 @@ async fn degisenleri_yayinla(app: &AppHandle, client: &Client, mut kirli: HashSe
         .collect()
         .await;
 
+    let mut bitenler: Vec<String> = Vec::new();
     let fark = {
         let mut kilit = SON_ODALAR.lock().unwrap_or_else(|e| e.into_inner());
         let Some((s, eski)) = kilit.as_mut() else { return };
@@ -287,8 +305,11 @@ async fn degisenleri_yayinla(app: &AppHandle, client: &Client, mut kirli: HashSe
         }
         let mut guncellenen = Vec::new();
         for o in yeni_ozetler {
-            let degisti = !eski.get(&o.id).is_some_and(|e| odalar::ayni_ozet(e, &o));
-            if degisti {
+            let onceki = eski.get(&o.id);
+            if bildirimi_bitti(onceki, &o) {
+                bitenler.push(o.id.clone());
+            }
+            if !onceki.is_some_and(|e| odalar::ayni_ozet(e, &o)) {
                 eski.insert(o.id.clone(), o.clone());
                 guncellenen.push(o);
             }
@@ -296,6 +317,7 @@ async fn degisenleri_yayinla(app: &AppHandle, client: &Client, mut kirli: HashSe
         let mut silinen = Vec::new();
         for id in silinen_aday {
             if eski.remove(&id).is_some() {
+                bitenler.push(id.clone());
                 silinen.push(id);
             }
         }
@@ -307,6 +329,7 @@ async fn degisenleri_yayinla(app: &AppHandle, client: &Client, mut kirli: HashSe
             Some(OdaListeFarki { guncellenen, silinen })
         }
     };
+    bitenler.iter().for_each(|id| crate::bildirim::oda_acildi(id));
 
     if let Some(fark) = fark {
         #[cfg(debug_assertions)]
@@ -345,8 +368,6 @@ fn oda_farki_isle(farklar: Vec<VectorDiff<Room>>, kirli: &mut HashSet<OwnedRoomI
     }
 }
 
-/// Starts syncing. Returns the `SyncService` (sliding-sync mode) and the background tasks to abort on logout.
-/// Eşitlemeyi başlatır. `SyncService`i (sliding sync kipinde) ve çıkışta durdurulacak arka plan görevlerini döndürür.
 /// Asks the server once (`whoami`) whether the session still exists. `Some(false)` only on a definite answer: a hard "unknown token"
 /// or a refresh token the server called `invalid_grant`. A network error is `None` (unknown), so a bad connection never signs anyone out.
 /// Oturumun hâlâ var olup olmadığını sunucuya bir kez sorar (`whoami`). `Some(false)` yalnızca kesin yanıtta: katı "bilinmeyen belirteç" ya
@@ -367,7 +388,9 @@ async fn oturum_gecerli_mi(client: &Client) -> Option<bool> {
     }
 }
 
-pub async fn baslat(app: AppHandle, client: Client) -> Sonuc<(Option<Arc<SyncService>>, Vec<JoinHandle<()>>)> {
+/// Starts syncing. Returns the `SyncService` (sliding-sync mode) and the background tasks to abort on logout. `veri` = the account's data folder.
+/// Eşitlemeyi başlatır. `SyncService`i (sliding sync kipinde) ve çıkışta durdurulacak arka plan görevlerini döndürür. `veri` = hesabın veri klasörü.
+pub async fn baslat(app: AppHandle, client: Client, veri: PathBuf) -> Sonuc<(Option<Arc<SyncService>>, Vec<JoinHandle<()>>)> {
     let mut gorevler = Vec::new();
     durum_yayinla(&app, EsitlemeDurumuAdi::Basliyor, None);
 
@@ -406,7 +429,10 @@ pub async fn baslat(app: AppHandle, client: Client) -> Sonuc<(Option<Arc<SyncSer
                 let dustu = matches!(d, State::Error(_) | State::Terminated);
                 match d {
                     State::Idle => durum_yayinla(&app2, EsitlemeDurumuAdi::Basliyor, None),
-                    State::Running => durum_yayinla(&app2, EsitlemeDurumuAdi::Calisiyor, None),
+                    State::Running => {
+                        durum_yayinla(&app2, EsitlemeDurumuAdi::Calisiyor, None);
+                        kuyruk::baglandi(&client2).await;
+                    }
                     State::Offline | State::Terminated => durum_yayinla(&app2, EsitlemeDurumuAdi::Cevrimdisi, None),
                     State::Error(e) => durum_yayinla(&app2, EsitlemeDurumuAdi::Hata, Some(e.to_string())),
                 }
@@ -426,7 +452,10 @@ pub async fn baslat(app: AppHandle, client: Client) -> Sonuc<(Option<Arc<SyncSer
             // First sync is awaited on its own so the room list fills quickly, then the endless loop runs.
             // İlk eşitleme ayrıca beklenir (liste çabuk dolsun), sonra sonsuz döngü çalışır.
             loop {
-                let mut ilk_ayar = SyncSettings::default();
+                // Without waiting: it continues from the stored token, so with nothing new the server would hold it for 30 s and the
+                // UI would say "connecting" all that time. · Beklemeden: saklanan belirteçten sürer; yeni bir şey yokken sunucu onu 30 sn
+                // tutar, arayüz de bu süre boyunca "bağlanıyor" derdi.
+                let mut ilk_ayar = SyncSettings::default().timeout(Duration::ZERO);
                 if crate::matrix::gizlilik::cevrimici_gizle() {
                     ilk_ayar = ilk_ayar.set_presence(matrix_sdk::ruma::presence::PresenceState::Offline);
                 }
@@ -434,6 +463,7 @@ pub async fn baslat(app: AppHandle, client: Client) -> Sonuc<(Option<Arc<SyncSer
                 match ilk {
                     Ok(yanit) => {
                         durum_yayinla(&app2, EsitlemeDurumuAdi::Calisiyor, None);
+                        kuyruk::baglandi(&c).await;
                         odalari_yayinla(&app2, &c).await;
                         let mut sonraki = yanit.next_batch;
                         loop {
@@ -447,7 +477,9 @@ pub async fn baslat(app: AppHandle, client: Client) -> Sonuc<(Option<Arc<SyncSer
                                 Ok(y) => sonraki = y.next_batch,
                                 Err(e) => {
                                     warn!("klasik sync durdu: {e}");
-                                    durum_yayinla(&app2, EsitlemeDurumuAdi::Hata, Some(e.to_string()));
+                                    let metin = e.to_string();
+                                    let ad = if matches!(Hata::from(e), Hata::Ag(_)) { EsitlemeDurumuAdi::Cevrimdisi } else { EsitlemeDurumuAdi::Hata };
+                                    durum_yayinla(&app2, ad, Some(metin));
                                     break;
                                 }
                             }
@@ -470,7 +502,8 @@ pub async fn baslat(app: AppHandle, client: Client) -> Sonuc<(Option<Arc<SyncSer
 
     gorevler.push(liste_yayincisi(app.clone(), client.clone()));
     gorevler.push(crate::matrix::yazanlar::izle(app.clone(), client.clone()));
-    gorevler.push(crate::matrix::bildirim_modu::sureleri_izle(app, client));
+    gorevler.push(crate::matrix::istekler::izle(app.clone(), client.clone()));
+    gorevler.push(crate::matrix::bildirim_modu::izle(app, client, veri));
     Ok((servis, gorevler))
 }
 

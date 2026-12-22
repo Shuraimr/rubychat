@@ -3,9 +3,17 @@
 
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use matrix_sdk::{latest_events::LatestEventValue, ruma::MilliSecondsSinceUnixEpoch, Client, Room, RoomMemberships, RoomState};
+use matrix_sdk::{
+    latest_events::LatestEventValue,
+    ruma::{MilliSecondsSinceUnixEpoch, UserId},
+    Client, Room, RoomMemberships, RoomState,
+};
 
-use crate::{dil::sec, tipler::OdaOzeti};
+use crate::{
+    dil::sec,
+    matrix::bildirim_modu,
+    tipler::{GonderimDurumu, OdaOzeti},
+};
 
 /// First letter/digit of the name, uppercase; "#" if there is none.
 /// Adın ilk harfi/rakamı, büyük; yoksa "#".
@@ -90,12 +98,21 @@ pub(crate) fn ham_onizleme<T>(ham: &matrix_sdk::ruma::serde::Raw<T>) -> Option<S
     icerik_onizleme(&tur, &icerik)
 }
 
-/// Preview text + origin timestamp for a meaningful raw event; returns `None` for non-message events.
-/// Anlamlı bir ham olay için önizleme metni + sunucu zamanı; mesaj dışı olaylarda `None` döner.
-fn ham_anlamli<T>(ham: &matrix_sdk::ruma::serde::Raw<T>) -> Option<(String, u64)> {
+/// What a list row shows of the newest message. · Liste satırının en yeni mesajdan gösterdiği.
+struct SonIleti {
+    metin: String,
+    zaman: u64,
+    /// User id; None = me · Kullanıcı kimliği; None = ben
+    gonderen: Option<String>,
+    durum: Option<GonderimDurumu>,
+}
+
+/// The row data of a meaningful raw event; `None` for non-message events. · Anlamlı bir ham olayın satır verisi; mesaj dışı olaylarda `None`.
+fn ham_anlamli<T>(ham: &matrix_sdk::ruma::serde::Raw<T>, ben: &UserId) -> Option<SonIleti> {
     let metin = ham_onizleme(ham)?;
     let zaman: u64 = ham.get_field::<MilliSecondsSinceUnixEpoch>("origin_server_ts").ok().flatten()?.0.into();
-    Some((metin, zaman))
+    let gonderen = ham.get_field::<String>("sender").ok().flatten().filter(|g| g != ben.as_str());
+    Some(SonIleti { metin, zaman, gonderen, durum: None })
 }
 
 /// Preview text for an outgoing local echo (`send_queue`); skips edits/reactions so only real messages bump the room.
@@ -116,21 +133,26 @@ fn yerel_onizleme(json: &serde_json::Value) -> Option<String> {
     json.get("body").and_then(|b| b.as_str()).map(|b| b.lines().next().unwrap_or("").to_owned())
 }
 
-/// Preview + timestamp from `room.latest_event()` ONLY when it is a meaningful message (including our own outgoing echoes).
+/// Row data from `room.latest_event()` ONLY when it is a meaningful message (including our own outgoing echoes).
 /// Non-message events return `None` so their timestamps never push the room to the top.
-/// `room.latest_event()` içinden YALNIZCA anlamlı bir mesajsa (kendi giden yankılarımız dahil) önizleme + zaman çıkarır.
+/// `room.latest_event()` içinden YALNIZCA anlamlı bir mesajsa (kendi giden yankılarımız dahil) satır verisi çıkarır.
 /// Mesaj dışı olaylar `None` döner; böylece zaman damgaları odayı yukarı taşımaz.
-fn son_olaydan(room: &Room) -> Option<(String, u64)> {
+fn son_olaydan(room: &Room) -> Option<SonIleti> {
     let deger = room.latest_event();
     match &deger {
-        LatestEventValue::Remote(olay) => ham_anlamli(olay.raw()),
+        LatestEventValue::Remote(olay) => ham_anlamli(olay.raw(), room.own_user_id()),
         LatestEventValue::LocalIsSending(v)
         | LatestEventValue::LocalCannotBeSent(v)
         | LatestEventValue::LocalHasBeenSent { value: v, .. } => {
             let json = serde_json::to_value(&v.content).ok()?;
             let metin = yerel_onizleme(&json)?;
             let zaman = room.latest_event_timestamp().map(|t| u64::from(t.0)).unwrap_or_else(simdi_ms);
-            Some((metin, zaman))
+            let durum = match &deger {
+                LatestEventValue::LocalIsSending(_) => Some(GonderimDurumu::Gonderiliyor),
+                LatestEventValue::LocalCannotBeSent(_) => Some(GonderimDurumu::Hata),
+                _ => None,
+            };
+            Some(SonIleti { metin, zaman, gonderen: None, durum })
         }
         _ => None,
     }
@@ -140,11 +162,20 @@ fn son_olaydan(room: &Room) -> Option<(String, u64)> {
 /// Also heals stale `LatestEvents` (rooms beyond the listener cap, async lag, or classic sync).
 /// Odanın bellek içi olay önbelleğinde en yeni anlamlı mesaj için sondan yürür. Ağa hiç çıkmaz.
 /// Bayat `LatestEvents` durumlarını (dinleyici sınırı dışındaki odalar, gecikme, klasik eşitleme) da iyileştirir.
-async fn onbellekten(room: &Room) -> Option<(String, u64)> {
+async fn onbellekten(room: &Room) -> Option<SonIleti> {
     let (onbellek, _birak) = room.event_cache().await.ok()?;
     // Walks backwards and stops at the first meaningful message; nothing is cloned. · Sondan yürür, ilk anlamlı mesajda durur; hiçbir şey kopyalanmaz.
-    let bul = onbellek.rfind_map_event_in_memory_by(|o| ham_anlamli(o.raw()));
+    let bul = onbellek.rfind_map_event_in_memory_by(|o| ham_anlamli(o.raw(), room.own_user_id()));
     bul.await.ok()?
+}
+
+/// Name of a member from the local profile: one small read, where a whole `RoomMember` takes half a dozen per row.
+/// Üyenin adı, yerel profilden: tek küçük okuma; bütün bir `RoomMember` satır başına yarım düzine okuma ister.
+async fn uye_adi(room: &Room, kullanici: &str) -> Option<String> {
+    let id = UserId::parse(kullanici).ok()?;
+    let profil = room.client().state_store().get_profile(room.room_id(), &id).await.ok().flatten();
+    let ad = profil.and_then(|p| p.content.displayname).filter(|a| !a.trim().is_empty());
+    Some(ad.unwrap_or_else(|| id.localpart().to_owned()))
 }
 
 /// Room avatar `mxc://`; in a DM without its own avatar, the other person's avatar.
@@ -170,6 +201,29 @@ pub async fn karsi_kullanici(room: &Room) -> Option<String> {
     uyeler.into_iter().map(|m| m.user_id().to_owned()).find(|u| u != ben).map(|u| u.to_string())
 }
 
+/// A direct chat: marked as one, or two people in a room nobody named (not every client marks it). A named group that has only two people so
+/// far stays a group; taking it for a chat took away its invite button, its members and its settings.
+/// İkili sohbet: öyle işaretlenmiş ya da kimsenin ad vermediği odada iki kişi (her istemci işaretlemez). Şimdilik iki kişisi olan adlı grup,
+/// grup kalır; sohbet sanılınca davet düğmesi, üyeleri ve ayarları kayboluyordu.
+pub async fn dm_mi(room: &Room) -> bool {
+    room.is_direct().await.unwrap_or(false)
+        || (room.state() == RoomState::Joined
+            && !room.is_space()
+            && room.name().is_none()
+            && room.canonical_alias().is_none()
+            && room.joined_members_count() == 2)
+}
+
+/// The other person of a direct chat, also before they accepted and after they left.
+/// İkili sohbetteki öbür kişi; daveti kabul etmeden önce ve ayrıldıktan sonra da.
+pub async fn dm_kisisi(room: &Room) -> Option<String> {
+    let hedef = room.direct_targets().iter().find_map(|k| k.as_user_id()).map(|k| k.to_string());
+    match hedef {
+        Some(k) => Some(k),
+        None => karsi_kullanici(room).await,
+    }
+}
+
 /// Field-by-field comparison so the sync publisher emits only rooms that actually changed.
 /// Eşitleme yayıncısının yalnızca gerçekten değişen odaları yollaması için alan bazlı karşılaştırma.
 pub(crate) fn ayni_ozet(a: &OdaOzeti, b: &OdaOzeti) -> bool {
@@ -180,10 +234,16 @@ pub(crate) fn ayni_ozet(a: &OdaOzeti, b: &OdaOzeti) -> bool {
         && a.avatar_mxc == b.avatar_mxc
         && a.son_mesaj == b.son_mesaj
         && a.son_zaman == b.son_zaman
+        && a.son_benden == b.son_benden
+        && a.son_gonderen == b.son_gonderen
+        && a.son_durum == b.son_durum
+        && a.sessiz == b.sessiz
         && a.okunmamis == b.okunmamis
+        && a.isaretli == b.isaretli
         && a.bahsedilme == b.bahsedilme
         && a.sifreli == b.sifreli
         && a.dm == b.dm
+        && a.dm_kisi == b.dm_kisi
         && a.davet == b.davet
         && a.alan == b.alan
         && a.sabit == b.sabit
@@ -216,10 +276,10 @@ pub(crate) async fn ozetle_ic(room: &Room, onbellek_bak: bool) -> OdaOzeti {
     // `onbellek_bak` açıkken yalnızca `latest_event` boşsa değil her zaman bellek içi olay önbelleğine bak: `LatestEvents`
     // eşitlemenin gerisinde kalabilir ya da dinleyici sınırı dışındaki odaları atlayabilirken `event_cache` yeni mesajı zaten tutar.
     let onbellek_gerekli = onbellek_bak && !davet && !alan;
-    // Run `is_direct` and the optional event-cache walk concurrently instead of waiting on two sequential store reads.
-    // İki sıralı depo okuması beklemek yerine `is_direct` ile isteğe bağlı olay önbelleği yürüyüşünü eşzamanlı çalıştır.
+    // Run `dm_mi` and the optional event-cache walk concurrently instead of waiting on two sequential store reads.
+    // İki sıralı depo okuması beklemek yerine `dm_mi` ile isteğe bağlı olay önbelleği yürüyüşünü eşzamanlı çalıştır.
     let (dm, onbellek_sonuc) = tokio::join!(
-        async { room.is_direct().await.unwrap_or(false) },
+        dm_mi(room),
         async {
             if onbellek_gerekli {
                 onbellekten(room).await
@@ -228,30 +288,25 @@ pub(crate) async fn ozetle_ic(room: &Room, onbellek_bak: bool) -> OdaOzeti {
             }
         }
     );
-    let (son_mesaj, son_zaman) = if davet {
-        (None, room.latest_event_timestamp().map(|t| u64::from(t.0)))
-    } else if alan {
-        (None, None)
-    } else {
-        match (son_aday, onbellek_sonuc) {
-            (Some((m1, t1)), Some((m2, t2))) => {
-                if t2 >= t1 {
-                    (Some(m2), Some(t2))
-                } else {
-                    (Some(m1), Some(t1))
-                }
-            }
-            (Some((m, t)), None) => (Some(m), Some(t)),
-            (None, Some((m, t))) => (Some(m), Some(t)),
-            (None, None) => (None, None),
-        }
+    // The newer of the two; both are None for an invite and a space. · İkisinden yenisi; davette ve alanda ikisi de None.
+    let son = match (son_aday, onbellek_sonuc) {
+        (Some(a), Some(b)) => Some(if b.zaman >= a.zaman { b } else { a }),
+        (a, b) => a.or(b),
     };
+    let son_zaman = if davet { room.latest_event_timestamp().map(|t| u64::from(t.0)) } else { son.as_ref().map(|s| s.zaman) };
+    let son_gonderen = match son.as_ref().and_then(|s| s.gonderen.as_deref()) {
+        Some(g) if !dm => uye_adi(room, g).await,
+        _ => None,
+    };
+    let son_benden = son.as_ref().is_some_and(|s| s.gonderen.is_none());
+    let son_durum = son.as_ref().and_then(|s| s.durum);
     let bahsedilme = room.num_unread_mentions();
     let mut okunmamis = room.num_unread_notifications().max(bahsedilme);
     if okunmamis == 0 {
         okunmamis = room.num_unread_messages();
     }
-    if okunmamis == 0 && room.is_marked_unread() {
+    let isaretli = okunmamis == 0 && room.is_marked_unread();
+    if isaretli {
         okunmamis = 1;
     }
     OdaOzeti {
@@ -260,11 +315,17 @@ pub(crate) async fn ozetle_ic(room: &Room, onbellek_bak: bool) -> OdaOzeti {
         avatar_mxc: avatar_mxc(room, dm).await,
         avatar_harf: bas_harf(&ad),
         ad,
-        son_mesaj,
+        son_mesaj: son.map(|s| s.metin),
         son_zaman,
+        son_benden,
+        son_gonderen,
+        son_durum,
+        sessiz: bildirim_modu::sessiz_mi(room),
         okunmamis,
+        isaretli,
         bahsedilme,
         sifreli: room.encryption_state().is_encrypted(),
+        dm_kisi: if dm { dm_kisisi(room).await } else { None },
         dm,
         davet,
         alan,

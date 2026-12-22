@@ -1,4 +1,30 @@
-# rubychat · Yapılacaklar (kullanıcının telefon testi, 2026-11-22)
+# rubychat · Yapılacaklar
+
+## 0. Cila turu (2026-12-22): vitrinde ve CI'da gerçek bir sunucuda denendi; gerçek hesapla ve cihazda denenecek
+Ayrıntı: `docs/MIMARI.md` "Cila turu". Kutular yalnızca telefonda ya da masaüstünde denenince işaretlenir.
+- [ ] Oda açılışı: önce cihazdaki mesajlar, sonra yenileri; hızlı yukarı kaydırmada boşluk ya da sıçrama yok
+- [ ] Alıntıya, sabit mesaja ve arama sonucuna dokununca eski yere gidiş; "en yeni mesaja in" ile dönüş
+- [ ] Oda kurma: özel, herkese açık, alan üyelerine açık, kapı çalınan; adresin boş/dolu olduğunun yazarken söylenmesi
+- [ ] Davet gönderme, kabul, ret, geri çekme; davet bildirimi yanıtlanınca kalkıyor
+- [ ] Keşfet'ten, alandan, adresle ve bağlantıyla katılma (rubychat'in paylaştığı bağlantı dahil)
+- [ ] Alan kurma, hemen içinde oda kurma, var olan odaları ekleme, alandan ayrılma
+- [ ] Yetki verme, susturma, çıkarma, yasaklama, engelleme; "mesajlarını da sil" ile yasaklayınca pencere hemen kapanıyor
+- [ ] "Katıldı / ayrıldı" satırları ve ayarlardan kapatılması
+- [ ] beta.17'den 0.1.0'a uygulama içinden geçiş: telefonda üstüne kurulum, Linux'ta yeni kopyanın açılması ve eskisinin silinmesi
+- [ ] Güncelleme bildirimi: kurunca "rubychat … kuruldu"ya dönüyor, notları açıyor
+- [ ] Android: yanıtlanan bildirim ikinci kez ses çıkarmıyor; yedeklemeye uygulama verisi girmiyor
+- [ ] Yan şeritte Sohbetler klasörü, "+" menüsü ve zil kartının açılışı
+- [ ] Telefon yatayken grup araması: kutular üst üste binmiyor
+- [ ] Uzun ve geniş fotoğraf gönderme, kırpma, çevirme; görüntüleyicinin zemini
+- [ ] Zaten ekli hesapla yeniden giriş (şifreyle ve telefonla): ikizi eklenmiyor, o hesap açılıyor
+- [ ] İki sohbette aynı anda video yollama; bekleyeni iptal edince süren durmuyor
+
+Sonraki aşama için öneriler (önce Figma, onay): sesli mesaj, konu dizileri. Figma'da olmayan görsel farklar: yan şeritteki Sohbetler klasörü
+(16:648), kişi kartı (22/07), oda önizleme sayfası.
+
+---
+
+Aşağısı kullanıcının ilk telefon testinden (2026-11-22) kalan eski liste.
 
 İlk telefon denemesinden sonra kullanıcının bulduğu sorunlar. Sırayla, her adım telefonda denenerek ilerlenecek.
 

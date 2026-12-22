@@ -3,6 +3,7 @@
 import type { trOdabilgi } from "./tr-odabilgi";
 
 export const enOdabilgi: Record<keyof typeof trOdabilgi, string> = {
+  "odaBilgi.ara": "Search",
   "odaBilgi.sohbetteAra": "Search chat",
   "odaBilgi.davetEt": "Invite",
   "odaBilgi.baglanti": "Link",
@@ -14,7 +15,7 @@ export const enOdabilgi: Record<keyof typeof trOdabilgi, string> = {
   "odaBilgi.sabitBosAlt": "Messages pinned in this chat will show up here.",
   "odaBilgi.sabitHata": "Couldn't load pinned messages",
   "odaBilgi.bildirimler": "Notifications",
-  "odaBilgi.bildirimAciklama": "For this chat only. General settings: Me › Notifications.",
+  "odaBilgi.bildirimAciklama": "For this chat only. General settings: Me\u00a0›\u00a0Notifications.",
   "odaBilgi.bildirimTum": "All messages",
   "odaBilgi.bildirimTumAlt": "Notify for every new message",
   "odaBilgi.bildirimBahsetme": "Mentions only",

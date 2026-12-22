@@ -49,7 +49,12 @@
     <!-- AndroidTV support -->
     <uses-feature android:name="android.software.leanback" android:required="false" />
 
+    <!-- No backup: the data folder holds decrypted search text and a session tied to this phone's Keystore (see xml/veri_kurallari.xml) -->
+    <!-- Yedek yok: veri klasöründe çözülmüş arama metni ve bu telefonun Keystore'una bağlı oturum var (bkz. xml/veri_kurallari.xml) -->
     <application
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/veri_kurallari"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:theme="@style/Theme.rubychat"

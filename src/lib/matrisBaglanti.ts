@@ -28,8 +28,10 @@ function gecerliOdaId(s: string): boolean {
 
 /** Room alias: `#local:server` · Oda takma adı: `#yerel:sunucu` */
 function gecerliTakmaAd(s: string): boolean {
-  if (!s.startsWith("#") || /[\s/?#]/.test(s)) return false;
+  if (!s.startsWith("#")) return false;
+  // Without its own "#": testing the whole of it refused every address there is. · Kendi "#"i dışında: tamamına bakmak bütün adresleri geri çeviriyordu.
   const govde = s.slice(1);
+  if (/[\s/?#]/.test(govde)) return false;
   const ikiNokta = govde.indexOf(":");
   return ikiNokta > 0 && ikiNokta < govde.length - 1;
 }

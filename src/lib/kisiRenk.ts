@@ -10,3 +10,7 @@ export function kisiRenk(anahtar: string): number {
   }
   return (h % 6) + 1;
 }
+
+/** Colour key of a chat: a direct chat wears its person's colour, so the same face looks the same in the list, in a group and on its card.
+ *  Bir sohbetin renk anahtarı: ikili sohbet kişisinin rengini taşır; aynı yüz listede, grupta ve kartında aynı görünür. */
+export const sohbetRenk = (o: { id: string; dmKisi?: string | null }): string => o.dmKisi ?? o.id;

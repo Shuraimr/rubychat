@@ -26,17 +26,20 @@ const GUVENLI_BAGLANTI = /^(https?:\/\/|mailto:)[^\s<>"]+$/i;
 /** `ozelEmoji`: shortcode (without colons) → mxc:// URI of the emoji the user inserted from a pack · `ozelEmoji`: kısa kod (iki noktasız) → kullanıcının paketten eklediği emojinin mxc:// adresi */
 function satirIci(kaynak: string, ozelEmoji: Record<string, string>): string {
   // 1) Inline code first, so nothing inside it is touched. · Önce satır içi kod; içindekine dokunulmaz.
-  const kodlar: string[] = [];
-  let s = kaynak.replace(/`([^`\n]+)`/g, (_, k: string) => {
-    kodlar.push(`<code>${kacir(k)}</code>`);
-    return `\u0000${kodlar.length - 1}\u0000`;
-  });
+  const sakli: string[] = [];
+  const sakla = (html: string) => `\u0000${sakli.push(html) - 1}\u0000`;
+  let s = kaynak.replace(/`([^`\n]+)`/g, (_, k: string) => sakla(`<code>${kacir(k)}</code>`));
   s = kacir(s);
-  // 2) Links. The URL is already escaped (&amp;), which is right inside an attribute. · Bağlantılar. Adres zaten kaçırıldı (&amp;), öznitelik içinde doğrusu bu.
+  // 2) Links. The URL is already escaped (&amp;), which is right inside an attribute. Addresses are put aside like code: `_` and `*`
+  //    are ordinary characters in them and must not turn into tags (…/_a_/b used to arrive broken).
+  //    Bağlantılar. Adres zaten kaçırıldı (&amp;), öznitelik içinde doğrusu bu. Adresler kod gibi kenara alınır: `_` ve `*` onlarda
+  //    sıradan karakterdir, etikete dönüşmemeli (…/_a_/b eskiden bozuk giderdi).
   s = s.replace(/\[([^\]\n]+)\]\(([^)\s]+)\)/g, (tam, metin: string, url: string) => {
     const gercek = url.replaceAll("&amp;", "&");
-    return GUVENLI_BAGLANTI.test(gercek) ? `<a href="${url}">${metin}</a>` : tam;
+    return GUVENLI_BAGLANTI.test(gercek) ? `${sakla(`<a href="${url}">`)}${metin}</a>` : tam;
   });
+  // Marks at the very end belong to the text around it: **https://ornek.org** · En sondaki işaretler çevredeki metne aittir
+  s = s.replace(/https?:\/\/[^\s\u0000]*[^\s\u0000*_~|]/gi, (url) => sakla(url));
   // 3) Spoiler, bold, strike, italic. · Spoiler, kalın, üstü çizili, italik.
   s = s.replace(/\|\|([^|\n]+)\|\|/g, '<span data-mx-spoiler>$1</span>');
   s = s.replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>");
@@ -49,8 +52,8 @@ function satirIci(kaynak: string, ozelEmoji: Record<string, string>): string {
     const mxc = ozelEmoji[kod];
     return mxc && mxc.startsWith("mxc://") ? `<img data-mx-emoticon src="${kacir(mxc)}" alt=":${kod}:" title=":${kod}:" height="32" />` : tam;
   });
-  // 5) Put the code back. · Kodu geri koy.
-  return s.replace(/\u0000(\d+)\u0000/g, (_, i: string) => kodlar[Number(i)] ?? "");
+  // 5) Put code and addresses back. · Kodu ve adresleri geri koy.
+  return s.replace(/\u0000(\d+)\u0000/g, (_, i: string) => sakli[Number(i)] ?? "");
 }
 
 /** Blocks: ``` fences, "> " quote runs and normal lines (joined with <br>). `korunan` = mention spans kept verbatim outside code blocks. · Bloklar: ``` çitleri, "> " alıntı dizileri ve normal satırlar (<br> ile birleştirilir). `korunan` = kod bloğu dışında aynen korunan bahsetme aralıkları. */

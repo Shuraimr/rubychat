@@ -24,11 +24,21 @@ Svelte 5 arayüzü  ──invoke──▶  src-tauri/src/komutlar.rs  ──▶ 
 | `komutlar.rs` | `#[tauri::command]` katmanı; yalnızca `matrix::*` çağırır |
 | `matrix/oturum.rs` | Şifreyle giriş, oturumu diske yazma/geri yükleme, çıkış, belirteç yenileme izleyicisi |
 | `matrix/esitleme.rs` | Eşitleme: sliding sync (`SyncService`) ya da klasik `sync` yedeği; oda listesi yayıncısı |
-| `matrix/odalar.rs` | `Room` → `OdaOzeti` dönüşümü, sıralı liste |
-| `matrix/zaman.rs` | `Timeline`: aç, akıt, geriye sayfala, metin gönder (düz / HTML / yanıt), düzenle, sil, tepki, okundu işaretle, gönderilemeyeni yeniden dene; arama, "yeni mesajlar", tepki, yanıt, anket, çıkartma, okundu bilgisi eşlemesi |
+| `matrix/odalar.rs` | `Room` → `OdaOzeti` dönüşümü, sıralı liste; "bu bir özel sohbet mi" kuralı (`dm_mi`, `dm_kisisi`) yalnızca burada |
+| `matrix/zaman.rs` | `Timeline`: aç, akıt, eski/yeni sayfa, eski bir mesaja atla ve geri dön, gönder, düzenle, sil, tepki, okundu; SDK öğesi → `ZamanOgesi` eşlemesi |
+| `matrix/onyukle.rs` | Açılması muhtemel odaların çizelgelerini önceden kurar, o odalara abone olur |
 | `matrix/eylemler.rs` | Mesaj eylemleri: tepki, silme, düzenleme, "yazıyor", sabitleme, anket, iletme, çıkartma gönderme, varlık durumu (komutlar burada; çizelge işi `zaman.rs`te) |
 | `matrix/paketler.rs` | MSC2545 özel emoji / çıkartma paketleri (oda, kişisel, `emote_rooms`), ham JSON olarak |
-| `matrix/alanlar.rs` | Alanlar (`m.space`): üst düzey liste (`SpaceService`), bir alanın çocukları (`SpaceRoomList` = `/hierarchy`), katılma |
+| `matrix/alanlar.rs` | Alanlar (`m.space`): üst düzey liste (`SpaceService`), bir alanın çocukları (`SpaceRoomList` = `/hierarchy`), katılma, bağlantı/adres önizleme, taşınan odanın yenisine geçme |
+| `matrix/oda_kurali.rs` | Odanın kuralları tek yerde: kim girebilir, üyeler ne yapabilir, hangi sunuculardan ulaşılır (`via`) |
+| `matrix/olusturma.rs` | Oda ve alan oluşturma: tek komut (`oda_olustur`), her ayar oluşturma isteğinin içinde; adres boş mu (`adres_uygun`) |
+| `matrix/alan_yonetimi.rs` | Oda/alan ayarları (ad, konu, avatar, adres, katılma kuralı, geçmiş, dizin, izinler), alana oda ekleme/çıkarma/öne çıkarma |
+| `matrix/uyeler.rs` | Üyeler, davet, çıkarma, yasak, yetki, ortak odalar, ayrılmanın bedeli (`ayrilma_bilgisi`) |
+| `matrix/istekler.rs` | Bekleyen davetler, katılma isteklerim, odama girmek isteyenler |
+| `matrix/engelleme.rs` | Engellenenler (`m.ignored_user_list`) ve mesaj şikâyeti |
+| `matrix/bildirim_modu.rs` | Oda başına bildirim modu (push kuralları) ve süreli sessiz |
+| `matrix/taslak.rs` | Yarım kalan yazılar; SDK'nın şifreli deposunda, oda başına |
+| `matrix/onay.rs` | Sunucunun şifreyle onay istediği işlemler (UIA), tek yerde |
 | `matrix/arama.rs` | 1:1 sesli arama sinyalleşmesi: TURN bilgisi, `m.call.*` gönder, gelen olayları `arama-olayi` ile ilet |
 | `matrix/sifreleme.rs` | Uçtan uca şifreleme: çapraz imza kurulumu, SAS emoji doğrulaması, kurtarma anahtarı (gizli depo + yedek), `sifreleme-durumu` / `dogrulama-guncellendi` olayları |
 | `gizli_depo.rs` | `GizliDepo` trait'i: masaüstünde `keyring` (anahtarlık), Android'de Keystore (JNI → `GizliKasa.kt`) |
@@ -50,9 +60,29 @@ bir deneme crate'inde); gerçek cihazda/emülatörde ÇALIŞTIRILMADI. Kotlin s�
 Sunucu sliding sync (MSC4186) bildiriyorsa `matrix-sdk-ui::SyncService` kullanılır (çevrimdışı kip açık); aksi hâlde `client.sync()` döngüsü.
 İki kipte de oda listesi, istemcinin oda deposundan yeniden kurulur ve saniyede en çok ~5 kez yayınlanır.
 
-### Zaman çizelgesi
-Her değişiklikte tüm öğe listesi arayüze gönderilir (basit ve sağlam). Yavaşlarsa fark (diff) göndermeye geçilir.
+### Zaman çizelgesi (2026-12-22'de yeniden yazıldı)
 Şifreli odalarda SDK mesajı kendisi şifreler; çözülemeyen mesaj `sifre_cozulemedi` olarak gelir.
+
+**Arka uç** (`matrix/zaman.rs`, `durum.rs`): açık odanın `canli` yeri (en yeni mesajlar) ve gerekirse bir `eski_yer`i (atlamayla açılan yer) vardır.
+Her yerin bir yayın görevi olur: önce `zaman-guncellendi` (bütün liste, en çok `ILK_LISTE` öğe), sonra `zaman-fark` (yalnızca değişen).
+- Yayın görevi **ağı hiç beklemez**: yüklenen sayfa ne gelen mesajı ne benimkini bekletir. Komutlar göreve `YayinIstegi` yollar.
+- Eski bir mesaja atlama = tek `/context` isteği (`olaya_git`, çevresiyle `YER_CEVRE` mesaj); oradan `geri_sayfala` / `ileri_sayfala` ile gezilir,
+  `canliya_don` en yeniye döner. Eskiden atlama, araya giren bütün sayfaları sırayla indiriyordu.
+- Oda açıkken ve ön yüklemede sunucuya abone olunur (`set_room_subscriptions`): kapalıyken kalabalıklaşan oda boşluksuz açılır.
+
+**Ön yükleme** (`matrix/onyukle.rs`, `durum/onYukle.svelte.ts`): arayüz odaları puanlar (ziyaret sıklığı 5 günde yarılanır + okunmamış / bahsedilme /
+sabit), en çok 12 oda sıcak tutulur. Mobil veride en iyi 4'ü ağa çıkar; düşük pilde ve veri tasarrufunda hiçbiri. Cihazdaki mesajlar her zaman hazırlanır.
+
+**Arayüz** (`durum/zaman.svelte.ts` listeyi tutar, `durum/cizelge.svelte.ts` ne çizileceğine karar verir):
+- Sayfada listenin yalnızca bir dilimi durur; satırlar kare başına en çok `KARE_PAYI` ms'lik avuçlarla eklenir, uzaktakiler kaldırılır.
+- Eski mesajlar, çizilmemiş `STOK` mesaj kalmışken istenir: yukarı kaydıran yer tutucuya değil mesaja varır.
+- Her değişiklik tek yoldan geçer: liste değişir → çapa satır ölçülür → sayfa çizilir → görünüm çapaya / en yeniye / atlamanın hedefine konur;
+  hepsi boyamadan önce. Bütün satırlar değişince Svelte etkiyi satırları yazmadan önce çalıştırır; `#yerlestir` bu yüzden satırları bekler (`#sayfada`).
+- Saf kısımlar `zamanListe.ts` ve `gunler.ts`te, `npm test` ile denenir. Son görülen odaların son 80 öğesi bellekte durur (yalnızca bellekte).
+
+Ölçüm (vitrin, 600 eski mesaj, 800 ms yapay ağ gecikmesi, 375×812, Firefox): açılış 65 ms; 6 saniyelik hızlı kaydırmada boş kare 0, sıçrama 0,
+uzun görev yok; 481 mesaj öncesine atlama 830 ms (800'ü gecikme), dönüş 60 ms. Önceki sürüm aynı kaydırmada 30 boş kare, 193 px'e varan sıçrama ve
+132 ms'lik takılma veriyordu. Yeniden denemek için: `/?vitrin&gecmis=600&gecikme=800&yerel=20`.
 
 ## Arayüz (`src/`)
 
@@ -110,6 +140,7 @@ durumu `lib/durum/sifreleme.svelte.ts`, sayfalar `bilesenler/SifrelemeKatmani.sv
    anahtarları içe aktarılır (cihaz doğrulanır) ve istemci `BackupDownloadStrategy::OneShot` ile ayarlı olduğundan yedek anahtarı gelince TÜM eski oda
    anahtarları indirilir; zaman çizelgesi çözemediği mesajları yeniden dener. `recover_and_fix_backup` BİLEREK kullanılmaz (uyuşmazlıkta eski yedeği siler).
 4. *Çıkış uyarısı*: `kurtarma != hazir` ise Ben'deki "Çıkış yap" önce "Kurtarma anahtarın yok…" sayfasını gösterir ("Önce anahtar oluştur / gir" ya da "Yine de çık").
+   Çıkış, anahtar yedeğinin bitmesini en çok 30 sn bekler (`yedek_bitsin`): anahtarı oluşturup hemen çıkanın geçmişi kilitli kalmasın.
 5. *Arayüz*: Ben › Güvenlik (cihaz doğrulama, kurtarma anahtarı, anahtar yedeği, gizli bilgilerin yeri); Ben sekmesinde (alt menü ve ray) cihaz doğrulanmamış
    ya da kurtarma eksikse vurgu renginde nokta; ilk girişte (cihaz başına bir kez, `localStorage`) eksik varsa "Şifrelemeyi tamamla" sayfası ("Sonra" ile
    geçilir, nokta kalır); çözülemeyen mesajda kurtarma `eksik` ise "Kurtarma anahtarı gir" bağlantısı.
@@ -262,6 +293,7 @@ Svelte EcKatman (iframe: ec://localhost/element-call/index.html#?...)
 
 - SDK bir hatadan sonra odanın kuyruğunu kapatır; "wedged" (takılan) mesaj (dosya çok büyük, yasak…) arkasındaki her şeyi bekletir.
   `kuyruk::izle` geçici hatalarda kuyruğu artan beklemeyle yeniden açar ve önceki çalışmadan kalan gönderimleri sürdürür.
+  Eşitleme bağlanınca `kuyruk::baglandi` bütün kuyrukları hemen açar; yoksa bekleyen mesaj o aralığın (en çok 60 sn) dolmasını beklerdi.
 - Dosya göndermeden önce `boyut_denetle` sunucunun yükleme sınırına bakar (`m.upload.size`): sınırı aşan dosya kuyruğa HİÇ girmez.
 - Takılan mesaja dokununca `GonderilemediSayfasi` açılır: **Tekrar dene** ya da **Sil** (`vazgec`: yerel yankıyı kaldırır, kuyruğu açar).
   Böylece bir dosyanın başarısızlığı sonraki mesajları kilitlemez.
@@ -359,16 +391,9 @@ Element Call webview'u yerine Android'de de aynı motor çalışır (`yerel-aram
   simge teması adı çubuğa ulaşmayabilir). Sol tık: göster/gizle; okunmamış oda varsa durum NeedsAttention, ipucunda sayı. Yalnızca
   oturum açık ve "Arka planda çalış" açıkken görünür (kapalıyken Passive). Flatpak izni: `--talk-name=org.kde.StatusNotifierWatcher`.
   GNOME'da eklentisiz tepsi yok; KDE, Waybar vb. gösterir.
-- **Kaydırma kararlılığı (`Oda.svelte`, `zaman.rs`):** WebKitGTK'de CSS `overflow-anchor` yok; içerikteki ResizeObserver ilk görünür
-  satırı kare boyanmadan yerine koyar (görünümün üstünde büyüyen görsel, ilk kez boyanan `content-visibility` satırı, eski sayfa).
-  Chromium'da (Android) bunu tarayıcı yapar, elle çapa kapalı (`CSS.supports("overflow-anchor","auto")`). "Eski mesajlar yükleniyor"
-  göstergesi listenin içinde değil üstünde (eskiden her sayfada içeriği itiyordu). Eski sayfa tepeye ~3 ekran kala istenir; arka uç
-  sayfa başına 60 olay ister, tek uçuşta tek istek (kilit), sayfalama sürerken ara yayınlar duraklatılır ve sonunda tek birleşik yayın
-  gider (`YayinDuraklat`, `yayin_iste`). Olay önbelleği sayfayı çizelgeye kendi görevinde verdiği için `geri_sayfala` öğelerin
-  artmasını kısa süre bekler (yoksa gereksiz ek sayfalar çekiyordu).
-- **Yapısal paylaşım (`src/lib/paylas.ts`):** arka uç oda listesini ve zaman çizelgesini her değişiklikte bütün olarak yollar;
-  içeriği değişmeyen öğeler eski nesnelerini korur (JSON imzası), hiçbir şey değişmediyse eski dizinin kendisi döner. Satır nesneleri
-  de (`gunler`) yeniden kullanılır. Böylece bir okundu bilgisi ya da tek tepki bütün balonları/satırları yeniden çizmez.
+- **Kaydırma kararlılığı:** 2026-12-22'de baştan yazıldı, yukarıdaki "Zaman çizelgesi" bölümüne bak (`durum/cizelge.svelte.ts`).
+- **Yapısal paylaşım:** içeriği değişmeyen oda (`src/lib/paylas.ts`), öğe ve satırlar (`gunler.ts`) eski nesnelerini korur; bir okundu bilgisi ya da tek tepki bütün
+  balonları/satırları yeniden çizmez.
 - **Sayfalayıcı:** yandaki sayfalarda yalnızca `.yuklenme` durdurulur; eski `[inert] *` kuralı her kaydırmanın başında ve sonunda
   bütün sayfayı yeniden stillendiriyordu.
 - **Klavye açıkken kayma (Android, `klavye.ts`):** WebView yalnızca görsel viewport'u küçültür; parmağın altındaki hiçbir kutunun
@@ -386,5 +411,60 @@ Element Call webview'u yerine Android'de de aynı motor çalışır (`yerel-aram
   hazırsa aynı karede çizer, değilse iskelet (`AyarIskeleti.svelte`) gösterip solarak geçer; açılıştan 2,5 sn sonra boşta birer birer ön yüklenir.
 - Sürüm: `git tag vX.Y.Z && git push --tags` → `surum.yml` etiketin `guncelleme.rs` `SURUM`'una eşitliğini denetler, Flatpak'ı ve APK'yi
   (Nix kabuğuyla, önceki APK'lerle aynı anahtarla: depo sırları `ANDROID_KEYSTORE_B64` / `ANDROID_KEYSTORE_PASS`) derler, GitHub
-  sürümünü açar. "Run workflow" ikisini yayınlamadan derler (deneme) (sürümde "-" varsa ön sürüm). Notlar `docs/surum-notlari/<etiket>.md` varsa oradan, yoksa otomatik. `denetim.yml` main'e her
+  sürümünü açar. "Run workflow" ikisini yayınlamadan derler (deneme) (sürümde "-" varsa ön sürüm: güncelleyici onu yalnızca "Beta sürümleri al" açıksa ya da çalışan
+  sürüm de ön sürümse sunar). Numara dört yerde aynıdır (`SURUM`; ön ek olmadan `tauri.conf.json`, `Cargo.toml`, `package.json`), iş akışı denetler. Flatpak dalı beta dahil
+  hep `stable`: güncelleme kurulu kopyanın yerine geçer. Notlar `docs/surum-notlari/<etiket>.md` varsa oradan, yoksa otomatik. `denetim.yml` main'e her
   push'ta check + build.
+
+## Cila turu (2026-12-22)
+
+Rust ve Kotlin tarafı ilk kez GitHub Actions'ta derlenir; arayüz vitrin kipinde telefon ve geniş düzende denendi, gerçek hesapla denenmedi.
+
+### Oda sistemi
+- **Kurallar tek yerde** (`matrix/oda_kurali.rs`): kim girebilir (davetle · kapı çalarak · alan üyeleri · herkes), üyeler ne yapabilir, `via` sunucuları.
+  Oluşturma, ayarlar ve önizlemeler aynı sözleri kullanır. Seçenekler her yerde kapalıdan açığa sıralanır.
+- **Oluşturma** tek form, tek komut (`OdaOlustur.svelte` → `oda_olustur`): şifreleme, katılma kuralı, geçmiş, adres ve üst alan oluşturma isteğinin
+  parçasıdır; oda hiçbir an yarım ayarlı durmaz. Adres addan türer (`odaAdresi.ts`), yazarken boş mu diye bakılır, doluysa yeni önerilir.
+- **Odaya giriş tek yoldan** (`durum/odayaGir.svelte.ts`): Keşfet, alan, bağlantı ve adres aynı düğmeyi ve aynı sonucu verir (aç · kabul et · katıl ·
+  katılma isteği gönder · girilemez + nedeni). Ekran kendi kararını vermez.
+- **Bağlantı ve adres** (`lib/matrisBaglanti.ts` saf çözücü, `lib/baglanti/bul.ts` metinde bulma, `durum/matrisBaglanti.svelte.ts` akış):
+  `matrix.to`, `matrix:` ve düz yazılmış `#oda:sunucu` / `@kişi:sunucu` dokunulabilir. Bulunamayan adres, ulaşılamayan sunucu ve zaman aşımı ayrı
+  söylenir (`OnizlemeSorunu`); var olmayan odaya "Katıl" önerilmez.
+- **Sunucu "tamam" dedi, burada ne zaman görünür?** (`oda_kurali.rs`): değişiklik yerel kopyaya eşitlemeyle gelir, arayüz ise hemen okur. Komut dönmeden
+  `yansisin` / `uyelik_yansisin` / `durumu_gelsin` en çok iki saniye bekler. Yeni oda için işaret yetkilerdir, ad değil: SDK hiçbir şey gelmeden de
+  boş bir ad üretir. Bilinmeyen yetki "yok" sayılmaz ve saklanmaz.
+- **Özel sohbet kuralı** yalnızca Rust'ta (`odalar.rs` `dm_mi`): iki kişilik adlı grup özel sohbet sayılmaz.
+- **Kişi kartı** (`KullaniciKarti.svelte`): geri alınamayan ya da karşı tarafın hissedeceği iş önce sorar (`SilOnay`). Engelleme yalnızca buradadır ve
+  yasaklamadan ayrıdır. "Susturulmuş" = yetkisi odanın varsayılanının altında. Yasaklananın son 24 saatini silmek de ayrı komuttur (`mesajlarini_sil`):
+  sunucu silmeyi yavaşlatır, pencere onu beklemez.
+- **Ayrılma** (`AyrilOnay.svelte`, `ayrilma_bilgisi`): içeride kimse kalmayacaksa, yönetici kalmayacaksa ya da davetsiz dönülemeyecekse söyler.
+
+### Oda olayları
+"Elif katıldı", "ad … oldu" satırları: Rust `OdaOlayi` yollar, `odaOlaylari.ts` art arda gelenleri tek cümlede toplar, `OdaOlaySatiri.svelte` çizer.
+Ayarlar › Sohbet › "Gelen gidenleri göster" (`gelenGiden`) girip çıkanları gizler; ad, konu gibi değişiklikler kalır.
+
+### Bildirimler
+- Bildirim nedeniyle biter: okunan sohbetin, yanıtlanan davetin, kurulan güncellemenin bildirimi kendiliğinden kalkar ya da değişir. Sohbet başına tek satır.
+- Güncelleme kurulunca "yeni sürüm var" satırı "rubychat … kuruldu"ya döner ve sürüm notlarını açar; her sürüm bir kez duyurulur (`durum/guncelleme.svelte.ts`, `surum.ts`).
+- Mesaj metni tarayıcı deposuna yazılmaz; satır açılışta depodan yeniden kurulur (`durum/bildirimMerkezi.svelte.ts`).
+
+### Arayüz kuralları (denemeyle korunur)
+| Kural | Nerede | Deneme |
+|---|---|---|
+| Menü tek renk, tek simge boyu, dolu zemin; kutu taşıyan kart `--kart-zemin`, düz menü `--menu-zemin` | `tokens.css`, `temel.css` | |
+| İki düğmeli satır yalnızca `.form-eylem`; soru başına tek dolu düğme; ortak değiştirici sınıf bileşende yeniden tanımlanmaz | `temel.css` | `stil.mjs` |
+| Açılan kart ve çekmece `gecis.ts` ile; iç içe blokta ve tembel bileşende geçiş `|global` ister (yoksa hiç oynamaz) | `lib/gecis.ts` | `gecisler.mjs` |
+| Etiketin başındaki/sonundaki boşluğu Svelte atar: ayraç `{" · "}` yazılır | | `bosluk.mjs` |
+| Kart düğmesinin yanında, sığacağı yöne açılır; altındaki düğmeler hep görünür | `lib/capa.ts`, `AltSayfa.svelte` | `capa.mjs` |
+| Arama kutuları boş enin de boyun da izin verdiği en büyük düzeni alır | `lib/arama-ec/izgara.ts` | `arama-izgara.mjs` |
+| Kişi her yerde tek renk: özel sohbetin rengi karşıdaki kişininki | `lib/kisiRenk.ts` | |
+| Bölüm başlıkları cümle düzeninde, etiketler tek satır (TR ve EN) | `lib/i18n/` | |
+
+Sayfa kapanınca (`onkapat`) aldığı değerler boşalır: gerekeni kapatmadan önce sabite al (yeni alan bu yüzden boş sohbet gibi açılıyordu).
+
+### Denemeler ve denetim
+- `npm test` = `araclar/deneme.mjs`: `araclar/denemeler/*.mjs` içindeki saf modül denemeleri, saniyeler sürer, `denetim.yml`de de çalışır.
+- `.github/workflows/arka-uc.yml`: Rust değişince masaüstü derlemesi + birim denemeleri + gerçek sunucu denemesi. Kotlin'i yalnızca `surum.yml`nin deneme çalışması derler.
+- Vitrin (`npm run dev` → `/?vitrin`) artık durum tutan sahte bir sunucudur (`src/vitrin/ek-odalar.ts`, `ek-gecmis.ts`, `ek-bildirim.ts`): oda kur, davet et,
+  ayrıl, engelle. Parametreler: `gecmis=N` `gecikme=ms` `yerel=N` `gecmisHata` · `istekler` `olaylar` `bildirim` `guncelleme[=hata]` ·
+  `yazma=kapali|tasindi` `katil` `ayarHata=…` `oturum=hata` · `arama=izgara|izleme|paylasim|koptu` `medya` `liste` `dil=en`.

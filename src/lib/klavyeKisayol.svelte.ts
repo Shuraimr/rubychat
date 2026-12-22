@@ -24,6 +24,8 @@ export interface OdaKlavye {
   /** Event id currently in view, recorded before jumps for Ctrl+O · Şu an görünür olay kimliği, Ctrl+O için atlama öncesi kaydedilir */
   konum: () => string | null;
   enYeniId: () => string | null;
+  /** Every loaded message, oldest first; only some of them are on the page · Yüklü bütün mesajlar, en eski başta; yalnızca bir kısmı sayfada */
+  olayIdleri: () => string[];
   aramaAcik: () => boolean;
   sabitleyebilir: () => boolean;
   /** Open in-room search; optional prefilled query and Vim mode flag · Oda içi aramayı aç; isteğe bağlı ön sorgu ve Vim kipi bayrağı */
@@ -707,19 +709,19 @@ function basaGit(hedefSira: number | null) {
     odakla(l[idx]);
     return;
   }
+  siradakiMesaj(hedefSira ?? 1);
+}
+
+/** The Nth loaded message · Yüklü N. mesaj */
+function siradakiMesaj(sira: number) {
   const oda = klavye.oda;
   if (!oda || odaSayfasi()) return;
-  const kutu = oda.kutu();
-  if (!kutu) return;
-  const l = mesajSatirlari();
+  const l = oda.olayIdleri();
   if (l.length === 0) return;
   konumKaydet(oda.odaId);
-  const idx = hedefSira ? Math.min(l.length - 1, Math.max(0, hedefSira - 1)) : 0;
-  const hedef = l[idx];
-  seciliSatirRef = hedef;
-  if (!hedefSira) kutu.scrollTop = 0;
-  else satiraKaydir(hedef, kutu);
-  klavye.seciliId = hedef.dataset.olayId ?? null;
+  const id = l[Math.min(l.length - 1, Math.max(0, sira - 1))];
+  klavye.seciliId = id;
+  oda.olayaAtla(id);
 }
 
 function sonaGit(hedefSira: number | null) {
@@ -731,24 +733,13 @@ function sonaGit(hedefSira: number | null) {
     odakla(l[idx]);
     return;
   }
+  if (hedefSira) return siradakiMesaj(hedefSira);
   const oda = klavye.oda;
   if (!oda || odaSayfasi()) return;
-  const kutu = oda.kutu();
-  if (!kutu) return;
-  const l = mesajSatirlari();
-  if (l.length === 0) return;
   konumKaydet(oda.odaId, oda.enYeniId() ?? undefined);
-  if (hedefSira) {
-    const hedef = l[Math.min(l.length - 1, Math.max(0, hedefSira - 1))];
-    seciliSatirRef = hedef;
-    satiraKaydir(hedef, kutu);
-    klavye.seciliId = hedef.dataset.olayId ?? null;
-    return;
-  }
-  const son = l.at(-1)!;
-  seciliSatirRef = son;
-  klavye.seciliId = son.dataset.olayId ?? null;
+  // First the way down: from an old place it brings the newest messages back · Önce iniş: eski bir yerden en yeni mesajları geri getirir
   oda.enAlta();
+  klavye.seciliId = oda.enYeniId();
 }
 
 function yarimSayfa(yon: number) {
@@ -1735,8 +1726,8 @@ export function klavyeBaslat(): () => void {
       if (k.type === "attributes") {
         const el = k.target;
         if (el instanceof Element) {
-          // Fast reject unrelated class toggles (e.g. `uzak`/`secili` during j/k) before running full selector matching.
-          // j/k sırasında ilgisiz sınıf değişimlerini (`uzak`/`secili`) tam seçici eşlemesinden önce hızla ele.
+          // Fast reject unrelated class toggles (e.g. `secili` during j/k) before running full selector matching.
+          // j/k sırasında ilgisiz sınıf değişimlerini (`secili`) tam seçici eşlemesinden önce hızla ele.
           if (k.attributeName === "class") {
             if (el.classList.contains("acilir")) return planla();
           } else if (el.matches(katmanSecici)) {

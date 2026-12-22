@@ -8,7 +8,6 @@ export const enMasaustu = {
   "profil.istekAciklama": "Sending a request invites them to an encrypted chat. What you write waits there until they accept.",
   "profil.varAciklama": "You already have a chat with this person.",
   "profil.yukleniyor": "Loading profile",
-  "profil.gizli": "Their server does not show this profile.",
   "kart.istek": "Send request",
   "tembel.hata": "This section could not be loaded.",
 };

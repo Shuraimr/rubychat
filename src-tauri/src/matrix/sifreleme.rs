@@ -27,7 +27,6 @@ use matrix_sdk::{
         verification::{SasState, SasVerification, VerificationRequest, VerificationRequestState},
     },
     ruma::{
-        api::client::uiaa::{AuthData, AuthType, MatrixUserIdentifier, Password, UserIdentifier},
         events::key::verification::request::ToDeviceKeyVerificationRequestEvent,
     },
     Client,
@@ -37,8 +36,10 @@ use tokio::task::JoinHandle;
 use tracing::{info, warn};
 
 use crate::{
+    dil::sec,
     durum::{AktifDogrulama, AppState},
     hata::{Hata, Sonuc},
+    matrix::onay,
     tipler::{
         CaprazImza, DogrulamaAsamasi, DogrulamaDurumu, KurtarmaDurumu, SasEmoji, SifrelemeDurumu, YedekDurumu,
     },
@@ -191,7 +192,7 @@ fn izleyici(app: AppHandle, client: Client) -> JoinHandle<()> {
 /// A UIA failure means "the server wants more proof"; true when it accepts the account password.
 /// UIA hatası "sunucu daha fazla kanıt istiyor" demektir; sunucu hesap şifresini kabul ediyorsa true.
 fn parola_kabul_ediliyor(e: &matrix_sdk::Error) -> Option<bool> {
-    e.as_uiaa_response().map(|i| i.flows.iter().any(|f| f.stages.contains(&AuthType::Password)))
+    e.as_uiaa_response().map(onay::parola_kabul)
 }
 
 /// Creates cross-signing for an account that has none. If the server wants the password the UI is told (`parolaGerekli`).
@@ -233,20 +234,15 @@ fn capraz_imza_hazirla(app: AppHandle, client: Client) -> JoinHandle<()> {
 pub async fn capraz_imza_kur(app: &AppHandle, client: &Client, parola: String) -> Sonuc<()> {
     let enc = client.encryption();
     let Some(kullanici) = client.user_id().map(|u| u.to_string()) else { return Err(Hata::OturumYok) };
-    match enc.bootstrap_cross_signing(None).await {
-        Ok(()) => {}
-        Err(e) => match parola_kabul_ediliyor(&e) {
-            Some(true) => {
-                let mut p = Password::new(UserIdentifier::Matrix(MatrixUserIdentifier::new(kullanici)), parola);
-                p.session = e.as_uiaa_response().and_then(|i| i.session.clone());
-                if let Err(e2) = enc.bootstrap_cross_signing(Some(AuthData::Password(p))).await {
-                    // Still a UIA response = the server rejected the password. · Hâlâ UIA yanıtı = sunucu şifreyi reddetti.
-                    return Err(if e2.as_uiaa_response().is_some() { Hata::Giris("şifre kabul edilmedi".into()) } else { hata(e2) });
-                }
-            }
-            Some(false) => return Err(hata("sunucu şifreyle onay kabul etmiyor (tarayıcıda onay gerekebilir)")),
-            None => return Err(hata(e)),
-        },
+    if let Err(e) = enc.bootstrap_cross_signing(None).await {
+        let Some(bilgi) = e.as_uiaa_response() else { return Err(hata(e)) };
+        if !onay::parola_kabul(bilgi) {
+            return Err(onay::parola_yetmiyor());
+        }
+        let yanit = onay::parola_yaniti(&kullanici, parola, bilgi);
+        if let Err(e2) = enc.bootstrap_cross_signing(Some(yanit)).await {
+            return Err(e2.as_uiaa_response().map(onay::parola_sonrasi).unwrap_or_else(|| hata(e2)));
+        }
     }
     {
         let durum = app.state::<AppState>();
@@ -277,7 +273,7 @@ pub async fn kurtarma_olustur(app: &AppHandle, client: &Client) -> Sonuc<String>
 pub async fn kurtarma_kurtar(app: &AppHandle, client: &Client, anahtar: &str) -> Sonuc<()> {
     let anahtar = anahtar.trim();
     if anahtar.is_empty() {
-        return Err(Hata::Sifreleme("kurtarma anahtarı boş".into()));
+        return Err(Hata::Sifreleme(sec("kurtarma anahtarı boş", "the recovery key is empty").into()));
     }
     client.encryption().recovery().recover(anahtar).await.map_err(hata)?;
     yayinla(app, client).await;
@@ -323,10 +319,10 @@ async fn izlemeyi_baslat(app: &AppHandle, istek: VerificationRequest) {
 /// Bir doğrulama isteğini "oluştu/istendi"den "bitti/iptal"e kadar izler. SAS'ı yalnızca isteği biz yaptıysak biz başlatırız;
 /// öteki taraf istediyse yöntemi o seçer, biz izleriz (yalnızca SAS emoji sunarız).
 async fn istegi_izle(app: AppHandle, istek: VerificationRequest) {
-    // `changes()` may not repeat the current state, so we start from `state()` ourselves.
-    // `changes()` güncel durumu tekrarlamayabilir; bu yüzden `state()`ten kendimiz başlarız.
-    let mut siradaki = Some(istek.state());
+    // `changes()` may not repeat the current state, so we start from `state()` ourselves; subscribed first, or a change between the two is lost.
+    // `changes()` güncel durumu tekrarlamayabilir; bu yüzden `state()`ten kendimiz başlarız. Önce abone olunur, yoksa ikisinin arasındaki değişim kaçar.
     let mut akis = Box::pin(istek.changes());
+    let mut siradaki = Some(istek.state());
     let mut sas_istendi = false;
     loop {
         let d = match siradaki.take() {
@@ -409,8 +405,8 @@ async fn sas_izle(app: &AppHandle, sas: SasVerification) {
             a.sas = Some(sas.clone());
         }
     }
-    let mut siradaki = Some(sas.state());
     let mut akis = Box::pin(sas.changes());
+    let mut siradaki = Some(sas.state());
     loop {
         let s = match siradaki.take() {
             Some(s) => s,
@@ -480,7 +476,7 @@ pub async fn dogrulama_baslat(app: &AppHandle, client: &Client) -> Sonuc<()> {
         .request_user_identity(me)
         .await
         .map_err(hata)?
-        .ok_or_else(|| Hata::Sifreleme("hesapta çapraz imza yok".into()))?;
+        .ok_or_else(|| Hata::Sifreleme(sec("hesapta çapraz imza yok", "this account has no cross-signing").into()))?;
     let istek = kimlik.request_verification().await.map_err(hata)?;
     izlemeyi_baslat(app, istek).await;
     Ok(())
@@ -491,7 +487,7 @@ pub async fn dogrulama_kabul_et(app: &AppHandle) -> Sonuc<()> {
     let istek = {
         let durum = app.state::<AppState>();
         let kilit = durum.dogrulama.lock().await;
-        kilit.as_ref().map(|a| a.istek.clone()).ok_or_else(|| Hata::Sifreleme("etkin doğrulama yok".into()))?
+        kilit.as_ref().map(|a| a.istek.clone()).ok_or_else(|| Hata::Sifreleme(sec("etkin doğrulama yok", "no verification is running").into()))?
     };
     istek.accept().await.map_err(hata)
 }
@@ -499,7 +495,7 @@ pub async fn dogrulama_kabul_et(app: &AppHandle) -> Sonuc<()> {
 async fn etkin_sas(app: &AppHandle) -> Sonuc<SasVerification> {
     let durum = app.state::<AppState>();
     let kilit = durum.dogrulama.lock().await;
-    kilit.as_ref().and_then(|a| a.sas.clone()).ok_or_else(|| Hata::Sifreleme("emoji doğrulaması etkin değil".into()))
+    kilit.as_ref().and_then(|a| a.sas.clone()).ok_or_else(|| Hata::Sifreleme(sec("emoji doğrulaması etkin değil", "no emoji verification is running").into()))
 }
 
 /// "The emojis match" · "Emojiler eşleşiyor"

@@ -136,7 +136,8 @@
   .bolum-ust { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   h3 { font-family: var(--yazi-tipi); font-size: .875rem; font-weight: 600; color: var(--vurgu); }
   .deger { padding: .125rem .5rem; border-radius: .625rem; background: var(--ton); color: var(--ton-ustu); font-size: .75rem; font-weight: 600; font-variant-numeric: tabular-nums; }
-  .karolar { display: grid; grid-template-columns: repeat(auto-fill, minmax(4rem, 1fr)); gap: .5rem; }
+  /* Nine tiles: five and four · Dokuz karo: beş ve dört */
+  .karolar { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .5rem; }
   .karo { position: relative; aspect-ratio: 3 / 4; border-radius: 1rem; border: 1px solid var(--kenar); display: inline-flex; align-items: center; justify-content: center; color: var(--yazi); outline: 2px solid transparent; outline-offset: 2px; transition: transform var(--sure-hizli) var(--egri-cikis); }
   .karo.aktif { outline-color: var(--vurgu); border-radius: 1.5rem; }
   .karo.kilitli { opacity: .55; pointer-events: none; }

@@ -300,11 +300,12 @@
   .alt-sayfa.yolda { pointer-events: none; }
   .ben-icerik { padding-bottom: calc(1rem + var(--dock-yer, env(safe-area-inset-bottom))); }
   .kimlik { min-height: 5.5rem; }
-  .ad { font-size: 1.125rem !important; font-weight: 600 !important; }
+  .ad { font-size: 1.125rem !important; font-weight: 600 !important; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .durum.tamam { color: var(--cozum) !important; }
   .durum.bekliyor { color: var(--bekliyor) !important; }
   .durum.vurgu { color: var(--vurgu) !important; }
-  .ay-metin > :global(*) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* The name of a setting is always read in full; only the line under it is cut. · Ayarın adı hep bütün okunur; yalnızca altındaki satır kesilir. */
+  .ay-metin > :global(span) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
   .hakkinda-kart { gap: .75rem; }
   .hakkinda-ust { display: flex; align-items: center; gap: .75rem; }

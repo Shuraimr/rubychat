@@ -61,7 +61,7 @@
 <script lang="ts">
   import { onDestroy, onMount, tick } from "svelte";
   import { ayniGrup } from "../gruplama";
-  import { acilirCik, acilirGir, capaKonumla, sonCapaAyrinti, type CapaAyrinti } from "../capa";
+  import { capaKonumla, sonCapaAyrinti, type CapaAyrinti } from "../capa";
   import { odaOnizleme } from "../api/komutlar";
   import type { MesajAramaSonucu, OdaOzeti } from "../api/tipler";
   import { atlama, EN_AZ_KARAKTER, MesajAramasi } from "../arama-mesaj/durum.svelte";
@@ -72,15 +72,17 @@
   import { gezinme } from "../durum/gezinme.svelte";
   import { istekler } from "../durum/istekler.svelte";
   import { baglantiAc as matrisBaglantiAc } from "../durum/matrisBaglanti.svelte";
-  import { odalar } from "../durum/odalar.svelte";
+  import { dikkatIster, odalar } from "../durum/odalar.svelte";
   import { oturum } from "../durum/oturum.svelte";
-  import { menuGir, perdeGir } from "../gecis";
+  import { menuCik, menuGir, perdeCik, perdeGir } from "../gecis";
   import { t, type Anahtar } from "../i18n";
   import { klavye } from "../klavyeKisayol.svelte";
   import { matrisBaglantiCoz } from "../matrisBaglanti";
   import { goreliZaman, gunEtiketi, saatYaz } from "../zaman-bicim";
   import Avatar from "./Avatar.svelte";
+  import { sohbetRenk } from "../kisiRenk";
   import Ikon, { type IkonAdi } from "./Ikon.svelte";
+  import OkunmamisRozeti from "./OkunmamisRozeti.svelte";
   import OdaKesfet from "./OdaKesfet.svelte";
 
   interface PaletKomutu {
@@ -141,9 +143,6 @@
     return { ...k, maxYukseklik: Math.min(600, k.maxYukseklik) };
   });
   const aktifKipBilgi = $derived(KIPLER.find((x) => x.id === kip) ?? KIPLER[0]);
-
-  const giris = (n: Element) => (acilirMi ? acilirGir(n) : menuGir(n));
-  const cikis = (n: Element) => (acilirMi ? acilirCik(n) : { duration: 0 });
 
   onMount(() => {
     katman = gezinme.katmanAc(() => {
@@ -207,7 +206,7 @@
     if (!sohbetKipi) return [];
     const havuz = odalar.liste.filter((o) => {
       if (o.davet || o.alan) return false;
-      if (kip === "okunmamis") return o.okunmamis > 0 || o.bahsedilme > 0;
+      if (kip === "okunmamis") return dikkatIster(o);
       if (kip === "kisiler") return o.dm;
       if (kip === "gruplar") return !o.dm;
       return true;
@@ -656,7 +655,7 @@
 </script>
 
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-<div class="perde" class:saydam={acilirMi} onclick={() => gezinme.katmanKapat(katman)} in:perdeGir></div>
+<div class="perde" class:saydam={acilirMi} onclick={() => gezinme.katmanKapat(katman)} in:perdeGir|global out:perdeCik|global></div>
 <div
   class="palet"
   class:genis={onizlemeAktif}
@@ -669,8 +668,8 @@
   style:bottom={konum?.alt !== undefined ? `${konum.alt}px` : undefined}
   style:max-height={konum ? `${konum.maxYukseklik}px` : undefined}
   style:transform-origin={konum?.kok}
-  in:giris
-  out:cikis
+  in:menuGir|global
+  out:menuCik|global
 >
   <div class="alan">
     <Ikon ad="ara" boyut={20} />
@@ -760,9 +759,9 @@
             onpointermove={() => (sira = idx)}
             onclick={() => void git(o.id)}
           >
-            <Avatar harf={o.avatarHarf} mxc={o.avatarMxc} boyut={36} />
+            <Avatar harf={o.avatarHarf} mxc={o.avatarMxc} boyut={36} anahtar={sohbetRenk(o)} />
             <span class="ad">{o.ad}</span>
-            {#if o.bahsedilme > 0}<span class="rozet">@</span>{:else if o.okunmamis > 0}<span class="rozet">{o.okunmamis > 99 ? "99+" : o.okunmamis}</span>{/if}
+            <OkunmamisRozeti oda={o} />
             <span class="zaman">{goreliZaman(o.sonZaman)}</span>
           </button>
         {:else}
@@ -782,7 +781,7 @@
             onpointermove={() => (sira = idx)}
             onclick={() => alanAc(a)}
           >
-            <Avatar harf={a.avatarHarf} mxc={a.avatarMxc} boyut={36} />
+            <Avatar harf={a.avatarHarf} mxc={a.avatarMxc} boyut={36} anahtar={a.id} />
             <span class="ad">{a.ad}</span>
             <span class="etiket"><Ikon ad="izgara" boyut={14} /></span>
           </button>
@@ -814,7 +813,7 @@
               onpointermove={() => (sira = idx)}
               onclick={() => mesajaGit(m)}
             >
-              <Avatar harf={o?.avatarHarf ?? "#"} mxc={o?.avatarMxc ?? null} boyut={34} />
+              <Avatar harf={o?.avatarHarf ?? "#"} mxc={o?.avatarMxc ?? null} boyut={34} anahtar={o ? sohbetRenk(o) : m.odaId} />
               <span class="iki-satir">
                 <span class="ust-satir">
                   <span class="ad">{o?.ad ?? m.odaId} · {gonderenKisa(m)}</span>
@@ -866,7 +865,7 @@
           </div>
         {:else if seciliOda}
           <div class="oniz-ust">
-            <Avatar harf={seciliOda.avatarHarf} mxc={seciliOda.avatarMxc} boyut={28} />
+            <Avatar harf={seciliOda.avatarHarf} mxc={seciliOda.avatarMxc} boyut={28} anahtar={sohbetRenk(seciliOda)} />
             <div class="oniz-baslik">
               <span class="oniz-ad">
                 <span class="oniz-ad-metin">{seciliOda.ad}</span>
@@ -905,7 +904,7 @@
           </div>
         {:else if seciliAlan}
           <div class="oniz-ozet">
-            <Avatar harf={seciliAlan.avatarHarf} mxc={seciliAlan.avatarMxc} boyut={44} />
+            <Avatar harf={seciliAlan.avatarHarf} mxc={seciliAlan.avatarMxc} boyut={44} anahtar={seciliAlan.id} />
             <strong>{seciliAlan.ad}</strong>
             <p class="bos">{t("palet.onizlemeAlanNot")}</p>
           </div>
@@ -970,7 +969,7 @@
   .kipler::-webkit-scrollbar { display: none; }
   .kip {
     flex: none; display: inline-flex; align-items: center; gap: .375rem;
-    height: 2rem; padding: 0 .75rem; border-radius: .75rem;
+    height: 2rem; padding: 0 .5625rem; border-radius: .75rem;
     font-size: .8125rem; font-weight: 500; color: var(--yazi-2); white-space: nowrap;
   }
   .kip:hover { color: var(--yazi); background: var(--yuzey-3); }

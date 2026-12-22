@@ -20,7 +20,7 @@ Figma: `K9YG3sSUj7x2vH97ZdiERK` (tek kaynak). Kod giriş noktaları: `src/lib/ap
 ## Komutlar
 
 - Araçlar yalnızca `nix develop -c <komut>`; eksik araç `flake.nix`'e eklenir. Tauri CLI = `cargo tauri` (npm'de yok).
-- Yerel denetim yalnızca `npm run check` (0 hata). `npm run build`, `cargo check` ve derleme GitHub Actions'ta (`denetim.yml`, `surum.yml`).
+- Yerel denetim yalnızca `npm run check` (0 hata) ve `npm test` (saf modüller, saniyeler). `npm run build`, `cargo check` ve derleme GitHub Actions'ta (`denetim.yml`, Rust `arka-uc.yml`, `surum.yml`).
 - Derleme GitHub'da: `v*` etiketi → `.github/workflows/surum.yml` Flatpak + APK derleyip sürüm yayınlar; "Run workflow" yayınlamadan dener. `denetim.yml` push denetimi.
 
 ## Kurallar

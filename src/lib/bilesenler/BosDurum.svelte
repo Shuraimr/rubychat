@@ -1,9 +1,9 @@
 <!--
   Empty / error state (design section 13): the raccoon mascot (pose per situation), a title, one sentence and at most one primary action.
-  Without `maskot` it falls back to the old 48px icon box.
+  Without `maskot` it falls back to the old 48px icon box. `ikincil` is a quiet text button for the rare case with a second way out.
   Also exports shared form error classification (`hataCoz`) and timeout guard (`zamanAsimli`) for settings and creation forms.
   Boş / hata durumu (tasarım bölüm 13): rakun maskot (duruma göre poz), başlık, bir cümle ve en fazla bir birincil eylem.
-  `maskot` verilmezse eski 48px simge kutusuna düşer.
+  `maskot` verilmezse eski 48px simge kutusuna düşer. `ikincil`, ikinci bir çıkış yolu olan seyrek durum için sade metin düğmesidir.
   Ayrıca ayar ve oluşturma formları için ortak hata çözümleme (`hataCoz`) ve zaman aşımı sarmalayıcısı (`zamanAsimli`) dışa aktarır.
 -->
 <script lang="ts" module>
@@ -19,6 +19,8 @@
   const BILINEN_TURLER = new Set([
     "ag",
     "giris",
+    "yetki",
+    "cok_sik",
     "sunucu_bulunamadi",
     "oturum_yok",
     "oda_bulunamadi",
@@ -27,7 +29,12 @@
     "matrix",
     "sifreleme",
     "dosya_buyuk",
+    "adres_dolu",
+    "davet_bitti",
+    "hesap_var",
   ]);
+  /** The answer is final; asking again changes nothing. Checked first, because their text also carries words searched below. · Yanıt kesindir, yeniden sormak bir şey değiştirmez. Metinleri aşağıda aranan sözcükleri de taşıdığı için önce bakılır. */
+  const KESIN_TURLER = new Set(["adres_dolu", "davet_bitti", "hesap_var"]);
 
   /**
    * Maps any thrown command error (offline, timeout, Matrix errcodes, permission, alias in use, server 5xx) to a clear localised message
@@ -44,16 +51,17 @@
     const ham = (typeof h.mesaj === "string" ? h.mesaj : typeof err === "string" ? err : "").trim();
     const kucuk = ham.toLowerCase();
 
+    if (KESIN_TURLER.has(tur)) return { metin: t(`hata.${tur}` as Anahtar), tekrarlanabilir: false };
     if (kucuk.includes("zaman_asimi") || kucuk.includes("timeout") || kucuk.includes("timed out") || kucuk.includes("etimedout")) {
       return { metin: t("ayarlar.hataZamanAsimi"), tekrarlanabilir: true };
     }
     if (kucuk.includes("m_room_in_use") || kucuk.includes("room_in_use") || kucuk.includes("already in use") || kucuk.includes("alınmış") || kucuk.includes("alinmis")) {
       return { metin: t("ayarlar.hataAdresAlinmis"), tekrarlanabilir: false };
     }
-    if (kucuk.includes("m_forbidden") || kucuk.includes("forbidden") || kucuk.includes("403") || kucuk.includes("yetki") || kucuk.includes("permission")) {
+    if (kucuk.includes("m_forbidden") || kucuk.includes("forbidden") || kucuk.includes("403") || tur === "yetki" || kucuk.includes("yetki") || kucuk.includes("permission")) {
       return { metin: t("ayarlar.hataYetkiYok"), tekrarlanabilir: false };
     }
-    if (kucuk.includes("m_limit_exceeded") || kucuk.includes("429") || kucuk.includes("too many") || kucuk.includes("rate limit")) {
+    if (tur === "cok_sik" || kucuk.includes("m_limit_exceeded") || kucuk.includes("429") || kucuk.includes("too many") || kucuk.includes("rate limit")) {
       return { metin: t("ayarlar.hataCokSik"), tekrarlanabilir: true };
     }
     if (kucuk.includes("m_not_found") || kucuk.includes("404") || kucuk.includes("not found") || kucuk.includes("bulunamadı") || kucuk.includes("bulunamadi") || tur === "oda_bulunamadi") {
@@ -115,8 +123,10 @@
     ton = "ton",
     eylem,
     onEylem,
+    ikincil,
+    onIkincil,
     boyut = 120,
-  }: { ikon?: IkonAdi; maskot?: MaskotPozu; baslik: string; metin?: string; ton?: "ton" | "bekliyor" | "hata"; eylem?: string; onEylem?: () => void; boyut?: number } = $props();
+  }: { ikon?: IkonAdi; maskot?: MaskotPozu; baslik: string; metin?: string; ton?: "ton" | "bekliyor" | "hata"; eylem?: string; onEylem?: () => void; ikincil?: string; onIkincil?: () => void; boyut?: number } = $props();
 </script>
 
 <div class="bos ay-tam">
@@ -124,6 +134,7 @@
   <h2>{baslik}</h2>
   {#if metin}<p>{metin}</p>{/if}
   {#if eylem && onEylem}<button type="button" class="buton birincil" onclick={onEylem}>{eylem}</button>{/if}
+  {#if ikincil && onIkincil}<button type="button" class="ikincil" onclick={onIkincil}>{ikincil}</button>{/if}
 </div>
 
 <style>
@@ -132,6 +143,8 @@
   .kutu.bekliyor { background: color-mix(in srgb, var(--bekliyor) 18%, var(--zemin)); color: var(--bekliyor); }
   .kutu.hata { background: color-mix(in srgb, var(--hata) 18%, var(--zemin)); color: var(--hata); }
   h2 { font-size: 1.0625rem; font-weight: 600; margin-top: 4px; }
-  p { font-size: .875rem; line-height: 1.45; color: var(--yazi-2); max-width: 320px; }
+  p { font-size: .875rem; line-height: 1.45; color: var(--yazi-2); max-width: 320px; text-wrap: balance; }
   .buton { width: auto; min-width: 140px; margin-top: 12px; }
+  .ikincil { min-height: 44px; padding: 0 16px; border-radius: 22px; color: var(--vurgu); font-size: .875rem; font-weight: 600; }
+  @media (hover: hover) { .ikincil:hover { background: var(--yuzey-2); } }
 </style>

@@ -22,6 +22,9 @@ import type {
 import { dil } from "../lib/i18n";
 
 /** Full in-memory dataset for one showcase session · Tek vitrin oturumu için bellek içi veri kümesi */
+/** What most sample rooms have in common · Örnek odaların çoğunda ortak olanlar */
+export const SIRADAN_ODA = { sonBenden: false, sonGonderen: null, sonDurum: null, sessiz: false, isaretli: false, dmKisi: null } as const;
+
 export interface VitrinVerisi {
   sunucu: string;
   ben: Ben;
@@ -95,6 +98,7 @@ function tarihSatiri(id: string, zaman: number): ZamanOgesi {
     silinebilir: false,
     sabit: false,
     duzenlenebilir: false,
+    odaOlayi: null,
   };
 }
 
@@ -137,6 +141,7 @@ function metinSatiri(m: MesajSecenek): ZamanOgesi {
     silinebilir: kendi,
     sabit: Boolean(m.sabit),
     duzenlenebilir: kendi,
+    odaOlayi: null,
   };
 }
 
@@ -163,6 +168,7 @@ function aramaSatiri(id: string, gonderen: string, gonderenAd: string, zaman: nu
     silinebilir: false,
     sabit: false,
     duzenlenebilir: false,
+    odaOlayi: null,
   };
 }
 
@@ -252,12 +258,14 @@ export function vitrinVerisiOlustur(): VitrinVerisi {
   // Oda özetleri (sıra vitrin tasarımına göre; alan sonda durur ve Alanlar sekmesine ayrılır)
   const odalar: OdaOzeti[] = [
     {
+      ...SIRADAN_ODA,
       id: kitapId,
       takmaAd: en ? `#book-club:${sunucu}` : `#kitap-kulubu:${sunucu}`,
       ad: en ? "Book Club" : "Kitap kulübü",
       avatarHarf: en ? "B" : "K",
       avatarMxc: null,
-      sonMesaj: en ? "Ayşe: Yes, at 14:00. I reserved a table" : "Ayşe: Evet, saat 14:00. Masa ayırttım",
+      sonMesaj: en ? "Yes, at 14:00. I reserved a table" : "Evet, saat 14:00. Masa ayırttım",
+      sonGonderen: "Ayşe Demir",
       sonZaman: bugun(14, 41),
       okunmamis: 0,
       bahsedilme: 0,
@@ -268,12 +276,14 @@ export function vitrinVerisiOlustur(): VitrinVerisi {
       sabit: false,
     },
     {
+      ...SIRADAN_ODA,
       id: rubychatId,
       takmaAd: `#rubychat-dev:${sunucu}`,
       ad: en ? "rubychat dev" : "rubychat geliştirme",
       avatarHarf: "R",
       avatarMxc: null,
-      sonMesaj: en ? "Elif: beta.10 opened smoothly on phone" : "Elif: beta.10 telefonda sorunsuz açıldı",
+      sonMesaj: en ? "0.1.0 opened smoothly on phone" : "0.1.0 telefonda sorunsuz açıldı",
+      sonGonderen: "Elif",
       sonZaman: bugun(14, 32),
       okunmamis: 3,
       bahsedilme: 0,
@@ -284,7 +294,9 @@ export function vitrinVerisiOlustur(): VitrinVerisi {
       sabit: false,
     },
     {
+      ...SIRADAN_ODA,
       id: dmAyseId,
+      dmKisi: ayseId,
       takmaAd: null,
       ad: "Ayşe Demir",
       avatarHarf: "A",
@@ -300,14 +312,17 @@ export function vitrinVerisiOlustur(): VitrinVerisi {
       sabit: false,
     },
     {
+      ...SIRADAN_ODA,
       id: linuxId,
       takmaAd: en ? `#linux:${sunucu}` : `#linux-tr:${sunucu}`,
       ad: en ? "Linux Community" : "Linux Türkiye",
       avatarHarf: "L",
       avatarMxc: null,
-      sonMesaj: en ? "Mert: Tried the Flatpak package on GNOME 51" : "Mert: Flatpak paketini GNOME 51'de denedim",
+      sonMesaj: en ? "Tried the Flatpak package on GNOME 51" : "Flatpak paketini GNOME 51'de denedim",
+      sonGonderen: "Mert",
       sonZaman: bugun(13, 47),
-      okunmamis: 0,
+      sessiz: true,
+      okunmamis: 12,
       bahsedilme: 0,
       sifreli: false,
       dm: false,
@@ -316,7 +331,9 @@ export function vitrinVerisiOlustur(): VitrinVerisi {
       sabit: false,
     },
     {
+      ...SIRADAN_ODA,
       id: dmCanId,
+      dmKisi: canId,
       takmaAd: null,
       ad: "Can Yılmaz",
       avatarHarf: "C",
@@ -332,12 +349,14 @@ export function vitrinVerisiOlustur(): VitrinVerisi {
       sabit: false,
     },
     {
+      ...SIRADAN_ODA,
       id: bisikletId,
       takmaAd: null,
       ad: en ? "Cycling Tour" : "Bisiklet turu",
       avatarHarf: en ? "C" : "B",
       avatarMxc: null,
       sonMesaj: en ? "Sunday at 08:00 by Moda pier" : "Pazar 08:00'de Moda iskelesinde",
+      sonBenden: true,
       sonZaman: gunOnce(1, 17, 15),
       okunmamis: 0,
       bahsedilme: 0,
@@ -348,12 +367,14 @@ export function vitrinVerisiOlustur(): VitrinVerisi {
       sabit: false,
     },
     {
+      ...SIRADAN_ODA,
       id: dersId,
       takmaAd: null,
       ad: en ? "Lecture Notes" : "Ders notları",
       avatarHarf: en ? "L" : "D",
       avatarMxc: null,
-      sonMesaj: en ? "Zeynep sent a file" : "Zeynep bir dosya gönderdi",
+      sonMesaj: en ? "File" : "Dosya",
+      sonGonderen: "Zeynep",
       sonZaman: pazartesi(16, 40),
       okunmamis: 0,
       bahsedilme: 0,
@@ -364,14 +385,17 @@ export function vitrinVerisiOlustur(): VitrinVerisi {
       sabit: false,
     },
     {
+      ...SIRADAN_ODA,
       id: acikKaynakId,
       takmaAd: en ? `#open-source:${sunucu}` : `#acik-kaynak:${sunucu}`,
       ad: en ? "Open Source Chat" : "Açık kaynak sohbet",
       avatarHarf: en ? "O" : "A",
       avatarMxc: null,
       sonMesaj: en ? "New release notes are out" : "Yeni sürüm notları yayımlandı",
+      sonGonderen: "Can Yılmaz",
       sonZaman: pazartesi(11, 15),
-      okunmamis: 0,
+      okunmamis: 1,
+      isaretli: true,
       bahsedilme: 0,
       sifreli: false,
       dm: false,
@@ -380,6 +404,7 @@ export function vitrinVerisiOlustur(): VitrinVerisi {
       sabit: false,
     },
     {
+      ...SIRADAN_ODA,
       id: alanId,
       takmaAd: en ? `#open-source-tr:${sunucu}` : `#acik-kaynak-tr:${sunucu}`,
       ad: en ? "Open Source Turkey" : "Açık kaynak Türkiye",
@@ -406,6 +431,7 @@ export function vitrinVerisiOlustur(): VitrinVerisi {
       sifreli: true,
       uyeSayisi: 24,
       avatarMxc: null,
+      dm: false,
       karsiKullanici: null,
     },
     [rubychatId]: {
@@ -415,6 +441,7 @@ export function vitrinVerisiOlustur(): VitrinVerisi {
       sifreli: false,
       uyeSayisi: 12,
       avatarMxc: null,
+      dm: false,
       karsiKullanici: null,
     },
     [dmAyseId]: {
@@ -424,6 +451,7 @@ export function vitrinVerisiOlustur(): VitrinVerisi {
       sifreli: true,
       uyeSayisi: 2,
       avatarMxc: null,
+      dm: true,
       karsiKullanici: ayseId,
     },
     [linuxId]: {
@@ -433,6 +461,7 @@ export function vitrinVerisiOlustur(): VitrinVerisi {
       sifreli: false,
       uyeSayisi: 86,
       avatarMxc: null,
+      dm: false,
       karsiKullanici: null,
     },
     [dmCanId]: {
@@ -442,6 +471,7 @@ export function vitrinVerisiOlustur(): VitrinVerisi {
       sifreli: true,
       uyeSayisi: 2,
       avatarMxc: null,
+      dm: true,
       karsiKullanici: canId,
     },
     [bisikletId]: {
@@ -451,6 +481,7 @@ export function vitrinVerisiOlustur(): VitrinVerisi {
       sifreli: false,
       uyeSayisi: 14,
       avatarMxc: null,
+      dm: false,
       karsiKullanici: null,
     },
     [dersId]: {
@@ -460,6 +491,7 @@ export function vitrinVerisiOlustur(): VitrinVerisi {
       sifreli: false,
       uyeSayisi: 19,
       avatarMxc: null,
+      dm: false,
       karsiKullanici: null,
     },
     [acikKaynakId]: {
@@ -469,6 +501,7 @@ export function vitrinVerisiOlustur(): VitrinVerisi {
       sifreli: false,
       uyeSayisi: 112,
       avatarMxc: null,
+      dm: false,
       karsiKullanici: null,
     },
   };
@@ -575,7 +608,7 @@ export function vitrinVerisiOlustur(): VitrinVerisi {
         gonderen: elifId,
         gonderenAd: "Elif",
         zaman: bugun(14, 32),
-        metin: en ? "beta.10 opened smoothly on phone" : "beta.10 telefonda sorunsuz açıldı",
+        metin: en ? "0.1.0 opened smoothly on phone" : "0.1.0 telefonda sorunsuz açıldı",
       }),
     ],
 
@@ -803,10 +836,12 @@ export function vitrinVerisiOlustur(): VitrinVerisi {
     yasaklamaEsigi: 50,
     davetEsigi: 0,
     yazmaEsigi: 0,
+    varsayilanGuc: 0,
     gucEsigi: 100,
     atabilir: false,
     yasaklayabilir: false,
     davetEdebilir: true,
+    mesajSilebilir: true,
     gucDegistirebilir: false,
     odayiBildirebilir: false,
   };
@@ -831,14 +866,24 @@ export function vitrinVerisiOlustur(): VitrinVerisi {
       adres: o.takmaAd ?? null,
       katilim: o.sifreli ? "davet" : "acik",
       katilimAlani: null,
+      istekDe: false,
+      gecmis: "uyeler",
       dizinde: !o.sifreli && !o.dm,
       duyuru: false,
+      aramalar: true,
+      uyeDavet: true,
       sifreli: o.sifreli,
       alan: o.alan,
+      istekOlur: true,
+      alanOlur: true,
+      istekDeOlur: true,
       adDegistirebilir: false,
       konuDegistirebilir: false,
       avatarDegistirebilir: false,
+      adresDegistirebilir: false,
       katilimDegistirebilir: false,
+      gecmisDegistirebilir: false,
+      sifrelemeAcabilir: false,
       gucDegistirebilir: false,
     };
   }
@@ -854,6 +899,8 @@ export function vitrinVerisiOlustur(): VitrinVerisi {
     alan: true,
     altSayisi: 3,
     katildi: true,
+    katilim: "acik",
+    bekleyen: null,
     dm: false,
     onerilen: true,
     via: [sunucu],
@@ -870,6 +917,8 @@ export function vitrinVerisiOlustur(): VitrinVerisi {
       alan: false,
       altSayisi: 0,
       katildi: true,
+      katilim: "acik",
+      bekleyen: null,
       dm: false,
       onerilen: true,
       via: [sunucu],
@@ -884,6 +933,8 @@ export function vitrinVerisiOlustur(): VitrinVerisi {
       alan: false,
       altSayisi: 0,
       katildi: true,
+      katilim: "acik",
+      bekleyen: null,
       dm: false,
       onerilen: true,
       via: [sunucu],
@@ -898,6 +949,8 @@ export function vitrinVerisiOlustur(): VitrinVerisi {
       alan: false,
       altSayisi: 0,
       katildi: true,
+      katilim: "acik",
+      bekleyen: null,
       dm: false,
       onerilen: false,
       via: [sunucu],
@@ -914,6 +967,7 @@ export function vitrinVerisiOlustur(): VitrinVerisi {
       avatarMxc: null,
       uyeSayisi: 342,
       katilim: "acik",
+      bekleyen: null,
       alan: false,
       uye: false,
     },
@@ -925,6 +979,7 @@ export function vitrinVerisiOlustur(): VitrinVerisi {
       avatarMxc: null,
       uyeSayisi: 215,
       katilim: "acik",
+      bekleyen: null,
       alan: false,
       uye: false,
     },
@@ -936,6 +991,7 @@ export function vitrinVerisiOlustur(): VitrinVerisi {
       avatarMxc: null,
       uyeSayisi: 189,
       katilim: "acik",
+      bekleyen: null,
       alan: false,
       uye: false,
     },
@@ -947,6 +1003,7 @@ export function vitrinVerisiOlustur(): VitrinVerisi {
       avatarMxc: null,
       uyeSayisi: 127,
       katilim: "acik",
+      bekleyen: null,
       alan: false,
       uye: false,
     },
@@ -958,6 +1015,7 @@ export function vitrinVerisiOlustur(): VitrinVerisi {
       avatarMxc: null,
       uyeSayisi: 94,
       katilim: "kapi",
+      bekleyen: null,
       alan: false,
       uye: false,
     },
@@ -969,6 +1027,7 @@ export function vitrinVerisiOlustur(): VitrinVerisi {
       avatarMxc: null,
       uyeSayisi: 510,
       katilim: "acik",
+      bekleyen: null,
       alan: true,
       uye: false,
     },

@@ -18,6 +18,7 @@
   import { t } from "../i18n";
   import AltSayfa from "./AltSayfa.svelte";
   import Avatar from "./Avatar.svelte";
+  import { sohbetRenk } from "../kisiRenk";
 
   let { oge, odaId, onkapat }: { oge: ZamanOgesi; odaId: string; onkapat: () => void } = $props();
 
@@ -99,7 +100,7 @@
         onpointerenter={(e) => { if (e.pointerType === "mouse") secili = i; }}
         onclick={() => void gonder(o.id, o.ad)}
       >
-        <Avatar harf={o.avatarHarf} mxc={o.avatarMxc} boyut={40} />
+        <Avatar harf={o.avatarHarf} mxc={o.avatarMxc} boyut={40} anahtar={sohbetRenk(o)} />
         <span class="ad">{o.ad}</span>
       </button>
     {:else}

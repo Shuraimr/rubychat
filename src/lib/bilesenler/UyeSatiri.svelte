@@ -82,7 +82,9 @@
 
 <div class="kap">
   {#if dugme}
-    <div class="eylemler" style:width="{genislik}px">
+    <!-- Behind the row and out of the way until it is pulled: no red hairline under every row, no stop for the keyboard.
+         Satırın arkasında ve satır çekilene dek yok: her satırın altında kırmızı çizgi kalmaz, klavye orada durmaz. -->
+    <div class="eylemler" class:gorunur={x !== 0} inert={x === 0} style:width="{genislik}px">
       {#if cikarabilir}<button type="button" class="e cikar" onclick={() => { x = 0; acik = false; cikar?.(); }}>{t("uyeler.cikar")}</button>{/if}
       {#if yasaklayabilir}<button type="button" class="e yasakla" onclick={() => { x = 0; acik = false; yasakla?.(); }}>{t("uyeler.yasakla")}</button>{/if}
     </div>
@@ -91,24 +93,27 @@
     <button type="button" class="satir" data-dalga onclick={tikla}>
       <Avatar harf={uye.ad.charAt(0).toUpperCase() || "#"} mxc={uye.avatarMxc} boyut={44} anahtar={uye.kullaniciId} />
       <span class="orta"><strong>{uye.ad}</strong><small class="mono">{uye.kullaniciId}</small></span>
-      {#if sag}{@render sag()}
-      {:else if rolAdi(uye.guc) === "yonetici"}<span class="rol yonetici">{t("uyeler.yoneticiRol")}</span>
-      {:else if rolAdi(uye.guc) === "moderator"}<span class="rol">{t("uyeler.moderatorRol")}</span>
-      {:else if susturulmus}<span class="rol">{t("uyeler.susturulmus")}</span>{/if}
+      {#if sag}<!-- beside the row's button, below · satır düğmesinin yanında, aşağıda -->
+      {:else if rolAdi(uye.guc) === "yonetici"}<span class="cip ton">{t("uyeler.yoneticiRol")}</span>
+      {:else if rolAdi(uye.guc) === "moderator"}<span class="cip">{t("uyeler.moderatorRol")}</span>
+      {:else if susturulmus}<span class="cip">{t("uyeler.susturulmus")}</span>{/if}
     </button>
+    {#if sag}<span class="sag">{@render sag()}</span>{/if}
   </div>
 </div>
 
 <style>
   .kap { content-visibility: auto; contain-intrinsic-size: auto 4.25rem; contain: layout style paint; position: relative; overflow: hidden; }
-  .eylemler { position: absolute; right: 0; top: 0; bottom: 0; display: flex; }
+  .eylemler { position: absolute; right: 0; top: 0; bottom: 0; display: flex; visibility: hidden; transition: visibility 0s var(--sure-orta); }
+  .eylemler.gorunur { visibility: visible; transition: none; }
   .e { flex: 1; min-height: 44px; font-weight: 600; font-size: .875rem; white-space: nowrap; }
   .cikar { background: var(--yuzey-3); color: var(--yazi); }
   .yasakla { background: var(--hata); color: var(--zemin); }
-  .on { position: relative; background: var(--yuzey-2); touch-action: pan-y; transition: transform var(--sure-orta) var(--egri-ac); }
+  .on { position: relative; display: flex; align-items: center; background: var(--yuzey-2); touch-action: pan-y; transition: transform var(--sure-orta) var(--egri-ac); }
   .on.suruk { transition: none; }
+  .sag { flex: none; padding-right: 1rem; }
   .satir {
-    width: 100%; min-height: 4.25rem; padding: .5rem 1rem; display: flex; align-items: center; gap: .875rem; text-align: left;
+    flex: 1; min-width: 0; min-height: 4.25rem; padding: .5rem 1rem; display: flex; align-items: center; gap: .875rem; text-align: left;
     transition: background-color var(--sure-hizli) var(--egri-cikis);
   }
   @media (hover: hover) { .satir:hover { background: var(--yuzey-3); } }
@@ -116,6 +121,4 @@
   .orta { flex: 1; min-width: 0; display: grid; gap: 2px; }
   strong { font-size: 1rem; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   small { font-size: .8125rem; color: var(--yazi-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .rol { flex: none; min-height: 28px; display: inline-flex; align-items: center; padding: 0 12px; border-radius: 14px; background: var(--yuzey-3); color: var(--yazi-2); font-size: .75rem; font-weight: 600; white-space: nowrap; }
-  .rol.yonetici { background: color-mix(in srgb, var(--vurgu) 18%, var(--zemin)); color: var(--vurgu); }
 </style>

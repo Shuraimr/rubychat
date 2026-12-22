@@ -25,7 +25,7 @@
 </script>
 
 {#if bildirim.metin}{#key bildirim.sira}
-  <div class="bildirim {bildirim.tur}" role="status" in:giris out:cikis>
+  <div class="bildirim {bildirim.tur}" role="status" in:giris|global out:cikis|global>
     <span class="simge"><Ikon ad={bildirim.tur === "tamam" ? "onay" : bildirim.tur === "hata" ? "uyari" : "bilgi"} boyut={20} /></span>
     <span class="metin">{bildirim.metin}</span>
     {#if bildirim.eylem}

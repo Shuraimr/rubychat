@@ -1,7 +1,7 @@
-// The in-app banner (UstBildirim.svelte): one at a time, supporting both incoming messages and update alerts.
+// The in-app banner (UstBildirim.svelte): one at a time, for incoming messages, requests to join one of my rooms, and update alerts.
 // A second message of the same room updates the card in place (no new animation, only the counter); another room or type replaces it.
 // Auto-dismiss after 4000 ms signals the component to play the flight-to-bell animation; tap or swipe dismisses immediately.
-// Uygulama içi şerit (UstBildirim.svelte): aynı anda tek; gelen mesajları ve güncelleme uyarılarını destekler.
+// Uygulama içi şerit (UstBildirim.svelte): aynı anda tek; gelen mesajlar, odalarımdan birine katılma istekleri ve güncelleme uyarıları için.
 // Aynı odanın ikinci mesajı kartı yerinde günceller (yeni animasyon yok, yalnızca sayaç); başka oda ya da tür onun yerini alır.
 // 4000 ms dolunca kendiliğinden kapanış, bileşene zile uçuş animasyonunu başlatmasını bildirir; dokunma veya kaydırma hemen kapatır.
 import type { UygulamaIciBildirim } from "../api/tipler";
@@ -9,7 +9,7 @@ import type { UygulamaIciBildirim } from "../api/tipler";
 const SURE = 4000;
 
 export type UstBildirimKart =
-  | (UygulamaIciBildirim & { tur: "mesaj"; n: number; anahtar: string })
+  | (UygulamaIciBildirim & { tur: "mesaj" | "istek"; n: number; anahtar: string })
   | { tur: "guncelleme"; surum: string; anahtar: string };
 
 class UstBildirim {
@@ -20,13 +20,14 @@ class UstBildirim {
 
   goster(b: UygulamaIciBildirim) {
     const onceki = this.kart;
-    const n = onceki && onceki.tur === "mesaj" && onceki.odaId === b.odaId ? onceki.n + 1 : 1;
-    this.kart = { ...b, tur: "mesaj", n, anahtar: `m:${b.odaId}` };
+    const tur = b.istek ? "istek" : "mesaj";
+    const n = onceki && onceki.tur === tur && onceki.odaId === b.odaId ? onceki.n + 1 : 1;
+    this.kart = { ...b, tur, n, anahtar: `${tur}:${b.odaId}` };
     this.sur();
   }
 
   guncellemeGoster(surum: string) {
-    this.kart = { tur: "guncelleme", surum, anahtar: `g:${surum}` };
+    this.kart = { tur: "guncelleme", surum, anahtar: `guncelleme:${surum}` };
     this.sur();
   }
 

@@ -30,14 +30,64 @@ pub struct ParkliOturum {
     pub kalici: Vec<JoinHandle<()>>,
 }
 
-/// One open room: its timeline, the diff-forwarding task, pagination lock, publish-pause flag and explicit publish channel.
-/// Açık bir oda: zaman çizelgesi, değişiklikleri ileten görev, sayfalama kilidi, yayın duraklatma bayrağı ve açık yayın kanalı.
-pub struct AcikZaman {
+/// Asks a publisher to send its list now. `basa` = the start of the room was reached; `tam` = the whole list, not only what changed.
+/// Yayıncıdan listesini şimdi yollamasını ister. `basa` = odanın başına ulaşıldı; `tam` = yalnızca değişenler değil, bütün liste.
+pub struct YayinIstegi {
+    pub basa: bool,
+    pub tam: bool,
+    pub bitti: tokio::sync::oneshot::Sender<()>,
+}
+
+/// One place of an open room that can be shown: a timeline and the task that publishes it.
+/// Açık odanın gösterilebilen bir yeri: bir çizelge ve onu yayınlayan görev.
+#[derive(Clone)]
+pub struct ZamanYeri {
     pub zaman: Arc<Timeline>,
-    pub gorev: JoinHandle<()>,
+    /// The event an old place was opened at; None = the newest messages · Eski yerin açıldığı olay; None = en yeni mesajlar
+    pub odak: Option<String>,
+    pub gorev: tokio::task::AbortHandle,
+    /// One page at a time · Her seferinde tek sayfa
     pub kilit: Arc<Mutex<()>>,
-    pub yayin_duraklat: Arc<std::sync::atomic::AtomicBool>,
-    pub yayin_iste: tokio::sync::mpsc::UnboundedSender<(bool, tokio::sync::oneshot::Sender<()>)>,
+    pub yayin_iste: tokio::sync::mpsc::UnboundedSender<YayinIstegi>,
+    /// While true the task keeps its list current without telling the UI. Locked during every emit: after a change of place nothing of the
+    /// old one can slip out. · true iken görev listesini güncel tutar ama arayüze söylemez. Her yayında kilitlidir: yer değiştikten sonra
+    /// eskisinden hiçbir şey sızamaz.
+    pub sessiz: Arc<std::sync::Mutex<bool>>,
+}
+
+impl ZamanYeri {
+    pub fn sustur(&self, sessiz: bool) {
+        *self.sessiz.lock().unwrap_or_else(|e| e.into_inner()) = sessiz;
+    }
+
+    /// The place is left for good. · Yer temelli bırakılır.
+    pub fn birak(&self) {
+        self.sustur(true);
+        self.gorev.abort();
+    }
+}
+
+/// One open room. · Açık bir oda.
+pub struct AcikZaman {
+    /// The newest messages. What I send, read receipts and uploads always belong here. · En yeni mesajlar. Yolladıklarım, okundu bilgisi ve yüklemeler hep buraya aittir.
+    pub canli: ZamanYeri,
+    /// An old place opened by a jump; while it is there the UI shows it. · Atlamayla açılan eski yer; durduğu sürece arayüz onu gösterir.
+    pub eski_yer: Option<ZamanYeri>,
+    /// The last jump or return: a slower, earlier one may no longer change the place. · Son atlama ya da dönüş: daha yavaş, önceki biri artık yeri değiştiremez.
+    pub gidis: u64,
+}
+
+impl AcikZaman {
+    pub fn gosterilen(&self) -> &ZamanYeri {
+        self.eski_yer.as_ref().unwrap_or(&self.canli)
+    }
+
+    pub fn birak(&self) {
+        self.canli.birak();
+        if let Some(y) = &self.eski_yer {
+            y.birak();
+        }
+    }
 }
 
 /// What we have seen of one call's life, used to label the timeline line ("3 dk", "Cevapsız"...).

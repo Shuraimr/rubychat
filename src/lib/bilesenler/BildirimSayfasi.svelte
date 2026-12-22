@@ -326,13 +326,6 @@
     overflow-wrap: anywhere;
   }
 
-  .kucuk {
-    flex: none;
-    width: 16px;
-    height: 16px;
-    color: var(--yazi-2);
-  }
-
   /* 44px touch target around a 36px visible pill so chips stay easy to tap without growing tall. */
   /* Çiplerin dokunması kolay olsun ama görsel olarak şişmesin diye 36px görünür hapın çevresinde 44px dokunma hedefi. */
   .cipler {

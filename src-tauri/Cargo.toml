@@ -15,6 +15,10 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 
+# The real-server test pulls the "cable" between the app and the server. · Gerçek sunucu denemesi uygulama ile sunucu arasındaki "kabloyu" çeker.
+[dev-dependencies]
+tokio = { version = "1", features = ["net", "io-util"] }
+
 [features]
 # Calls inside the app instead of Element Call in an iframe. Needs a C++ toolchain, so off by default (see flatpak/derle.sh).
 # iframe'deki Element Call yerine uygulama içi aramalar. C++ araçları ister, bu yüzden varsayılan kapalı (bkz. flatpak/derle.sh).

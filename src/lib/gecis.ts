@@ -138,24 +138,57 @@ export function ustCik(node: Element) {
 }
 
 /**
- * Menus and small dialogs: fade + a slight growth from their transform-origin. `scale` / `translate` are separate properties on purpose:
- * an element that is centred with its own `transform` keeps it.
- * Menüler ve küçük pencereler: solma + transform-origin'den hafif büyüme. `scale` / `translate` bilerek ayrı özelliklerdir: kendi
- * `transform`'uyla ortalanan öğe onu korur.
+ * Where a card comes from: a few pixels out of the button it stands beside. Anchored cards name that side in their transform-origin
+ * ("left top": to the right of a rail button, "120px top": under a button); a menu at the finger has a plain point and just grows.
+ * Kartın geldiği yön: yanında durduğu düğmeden birkaç piksel. Çapalı kartlar o yanı transform-origin'lerinde söyler ("left top": ray
+ * düğmesinin sağında, "120px top": düğmenin altında); parmağın altındaki menünün düz bir noktası vardır, yalnızca büyür.
+ */
+function gelis(node: Element): string | null {
+  const kok = (node as HTMLElement).style.transformOrigin;
+  if (kok.startsWith("left")) return "-10px 0px";
+  if (kok.includes("top")) return "0px -8px";
+  if (kok.includes("bottom")) return "0px 8px";
+  return null;
+}
+
+/**
+ * The one motion of menus, cards beside a button and small dialogs: a short step out of the button, a slight growth and a fade; closing
+ * is shorter and stays in place. `scale` / `translate` are separate properties on purpose: an element that is centred with its own
+ * `transform` keeps it.
+ * Menülerin, düğmenin yanında açılan kartların ve küçük pencerelerin tek hareketi: düğmeden kısa bir adım, hafif büyüme ve solma;
+ * kapanış daha kısadır ve yerinde kalır. `scale` / `translate` bilerek ayrı özelliklerdir: kendi `transform`'uyla ortalanan öğe onu korur.
  */
 function menu(giris: boolean) {
   return (node: Element) => {
     const sure = sureMs(giris ? "--sure-menu" : "--sure-cikis");
     if (sure > 0) {
-      const kapali = { opacity: 0, scale: giris ? "0.94" : "0.97" };
-      const acik = { opacity: 1, scale: "1" };
-      waapiOynat(node, giris ? [kapali, { opacity: 1, offset: 0.6 }, acik] : [acik, kapali], { duration: sure, easing: giris ? egriOku("--egri-ac") : "linear", fill: giris ? "backwards" : "forwards" }, "transform, scale, opacity");
+      const yer = giris ? gelis(node) : null;
+      const kapali = { opacity: 0, scale: giris ? "0.95" : "0.98", ...(yer ? { translate: yer } : {}) };
+      const acik = { opacity: 1, scale: "1", ...(yer ? { translate: "0px 0px" } : {}) };
+      waapiOynat(node, giris ? [kapali, { opacity: 1, offset: 0.6 }, acik] : [acik, kapali], { duration: sure, easing: giris ? egriOku("--egri-ac") : "linear", fill: giris ? "backwards" : "forwards" }, "transform, scale, translate, opacity");
     }
     return { duration: sure };
   };
 }
 export const menuGir = menu(true);
 export const menuCik = menu(false);
+
+/**
+ * The list drawer of a narrow window: it steps out from under the strip and goes back the same way, faster. The same column also stands
+ * in the page without being a drawer (no room open, Explore), and then it just leaves.
+ * Dar penceredeki liste çekmecesi: şeridin altından çıkar, aynı yoldan daha hızlı geri girer. Aynı sütun çekmece olmadan da sayfada
+ * durur (açık oda yokken, Keşfet'te); o zaman öylece gider.
+ */
+export function cekmeceGir(node: Element) {
+  const sure = sureMs("--sure-orta");
+  if (sure > 0) waapiOynat(node, [{ transform: "translate3d(-28px, 0, 0)", opacity: 0 }, { opacity: 1, offset: 0.5 }, { transform: "none", opacity: 1 }], { duration: sure, easing: egriOku("--egri-ac"), fill: "backwards" }, "transform, opacity");
+  return { duration: sure };
+}
+export function cekmeceCik(node: Element) {
+  const sure = node.classList.contains("cekmece") ? sureMs("--sure-cikis") : 0;
+  if (sure > 0) waapiOynat(node, [{ transform: "none", opacity: 1 }, { transform: "translate3d(-20px, 0, 0)", opacity: 0 }], { duration: sure, easing: egriOku("--egri-giris"), fill: "forwards" }, "transform, opacity");
+  return { duration: sure };
+}
 
 /** Splash → app: fades while growing a touch, as if walking through it · Açılış → uygulama: hafifçe büyüyerek solar, içinden geçer gibi */
 export function acilisCik(node: Element) {

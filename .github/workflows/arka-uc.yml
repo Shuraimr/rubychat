@@ -1,0 +1,98 @@
+# The backend: whenever the Rust code changes, compile it and run its unit tests. Nothing is built on the developer's machine, so without
+# this a compile error only showed up in the 25-minute release build, and the tests never ran at all.
+# Only the desktop build without native calls (feature `yerel-arama` needs a C++ toolchain and libwebrtc). Kotlin and the calls are covered by
+# the dry run of surum.yml.
+# Arka uç: Rust kodu her değiştiğinde derler ve birim denemelerini çalıştırır. Geliştirici makinesinde hiçbir şey derlenmez; bu iş olmadan
+# derleme hatası ancak 25 dakikalık sürüm derlemesinde görünüyordu, denemeler ise hiç çalışmıyordu.
+# Yalnızca yerel aramasız masaüstü derlemesi (`yerel-arama` özelliği C++ araçları ve libwebrtc ister). Kotlin'i ve aramaları surum.yml'nin
+# deneme çalışması kapsar.
+name: Arka uç
+
+on:
+  push:
+    branches: [main]
+    paths: ["src-tauri/**", "!src-tauri/gen/**", ".github/workflows/arka-uc.yml"]
+  pull_request:
+    paths: ["src-tauri/**", "!src-tauri/gen/**", ".github/workflows/arka-uc.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: arka-uc-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  denemeler:
+    name: Rust (derleme + denemeler)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: WebKitGTK, GStreamer ve D-Bus başlıkları
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libgtk-3-dev libsoup-3.0-dev librsvg2-dev \
+            libdbus-1-dev libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev
+      - uses: dtolnay/rust-toolchain@stable
+      # Restored and saved apart: the compiled dependencies are kept even when our own code fails to compile, which is exactly when the next run comes soon.
+      # Ayrı ayrı alınır ve saklanır: derlenmiş bağımlılıklar kendi kodumuz derlenmese de kalır; sonraki çalışma tam o zaman hemen gelir.
+      - uses: actions/cache/restore@v4
+        id: onbellek
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            src-tauri/target
+          key: arka-uc-${{ hashFiles('src-tauri/Cargo.lock') }}
+          restore-keys: arka-uc-
+      # Tauri looks for the built interface while compiling; the tests do not need its content. · Tauri derlerken arayüzün çıktısını arar; denemelere içeriği gerekmez.
+      - run: mkdir -p dist
+      # Cargo.toml optimizes the dependencies of dev builds; here compiling fast matters more. · Cargo.toml geliştirme derlemelerinde bağımlılıkları iyileştirir; burada hızlı derlemek daha önemli.
+      - id: derle
+        run: cargo test --locked --lib --manifest-path src-tauri/Cargo.toml --config 'profile.dev.package."*".opt-level=0' --config 'profile.dev.debug=false'
+      # The app's own commands against a real, empty server: rooms, invitations, spaces, message loading (src/matrix/gercek_sunucu.rs).
+      # Uygulamanın kendi komutları gerçek, boş bir sunucuya karşı: odalar, davetler, alanlar, mesaj yükleme (src/matrix/gercek_sunucu.rs).
+      - name: Deneme sunucusunu aç (Synapse)
+        env:
+          IMAJ: ghcr.io/element-hq/synapse:v1.167.1
+        run: |
+          VERI="$RUNNER_TEMP/synapse"
+          mkdir -p "$VERI" && chmod 777 "$VERI"
+          docker run --rm -v "$VERI:/data" -e SYNAPSE_SERVER_NAME=deneme.yerel -e SYNAPSE_REPORT_STATS=no "$IMAJ" generate
+          # No rate limits: the test does in a minute what people do in a day. · Hız sınırı yok: deneme, insanların bir günde yaptığını bir dakikada yapar.
+          # The empty line matters: the generated file does not end with one. · Boş satır gerekli: üretilen dosya satır sonuyla bitmez.
+          sudo tee -a "$VERI/homeserver.yaml" > /dev/null <<'YAML'
+
+          rc_message: &serbest { per_second: 10000, burst_count: 10000 }
+          rc_admin_redaction: *serbest
+          rc_joins_per_room: *serbest
+          rc_room_creation: *serbest
+          rc_login: { address: *serbest, account: *serbest, failed_attempts: *serbest }
+          rc_joins: { local: *serbest, remote: *serbest }
+          rc_invites: { per_room: *serbest, per_user: *serbest, per_issuer: *serbest }
+          user_directory: { enabled: true, search_all_users: true }
+          room_list_publication_rules: [{ action: allow }]
+          YAML
+          docker run -d --name synapse -p 8008:8008 -v "$VERI:/data" "$IMAJ"
+          timeout 60 bash -c 'until curl -sf http://localhost:8008/health; do sleep 1; done'
+          for ad in rakun ayse mehmet; do
+            docker exec synapse register_new_matrix_user -u "$ad" -p deneme-parolasi --no-admin -c /data/homeserver.yaml http://localhost:8008
+          done
+          curl -s http://localhost:8008/_matrix/federation/v1/version
+      - name: Gerçek sunucuda deneme
+        env:
+          RUBYCHAT_DENEME_SUNUCU: http://localhost:8008
+          XDG_DATA_HOME: ${{ runner.temp }}/veri
+        run: xvfb-run -a cargo test --locked --lib --manifest-path src-tauri/Cargo.toml --config 'profile.dev.package."*".opt-level=0' --config 'profile.dev.debug=false' gercek_sunucu -- --nocapture
+      - name: Sunucunun günlüğü
+        if: ${{ failure() }}
+        run: docker logs synapse 2>&1 | grep -v " - INFO - " | tail -40 || true
+      - uses: actions/cache/save@v4
+        if: ${{ !cancelled() && steps.derle.outcome != 'skipped' && steps.onbellek.outputs.cache-hit != 'true' }}
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            src-tauri/target
+          key: arka-uc-${{ hashFiles('src-tauri/Cargo.lock') }}

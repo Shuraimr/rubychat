@@ -91,7 +91,7 @@
 {#if kurulum.acik}
   {#if gezinme.genis}
     <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-    <div class="perde" onclick={kapat} in:perdeGir out:perdeCik></div>
+    <div class="perde" onclick={kapat} in:perdeGir|global out:perdeCik|global></div>
   {/if}
   <div class="kap" class:pencere={gezinme.genis}>
     <div
@@ -344,9 +344,9 @@
     gap: 8px;
   }
   .grup h3 {
-    font-size: .75rem;
-    font-weight: 700;
-    letter-spacing: .06em;
+    font-family: var(--yazi-tipi);
+    font-size: .8125rem;
+    font-weight: 600;
     color: var(--yazi-2);
     padding: 0 4px;
   }

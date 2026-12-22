@@ -44,6 +44,7 @@
   import { klavye } from "../klavyeKisayol.svelte";
   import { t } from "../i18n";
   import AnketOlustur from "./AnketOlustur.svelte";
+  import AsagiIn from "./AsagiIn.svelte";
   import Avatar from "./Avatar.svelte";
   import EmojiPaneli from "./EmojiPaneli.svelte";
   import Ikon, { type IkonAdi } from "./Ikon.svelte";
@@ -208,9 +209,13 @@
       bahisler = [...tasBahis];
       bahisTetik = null;
       kapatilanBas = null;
+      // Focus only when somebody asked for it: a draft that comes back after a restart must not open the phone keyboard.
+      // Yalnızca istenince odaklan: yeniden başlatmadan sonra geri gelen taslak telefonda klavyeyi açmamalı.
+      const odakla = odalar.taslakOdagi === odaId;
+      if (odakla) odalar.taslakOdagi = null;
       if (kutu && tas) {
         imlecYaz(tas.length);
-        kutu.focus({ preventScroll: true });
+        if (odakla) kutu.focus({ preventScroll: true });
       }
     }
   });
@@ -420,12 +425,8 @@
   }
   // ---- Attach menu: the same kind of card above "+" ---- · ---- Ek menüsü: "+" üstünde aynı tür kart ----
   let ekKatmani = 0;
-  const ekler: { id: EkKaynagi; ikon: IkonAdi; renk: string }[] = [
-    { id: "galeri", ikon: "galeri", renk: "var(--tas-ametist)" },
-    { id: "kamera", ikon: "kamera", renk: "var(--tas-safir)" },
-    { id: "dosya", ikon: "dosya", renk: "var(--tas-zumrut)" },
-    { id: "anket", ikon: "anket", renk: "var(--tas-kehribar)" },
-  ];
+  /** Each has an icon of the same name · Her birinin aynı adlı bir simgesi var */
+  const ekler: EkKaynagi[] = ["galeri", "kamera", "dosya", "anket"];
   function ekAc() {
     if (ekAcik) return ekKapat();
     panelKapat();
@@ -564,11 +565,7 @@
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
   {#if emojiAcik || ekAcik || bahisAcik}<div class="disari" onmousedown={(e) => e.preventDefault()} onclick={() => { panelKapat(); ekKapat(); bahisKapat(); }}></div>{/if}
   {#if !altta && !emojiAcik && !ekAcik && !bahisAcik}
-    <!-- Counted as a bottom bar, so toasts stay above it. mousedown is cancelled: the focus (and the keyboard) stays. · Alt çubuk sayılır, bildirimler üstünde durur. mousedown iptal: odak (ve klavye) kalır. -->
-    <!-- svelte-ignore a11y_no_static_element_interactions -->
-    <div class="inis" data-alt-cubuk onmousedown={(e) => e.preventDefault()}>
-      <button class="in" class:var={yeniSayi > 0} onclick={enAlta} aria-label={yeniSayi > 0 ? t("oda.asagiInSayi", { n: yeniSayi }) : t("oda.asagiIn")}><Ikon ad="asagiOk" boyut={24} />{#if yeniSayi > 0}<span class="rozet sayi">{yeniSayi > 99 ? "99+" : yeniSayi}</span>{/if}</button>
-    </div>
+    <AsagiIn {yeniSayi} {enAlta} />
   {/if}
   {#if bahisAcik}
     <div class="bahis acilir acik" id="bahis-listesi" role="listbox" aria-label={t("bahis.liste")} bind:this={bahisListe}>
@@ -591,7 +588,7 @@
               <span class="bahis-alt">{t("bahis.odaAlt")}</span>
             </span>
           {:else}
-            <Avatar harf={o.ad.charAt(0).toUpperCase() || "#"} mxc={o.avatarMxc} boyut={36} />
+            <Avatar harf={o.ad.charAt(0).toUpperCase() || "#"} mxc={o.avatarMxc} boyut={36} anahtar={o.kullaniciId} />
             <span class="bahis-metin">
               <span class="bahis-ad">{o.ad}</span>
               <span class="bahis-alt mono">{o.kullaniciId}</span>
@@ -638,19 +635,15 @@
          Yalnızca telefon (tasarım 10): sohbetin kendi araçları üst çubuk yerine başparmağın altında. Geniş ekranlarda üst çubukta
          durdukları için burada tekrarlanmaz. -->
     {#if !gezinme.genis && (sohbetteAra || odaAyarlari || kisiBilgisi)}
-      <span class="ek-bolum" role="presentation">{t("ek.buSohbet")}</span>
-      {#if sohbetteAra}
-        <button class="ek-satir kisa" role="menuitem" data-dalga style:--r="var(--yazi-2)" onmousedown={(o) => o.preventDefault()} onclick={() => { ekKapat(); sohbetteAra?.(); }}><span class="ek-simge"><Ikon ad="ara" boyut={20} /></span><span class="ek-metin"><strong>{t("mesajAra.odadaAra")}</strong></span></button>
-      {/if}
-      {#if odaAyarlari}
-        <button class="ek-satir kisa" role="menuitem" data-dalga style:--r="var(--yazi-2)" onmousedown={(o) => o.preventDefault()} onclick={() => { ekKapat(); odaAyarlari?.(); }}><span class="ek-simge"><Ikon ad="disli" boyut={20} /></span><span class="ek-metin"><strong>{t("alanYonet.odaAyarlari")}</strong></span></button>
-      {/if}
-      {#if kisiBilgisi}
-        <button class="ek-satir kisa" role="menuitem" data-dalga style:--r="var(--yazi-2)" onmousedown={(o) => o.preventDefault()} onclick={() => { ekKapat(); kisiBilgisi?.(); }}><span class="ek-simge"><Ikon ad="kisi" boyut={20} /></span><span class="ek-metin"><strong>{t("ek.kisiBilgisi")}</strong></span></button>
-      {/if}
+      <div class="acilir-bolum" role="presentation">{t("ek.buSohbet")}</div>
+      {#if sohbetteAra}{@render ekSatiri("ara", t("mesajAra.odadaAra"), () => { ekKapat(); sohbetteAra?.(); })}{/if}
+      {#if odaAyarlari}{@render ekSatiri("disli", t("alanYonet.odaAyarlari"), () => { ekKapat(); odaAyarlari?.(); })}{/if}
+      {#if kisiBilgisi}{@render ekSatiri("kisi", t("ek.kisiBilgisi"), () => { ekKapat(); kisiBilgisi?.(); })}{/if}
+      <div class="acilir-ayrac" role="separator"></div>
+      <div class="acilir-bolum" role="presentation">{t("ek.ekle")}</div>
     {/if}
-    {#each ekler as e (e.id)}
-      <button class="ek-satir" role="menuitem" data-dalga style:--r={e.renk} onmousedown={(o) => o.preventDefault()} onclick={() => medyaAc(e.id)}><span class="ek-simge"><Ikon ad={e.ikon} boyut={22} /></span><span class="ek-metin"><strong>{t(`ek.${e.id}`)}</strong><small>{t(`ek.${e.id}Alt`)}</small></span></button>
+    {#each ekler as e (e)}
+      {@render ekSatiri(e, t(`ek.${e}`), () => medyaAc(e))}
     {/each}
   </div>
   {#if panelKuruldu}
@@ -659,6 +652,11 @@
     </div>
   {/if}
 </div>
+
+{#snippet ekSatiri(ikon: IkonAdi, ad: string, sec: () => void)}
+  <!-- Not focusing it keeps the keyboard open · Odak almaması klavyeyi açık tutar -->
+  <button class="acilir-satir" type="button" role="menuitem" data-dalga onmousedown={(o) => o.preventDefault()} onclick={sec}><Ikon ad={ikon} boyut={22} /><span>{ad}</span></button>
+{/snippet}
 
 {#if anketAcik}<AnketOlustur {odaId} onkapat={() => (anketAcik = false)} />{/if}
 {#if kameraAcik}<KameraCekim oncek={kameradanAl} onkapat={() => (kameraAcik = false)} />{/if}
@@ -671,7 +669,7 @@
   /* Başlık kartı gibi mesajların üstünde yüzer. --sohbet-olcek ile font-size/em üzerinden ölçeklenir; açılır kartlar 1rem'de kalır. */
   .yazma { position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; font-size: calc(1rem * var(--sohbet-olcek, 1)); padding-bottom: max(0px, calc(env(safe-area-inset-bottom) - var(--klavye-simdi, 0px))); pointer-events: none; }
   .yazma > :global(*) { pointer-events: auto; }
-  .yazma > .satir, .yazma > .inis, .yazma > :global(.ipucu) { pointer-events: none; }
+  .yazma > .satir, .yazma > :global(.inis), .yazma > :global(.ipucu) { pointer-events: none; }
   /* Messages fade out under the pill instead of being cut by a line · Mesajlar çizgiyle kesilmek yerine hapın altında solar */
   .yazma::before { content: ""; position: absolute; z-index: -1; inset: -16px 0 0; background: linear-gradient(transparent, var(--sohbet-zemin, var(--zemin)) 60%); pointer-events: none; }
   .cevrimdisi { display: flex; align-items: center; gap: 6px; min-height: 1.75em; padding: .25em 1rem 0; font-size: .75em; font-weight: 500; color: var(--bekliyor); }
@@ -680,7 +678,7 @@
   .yan, .gonder { pointer-events: auto; flex: none; width: clamp(44px, 3.25em, 64px); height: clamp(44px, 3.25em, 64px); border-radius: 1.625em; display: inline-flex; align-items: center; justify-content: center; }
   .yan { background: var(--ton); color: var(--ton-ustu); }
   /* Opaque tonal surface, no border: the shape itself is the field. · Opak tonlu yüzey, kenarlık yok: biçimin kendisi alandır. */
-  .kutu { pointer-events: auto; flex: 1; min-width: 0; min-height: clamp(44px, 3.25em, 64px); display: flex; align-items: flex-end; border-radius: 1.625em; background: var(--yuzey-3); }
+  .kutu { pointer-events: auto; flex: 1; min-width: 0; min-height: clamp(44px, 3.25em, 64px); display: flex; align-items: flex-end; border-radius: 1.625em; background: var(--yuzey-ust); }
   textarea {
     flex: 1; min-width: 0; min-height: 44px; resize: none; background: none; border: 0; outline: none;
     scrollbar-width: none; padding: .875em 0 .875em clamp(14px, 1.25em, 24px); line-height: 1.5em; font-size: 1em; color: var(--yazi);
@@ -694,12 +692,6 @@
   .gonder-yer.acik { width: clamp(44px, 3.25em, 64px); margin-left: 0; }
   .gonder { border-radius: 1.125em; background: var(--vurgu); color: var(--vurgu-ustu); transform: scale(.6); opacity: 0; transition: transform var(--sure-orta) var(--egri-ac), opacity var(--sure-hizli) linear; }
   .acik > .gonder { transform: none; opacity: 1; }
-  /* Outside the flow: the bar (and the timeline padding measured from it) keeps its height · Akışın dışında: çubuğun (ve ondan ölçülen boşluğun) boyu değişmez */
-  .inis { position: absolute; right: 14px; bottom: 100%; height: 48px; font-size: 1rem; }
-  .in { position: relative; pointer-events: auto; width: 44px; height: 44px; border-radius: 22px; display: inline-flex; align-items: center; justify-content: center; background: var(--yuzey-2); color: var(--yazi); box-shadow: var(--kat-2); animation: in-gel var(--sure-orta) var(--egri-ac) backwards; }
-  .in.var { color: var(--vurgu); }
-  @keyframes in-gel { from { transform: translate3d(0, 12px, 0) scale(.75); opacity: 0; } }
-  .sayi { position: absolute; top: -6px; right: -4px; border: 2px solid var(--zemin); }
   /* Popover cards above the bar; kept at 1rem so emoji/attach/mention cards never blow up when chat zoom is high. */
   /* Çubuğun üstündeki açılır kartlar; sohbet ölçeği yüksekken taşmasın diye 1rem'de tutulur. */
   .ek, .emoji, .bahis { --kart-yer: calc(var(--gorunen-yukseklik, 100vh) - var(--tepe-yer, 88px) - var(--yazma-yer, 72px) - 12px); font-size: 1rem; position: absolute; z-index: 4; bottom: 100%; box-sizing: border-box; }
@@ -714,24 +706,8 @@
   .bahis-ad { font-size: .9375rem; font-weight: 600; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .bahis-alt { font-size: .75rem; line-height: 1.25; color: var(--yazi-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .bahis-satir.secili .bahis-alt, .bahis-satir:active .bahis-alt { color: inherit; opacity: .82; }
-  .ek { left: .75rem; width: max-content; min-width: 15.5rem; max-width: calc(100% - 1.5rem); max-height: var(--kart-yer); overflow-y: auto; padding: 8px; border-radius: 1.75rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; transform-origin: 1.6rem 100%; }
+  .ek { left: .75rem; width: max-content; min-width: 14rem; max-width: calc(100% - 1.5rem); max-height: var(--kart-yer); overflow-y: auto; padding: 6px; display: grid; grid-template-columns: minmax(0, 1fr); transform-origin: 1.6rem 100%; }
   .emoji { right: .75rem; width: min(26rem, calc(100% - 1.5rem)); height: min(22rem, var(--kart-yer)); border-radius: 1.75rem; display: flex; flex-direction: column; overflow: hidden; transform-origin: calc(100% - 2rem) 100%; }
-  .ek-satir { position: relative; overflow: hidden; min-height: 3.75rem; padding: .5rem 1rem .5rem .625rem; display: flex; align-items: center; gap: .875rem; text-align: left; border-radius: .375rem; background: var(--yuzey-2); }
-  .ek-satir:first-child { border-top-left-radius: 1.25rem; border-top-right-radius: 1.25rem; }
-  .ek-satir:last-child { border-bottom-left-radius: 1.25rem; border-bottom-right-radius: 1.25rem; }
-  /* "This chat" section: a small label, then shorter rows (a tool, not a kind of attachment). The section's first row rounds its top like the card's.
-     "Bu sohbet" bölümü: küçük bir etiket, sonra daha kısa satırlar (ek türü değil, araç). Bölümün ilk satırı kartınki gibi üstten yuvarlanır. */
-  .ek-bolum { padding: .375rem .75rem .25rem; font-size: .75rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--yazi-2); }
-  .ek-bolum + .ek-satir { border-top-left-radius: 1.25rem; border-top-right-radius: 1.25rem; }
-  /* The section ends where the attachment rows begin: round both sides of the seam and leave a gap. · Bölüm ek satırlarının başladığı yerde biter: ek yerinin iki yanını yuvarla, araya boşluk koy. */
-  .ek-satir.kisa:has(+ .ek-satir:not(.kisa)) { border-bottom-left-radius: 1.25rem; border-bottom-right-radius: 1.25rem; }
-  .ek-satir.kisa + .ek-satir:not(.kisa) { margin-top: .5rem; border-top-left-radius: 1.25rem; border-top-right-radius: 1.25rem; }
-  .ek-satir.kisa { min-height: 3rem; }
-  .ek-satir.kisa .ek-simge { width: 2.25rem; height: 2.25rem; border-radius: .875rem; background: var(--yuzey-3); }
-  .ek-simge { flex: none; width: 2.75rem; height: 2.75rem; border-radius: 1rem; display: inline-flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--r) 22%, transparent); color: var(--r); }
-  .ek-metin { min-width: 0; display: grid; }
-  .ek-metin strong { font-size: 1rem; font-weight: 500; line-height: 1.3; }
-  .ek-metin small { font-size: .8125rem; line-height: 1.35; color: var(--yazi-2); }
   /* Outside tap closes; messages stay readable, nothing dims. · Dışa dokunma kapatır; mesajlar okunur kalır, hiçbir şey kararmaz. */
   .disari { position: fixed; inset: 0; z-index: -1; }
   .yan :global(svg) { transition: transform var(--sure-orta) var(--egri-ac); }

@@ -7,13 +7,14 @@
 <script lang="ts">
   import { onDestroy, onMount } from "svelte";
   import Avatar from "../bilesenler/Avatar.svelte";
+  import { sohbetRenk } from "../kisiRenk";
   import Baslik from "../bilesenler/Baslik.svelte";
   import BosDurum from "../bilesenler/BosDurum.svelte";
   import Ikon from "../bilesenler/Ikon.svelte";
-  import { alanlar } from "../durum/alanlar.svelte";
   import { bildirim } from "../durum/bildirim.svelte";
   import { gezinme } from "../durum/gezinme.svelte";
   import { istekler } from "../durum/istekler.svelte";
+  import { icerideAc } from "../durum/odayaGir.svelte";
   import { titret } from "../dokunma";
   import { geriKaydir } from "../geriKaydir";
   import { kayCik, kayGir } from "../gecis";
@@ -57,7 +58,7 @@
     if (!(await dene(() => istekler.kabul(o.id)))) return;
     gezinme.katmanKapat(katman);
     // After the layer is gone, open what was joined. · Katman gidince katılınanı aç.
-    setTimeout(() => (o.alan ? (gezinme.sekmeSec("alanlar"), alanlar.ac(o.id, o.ad)) : gezinme.odaAc(o.id)), 60);
+    setTimeout(() => icerideAc(o.id, o.ad, o.alan), 60);
   }
 </script>
 
@@ -76,7 +77,7 @@
                   <span class="isk-alt parilti"></span>
                 </span>
               </div>
-              <div class="ikili">
+              <div class="form-eylem">
                 <span class="isk-dugme parilti"></span>
                 <span class="isk-dugme parilti"></span>
               </div>
@@ -94,22 +95,24 @@
         {#each v.gelen as { oda, davetEden } (oda.id)}
           <article class="davet">
             <div class="ust">
-              <Avatar harf={oda.avatarHarf} mxc={oda.avatarMxc} boyut={56} />
+              <Avatar harf={oda.avatarHarf} mxc={oda.avatarMxc} boyut={56} anahtar={sohbetRenk(oda)} />
               <div class="metin">
                 <strong>{oda.ad}</strong>
                 <span>{[t(oda.dm ? "istek.turDm" : oda.alan ? "istek.turAlan" : "istek.turGrup"), oda.uyeSayisi > 1 && !oda.dm ? t("oda.uyeler", { n: oda.uyeSayisi }) : null].filter(Boolean).join(" · ")}</span>
+                {#if oda.dm && davetEden}<span class="tek">{davetEden.id}</span>{/if}
               </div>
             </div>
             {#if oda.konu}<p class="konu">{oda.konu}</p>{/if}
-            {#if davetEden}
+            <!-- In a direct chat the card already shows the person who invites. · Kişisel sohbette kart zaten çağıran kişiyi gösteriyor. -->
+            {#if davetEden && !oda.dm}
               <div class="eden">
-                <Avatar harf={davetEden.ad.charAt(0).toUpperCase()} mxc={davetEden.avatarMxc} boyut={28} />
+                <Avatar harf={davetEden.ad.charAt(0).toUpperCase()} mxc={davetEden.avatarMxc} boyut={28} anahtar={davetEden.id} />
                 <span><b>{davetEden.ad}</b><small>{davetEden.id}</small></span>
               </div>
             {/if}
-            <div class="ikili">
+            <div class="form-eylem">
               <button class="buton tonlu" disabled={!!istekler.suren[oda.id]} onclick={() => void dene(() => istekler.reddet(oda.id), t("istek.reddedildi"))}>{t("istek.reddet")}</button>
-              <button class="buton birincil" disabled={!!istekler.suren[oda.id]} onclick={() => void katil(oda)}>{#if istekler.suren[oda.id]}<span class="yuklenme"></span>{/if}{t("istek.katil")}</button>
+              <button class="buton birincil" disabled={!!istekler.suren[oda.id]} onclick={() => void katil(oda)}>{#if istekler.suren[oda.id]}<span class="yuklenme"></span>{/if}{t("giris.kabul")}</button>
             </div>
           </article>
         {/each}
@@ -118,14 +121,18 @@
 
     {#each v.odalar as o (o.oda.id)}
       <section>
-        <h2><span class="tek">{t("istek.kapida", { ad: o.oda.ad })}</span><span class="rozet">{o.kisiler.length}</span></h2>
+        <h2>{t("istek.kapida", { ad: o.oda.ad })}<span class="rozet">{o.kisiler.length}</span></h2>
         <div class="ay-kart">
           {#each o.kisiler as k (k.id)}
             <div class="ay-satir">
-              <Avatar harf={k.ad.charAt(0).toUpperCase()} mxc={k.avatarMxc} boyut={44} />
-              <span class="ay-metin"><strong class="tek">{k.ad}</strong><span class="tek">{k.id}</span></span>
-              <button class="yuvarlak" aria-label={t("istek.reddet")} disabled={!!istekler.suren[o.oda.id + k.id]} onclick={() => void dene(() => istekler.yanitla(o.oda.id, k.id, false), t("istek.geriCevrildi"))}><Ikon ad="kapat" boyut={22} /></button>
-              <button class="yuvarlak evet" aria-label={t("istek.iceriAl")} disabled={!!istekler.suren[o.oda.id + k.id]} onclick={() => void dene(() => istekler.yanitla(o.oda.id, k.id, true), t("istek.iceriAlindi"))}><Ikon ad="onay" boyut={22} /></button>
+              <Avatar harf={k.ad.charAt(0).toUpperCase()} mxc={k.avatarMxc} boyut={44} anahtar={k.id} />
+              <div class="ay-yan">
+                <span class="ay-metin kisi"><strong class="tek">{k.ad}</strong><span class="tek">{k.id}</span></span>
+                <span class="yanit">
+                  <button class="yuvarlak" aria-label={t("istek.reddet")} disabled={!!istekler.suren[o.oda.id + k.id]} onclick={() => void dene(() => istekler.yanitla(o.oda.id, k.id, false), t("istek.geriCevrildi"))}><Ikon ad="kapat" boyut={22} /></button>
+                  <button class="yuvarlak evet" aria-label={t("istek.iceriAl")} disabled={!!istekler.suren[o.oda.id + k.id]} onclick={() => void dene(() => istekler.yanitla(o.oda.id, k.id, true), t("istek.iceriAlindi"))}><Ikon ad="onay" boyut={22} /></button>
+                </span>
+              </div>
             </div>
           {/each}
         </div>
@@ -138,9 +145,11 @@
         <div class="ay-kart">
           {#each v.giden as o (o.id)}
             <div class="ay-satir">
-              <Avatar harf={o.avatarHarf} mxc={o.avatarMxc} boyut={44} />
-              <span class="ay-metin"><strong class="tek">{o.ad}</strong><span class="bekliyor"><Ikon ad="saat" boyut={14} />{t("istek.bekliyor")}</span></span>
-              <button class="geri-cek" disabled={!!istekler.suren[o.id]} onclick={() => void dene(() => istekler.reddet(o.id), t("istek.geriCekildi"))}>{t("istek.geriCek")}</button>
+              <Avatar harf={o.avatarHarf} mxc={o.avatarMxc} boyut={44} anahtar={sohbetRenk(o)} />
+              <div class="ay-yan">
+                <span class="ay-metin kisi"><strong class="tek">{o.ad}</strong><span class="bekliyor"><Ikon ad="saat" boyut={14} />{t("istek.bekliyor")}</span></span>
+                <button class="geri-cek" disabled={!!istekler.suren[o.id]} onclick={() => void dene(() => istekler.reddet(o.id), t("istek.geriCekildi"))}>{t("istek.geriCek")}</button>
+              </div>
             </div>
           {/each}
         </div>
@@ -165,7 +174,10 @@
   .eden span { min-width: 0; display: grid; font-size: .875rem; line-height: 1.3; }
   .eden b, .eden small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
   .eden small { color: var(--yazi-2); font-size: .75rem; }
-  .ikili { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  /* The two answers stay together; on a narrow screen they go under the name instead of eating it.
+     İki yanıt bir arada kalır; dar ekranda adı yemek yerine altına iner. */
+  .ay-yan > .ay-metin.kisi { flex-basis: 7rem; }
+  .yanit { display: inline-flex; gap: 8px; }
   .yuvarlak { flex: none; width: 44px; height: 44px; border-radius: 22px; display: inline-flex; align-items: center; justify-content: center; background: var(--yuzey-3); color: var(--yazi-2); }
   .yuvarlak.evet { background: var(--vurgu); color: var(--vurgu-ustu); }
   .yuvarlak:disabled, .geri-cek:disabled { opacity: .38; }
@@ -176,5 +188,5 @@
   .isk-metin { flex: 1; min-width: 0; display: grid; gap: 8px; }
   .isk-ad { height: 14px; border-radius: 7px; }
   .isk-alt { height: 11px; width: 42%; border-radius: 6px; }
-  .isk-dugme { height: 48px; border-radius: 24px; }
+  .isk-dugme { flex: 1 1 7.5rem; height: 48px; border-radius: 24px; }
 </style>

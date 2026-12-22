@@ -2,14 +2,18 @@
 //! Anlık mesaj araması: gördüğümüz her çözülmüş metin mesajının yerel tam metin dizini (tantivy).
 //!
 //! Why a local index: Matrix server-side search cannot see inside end-to-end encrypted rooms, and scanning thousands of messages
-//! in the webview on every keystroke is slow. Messages enter the index two ways:
+//! in the webview on every keystroke is slow. Messages enter the index three ways:
 //!   1. LIVE  – an event handler on the client indexes each message the sync delivers (already decrypted by the SDK).
-//!   2. BACKFILL – a slow background task walks each room backwards through `/messages` and stores its progress on disk,
-//!      so it resumes after a restart.
+//!   2. HOLES – the sync does not deliver everything: after a break (app closed, no connection) it only sends the newest message of a
+//!      room. Such rooms are walked from the newest message back to `uc`, the last point known to be complete.
+//!   3. BACKFILL – a slow background walk through each room's older history. It stores its progress on disk and resumes after a restart.
+//! Messages whose keys are missing are remembered by page and looked at again when keys arrive (`EksikSayfa`).
 //! Sunucu tarafı arama uçtan uca şifreli odaların içini göremez; binlerce mesajı her tuşta webview'de taramak da yavaştır.
-//! Mesajlar dizine iki yoldan girer: (1) CANLI – istemci olay işleyicisi eşitlemenin getirdiği (SDK'nın zaten çözdüğü) her
-//! mesajı dizine ekler; (2) DOLDURMA – yavaş bir arka plan görevi her odayı `/messages` ile geriye yürür ve ilerlemesini diske
-//! yazar; yeniden başlatınca kaldığı yerden sürer.
+//! Mesajlar dizine üç yoldan girer: (1) CANLI – istemci olay işleyicisi eşitlemenin getirdiği (SDK'nın zaten çözdüğü) her mesajı
+//! dizine ekler; (2) BOŞLUK – eşitleme her şeyi getirmez: aradan sonra (uygulama kapalıydı, bağlantı yoktu) odanın yalnızca en yeni
+//! mesajını yollar. Böyle odalar en yeni mesajdan, eksiksiz olduğu bilinen son noktaya (`uc`) kadar geri yürünür; (3) DOLDURMA – her
+//! odanın eski geçmişinde yavaş bir arka plan yürüyüşü; ilerlemesini diske yazar, yeniden başlatınca kaldığı yerden sürer.
+//! Anahtarı eksik mesajlar sayfa sayfa hatırlanır ve anahtar gelince yeniden bakılır (`EksikSayfa`).
 //!
 //! Threading: tantivy's `IndexWriter` is blocking, so it lives on ONE dedicated std thread fed by a channel; commits happen
 //! there (200 pending docs or 2 s). Searching runs on `spawn_blocking` (see `komutlar::mesaj_ara`).
@@ -21,6 +25,7 @@
 //! Katlama: "Işık", "ışık" ve "isik" birbirini bulmalı; bu yüzden hem dizine giren metin hem sorgu aynı "tr" çözümleyicisinden
 //! geçer: SimpleTokenizer → küçük harf → Türkçe harf katlama → ASCII katlama.
 
+use futures_util::StreamExt;
 use std::{
     collections::{HashMap, HashSet, VecDeque},
     path::{Path, PathBuf},
@@ -37,9 +42,9 @@ use matrix_sdk::{
     ruma::{
         events::{room::message::OriginalSyncRoomMessageEvent, room::redaction::OriginalSyncRoomRedactionEvent},
         serde::Raw,
-        UserId,
+        OwnedRoomId, UserId,
     },
-    Client, Room,
+    Client, Room, RoomState,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value as Json;
@@ -53,7 +58,7 @@ use tantivy::{
 };
 #[allow(unused_imports)]
 use tantivy::schema::{Document, Value};
-use tokio::task::JoinHandle;
+use tokio::{sync::Notify, task::JoinHandle};
 use tracing::{info, warn};
 
 use crate::{
@@ -79,6 +84,18 @@ const SAYFA_ARASI: Duration = Duration::from_millis(300);
 const DOLDURMA_GECIKMESI: Duration = Duration::from_secs(10);
 /// How many starts a page with undecryptable messages waits for its keys · Çözülemeyen mesajlı bir sayfanın anahtarlarını kaç açılış beklediği
 const COZULEMEYEN_DENEME: u8 = 3;
+/// How many such pages one room remembers; the newest ones are the ones people search. · Bir odanın hatırladığı böyle sayfa sayısı; en çok yenileri aranır.
+const EKSIK_SAYFA_SINIRI: usize = 30;
+/// First page of a hole: usually only a few messages were skipped. · Boşluğun ilk sayfası: çoğu zaman yalnızca birkaç mesaj atlanmıştır.
+const BOSLUK_ILK_SAYFA: u32 = 20;
+/// Holes are gathered this long before they are filled, and one room is not looked at more often: a busy room must not cost a request
+/// per message. · Boşluklar doldurulmadan önce bu kadar biriktirilir ve bir odaya daha sık bakılmaz: kalabalık oda mesaj başına istek etmesin.
+const BOSLUK_BEKLEME: Duration = Duration::from_secs(60);
+/// Servers' clocks differ: the walk only trusts the time this far past its goal. · Sunucuların saatleri farklıdır: yürüyüş zamana ancak hedefini bu kadar geçince güvenir.
+const SAAT_PAYI_MS: i64 = 24 * 60 * 60 * 1000;
+/// 2026-11-20, just before the app's first release: an index from before `uc` existed can have holes back to there, not further.
+/// 2026-11-20, uygulamanın ilk sürümünden hemen önce: `uc` yokken kurulmuş dizinin boşlukları en çok oraya kadar uzanır.
+const ILK_SURUM_MS: i64 = 1_795_132_800_000;
 const ILERLEME_DOSYASI: &str = "ilerleme.json";
 const ANALIZCI_ADI: &str = "tr";
 
@@ -258,26 +275,62 @@ pub struct Belge {
     pub govde: String,
 }
 
-/// Backfill progress of one room (persisted). `token` = where the next older page starts; `bitti` = nothing older to fetch.
-/// Bir odanın doldurma ilerlemesi (diske yazılır). `token` = bir sonraki eski sayfanın başladığı yer; `bitti` = daha eski bir şey yok.
+/// One event of a room, by id and time. · Odadaki bir olay, kimliği ve zamanıyla.
+#[derive(Serialize, Deserialize, Clone, PartialEq, Eq, Debug)]
+struct Uc {
+    olay_id: String,
+    zaman: i64,
+}
+
+/// A page of history with messages we had no key for. · Anahtarı bizde olmayan mesajlar bulunan bir geçmiş sayfası.
+#[derive(Serialize, Deserialize, Clone, PartialEq, Eq, Debug)]
+struct EksikSayfa {
+    token: String,
+    /// Starts at which it was looked at in vain · Boşuna bakılan açılış sayısı
+    #[serde(default)]
+    deneme: u8,
+}
+
+/// Progress of one room (persisted). `token` = where the next older page starts; `bitti` = nothing older to fetch.
+/// Bir odanın ilerlemesi (diske yazılır). `token` = bir sonraki eski sayfanın başladığı yer; `bitti` = daha eski bir şey yok.
 #[derive(Serialize, Deserialize, Clone, Default, Debug)]
 struct OdaIlerlemesi {
     token: Option<String>,
     bitti: bool,
     sayi: u32,
-    /// Starts at which a page still had undecryptable messages (keys not there yet); after a few, they are given up.
-    /// Bir sayfada hâlâ çözülemeyen mesaj bulunan açılış sayısı (anahtarlar henüz yok); birkaçından sonra vazgeçilir.
+    /// Starts at which the walk stood before a page it could not read at all · Yürüyüşün hiç okuyamadığı bir sayfanın önünde durduğu açılış sayısı
     #[serde(default)]
     cozulemeyen: u8,
+    /// The newest event up to which nothing is missing. None in an index from before this field existed.
+    /// Öncesinde hiçbir şeyin eksik olmadığı en yeni olay. Bu alan yokken kurulmuş dizinde None.
+    #[serde(default)]
+    uc: Option<Uc>,
+    #[serde(default)]
+    eksik: Vec<EksikSayfa>,
+}
+
+impl OdaIlerlemesi {
+    /// The walk through old history has passed its first page. · Eski geçmiş yürüyüşü ilk sayfasını geçti.
+    fn basladi(&self) -> bool {
+        self.bitti || self.token.is_some()
+    }
+
+    fn eksik_ekle(&mut self, token: String) {
+        if self.eksik.len() < EKSIK_SAYFA_SINIRI && !self.eksik.iter().any(|e| e.token == token) {
+            self.eksik.push(EksikSayfa { token, deneme: 0 });
+        }
+    }
 }
 
 type IlerlemeHaritasi = HashMap<String, OdaIlerlemesi>;
 
 enum Komut {
     Ekle(Belge),
-    /// An edit: replace the body of an already indexed message (ignored when the original is not indexed).
-    /// Düzenleme: dizindeki mesajın gövdesini değiştir (orijinal dizinde yoksa yok sayılır).
-    Duzenle { olay_id: String, govde: String },
+    /// An edit: replace the body of an already indexed message. Ignored when the original is not indexed or belongs to somebody else:
+    /// anyone can send an event that claims to edit another person's message, and it must not change what search shows for them.
+    /// Düzenleme: dizindeki mesajın gövdesini değiştir. Orijinal dizinde yoksa ya da başkasınınsa yok sayılır: herkes başkasının
+    /// mesajını düzenlediğini söyleyen bir olay yollayabilir; aramanın o kişi için gösterdiğini değiştirememeli.
+    Duzenle { olay_id: String, gonderen: String, govde: String },
     Sil(String),
     Ilerleme(String, OdaIlerlemesi),
     /// Stop without committing (logout: the directory is about to be deleted). · Commit etmeden dur (çıkış: klasör silinecek).
@@ -377,23 +430,25 @@ fn yazici_dongusu(
                 bekleyen += 1;
                 ilk_bekleyen.get_or_insert_with(Instant::now);
             }
-            Ok(Komut::Duzenle { olay_id, govde }) => {
+            Ok(Komut::Duzenle { olay_id, gonderen, govde }) => {
                 // Check uncommitted docs first; only fall back to the committed searcher when absent, avoiding a forced commit+reload.
                 // Önce commit edilmemiş belgelere bak; yoksa commit edilmiş arayıcıya düş: zorunlu commit+reload engellenir.
                 if let Some(eski) = bekleyen_belgeler.get_mut(&olay_id) {
-                    eski.govde = govde;
-                    yazici.delete_term(Term::from_field_text(a.olay_id, &olay_id));
-                    if let Err(e) = yazici.add_document(belge_yap(&a, eski)) {
-                        warn!("düzenlenen belge eklenemedi: {e}");
+                    if eski.gonderen == gonderen {
+                        eski.govde = govde;
+                        yazici.delete_term(Term::from_field_text(a.olay_id, &olay_id));
+                        if let Err(e) = yazici.add_document(belge_yap(&a, eski)) {
+                            warn!("düzenlenen belge eklenemedi: {e}");
+                        }
+                        bekleyen += 1;
+                        ilk_bekleyen.get_or_insert_with(Instant::now);
                     }
-                    bekleyen += 1;
-                    ilk_bekleyen.get_or_insert_with(Instant::now);
                 } else if !bekleyen_silinenler.contains(&olay_id) {
                     let searcher = okuyucu.searcher();
                     let q = TermQuery::new(Term::from_field_text(a.olay_id, &olay_id), IndexRecordOption::Basic);
                     let bulunan = searcher.search(&q, &TopDocs::with_limit(1).order_by_score()).ok().and_then(|v| v.into_iter().next());
                     if let Some((_, adres)) = bulunan {
-                        if let Some(mut eski) = searcher.doc::<TantivyDocument>(adres).ok().and_then(|d| belge_oku(&a, &d)) {
+                        if let Some(mut eski) = searcher.doc::<TantivyDocument>(adres).ok().and_then(|d| belge_oku(&a, &d)).filter(|e| e.gonderen == gonderen) {
                             eski.govde = govde;
                             yazici.delete_term(Term::from_field_text(a.olay_id, &olay_id));
                             if let Err(e) = yazici.add_document(belge_yap(&a, &eski)) {
@@ -629,7 +684,7 @@ fn parcalar_yap(govde: &str, c: &mut TextAnalyzer, sorgu: &[String], onekler: &[
 
 enum Cikarim {
     Ekle(Belge),
-    Duzenle { olay_id: String, govde: String },
+    Duzenle { olay_id: String, gonderen: String, govde: String },
     Yok,
 }
 
@@ -667,29 +722,26 @@ fn govde_al(icerik: &Json, yanit: bool) -> Option<String> {
     (!govde.is_empty()).then_some(govde)
 }
 
-/// `olay` is the event JSON (`content`, `event_id`, `sender`, `origin_server_ts`, `unsigned`). `duzenleme_izinli` is false while
-/// backfilling: there an edit event is skipped, because the ORIGINAL arrives with the latest edit bundled in `unsigned`.
-/// `olay` olay JSON'u (`content`, `event_id`, `sender`, `origin_server_ts`, `unsigned`). `duzenleme_izinli` doldurmada false:
-/// orada düzenleme olayı atlanır, çünkü ORİJİNAL, son düzenlemesi `unsigned` içinde birleştirilmiş olarak gelir.
-fn mesaj_cikar(olay: &Json, oda_id: &str, gonderen_ad: Option<String>, duzenleme_izinli: bool) -> Cikarim {
+/// `olay` is the event JSON (`content`, `event_id`, `sender`, `origin_server_ts`, `unsigned`).
+/// `olay` olay JSON'u (`content`, `event_id`, `sender`, `origin_server_ts`, `unsigned`).
+fn mesaj_cikar(olay: &Json, oda_id: &str, gonderen_ad: Option<String>) -> Cikarim {
     let Some(icerik) = olay.get("content") else { return Cikarim::Yok };
     let iliski = icerik.get("m.relates_to");
     if iliski.and_then(|r| r.get("rel_type")).and_then(|r| r.as_str()) == Some("m.replace") {
-        if !duzenleme_izinli {
-            return Cikarim::Yok;
-        }
         let hedef = iliski.and_then(|r| r.get("event_id")).and_then(|e| e.as_str());
+        let gonderen = olay.get("sender").and_then(|s| s.as_str());
         let govde = icerik.get("m.new_content").and_then(|n| govde_al(n, false));
-        return match (hedef, govde) {
-            (Some(h), Some(g)) => Cikarim::Duzenle { olay_id: h.to_owned(), govde: g },
+        return match (hedef, gonderen, govde) {
+            (Some(h), Some(k), Some(g)) => Cikarim::Duzenle { olay_id: h.to_owned(), gonderen: k.to_owned(), govde: g },
             _ => Cikarim::Yok,
         };
     }
     let yanit = iliski.and_then(|r| r.get("m.in_reply_to")).is_some();
     let mut govde = govde_al(icerik, yanit);
-    // Bundled latest edit (present on events fetched through /messages). · Birleştirilmiş son düzenleme (/messages ile gelen olaylarda bulunur).
-    if let Some(yeni) = olay.pointer("/unsigned/m.relations/m.replace/content/m.new_content") {
-        if let Some(g) = govde_al(yeni, yanit) {
+    // Bundled latest edit (present on events fetched through /messages); only the author's own counts.
+    // Birleştirilmiş son düzenleme (/messages ile gelen olaylarda bulunur); yalnızca yazanın kendisininki sayılır.
+    if let Some(duzenleme) = olay.pointer("/unsigned/m.relations/m.replace").filter(|d| d.get("sender") == olay.get("sender")) {
+        if let Some(g) = duzenleme.pointer("/content/m.new_content").and_then(|yeni| govde_al(yeni, yanit)) {
             govde = Some(g);
         }
     }
@@ -714,46 +766,49 @@ async fn gorunen_ad(oda: &Room, kullanici: &str) -> Option<String> {
 // Start-up: index, live handlers, backfill · Başlatma: dizin, canlı işleyiciler, doldurma
 // ---------------------------------------------------------------------------------------------------------------------
 
-/// Opens the index, starts the writer thread, hooks the live event handlers and starts the backfill.
-/// Returns the handle (kept in `AppState`) and the background tasks to abort on logout.
-/// Dizini açar, yazıcı iş parçacığını başlatır, canlı olay işleyicilerini bağlar ve doldurmayı başlatır.
-/// Tutamacı (`AppState`te saklanır) ve çıkışta durdurulacak arka plan görevlerini döndürür.
+impl Dizin {
+    /// Opens (or creates) the index in `yol` and starts its writer thread. Blocking disk work: call it on the blocking pool.
+    /// `yol`daki dizini açar (ya da oluşturur) ve yazıcı iş parçacığını başlatır. Bloklayan disk işi: blocking havuzunda çağır.
+    fn ac(yol: PathBuf) -> Sonuc<Self> {
+        let (index, a) = dizini_ac(&yol)?;
+        let yazici: IndexWriter = index.writer_with_num_threads(1, YAZICI_BELLEK).map_err(dep)?;
+        // Searches are made visible by an explicit `reload()` after each commit. · Aramalar her commit'ten sonra açık `reload()` ile görünür olur.
+        let okuyucu: IndexReader = index.reader_builder().reload_policy(ReloadPolicy::Manual).try_into().map_err(dep)?;
+        let belge_sayisi = Arc::new(AtomicU64::new(okuyucu.searcher().num_docs()));
+        let (tx, rx) = mpsc::channel();
+        let iplik = {
+            let (okuyucu, sayac) = (okuyucu.clone(), belge_sayisi.clone());
+            std::thread::Builder::new()
+                .name("arama-dizini".into())
+                .spawn(move || yazici_dongusu(yazici, okuyucu, a, yol, rx, sayac))
+                .map_err(dep)?
+        };
+        Ok(Dizin {
+            index,
+            okuyucu,
+            a,
+            gonder: tx,
+            iplik: Mutex::new(Some(iplik)),
+            belge_sayisi,
+            dolduruluyor: Arc::new(AtomicBool::new(false)),
+            onek_onbellek: Mutex::new(VecDeque::new()),
+        })
+    }
+}
+
+/// Opens the index, hooks the live event handlers and starts the two background tasks (`eksikleri_izle`, `dolgu_gorevi`).
+/// Returns the handle (kept in `AppState`) and the tasks to abort on logout.
+/// Dizini açar, canlı olay işleyicilerini bağlar ve iki arka plan görevini başlatır (`eksikleri_izle`, `dolgu_gorevi`).
+/// Tutamacı (`AppState`te saklanır) ve çıkışta durdurulacak görevleri döndürür.
 pub async fn baslat(client: &Client, veri: &Path) -> Sonuc<(Arc<Dizin>, Vec<JoinHandle<()>>)> {
     let yol = veri.join(DIZIN_KLASORU);
-    let yol2 = yol.clone();
-    // Opening the mmap index, acquiring the writer lock and building the reader all do blocking disk I/O.
-    // Mmap dizinini açma, yazıcı kilidini alma ve okuyucuyu kurma bloklayıcı disk G/Ç'si yapar.
-    let (index, a, yazici, okuyucu, ilk_sayi) =
-        tokio::task::spawn_blocking(move || -> Sonuc<(Index, Alanlar, IndexWriter, IndexReader, u64)> {
-            let (index, a) = dizini_ac(&yol2)?;
-            let yazici: IndexWriter = index.writer_with_num_threads(1, YAZICI_BELLEK).map_err(dep)?;
-            // Searches are made visible by an explicit `reload()` after each commit. · Aramalar her commit'ten sonra açık `reload()` ile görünür olur.
-            let okuyucu: IndexReader = index.reader_builder().reload_policy(ReloadPolicy::Manual).try_into().map_err(dep)?;
-            let ilk_sayi = okuyucu.searcher().num_docs();
-            Ok((index, a, yazici, okuyucu, ilk_sayi))
-        })
-        .await
-        .map_err(dep)??;
-    let belge_sayisi = Arc::new(AtomicU64::new(ilk_sayi));
-    let (tx, rx) = mpsc::channel();
-
-    let iplik = {
-        let (okuyucu, yol, sayac) = (okuyucu.clone(), yol.clone(), belge_sayisi.clone());
-        std::thread::Builder::new()
-            .name("arama-dizini".into())
-            .spawn(move || yazici_dongusu(yazici, okuyucu, a, yol, rx, sayac))
-            .map_err(|e| dep(e))?
-    };
-    let dizin = Arc::new(Dizin {
-        index,
-        okuyucu,
-        a,
-        gonder: tx,
-        iplik: Mutex::new(Some(iplik)),
-        belge_sayisi,
-        dolduruluyor: Arc::new(AtomicBool::new(false)),
-        onek_onbellek: Mutex::new(VecDeque::new()),
-    });
+    let (dizin, kayit) = tokio::task::spawn_blocking(move || -> Sonuc<(Dizin, IlerlemeHaritasi)> {
+        let dizin = Dizin::ac(yol.clone())?;
+        Ok((dizin, ilerleme_oku(&yol)))
+    })
+    .await
+    .map_err(dep)??;
+    let dizin = Arc::new(dizin);
 
     // LIVE: new messages (and edits) from sync. The SDK has already decrypted them. · CANLI: eşitlemeden gelen yeni mesajlar (ve düzenlemeler). SDK bunları zaten çözdü.
     let d = dizin.clone();
@@ -764,110 +819,607 @@ pub async fn baslat(client: &Client, veri: &Path) -> Sonuc<(Arc<Dizin>, Vec<Join
             let Ok(json) = serde_json::from_str::<Json>(ev.json().get()) else { return };
             let gonderen = json.get("sender").and_then(|s| s.as_str()).unwrap_or_default().to_owned();
             let ad = gorunen_ad(&oda, &gonderen).await;
-            match mesaj_cikar(&json, oda.room_id().as_str(), ad, true) {
+            match mesaj_cikar(&json, oda.room_id().as_str(), ad) {
                 Cikarim::Ekle(b) => d.komut(Komut::Ekle(b)),
-                Cikarim::Duzenle { olay_id, govde } => d.komut(Komut::Duzenle { olay_id, govde }),
+                Cikarim::Duzenle { olay_id, gonderen, govde } => d.komut(Komut::Duzenle { olay_id, gonderen, govde }),
                 Cikarim::Yok => {}
             }
         }
     });
-    // Redactions (deleted messages) leave the index. `redacts` is top-level in old room versions and inside `content` in v11+.
-    // Silinen mesajlar dizinden çıkar. `redacts` eski oda sürümlerinde üst düzeyde, v11+'da `content` içindedir.
+    // Redactions (deleted messages) leave the index. · Silinen mesajlar dizinden çıkar.
     let d = dizin.clone();
     client.add_event_handler(move |ev: Raw<OriginalSyncRoomRedactionEvent>| {
         let d = d.clone();
         async move {
             let Ok(json) = serde_json::from_str::<Json>(ev.json().get()) else { return };
-            let hedef = json.get("redacts").or_else(|| json.pointer("/content/redacts")).and_then(|r| r.as_str());
-            if let Some(h) = hedef {
-                d.komut(Komut::Sil(h.to_owned()));
+            if let Some(h) = silinen_olay(&json) {
+                d.komut(Komut::Sil(h));
             }
         }
     });
 
-    let dolgu = tokio::spawn(dolgu_gorevi(client.clone(), dizin.clone(), yol));
+    let takip = Arc::new(Takipci { takip: Mutex::new(Takip { kayit, ..Default::default() }), uyan: Notify::new() });
+    let izle = tokio::spawn(eksikleri_izle(client.clone(), dizin.clone(), takip.clone()));
+    let dolgu = tokio::spawn(dolgu_gorevi(client.clone(), dizin.clone(), takip));
     info!("mesaj arama dizini hazır ({} belge)", dizin.belge_sayisi());
-    Ok((dizin, vec![dolgu]))
+    Ok((dizin, vec![izle, dolgu]))
 }
 
-/// Backfill: walks every joined room backwards, newest-active room first, a page at a time, slowly. Resumable.
-/// Doldurma: katıldığımız her odayı geriye yürür, en son etkin oda önce, sayfa sayfa, yavaşça. Kaldığı yerden sürer.
-async fn dolgu_gorevi(client: Client, dizin: Arc<Dizin>, yol: PathBuf) {
-    tokio::time::sleep(DOLDURMA_GECIKMESI).await;
-    let mut kayit = tokio::task::spawn_blocking(move || ilerleme_oku(&yol)).await.unwrap_or_default();
-    let mut odalar = client.joined_rooms();
-    odalar.sort_by_key(|o| std::cmp::Reverse(o.latest_event_timestamp().map(|t| u64::from(t.0)).unwrap_or(0)));
-    dizin.dolduruluyor.store(true, Ordering::Relaxed);
+/// The message a redaction deletes: `redacts` is top-level in old room versions and inside `content` in v11+.
+/// Silme olayının sildiği mesaj: `redacts` eski oda sürümlerinde üst düzeyde, v11+'da `content` içindedir.
+fn silinen_olay(olay: &Json) -> Option<String> {
+    olay.get("redacts").or_else(|| olay.pointer("/content/redacts")).and_then(|r| r.as_str()).map(str::to_owned)
+}
 
-    for oda in odalar {
-        let oda_id = oda.room_id().to_string();
-        let mut k = kayit.remove(&oda_id).unwrap_or_default();
-        if k.bitti {
-            continue;
-        }
-        let mut adlar: HashMap<String, Option<String>> = HashMap::new();
-        let mut ardisik_hata = 0;
-        loop {
-            if k.sayi >= ODA_BASINA_SINIR {
-                k.bitti = true;
-                dizin.komut(Komut::Ilerleme(oda_id.clone(), k.clone()));
-                break;
-            }
-            let mut secenek = MessagesOptions::backward();
-            secenek.limit = SAYFA_BOYU.into();
-            secenek.from = k.token.clone();
-            let sayfa = match oda.messages(secenek).await {
-                Ok(s) => s,
-                Err(e) => {
-                    // Offline or rate limited: wait and retry, then give this room up until the next start.
-                    // Çevrimdışı ya da hız sınırı: bekle, yeniden dene; sonra bu odayı sonraki açılışa bırak.
-                    ardisik_hata += 1;
-                    warn!("oda geçmişi alınamadı ({oda_id}): {e}");
-                    if ardisik_hata >= 3 {
-                        break;
-                    }
-                    tokio::time::sleep(Duration::from_secs(30)).await;
-                    continue;
-                }
-            };
-            ardisik_hata = 0;
-            let mut cozulemedi = false;
-            for olay in &sayfa.chunk {
-                let Ok(json) = serde_json::from_str::<Json>(olay.raw().json().get()) else { continue };
-                let tur = json.get("type").and_then(|t| t.as_str());
-                if tur == Some("m.room.encrypted") {
-                    cozulemedi = true;
-                }
-                if tur != Some("m.room.message") {
-                    continue;
-                }
-                let gonderen = json.get("sender").and_then(|s| s.as_str()).unwrap_or_default().to_owned();
-                if !adlar.contains_key(&gonderen) {
-                    let ad = gorunen_ad(&oda, &gonderen).await;
-                    adlar.insert(gonderen.clone(), ad);
-                }
-                if let Cikarim::Ekle(b) = mesaj_cikar(&json, &oda_id, adlar.get(&gonderen).cloned().flatten(), false) {
-                    dizin.komut(Komut::Ekle(b));
-                }
-            }
-            // Keys often arrive later (recovery key, another device): do not move past this page yet, try again at the next start.
-            // Anahtarlar çoğu zaman sonra gelir (kurtarma anahtarı, öteki cihaz): bu sayfayı henüz geçme, sonraki açılışta yeniden dene.
-            if cozulemedi && k.cozulemeyen < COZULEMEYEN_DENEME {
-                k.cozulemeyen += 1;
-                dizin.komut(Komut::Ilerleme(oda_id.clone(), k.clone()));
-                break;
-            }
-            k.sayi += sayfa.chunk.len() as u32;
-            k.token = sayfa.end.clone();
-            k.cozulemeyen = 0;
-            k.bitti = sayfa.end.is_none() || sayfa.chunk.is_empty();
-            dizin.komut(Komut::Ilerleme(oda_id.clone(), k.clone()));
-            if k.bitti {
-                break;
-            }
-            tokio::time::sleep(SAYFA_ARASI).await;
+// ---------------------------------------------------------------------------------------------------------------------
+// Holes and backfill · Boşluklar ve doldurma
+// ---------------------------------------------------------------------------------------------------------------------
+
+/// What the sync listener (`eksikleri_izle`) and the walker (`dolgu_gorevi`) share.
+/// Eşitleme dinleyicisi (`eksikleri_izle`) ile yürüyüşçünün (`dolgu_gorevi`) paylaştığı.
+#[derive(Default)]
+struct Takip {
+    kayit: IlerlemeHaritasi,
+    /// The walker has compared every room with what we know; before that, no room's tip may simply be moved on.
+    /// Yürüyüşçü her odayı bildiklerimizle karşılaştırdı; ondan önce hiçbir odanın ucu düpedüz ilerletilemez.
+    hazir: bool,
+    /// Rooms whose newest messages may have a hole before them · En yeni mesajlarından önce boşluk olabilecek odalar
+    bosluk: HashSet<OwnedRoomId>,
+    /// The room whose hole is being filled right now · Boşluğu şu an doldurulan oda
+    yuruyen: Option<OwnedRoomId>,
+    /// Rooms whose unreadable pages deserve another look; true = it counts as one of the tries (`COZULEMEYEN_DENEME`)
+    /// Okunamayan sayfalarına yeniden bakılacak odalar; true = denemelerden biri sayılır (`COZULEMEYEN_DENEME`)
+    yeniden: HashMap<OwnedRoomId, bool>,
+    /// Rooms whose old history stopped at a page without a single readable message, in this run
+    /// Bu çalıştırmada eski geçmişi, tek okunur mesajı olmayan bir sayfada duran odalar
+    askida: HashSet<OwnedRoomId>,
+}
+
+struct Takipci {
+    takip: Mutex<Takip>,
+    uyan: Notify,
+}
+
+impl Takipci {
+    fn kilit(&self) -> std::sync::MutexGuard<'_, Takip> {
+        self.takip.lock().unwrap_or_else(|e| e.into_inner())
+    }
+}
+
+/// Time of the newest event we know of (0 = none) · Bildiğimiz en yeni olayın zamanı (0 = yok)
+fn son_zaman(oda: &Room) -> i64 {
+    oda.latest_event_timestamp().map(|t| u64::from(t.0) as i64).unwrap_or(0)
+}
+
+/// Marks the rooms that have news after the last point known to be complete. · Eksiksiz olduğu bilinen son noktadan sonra haberi olan odaları işaretler.
+fn haberi_olanlari_isaretle(client: &Client, t: &mut Takip) {
+    for oda in client.joined_rooms() {
+        let eksiksiz = t.kayit.get(oda.room_id().as_str()).and_then(|k| k.uc.as_ref()).is_some_and(|u| son_zaman(&oda) <= u.zaman);
+        if !eksiksiz {
+            t.bosluk.insert(oda.room_id().to_owned());
         }
     }
-    dizin.dolduruluyor.store(false, Ordering::Relaxed);
-    info!("mesaj arama dizini dolduruldu");
+}
+
+/// Follows the sync: which rooms got news with a hole before it, and which keys arrived for messages we could not read.
+/// A room without a hole just has its tip moved on, so the next start does not have to ask the server about it.
+/// Eşitlemeyi izler: hangi odaların haberinden önce boşluk var, okuyamadığımız hangi mesajların anahtarı geldi.
+/// Boşluğu olmayan odanın ucu ilerletilir; böylece sonraki açılış onu sunucuya sormak zorunda kalmaz.
+async fn eksikleri_izle(client: Client, dizin: Arc<Dizin>, takipci: Arc<Takipci>) {
+    use tokio::sync::broadcast::error::RecvError;
+    let mut guncellemeler = client.subscribe_to_all_room_updates();
+    let mut anahtarlar = match client.encryption().room_keys_received_stream().await {
+        Some(a) => a.boxed(),
+        None => futures_util::stream::pending().boxed(),
+    };
+    loop {
+        tokio::select! {
+            g = guncellemeler.recv() => {
+                let g = match g {
+                    Ok(g) => g,
+                    Err(RecvError::Lagged(_)) => {
+                        // Some updates were lost, so any room may have a hole. · Bazı güncellemeler kaçtı; her odada boşluk olabilir.
+                        haberi_olanlari_isaretle(&client, &mut takipci.kilit());
+                        takipci.uyan.notify_one();
+                        continue;
+                    }
+                    Err(RecvError::Closed) => break,
+                };
+                let mut haber = false;
+                {
+                    let mut kilit = takipci.kilit();
+                    let t = &mut *kilit;
+                    for (id, oda) in &g.joined {
+                        let olaylar = &oda.timeline.events;
+                        let Some(son) = olaylar.last() else { continue };
+                        let (Some(olay), Some(zaman)) = (son.event_id(), son.timestamp()) else { continue };
+                        let mut k = t.kayit.get_mut(id.as_str());
+                        let uc = k.as_ref().and_then(|k| k.uc.as_ref());
+                        // The server repeats what we already have. · Sunucu zaten bildiğimizi yineliyor.
+                        if uc.is_some_and(|u| u.olay_id == olay.as_str()) {
+                            continue;
+                        }
+                        if !t.hazir || uc.is_none() || oda.timeline.limited || olaylar.iter().any(|e| e.kind.is_utd()) {
+                            t.bosluk.insert(id.clone());
+                            haber = true;
+                        } else if !t.bosluk.contains(id) && t.yuruyen.as_ref() != Some(id) {
+                            if let Some(k) = k.as_mut() {
+                                k.uc = Some(Uc { olay_id: olay.to_string(), zaman: u64::from(zaman.0) as i64 });
+                                dizin.komut(Komut::Ilerleme(id.to_string(), (**k).clone()));
+                            }
+                        }
+                    }
+                }
+                if haber {
+                    takipci.uyan.notify_one();
+                }
+            }
+            Some(a) = anahtarlar.next() => {
+                {
+                    let mut kilit = takipci.kilit();
+                    let t = &mut *kilit;
+                    let mut odalar: HashSet<OwnedRoomId> = HashSet::new();
+                    match a {
+                        Ok(liste) => odalar.extend(liste.into_iter().map(|b| b.room_id)),
+                        // The list was too long to follow: look at all of them. · Liste izlenemeyecek kadar uzundu: hepsine bak.
+                        Err(_) => odalar.extend(client.joined_rooms().iter().map(|o| o.room_id().to_owned())),
+                    }
+                    for id in odalar {
+                        if t.askida.contains(&id) || t.kayit.get(id.as_str()).is_some_and(|k| !k.eksik.is_empty()) {
+                            t.yeniden.entry(id).or_insert(false);
+                        }
+                    }
+                    if t.yeniden.is_empty() {
+                        continue;
+                    }
+                }
+                takipci.uyan.notify_one();
+            }
+        }
+    }
+}
+
+/// What one page of history contained. · Geçmişin bir sayfasında ne vardı.
+struct Sayfa {
+    /// Token of this page, to come back to it · Bu sayfanın belirteci, ona dönebilmek için
+    baslangic: String,
+    /// Where the next older page starts; None = the beginning of the room · Daha eski sayfanın başladığı yer; None = odanın başı
+    sonraki: Option<String>,
+    en_yeni: Option<Uc>,
+    sayi: u32,
+    okunan: u32,
+    /// Messages without their key (yet) · (Henüz) anahtarı olmayan mesajlar
+    okunamayan: u32,
+    /// The point this walk was going to is on this page · Yürüyüşün gittiği nokta bu sayfada
+    hedefte: bool,
+}
+
+/// Newest edits met on a walk, by message and author. We go from new to old, so the first one met is the last word; it is laid over the
+/// original when that comes, because not every server sends the edit along with it.
+/// Yürüyüşte rastlanan en yeni düzenlemeler, mesaja ve yazana göre. Yeniden eskiye gidiyoruz; ilk rastlanan son sözdür. Orijinal gelince
+/// üstüne konur, çünkü her sunucu düzenlemeyi onunla birlikte yollamaz.
+type Duzenlemeler = HashMap<(String, String), String>;
+
+/// Fetches one page backwards and puts its messages into the index. With a goal (`hedef`, filling a hole) the edits and deletions on
+/// the way are applied as well, because the messages they belong to may lie beyond it, already indexed.
+/// Geriye doğru bir sayfa alır, mesajlarını dizine koyar. Hedef varsa (`hedef`, boşluk doldurma) yoldaki düzenleme ve silmeler de
+/// uygulanır; çünkü ait oldukları mesajlar hedefin ötesinde, çoktan dizinde olabilir.
+async fn sayfa_isle(
+    oda: &Room,
+    dizin: &Dizin,
+    from: Option<String>,
+    boy: u32,
+    hedef: Option<&Uc>,
+    duzenlenen: &mut Duzenlemeler,
+) -> matrix_sdk::Result<Sayfa> {
+    let mut secenek = MessagesOptions::backward();
+    secenek.limit = boy.into();
+    secenek.from = from;
+    let yanit = oda.messages(secenek).await?;
+    let oda_id = oda.room_id().as_str();
+    let mut adlar: HashMap<String, Option<String>> = HashMap::new();
+    let mut s = Sayfa {
+        baslangic: yanit.start,
+        sonraki: yanit.end,
+        en_yeni: None,
+        sayi: yanit.chunk.len() as u32,
+        okunan: 0,
+        okunamayan: 0,
+        hedefte: false,
+    };
+    for olay in &yanit.chunk {
+        let Ok(json) = serde_json::from_str::<Json>(olay.raw().json().get()) else { continue };
+        if let (Some(id), Some(zaman)) = (json.get("event_id").and_then(|e| e.as_str()), json.get("origin_server_ts").and_then(|z| z.as_i64())) {
+            if hedef.is_some_and(|h| id == h.olay_id || zaman < h.zaman - SAAT_PAYI_MS) {
+                s.hedefte = true;
+                break;
+            }
+            if s.en_yeni.is_none() {
+                s.en_yeni = Some(Uc { olay_id: id.to_owned(), zaman });
+            }
+        }
+        match json.get("type").and_then(|t| t.as_str()) {
+            // A deleted encrypted message keeps this type but has nothing left to decrypt; it must not count as "key missing".
+            // Silinmiş şifreli mesaj bu türü korur ama çözülecek bir şeyi kalmamıştır; "anahtarı yok" sayılmamalı.
+            Some("m.room.encrypted") if json.pointer("/content/ciphertext").is_some() => s.okunamayan += 1,
+            Some("m.room.redaction") if hedef.is_some() => {
+                if let Some(h) = silinen_olay(&json) {
+                    dizin.komut(Komut::Sil(h));
+                }
+            }
+            Some("m.room.message") => {
+                s.okunan += 1;
+                let gonderen = json.get("sender").and_then(|g| g.as_str()).unwrap_or_default().to_owned();
+                if !adlar.contains_key(&gonderen) {
+                    let ad = gorunen_ad(oda, &gonderen).await;
+                    adlar.insert(gonderen.clone(), ad);
+                }
+                match mesaj_cikar(&json, oda_id, adlar.get(&gonderen).cloned().flatten()) {
+                    Cikarim::Ekle(mut b) => {
+                        if let Some(yeni) = duzenlenen.get(&(b.olay_id.clone(), b.gonderen.clone())) {
+                            b.govde = yeni.clone();
+                        }
+                        dizin.komut(Komut::Ekle(b));
+                    }
+                    Cikarim::Duzenle { olay_id, gonderen, govde } => {
+                        if let std::collections::hash_map::Entry::Vacant(yer) = duzenlenen.entry((olay_id.clone(), gonderen.clone())) {
+                            yer.insert(govde.clone());
+                            if hedef.is_some() {
+                                dizin.komut(Komut::Duzenle { olay_id, gonderen, govde });
+                            }
+                        }
+                    }
+                    Cikarim::Yok => {}
+                }
+            }
+            _ => {}
+        }
+    }
+    Ok(s)
+}
+
+/// Fills a hole: from the newest message back to the last point known to be complete.
+/// Bir boşluğu doldurur: en yeni mesajdan, eksiksiz olduğu bilinen son noktaya kadar.
+async fn boslugu_doldur(oda: &Room, dizin: &Dizin, takipci: &Takipci) -> matrix_sdk::Result<()> {
+    let id = oda.room_id().to_owned();
+    let hedef = {
+        let mut t = takipci.kilit();
+        t.bosluk.remove(&id);
+        t.yuruyen = Some(id.clone());
+        t.kayit.get(id.as_str()).and_then(|k| k.uc.clone()).unwrap_or(Uc { olay_id: String::new(), zaman: ILK_SURUM_MS })
+    };
+    let sonuc = boslukta_yuru(oda, dizin, &hedef).await;
+    let mut kilit = takipci.kilit();
+    let t = &mut *kilit;
+    t.yuruyen = None;
+    let (yeni_uc, eksik) = match sonuc {
+        Ok(s) => s,
+        Err(e) => {
+            // The hole is still there. · Boşluk hâlâ orada.
+            t.bosluk.insert(id);
+            return Err(e);
+        }
+    };
+    let k = t.kayit.entry(id.to_string()).or_default();
+    for token in eksik {
+        k.eksik_ekle(token);
+    }
+    if yeni_uc.is_some() {
+        k.uc = yeni_uc;
+    }
+    dizin.komut(Komut::Ilerleme(id.to_string(), k.clone()));
+    Ok(())
+}
+
+/// Returns the newest event met and the tokens of the pages with unreadable messages. · Rastlanan en yeni olayı ve okunamayan mesajlı sayfaların belirteçlerini döndürür.
+async fn boslukta_yuru(oda: &Room, dizin: &Dizin, hedef: &Uc) -> matrix_sdk::Result<(Option<Uc>, Vec<String>)> {
+    let (mut uc, mut eksik, mut duzenlenen) = (None, Vec::new(), Duzenlemeler::new());
+    let (mut from, mut sayi, mut boy) = (None, 0u32, BOSLUK_ILK_SAYFA);
+    loop {
+        let s = sayfa_isle(oda, dizin, from, boy, Some(hedef), &mut duzenlenen).await?;
+        if uc.is_none() {
+            uc = s.en_yeni;
+        }
+        if s.okunamayan > 0 {
+            eksik.push(s.baslangic);
+        }
+        sayi = sayi.saturating_add(s.sayi);
+        if s.hedefte || s.sonraki.is_none() || s.sayi == 0 || sayi >= ODA_BASINA_SINIR {
+            return Ok((uc, eksik));
+        }
+        from = s.sonraki;
+        boy = SAYFA_BOYU;
+        tokio::time::sleep(SAYFA_ARASI).await;
+    }
+}
+
+/// Looks again at the pages of a room that had messages without their keys. · Odanın, anahtarı olmayan mesajlı sayfalarına yeniden bakar.
+async fn eksiklere_bak(oda: &Room, dizin: &Dizin, takipci: &Takipci, say: bool) -> matrix_sdk::Result<()> {
+    let id = oda.room_id().to_string();
+    let sayfalar = takipci.kilit().kayit.get(&id).map(|k| k.eksik.clone()).unwrap_or_default();
+    for sayfa in sayfalar {
+        let s = sayfa_isle(oda, dizin, Some(sayfa.token.clone()), SAYFA_BOYU, None, &mut Duzenlemeler::new()).await?;
+        {
+            let mut t = takipci.kilit();
+            let Some(k) = t.kayit.get_mut(&id) else { return Ok(()) };
+            if s.okunamayan == 0 {
+                k.eksik.retain(|e| e.token != sayfa.token);
+            } else if say {
+                for e in k.eksik.iter_mut().filter(|e| e.token == sayfa.token) {
+                    e.deneme += 1;
+                }
+                k.eksik.retain(|e| e.deneme < COZULEMEYEN_DENEME);
+            }
+            dizin.komut(Komut::Ilerleme(id.clone(), k.clone()));
+        }
+        tokio::time::sleep(SAYFA_ARASI).await;
+    }
+    Ok(())
+}
+
+/// One more page of a room's old history. Returns true when the room is done for this run.
+/// Odanın eski geçmişinden bir sayfa daha. Oda bu çalıştırma için bittiyse true döner.
+async fn eski_sayfa(oda: &Room, dizin: &Dizin, takipci: &Takipci) -> matrix_sdk::Result<bool> {
+    let id = oda.room_id().to_owned();
+    let token = {
+        let mut t = takipci.kilit();
+        let k = t.kayit.entry(id.to_string()).or_default();
+        if !k.bitti && k.sayi >= ODA_BASINA_SINIR {
+            k.bitti = true;
+            dizin.komut(Komut::Ilerleme(id.to_string(), k.clone()));
+        }
+        if k.bitti {
+            return Ok(true);
+        }
+        k.token.clone()
+    };
+    let ilk = token.is_none();
+    let s = sayfa_isle(oda, dizin, token, SAYFA_BOYU, None, &mut Duzenlemeler::new()).await?;
+    let mut kilit = takipci.kilit();
+    let t = &mut *kilit;
+    let k = t.kayit.entry(id.to_string()).or_default();
+    if ilk {
+        k.uc = s.en_yeni;
+    }
+    // Not one message could be read: the keys may still come (recovery key, another device), and going on would only cost data.
+    // Try again when they do, or at the next start.
+    // Tek mesaj bile okunamadı: anahtarlar gelebilir (kurtarma anahtarı, öteki cihaz), sürdürmek yalnızca veri harcar. Gelince ya da
+    // sonraki açılışta yeniden dene.
+    if s.okunamayan > 0 && s.okunan == 0 && k.cozulemeyen < COZULEMEYEN_DENEME {
+        // Once per run, however often keys arrive. · Anahtar kaç kez gelirse gelsin çalıştırma başına bir kez.
+        if t.askida.insert(id.clone()) {
+            k.cozulemeyen += 1;
+        }
+        dizin.komut(Komut::Ilerleme(id.to_string(), k.clone()));
+        return Ok(true);
+    }
+    if s.okunamayan > 0 {
+        k.eksik_ekle(s.baslangic);
+    }
+    k.sayi = k.sayi.saturating_add(s.sayi);
+    k.cozulemeyen = 0;
+    k.bitti = s.sonraki.is_none() || s.sayi == 0;
+    k.token = s.sonraki;
+    dizin.komut(Komut::Ilerleme(id.to_string(), k.clone()));
+    Ok(k.bitti)
+}
+
+enum Is {
+    Bosluk,
+    Eksik(bool),
+    Eski,
+}
+
+/// The walker: holes first (what people search for is recent), then pages whose keys arrived, then old history, one page at a time.
+/// Yürüyüşçü: önce boşluklar (aranan şey çoğunlukla yenidir), sonra anahtarı gelen sayfalar, sonra eski geçmiş; her seferinde bir sayfa.
+async fn dolgu_gorevi(client: Client, dizin: Arc<Dizin>, takipci: Arc<Takipci>) {
+    tokio::time::sleep(DOLDURMA_GECIKMESI).await;
+    let mut odalar = client.joined_rooms();
+    odalar.sort_by_key(|o| std::cmp::Reverse(son_zaman(o)));
+    let mut eski: VecDeque<OwnedRoomId> = VecDeque::new();
+    {
+        let mut kilit = takipci.kilit();
+        let t = &mut *kilit;
+        for oda in &odalar {
+            let id = oda.room_id();
+            let k = t.kayit.get(id.as_str());
+            if !k.is_some_and(|k| k.bitti) {
+                eski.push_back(id.to_owned());
+            }
+            if k.is_some_and(|k| !k.eksik.is_empty()) {
+                t.yeniden.insert(id.to_owned(), true);
+            }
+        }
+        haberi_olanlari_isaretle(&client, t);
+        t.hazir = true;
+    }
+    let mut son_bakis: HashMap<OwnedRoomId, Instant> = HashMap::new();
+    let mut hata = 0u32;
+    loop {
+        let sira = {
+            let mut kilit = takipci.kilit();
+            let t = &mut *kilit;
+            let bosluk = t
+                .bosluk
+                .iter()
+                .filter(|id| son_bakis.get(*id).is_none_or(|z| z.elapsed() >= BOSLUK_BEKLEME))
+                .max_by_key(|id| client.get_room(id).map(|o| son_zaman(&o)).unwrap_or(0))
+                .cloned();
+            let yeniden = t.yeniden.iter().next().map(|(id, say)| (id.clone(), *say));
+            let siradaki = eski.front().cloned();
+            match (bosluk, yeniden, siradaki) {
+                (Some(id), _, _) => Some((id, Is::Bosluk)),
+                (None, Some((id, say)), _) => {
+                    t.yeniden.remove(&id);
+                    if t.askida.contains(&id) && !eski.contains(&id) {
+                        eski.push_back(id.clone());
+                    }
+                    Some((id, Is::Eksik(say)))
+                }
+                (None, None, Some(id)) => Some((id, Is::Eski)),
+                (None, None, None) => None,
+            }
+        };
+        let Some((id, is)) = sira else {
+            if dizin.dolduruluyor.swap(false, Ordering::Relaxed) {
+                info!("mesaj arama dizini dolduruldu");
+            }
+            // Rooms looked at a moment ago wait their turn; otherwise there is nothing to do until the sync says so.
+            // Az önce bakılan odalar sırasını bekler; yoksa eşitleme haber verene dek yapacak iş yok.
+            let bekleyen_var = !takipci.kilit().bosluk.is_empty();
+            if !bekleyen_var {
+                takipci.uyan.notified().await;
+            }
+            tokio::time::sleep(BOSLUK_BEKLEME).await;
+            continue;
+        };
+        let Some(oda) = client.get_room(&id).filter(|o| o.state() == RoomState::Joined) else {
+            takipci.kilit().bosluk.remove(&id);
+            eski.retain(|e| *e != id);
+            continue;
+        };
+        let sonuc = match is {
+            Is::Bosluk => {
+                let baslamadi = {
+                    let mut t = takipci.kilit();
+                    let baslamadi = !t.kayit.get(id.as_str()).is_some_and(|k| k.basladi());
+                    if baslamadi {
+                        t.bosluk.remove(&id);
+                        if !t.askida.contains(&id) && !eski.contains(&id) {
+                            eski.push_back(id.clone());
+                        }
+                    }
+                    baslamadi
+                };
+                // Its old history has not been touched yet (e.g. just joined); that walk starts at the newest message anyway.
+                // Eski geçmişine henüz dokunulmadı (ör. yeni katılındı); o yürüyüş zaten en yeni mesajdan başlar.
+                if baslamadi {
+                    continue;
+                }
+                son_bakis.insert(id.clone(), Instant::now());
+                boslugu_doldur(&oda, &dizin, &takipci).await
+            }
+            Is::Eksik(say) => eksiklere_bak(&oda, &dizin, &takipci, say).await,
+            Is::Eski => {
+                dizin.dolduruluyor.store(true, Ordering::Relaxed);
+                eski_sayfa(&oda, &dizin, &takipci).await.map(|bitti| {
+                    if bitti {
+                        eski.pop_front();
+                    }
+                })
+            }
+        };
+        let Err(e) = sonuc else {
+            hata = 0;
+            tokio::time::sleep(SAYFA_ARASI).await;
+            continue;
+        };
+        warn!("oda geçmişi alınamadı ({id}): {e}");
+        match Hata::from(e) {
+            // Offline or told to slow down: the work stays, the pauses grow. · Çevrimdışı ya da yavaşlaması söylendi: iş durur, aralar uzar.
+            Hata::Ag(_) | Hata::CokSik(_) => {
+                hata = (hata + 1).min(10);
+                tokio::time::sleep(Duration::from_secs(30) * hata).await;
+            }
+            // The server refuses this room's history: leave it until the next start. · Sunucu bu odanın geçmişini vermiyor: sonraki açılışa bırak.
+            _ => {
+                takipci.kilit().bosluk.remove(&id);
+                eski.retain(|e| *e != id);
+                tokio::time::sleep(SAYFA_ARASI).await;
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod testler {
+    use super::*;
+    use serde_json::json;
+
+    fn klasor(ad: &str) -> PathBuf {
+        let yol = std::env::temp_dir().join(format!("rubychat-dizin-{ad}-{:016x}", rand::random::<u64>()));
+        std::fs::create_dir_all(&yol).unwrap();
+        yol
+    }
+
+    fn mesaj(id: &str, gonderen: &str, metin: &str) -> Json {
+        json!({
+            "type": "m.room.message", "event_id": id, "sender": gonderen, "origin_server_ts": 1_800_000_000_000i64,
+            "content": { "msgtype": "m.text", "body": metin }
+        })
+    }
+
+    fn duzenleme(hedef: &str, gonderen: &str, metin: &str) -> Json {
+        json!({
+            "type": "m.room.message", "event_id": "$duzenleme", "sender": gonderen, "origin_server_ts": 1_800_000_001_000i64,
+            "content": {
+                "msgtype": "m.text", "body": format!("* {metin}"),
+                "m.new_content": { "msgtype": "m.text", "body": metin },
+                "m.relates_to": { "rel_type": "m.replace", "event_id": hedef }
+            }
+        })
+    }
+
+    fn isle(d: &Dizin, olay: &Json) {
+        match mesaj_cikar(olay, "!oda:s", None) {
+            Cikarim::Ekle(b) => d.komut(Komut::Ekle(b)),
+            Cikarim::Duzenle { olay_id, gonderen, govde } => d.komut(Komut::Duzenle { olay_id, gonderen, govde }),
+            Cikarim::Yok => {}
+        }
+    }
+
+    /// Waits for the writer's commit (2 s after the first pending document). · Yazıcının commit'ini bekler (ilk bekleyenden 2 sn sonra).
+    fn bulunana_dek(d: &Dizin, sorgu: &str) -> usize {
+        let bas = Instant::now();
+        loop {
+            let n = d.ara(sorgu, None, 10).unwrap().len();
+            if n > 0 || bas.elapsed() > Duration::from_secs(8) {
+                return n;
+            }
+            std::thread::sleep(Duration::from_millis(100));
+        }
+    }
+
+    #[test]
+    fn turkce_harfler_katlanir() {
+        let mut c = cozumleyici();
+        let k = |c: &mut TextAnalyzer, s: &str| belirtecler(c, s).into_iter().map(|(t, _, _)| t).collect::<Vec<_>>();
+        assert_eq!(k(&mut c, "IŞIK ışık İğne"), k(&mut c, "isik isik igne"));
+    }
+
+    #[test]
+    fn baskasinin_duzenlemesi_yok_sayilir() {
+        let yol = klasor("duzenleme");
+        let d = Dizin::ac(yol.clone()).unwrap();
+        isle(&d, &mesaj("$1", "@ayse:s", "patates"));
+        isle(&d, &duzenleme("$1", "@kotu:s", "havuc"));
+        isle(&d, &duzenleme("$1", "@ayse:s", "domates"));
+        assert_eq!(bulunana_dek(&d, "domates"), 1);
+        assert_eq!(d.ara("havuc", None, 10).unwrap().len(), 0);
+        assert_eq!(d.ara("patates", None, 10).unwrap().len(), 0);
+        // The same once the original is committed: the lookup takes another path. · Orijinal commit edildikten sonra da aynısı: arama başka yoldan gider.
+        isle(&d, &duzenleme("$1", "@kotu:s", "havuc"));
+        isle(&d, &mesaj("$2", "@ayse:s", "biber"));
+        assert_eq!(bulunana_dek(&d, "biber"), 1);
+        assert_eq!(d.ara("havuc", None, 10).unwrap().len(), 0);
+        drop(d);
+        let _ = std::fs::remove_dir_all(yol);
+    }
+
+    #[test]
+    fn birlesik_duzenleme_yalnizca_yazaninsa_sayilir() {
+        let mut olay = mesaj("$1", "@ayse:s", "eski");
+        olay["unsigned"] = json!({ "m.relations": { "m.replace": { "sender": "@kotu:s", "content": { "m.new_content": { "msgtype": "m.text", "body": "sahte" } } } } });
+        assert!(matches!(mesaj_cikar(&olay, "!oda:s", None), Cikarim::Ekle(b) if b.govde == "eski"));
+        olay["unsigned"]["m.relations"]["m.replace"]["sender"] = json!("@ayse:s");
+        assert!(matches!(mesaj_cikar(&olay, "!oda:s", None), Cikarim::Ekle(b) if b.govde == "sahte"));
+    }
+
+    #[test]
+    fn eski_ilerleme_dosyasi_okunur() {
+        let h: IlerlemeHaritasi = serde_json::from_str(r#"{"!a:s":{"token":"t1","bitti":false,"sayi":100,"cozulemeyen":2},"!b:s":{"token":null,"bitti":true,"sayi":7}}"#).unwrap();
+        assert!(h["!a:s"].basladi() && h["!a:s"].uc.is_none() && h["!a:s"].eksik.is_empty());
+        assert!(h["!b:s"].basladi());
+        assert!(!OdaIlerlemesi::default().basladi());
+    }
 }

@@ -51,6 +51,9 @@ flatpak build "$D/app" desktop-file-validate /app/share/applications/$KIMLIK.des
 # StatusNotifierWatcher = arka planda çalışırken sistem tepsisi simgesi.
 flatpak build-finish "$D/app" --command=rubychat --share=network --share=ipc --socket=wayland --socket=fallback-x11 \
   --socket=pulseaudio --device=dri --talk-name=org.freedesktop.secrets --talk-name=org.kde.StatusNotifierWatcher --filesystem=xdg-download
-flatpak build-export --disable-sandbox "$D/depo" "$D/app" beta
-flatpak build-bundle --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo "$D/depo" "$CIKTI" $KIMLIK beta
+# One branch for every version, betas included: an update replaces the installed copy instead of landing next to it.
+# Beta dahil her sürüm için tek dal: güncelleme kurulu kopyanın yanına değil yerine geçer.
+DAL=stable
+flatpak build-export --disable-sandbox "$D/depo" "$D/app" $DAL
+flatpak build-bundle --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo "$D/depo" "$CIKTI" $KIMLIK $DAL
 ls -la "$CIKTI"

@@ -9,7 +9,9 @@
   import { sureMs } from "../hareket";
   import { t } from "../i18n";
   import Avatar from "./Avatar.svelte";
+  import { sohbetRenk } from "../kisiRenk";
   import Ikon from "./Ikon.svelte";
+  import OkunmamisRozeti from "./OkunmamisRozeti.svelte";
 
   // Keep rows mounted only while open (and during the short close fade) so idle chat updates never re-render a hidden popup.
   // Satırları yalnızca açıkken (ve kısa kapanış solması boyunca) bağlı tut; gizli menü boşta güncellenmesin.
@@ -41,9 +43,9 @@
     <p class="baslik"><Ikon ad={sabitVar ? "sabitle" : "saat"} boyut={16} />{t(sabitVar ? "hizli.baslik" : "hizli.son")}</p>
     {#each sirali as o (o.id)}
       <button class="satir" class:secili={hizli.secili === o.id} class:burada={gezinme.acikOdaId === o.id} role="menuitem" data-hizli={o.id} data-bas="yok" onclick={() => hizli.git(o.id)}>
-        <Avatar harf={o.avatarHarf} mxc={o.avatarMxc} boyut={36} />
+        <Avatar harf={o.avatarHarf} mxc={o.avatarMxc} boyut={36} anahtar={sohbetRenk(o)} />
         <span class="ad">{o.ad}</span>
-        {#if o.okunmamis > 0}<span class="rozet">{o.okunmamis > 99 ? "99+" : o.okunmamis}</span>{/if}
+        <OkunmamisRozeti oda={o} />
       </button>
     {:else}
       <p class="baslik">{t("hizli.bos")}</p>

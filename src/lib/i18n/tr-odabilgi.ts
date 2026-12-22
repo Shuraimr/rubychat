@@ -1,6 +1,7 @@
 // Turkish strings for the redesigned room info and pinned messages screens.
 // Yeniden düzenlenen oda bilgisi ve sabit mesajlar ekranlarının Türkçe metinleri.
 export const trOdabilgi = {
+  "odaBilgi.ara": "Ara",
   "odaBilgi.sohbetteAra": "Sohbette ara",
   "odaBilgi.davetEt": "Davet et",
   "odaBilgi.baglanti": "Bağlantı",
@@ -12,7 +13,7 @@ export const trOdabilgi = {
   "odaBilgi.sabitBosAlt": "Önemli mesajları sabitlediğinde burada görünür.",
   "odaBilgi.sabitHata": "Sabit mesajlar yüklenemedi",
   "odaBilgi.bildirimler": "Bildirimler",
-  "odaBilgi.bildirimAciklama": "Yalnızca bu sohbet için. Genel ayarlar: Profil › Bildirimler.",
+  "odaBilgi.bildirimAciklama": "Yalnızca bu sohbet için. Genel ayarlar: Profil\u00a0›\u00a0Bildirimler.",
   "odaBilgi.bildirimTum": "Tüm mesajlar",
   "odaBilgi.bildirimTumAlt": "Her yeni mesajda bildirim",
   "odaBilgi.bildirimBahsetme": "Yalnızca bahsedilince",

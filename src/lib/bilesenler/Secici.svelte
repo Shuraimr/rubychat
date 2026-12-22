@@ -38,12 +38,12 @@
   button {
     flex: 1 1 auto; min-width: 0; min-height: 3rem; padding: .375rem min(.75rem, 2.4vw);
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    border-radius: .375rem; background: color-mix(in srgb, var(--yazi) 7%, var(--yuzey-2));
+    border-radius: .375rem; background: var(--yuzey-3);
     font-size: min(.875rem, 3.9vw); line-height: 1.25; color: var(--yazi-2);
     transition: background-color var(--sure-hizli) var(--egri-cikis), color var(--sure-hizli) var(--egri-cikis);
   }
   @media (hover: hover) {
-    button:not(.aktif):not(:disabled):hover { background: var(--yuzey-3); color: var(--yazi); }
+    button:not(.aktif):not(:disabled):hover { background: color-mix(in srgb, var(--yazi) 8%, var(--yuzey-3)); color: var(--yazi); }
   }
   button.aktif { background: var(--vurgu); color: var(--vurgu-ustu); font-weight: 600; border-radius: 1.5rem; }
   button:disabled { opacity: .45; }

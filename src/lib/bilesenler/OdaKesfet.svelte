@@ -1,18 +1,18 @@
 <!--
   "Odaları keşfet" showcase: single-scroll sectioned directory when search is empty (Featured rubychat space, Popular rooms,
   Spaces, Explore other servers, By topic chips, All rooms with infinite scroll), switching cleanly to a filtered results list
-  (All / Rooms / Spaces) when searching. Typing a room address (#alias:server or !id) joins directly.
+  (All / Rooms / Spaces) when searching. Typing a room address (#alias:server or !id) shows that room.
   "Odaları keşfet" vitrini: arama boşken tek kaydırmalı, bölümlü dizin (Öne çıkan rubychat alanı, Popüler odalar, Alanlar,
   Başka sunucuları keşfet, Konulara göre çipler, sonsuz kaydırmalı Tüm odalar); arama yazılınca bölümler kalkar ve
-  Hepsi / Odalar / Alanlar süzgeçli sonuç listesi gelir. Oda adresi (#takma:sunucu ya da !kimlik) yazılırsa doğrudan katılınır.
+  Hepsi / Odalar / Alanlar süzgeçli sonuç listesi gelir. Oda adresi (#takma:sunucu ya da !kimlik) yazılırsa o oda gösterilir.
 -->
 <script lang="ts">
   import { onMount, untrack } from "svelte";
-  import { alanIcerigi, alanaKatil, odalariKesfet } from "../api/komutlar";
+  import { alanIcerigi, odalariKesfet } from "../api/komutlar";
   import type { BulunanOda } from "../api/tipler";
   import { alanlar } from "../durum/alanlar.svelte";
-  import { gezinme } from "../durum/gezinme.svelte";
-  import { istekAc } from "../durum/istekler.svelte";
+  import { matrisBaglanti } from "../durum/matrisBaglanti.svelte";
+  import { bulunanaGir, girilemez, GIRIS_METNI, icerideAc, odaEylemi, odayaGir } from "../durum/odayaGir.svelte";
   import { oturum } from "../durum/oturum.svelte";
   import { RUBYCHAT_ALAN_AD, RUBYCHAT_ALAN_ID, rubychatUyeMi, rubychatVia } from "../durum/rubychatAlan";
   import { tercihler } from "../durum/tercihler.svelte";
@@ -32,7 +32,6 @@
     sunucuTemizle,
     type KonuId,
   } from "../kesfet";
-  import { hataBildir } from "../mesaj/eylemler";
   import AltSayfa from "./AltSayfa.svelte";
   import Avatar from "./Avatar.svelte";
   import Baslik from "./Baslik.svelte";
@@ -71,6 +70,10 @@
   let kesfetKokEl: HTMLDivElement | undefined = $state();
 
   let kaydi = $state(false);
+  // Width a classic scrollbar takes from the body (0 where it floats over the content), so the cards keep the search box's right edge.
+  // Klasik kaydırma çubuğunun gövdeden aldığı en (içeriğin üstünde yüzdüğü yerde 0); kartların sağ kenarı arama kutusuyla aynı kalır.
+  let govdeDis = $state(0);
+  let govdeIc = $state(0);
   let sorgu = $state("");
   // svelte-ignore state_referenced_locally
   let tur = $state<"" | "oda" | "alan">(ilkTur);
@@ -80,7 +83,6 @@
   let devamYukleniyor = $state(false);
   let hata = $state(false);
   let devamHata = $state(false);
-  let mesgul = $state<string | null>(null);
   // The server the shown list really came from: used as the `via` server when joining.
   // Gösterilen listenin gerçekte geldiği sunucu: katılırken `via` olarak kullanılır.
   let listeSunucusu = $state("");
@@ -277,46 +279,17 @@
     otoSayfa = 0;
   }
 
-  function ac(id: string, ad: string, alan: boolean) {
+  function kapatHepsi() {
     onizlenen = null;
     onkapat?.();
-    if (alan) {
-      gezinme.sekmeSec("alanlar");
-      alanlar.ac(id, ad);
-    } else gezinme.odaAc(id);
   }
-
-  async function katil(o: BulunanOda) {
-    const ad = odaAdi(o);
-    if (o.uye) return ac(o.odaId, ad, o.alan);
-    if (o.katilim === "kapi") {
-      onizlenen = null;
-      onkapat?.();
-      istekAc({ kimlik: o.adres ?? o.odaId, ad, via: [listeSunucusu || sunucu] });
-      return;
-    }
-    mesgul = o.odaId;
-    try {
-      const id = await alanaKatil(o.adres ?? o.odaId, [listeSunucusu || sunucu]);
-      ac(id, ad, o.alan);
-    } catch (err) {
-      hataBildir(err);
-    } finally {
-      mesgul = null;
-    }
-  }
+  const katil = (o: BulunanOda) => void bulunanaGir(o, listeSunucusu || sunucu, kapatHepsi);
 
   async function rubychatKatil() {
-    if (rubychatUye) return ac(RUBYCHAT_ALAN_ID, RUBYCHAT_ALAN_AD, true);
-    mesgul = RUBYCHAT_ALAN_ID;
-    try {
-      const id = await alanaKatil(RUBYCHAT_ALAN_ID, rubychatVia(oturum.ben?.kullaniciId));
-      ac(id, RUBYCHAT_ALAN_AD, true);
-    } catch (err) {
-      hataBildir(err);
-    } finally {
-      mesgul = null;
-    }
+    const hedef = { kimlik: RUBYCHAT_ALAN_ID, odaId: RUBYCHAT_ALAN_ID, ad: RUBYCHAT_ALAN_AD, via: rubychatVia(oturum.ben?.kullaniciId) };
+    const eylem = rubychatUye ? "ac" : odaEylemi({ odaId: RUBYCHAT_ALAN_ID, uye: false, katilim: "acik", bekleyen: null });
+    const id = await odayaGir.gir({ ...hedef, eylem }, kapatHepsi);
+    if (id) icerideAc(id, RUBYCHAT_ALAN_AD, true);
   }
 
   function onizle(o: BulunanOda) {
@@ -324,22 +297,12 @@
     else onizlenen = o;
   }
 
-  async function adresleKatil() {
+  /** The room is shown first; the button there does what the room allows. · Önce oda gösterilir; oradaki düğme odanın izin verdiğini yapar. */
+  function adresiGoster() {
     if (!adres) return;
     const d = adres;
-    const via = d.startsWith("!") && d.includes(":") ? [d.slice(d.indexOf(":") + 1)] : [];
-    mesgul = d;
-    try {
-      ac(await alanaKatil(d, via), d, false);
-    } catch (err) {
-      // Not open to everyone: offer to ask for permission. · Herkese açık değil: izin istemeyi öner.
-      if ((err as { tur?: string }).tur === "giris") {
-        onkapat?.();
-        istekAc({ kimlik: d, ad: d, via });
-      } else hataBildir(err);
-    } finally {
-      mesgul = null;
-    }
+    kapatHepsi();
+    void matrisBaglanti.onizle(d, []);
   }
 
   /** Infinite-scroll sentinel action bound to the nearest vertical scroll container. · En yakın dikey kaydırma kabına bağlı sonsuz kaydırma gözcüsü. */
@@ -380,7 +343,7 @@
 {/snippet}
 
 {#snippet aramaKutusu(yerTutucu: string)}
-  <form class="alan-kutu ara" onsubmit={(e) => { e.preventDefault(); if (adres) void adresleKatil(); }}>
+  <form class="alan-kutu ara" onsubmit={(e) => { e.preventDefault(); adresiGoster(); }}>
     <Ikon ad="ara" boyut={20} />
     <input
       type="search"
@@ -431,10 +394,10 @@
     <button
       class="buton {rubychatUye ? 'tonlu' : 'birincil'} rc-eylem"
       type="button"
-      disabled={!!mesgul}
+      disabled={!!odayaGir.suren[RUBYCHAT_ALAN_ID]}
       onclick={() => void rubychatKatil()}
     >
-      {#if mesgul === RUBYCHAT_ALAN_ID}<span class="yuklenme"></span>{/if}
+      {#if odayaGir.suren[RUBYCHAT_ALAN_ID]}<span class="yuklenme"></span>{/if}
       {rubychatUye ? t("rubychatAlan.ac") : t("rubychatAlan.katil")}
     </button>
   </section>
@@ -456,10 +419,10 @@
           <div class="kart-sarici">
             <KesfetKarti
               oda={o}
-              mesgul={mesgul === o.odaId}
+              mesgul={!!odayaGir.suren[o.odaId]}
               secili={gomulu && seciliId === o.odaId}
               ononizle={() => onizle(o)}
-              onkatil={() => void katil(o)}
+              onkatil={() => katil(o)}
             />
           </div>
         {/each}
@@ -485,10 +448,10 @@
             <KesfetKarti
               oda={o}
               altOdaSayisi={alanAltSayisi(o.odaId)}
-              mesgul={mesgul === o.odaId}
+              mesgul={!!odayaGir.suren[o.odaId]}
               secili={gomulu && seciliId === o.odaId}
               ononizle={() => onizle(o)}
-              onkatil={() => void katil(o)}
+              onkatil={() => katil(o)}
             />
           </div>
         {/each}
@@ -522,6 +485,7 @@
   <ul class="liste" class:gomulu-liste={gomulu}>
     {#each liste as o (o.odaId)}
       {@const ad = odaAdi(o)}
+      {@const eylem = odaEylemi(o)}
       {@const harf = odaHarfi(ad)}
       {#if gomulu}
         <li>
@@ -554,22 +518,22 @@
             aria-label={t("kesfet.onizle", { ad })}
           >
             <Avatar {harf} mxc={o.avatarMxc} boyut={44} anahtar={o.odaId} />
-            <div class="metin">
+            <div class="yazilar">
               <span class="satir-ad-kap">
                 <b>{ad}</b>
                 {#if o.alan}<span class="etiket">{t("kesfet.alanEtiket")}</span>{/if}
               </span>
-              <small>{t("kesfet.uye", { n: sayiBicimle(o.uyeSayisi) })}{#if o.adres && o.adres !== ad} · {o.adres}{/if}</small>
+              <small>{t("kesfet.uye", { n: sayiBicimle(o.uyeSayisi) })}{#if o.adres && o.adres !== ad}{" · "}{o.adres}{/if}</small>
               {#if o.konu}<p class="konu">{o.konu}</p>{/if}
             </div>
           </button>
           <button
-            class="buton {o.uye ? 'tonlu' : 'birincil'} kucuk"
+            class="buton {eylem === 'ac' ? 'tonlu' : 'birincil'} kucuk katil-dugme"
             type="button"
-            disabled={!!mesgul}
-            onclick={() => void katil(o)}
+            disabled={!!odayaGir.suren[o.odaId] || girilemez(eylem)}
+            onclick={() => katil(o)}
           >
-            {#if mesgul === o.odaId}<span class="yuklenme"></span>{/if}{o.uye ? t("kesfet.ac") : o.katilim === "kapi" ? t("kesfet.iste") : t("kesfet.katil")}
+            {#if odayaGir.suren[o.odaId]}<span class="yuklenme"></span>{/if}{t(GIRIS_METNI[eylem])}
           </button>
         </li>
       {/if}
@@ -594,10 +558,10 @@
   {#if adres}
     <ul class="liste" class:gomulu-liste={gomulu}>
       <li>
-        <button class="satir" type="button" disabled={!!mesgul} onclick={() => void adresleKatil()}>
+        <button class="satir" type="button" data-dalga onclick={adresiGoster}>
           <span class="yer"><Ikon ad="sohbet" boyut={22} /></span>
-          <span class="metin"><b>{adres}</b><small>{t("kesfet.adresleKatil")}</small></span>
-          {#if mesgul === adres}<span class="yuklenme"></span>{/if}
+          <span class="yazilar"><b>{adres}</b><small>{t("giris.odayiGoster")}</small></span>
+          <Ikon ad="sagOk" boyut={20} />
         </button>
       </li>
     </ul>
@@ -721,6 +685,9 @@
     <div
       class="gomulu-govde"
       bind:this={govdeEl}
+      bind:offsetWidth={govdeDis}
+      bind:clientWidth={govdeIc}
+      style:--cubuk="{Math.max(0, govdeDis - govdeIc)}px"
       onscroll={(e) => (kaydi = (e.currentTarget as HTMLElement).scrollTop > 2)}
     >
       {@render anaGovde()}
@@ -763,8 +730,8 @@
 {#if onizlenen}
   <OdaOnizlemeSayfasi
     oda={onizlenen}
-    mesgul={mesgul === onizlenen.odaId}
-    onkatil={() => { if (onizlenen) void katil(onizlenen); }}
+    mesgul={!!odayaGir.suren[onizlenen.odaId]}
+    onkatil={() => { if (onizlenen) katil(onizlenen); }}
     onkapat={() => (onizlenen = null)}
   />
 {/if}
@@ -829,6 +796,9 @@
     transform: rotate(180deg);
   }
 
+  .kesfet-sayfa .sunucu-dugme {
+    margin-right: 4px;
+  }
   .gomulu-ust {
     flex: none;
     padding: 0 16px 12px;
@@ -849,18 +819,20 @@
     overflow-y: auto;
     overflow-x: hidden;
     overscroll-behavior: contain;
-    padding: 12px 16px 24px;
+    padding: 12px calc(16px - min(var(--cubuk, 0px), 14px)) 24px 16px;
     display: flex;
     flex-direction: column;
     gap: 20px;
   }
 
-  /* Phone AltSayfa body: explicit 100% width + overflow-x clip keeps nested scrollers from widening the sheet. */
-  /* Telefon AltSayfa gövdesi: kesin 100% genişlik + overflow-x clip, iç kaydırıcıların sayfayı taşırmasını önler. */
+  /* Phone AltSayfa body: as wide as the sheet itself (it takes back the sheet's 20px side padding), so the strips below can run to the
+     sheet's edge; overflow-x clip keeps them from widening it.
+     Telefon AltSayfa gövdesi: sayfanın kendisi kadar geniş (sayfanın 20px yan boşluğunu geri alır); böylece alttaki şeritler sayfanın
+     kenarına uzanır. overflow-x clip sayfayı taşırmalarını önler. */
   .kesfet {
-    width: 100%;
-    max-width: 100%;
     min-width: 0;
+    margin-inline: -20px;
+    padding-inline: 20px;
     overflow-x: clip;
     display: flex;
     flex-direction: column;
@@ -998,10 +970,8 @@
     min-height: 24px;
   }
   .rc-etiket {
-    font-size: .6875rem;
-    font-weight: 700;
-    letter-spacing: .06em;
-    text-transform: uppercase;
+    font-size: .8125rem;
+    font-weight: 600;
     color: var(--vurgu);
   }
   .rc-kapat {
@@ -1058,8 +1028,10 @@
   .kart-serit {
     display: flex;
     gap: 10px;
-    width: 100%;
     min-width: 0;
+    margin-inline: -20px;
+    padding-inline: 20px;
+    scroll-padding-inline: 20px;
     overflow-x: auto;
     overflow-y: hidden;
     overscroll-behavior-x: contain;
@@ -1134,8 +1106,10 @@
   .sunucu-serit {
     display: flex;
     gap: 8px;
-    width: 100%;
     min-width: 0;
+    margin-inline: -20px;
+    padding-inline: 20px;
+    scroll-padding-inline: 20px;
     overflow-x: auto;
     overflow-y: hidden;
     overscroll-behavior-x: contain;
@@ -1388,7 +1362,7 @@
   .oda-bilgi:active {
     background: var(--yuzey-3);
   }
-  .metin {
+  .yazilar {
     flex: 1;
     min-width: 0;
     display: grid;
@@ -1408,17 +1382,17 @@
     white-space: nowrap;
     min-width: 0;
   }
-  .metin b,
-  .metin small {
+  .yazilar b,
+  .yazilar small {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .metin b {
+  .yazilar b {
     font-weight: 600;
     font-size: .9375rem;
   }
-  .metin small {
+  .yazilar small {
     font-size: .8125rem;
     color: var(--yazi-2);
     font-variant-numeric: tabular-nums;
@@ -1445,12 +1419,9 @@
     overflow: hidden;
     overflow-wrap: anywhere;
   }
-  .kucuk {
+  .katil-dugme {
     flex: none;
-    width: auto;
-    min-height: 44px;
     min-width: 72px;
-    padding: 0 14px;
     align-self: center;
   }
 

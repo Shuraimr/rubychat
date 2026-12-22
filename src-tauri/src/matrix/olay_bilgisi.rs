@@ -252,7 +252,7 @@ pub async fn olay_bilgisi(durum: State<'_, AppState>, oda_id: String, olay_id: S
     let oda = client.get_room(&rid).ok_or(Hata::OdaBulunamadi)?;
     let eid = EventId::parse(&olay_id)?;
 
-    let yuklu = match zaman::acik_zaman(&durum, &oda_id).await {
+    let yuklu = match zaman::gosterilen_zaman(&durum, &oda_id).await {
         Ok(z) => z.item_by_event_id(&eid).await,
         Err(_) => None,
     };

@@ -58,7 +58,7 @@
     {#if ag && !gorselHata}<span class="oran gorsel"><img src={githubGorsel(b)} alt="" loading="lazy" decoding="async" onerror={() => (gorselHata = true)} /></span>{/if}
     <span class="metin">
       <strong><Ikon ad={b.alt ? "sohbet" : "dosya"} boyut={16} />{baslik}</strong>
-      <small>GitHub · {ghTur}{#if yildiz !== null} · ★ {t("baglanti.yildiz", { n: yildiz.toLocaleString(yerel) })}{/if}</small>
+      <small>GitHub · {ghTur}{#if yildiz !== null}{" · ★ "}{t("baglanti.yildiz", { n: yildiz.toLocaleString(yerel) })}{/if}</small>
     </span>
   </button>
 {:else}

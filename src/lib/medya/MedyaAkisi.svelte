@@ -693,8 +693,8 @@
       </div>
       <div class="araclar">
         <button type="button" class="arac" onclick={kirpDondur}><Ikon ad="yenile" /><span>{m("dondur")}</span></button>
-        <button type="button" class="arac" onclick={kirpCevir}><Ikon ad="tikCift" /><span>{m("cevir")}</span></button>
-        <button type="button" class="arac" onclick={kirpSifirla}><Ikon ad="geri" /><span>{m("sifirla")}</span></button>
+        <button type="button" class="arac" onclick={kirpCevir}><Ikon ad="aynala" /><span>{m("cevir")}</span></button>
+        <button type="button" class="arac" onclick={kirpSifirla}><Ikon ad="sifirla" /><span>{m("sifirla")}</span></button>
       </div>
     </div>
   {:else}
@@ -703,7 +703,7 @@
       <button type="button" class="ikon-dugme" onclick={kapat} aria-label={m("kapat")}><Ikon ad="kapat" /></button>
       <span class="bosluk"></span>
       {#if oge?.tur === "resim" && oge.duzenlenebilir}
-        <button type="button" class="ikon-dugme" onclick={kirpAc} aria-label={m("kirp")}><Ikon ad="galeri" /></button>
+        <button type="button" class="ikon-dugme" onclick={kirpAc} aria-label={m("kirp")}><Ikon ad="kirp" /></button>
         <button type="button" class="ikon-dugme" onclick={() => oge && dondur(oge)} aria-label={m("dondur")}><Ikon ad="yenile" /></button>
       {:else if oge?.tur === "video" && v && videoOlabilir}
         <button type="button" class="ikon-dugme" onclick={() => v && (v.sessiz = !v.sessiz)} aria-pressed={v.sessiz} aria-label={v.sessiz ? m("sesAc") : m("sesKapat")}>
@@ -920,7 +920,10 @@
     gap: 4px;
     padding: calc(8px + env(safe-area-inset-top)) 8px 8px;
   }
+  /* Above the shade around the crop rectangle, or Cancel and Done look switched off · Kırpma alanının çevresindeki gölgenin üstünde; yoksa İptal ve Bitti kapalı gibi görünür */
   .kirp-ust {
+    position: relative;
+    z-index: 1;
     justify-content: space-between;
   }
   .bosluk {
@@ -956,10 +959,13 @@
     color: var(--vurgu-ustu);
     font-weight: 600;
   }
+  /* The one cell is exactly as big as the free space: only then "at most 100% high" means something, and a tall picture is shown whole instead of
+     running out at the bottom. · Tek hücre boş alan kadardır: "en fazla %100 yükseklik" ancak o zaman bir anlam taşır; uzun resim alttan taşmaz, bütün görünür. */
   .sahne {
     flex: 1;
     min-height: 0;
     display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
     place-items: center;
     padding: 8px;
     position: relative;
@@ -1103,11 +1109,11 @@
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    gap: 8px;
+    gap: 6px;
   }
   .cip {
     min-height: 44px;
-    padding: 0 16px;
+    padding: 0 12px;
     border: 1px solid var(--kenar);
     border-radius: 12px;
     background: var(--yuzey-2);
@@ -1247,7 +1253,7 @@
     min-width: 240px;
     padding: 8px;
     border-radius: 16px;
-    background: var(--yuzey-3);
+    background: var(--yuzey-ust);
     box-shadow: var(--kat-2);
     z-index: 2;
   }

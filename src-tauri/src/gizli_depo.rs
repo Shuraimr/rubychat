@@ -16,7 +16,10 @@
 //! Bir arka uç çalışma anında kullanılamıyorsa (ör. yalın bir Linux oturumunda Secret Service yok) çağıran
 //! (`matrix/oturum.rs`) eski dosyaya döner ve arayüz bir not gösterir. Trait bunu kendisi kararlaştırmaz.
 
-use crate::hata::{Hata, Sonuc};
+use crate::{
+    dil::sec,
+    hata::{Hata, Sonuc},
+};
 
 pub trait GizliDepo: Send + Sync {
     /// Stable name shown in the UI / saved next to the session ("anahtarlik", "android_kasa").
@@ -52,7 +55,7 @@ mod masaustu {
     pub struct Anahtarlik;
 
     fn giris(anahtar: &str) -> Sonuc<keyring::Entry> {
-        keyring::Entry::new(&format!("{SERVIS}{}", crate::profil_eki()), anahtar).map_err(|e| Hata::Depolama(format!("anahtarlık: {e}")))
+        keyring::Entry::new(&format!("{SERVIS}{}", crate::profil_eki()), anahtar).map_err(|e| Hata::Depolama(format!("{}: {e}", sec("anahtarlık", "keyring"))))
     }
 
     impl GizliDepo for Anahtarlik {
@@ -64,18 +67,18 @@ mod masaustu {
             match giris(anahtar)?.get_password() {
                 Ok(d) => Ok(Some(d)),
                 Err(keyring::Error::NoEntry) => Ok(None),
-                Err(e) => Err(Hata::Depolama(format!("anahtarlık okunamadı: {e}"))),
+                Err(e) => Err(Hata::Depolama(format!("{}: {e}", sec("anahtarlık okunamadı", "the keyring could not be read")))),
             }
         }
 
         fn yaz(&self, anahtar: &str, deger: &str) -> Sonuc<()> {
-            giris(anahtar)?.set_password(deger).map_err(|e| Hata::Depolama(format!("anahtarlığa yazılamadı: {e}")))
+            giris(anahtar)?.set_password(deger).map_err(|e| Hata::Depolama(format!("{}: {e}", sec("anahtarlığa yazılamadı", "the keyring could not be written"))))
         }
 
         fn sil(&self, anahtar: &str) -> Sonuc<()> {
             match giris(anahtar)?.delete_credential() {
                 Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
-                Err(e) => Err(Hata::Depolama(format!("anahtarlıktan silinemedi: {e}"))),
+                Err(e) => Err(Hata::Depolama(format!("{}: {e}", sec("anahtarlıktan silinemedi", "the keyring entry could not be deleted")))),
             }
         }
     }

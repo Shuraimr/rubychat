@@ -393,9 +393,7 @@
 
 <style>
   .mono { font-family: var(--mono-tipi); overflow-wrap: anywhere; }
-  .kirmizi { color: var(--hata); }
   .form { display: grid; gap: 12px; }
-  .form-eylem { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr)); gap: 8px; margin-top: 4px; }
   .uyari-metin { color: var(--hata); font-size: .9375rem; line-height: 1.5; }
   .onay-satir { display: flex; align-items: center; gap: .75rem; min-height: 2.75rem; font-size: .9375rem; }
   .onay-satir input { width: 1.5rem; height: 1.5rem; flex: none; accent-color: var(--vurgu); }

@@ -1,11 +1,13 @@
 // Room list state: initial snapshot from "odalar-guncellendi" / odalariAl, then incremental deltas from "odalar-fark", filtered locally.
 // Oda listesi durumu: ilk anlık görüntü "odalar-guncellendi" / odalariAl ile, ardından "odalar-fark" artımlı farklarıyla güncellenir, yerelde süzülür.
-import { esitlemeDurumuAl, odalariAl } from "../api/komutlar";
+import { esitlemeDurumuAl, odalariAl, taslaklariAl, taslakYaz } from "../api/komutlar";
 import { esitlemeDurumu, odalarFark, odalarGuncellendi, zamanFark, zamanGuncellendi, zamanHazir } from "../api/olaylar";
 import type { EsitlemeDurumu, OdaListeFarki, OdaOzeti, ZamanOgesi } from "../api/tipler";
 import type { BahisKaydi } from "../bicim/bahis";
 import type { UnlistenFn } from "@tauri-apps/api/event";
+import { untrack } from "svelte";
 import { t } from "../i18n";
+import { sohbetRenk } from "../kisiRenk";
 import { ODA_ONBELLEK_ANAHTARI } from "./oturum.svelte";
 import { paylas } from "../paylas";
 
@@ -65,6 +67,31 @@ function adKarsilastir(a: OdaOzeti, b: OdaOzeti): number {
 }
 
 /**
+ * Does the room ask for attention? One rule for the badges, the "unread" folder, the sort order and the tray (esitleme.rs):
+ * a muted room only does when it mentions me or when I marked it unread myself.
+ * Oda dikkat istiyor mu? Rozetler, "okunmamış" klasörü, sıralama ve sistem tepsisi (esitleme.rs) için tek kural: sessize alınan oda
+ * yalnızca benden bahsederse ya da onu kendim okunmadı yaptıysam ister.
+ */
+export const dikkatIster = (o: OdaOzeti) => o.bahsedilme > 0 || o.isaretli || (o.okunmamis > 0 && !o.sessiz);
+/** What a room adds to a total · Bir odanın toplama kattığı */
+export const dikkatSayisi = (o: OdaOzeti) => (!dikkatIster(o) ? 0 : o.sessiz ? Math.max(o.bahsedilme, 1) : o.okunmamis);
+
+/**
+ * The chats in the strip's folder. Places are given in this order: the open chat, whatever wants attention, pinned ones, the newest; they
+ * are then SHOWN as in the list (pinned first, then newest). Showing them in the order they were picked made a chat jump away under the
+ * pointer the moment it was read.
+ * Şeritteki klasörde duran sohbetler. Yer şu sırayla verilir: açık sohbet, dikkat isteyenler, sabitliler, en yeniler; sonra listedeki
+ * gibi GÖSTERİLİR (önce sabitliler, sonra en yeniler). Seçildikleri sırayla göstermek, okunan sohbeti imlecin altından kaçırıyordu.
+ */
+export function klasorSec(liste: OdaOzeti[], acikId: string | null, adet: number): OdaOzeti[] {
+  const sohbetler = liste.filter((o) => !o.davet && !o.alan);
+  const oncelik = (o: OdaOzeti) => (o.id === acikId ? 0 : dikkatIster(o) ? 1 : o.sabit ? 2 : 3);
+  const secilen = new Set([...sohbetler].sort((a, b) => oncelik(a) - oncelik(b)).slice(0, adet));
+  const sirali = sohbetler.filter((o) => secilen.has(o));
+  return [...sirali.filter((o) => o.sabit), ...sirali.filter((o) => !o.sabit)];
+}
+
+/**
  * Room comparator shared across all sort modes. Invites always stay on top; joined rooms without a message timestamp
  * use `0` (bottom, never `MAX_SAFE_INTEGER`), matching Rust's `odalar::sirala` in default "son" mode.
  * Tüm sıralama kiplerinin ortak karşılaştırıcısı. Davetler her sırada en üstte kalır; mesaj zamanı olmayan katılınmış
@@ -76,8 +103,8 @@ export function odaSirala(a: OdaOzeti, b: OdaOzeti, kip: Siralama = "son"): numb
     return adKarsilastir(a, b) || (b.sonZaman ?? 0) - (a.sonZaman ?? 0) || a.id.localeCompare(b.id);
   }
   if (kip === "okunmamis") {
-    const aOkunmamis = a.okunmamis > 0 || a.bahsedilme > 0;
-    const bOkunmamis = b.okunmamis > 0 || b.bahsedilme > 0;
+    const aOkunmamis = dikkatIster(a);
+    const bOkunmamis = dikkatIster(b);
     if (aOkunmamis !== bOkunmamis) return aOkunmamis ? -1 : 1;
   }
   const x = a.sonZaman ?? 0;
@@ -123,10 +150,16 @@ function ayniOzet(a: OdaOzeti, b: OdaOzeti): boolean {
     a.avatarMxc === b.avatarMxc &&
     a.sonMesaj === b.sonMesaj &&
     a.sonZaman === b.sonZaman &&
+    a.sonBenden === b.sonBenden &&
+    a.sonGonderen === b.sonGonderen &&
+    a.sonDurum === b.sonDurum &&
+    a.sessiz === b.sessiz &&
     a.okunmamis === b.okunmamis &&
+    a.isaretli === b.isaretli &&
     a.bahsedilme === b.bahsedilme &&
     a.sifreli === b.sifreli &&
     a.dm === b.dm &&
+    a.dmKisi === b.dmKisi &&
     a.davet === b.davet &&
     a.alan === b.alan &&
     a.sabit === b.sabit
@@ -145,19 +178,27 @@ class Odalar {
   suzgec = $state<Suzgec>("tumu");
   /** Active sort order shared by all folders (persisted locally) · Tüm klasörlerde geçerli sıralama seçimi (yerelde saklanır) */
   siralama = $state<Siralama>(siralamaOku());
-  /** Unsent composer text per room (memory only, lost on restart) → "Taslak:" in the chat row. · Oda başına gönderilmemiş yazı (yalnızca bellek, yeniden başlatınca gider) → sohbet satırında "Taslak:". */
+  /** Unsent composer text per room, also kept in the encrypted store (taslak.rs) → "Taslak:" in the chat row. · Oda başına gönderilmemiş yazı; şifreli depoda da durur (taslak.rs) → sohbet satırında "Taslak:". */
   taslaklar = $state<Record<string, string>>({});
   /** Mention spans remembered per room's draft (never leaked across rooms, cleared with draft / logout) · Her oda taslağının hatırlanan bahsetmeleri (odalar arası sızmaz, taslakla / çıkışta silinir) */
   taslakBahisleri = $state<Record<string, BahisKaydi[]>>({});
+  /** Room whose composer takes the focus once its draft was changed for it (Bahset). · Taslağı onun için değiştirilince (Bahset) yazma alanı odaklanacak oda. */
+  taslakOdagi: string | null = null;
+  #taslakBekleyen = new Set<string>();
+  #taslakZamani: ReturnType<typeof setTimeout> | null = null;
+  /** Writes go one after another, so an older text never overwrites a newer one. · Kayıtlar sırayla gider; eski metin yenisinin üstüne yazmaz. */
+  #taslakSirasi: Promise<unknown> = Promise.resolve();
 
   #abonelikler: UnlistenFn[] = [];
+  /** Grows with every start and stop · Her başlatma ve durdurmada artar */
+  #tur = 0;
   #kullanici = "";
   #yazZamanlayici: ReturnType<typeof setTimeout> | null = null;
   #tamListeGeldi = false;
   /** Deltas received while the initial `odalariAl()` call is still in flight, replayed right after it resolves. · İlk `odalariAl()` sürerken gelen farklar; yanıt dönünce üstüne uygulanır. */
   #bekleyenFarklar: OdaListeFarki[] = [];
   /** Short-lived local-echo guard so a mid-flight read-receipt delta does not revert an outgoing message before server echo arrives. · Uçuş hâlindeki yerel yankı koruması: sunucu yankısı gelmeden gelen okundu farkı giden mesajı geçici olarak geri almasın. */
-  #yerelSon = new Map<string, { zaman: number; metin: string; kayit: number }>();
+  #yerelSon = new Map<string, { zaman: number; yama: Partial<OdaOzeti>; kayit: number }>();
   /** Per-filter memoization keyed by the current `(liste, siralama)` pair so multiple callers (header + pager tabs) filter once. · `(liste, siralama)` çiftine göre süzgeç önbelleği; başlık ve sekmeler aynı süzgeci tek kez hesaplar. */
   #suzKaynak: readonly OdaOzeti[] | null = null;
   #suzSiralama: Siralama = "son";
@@ -189,7 +230,7 @@ class Odalar {
     const y = this.#yerelSon.get(o.id);
     if (!y) return o;
     if (Date.now() - y.kayit < 15_000 && (o.sonZaman ?? 0) < y.zaman - 60_000) {
-      return { ...o, sonZaman: y.zaman, sonMesaj: y.metin };
+      return { ...o, ...y.yama };
     }
     this.#yerelSon.delete(o.id);
     return o;
@@ -244,29 +285,38 @@ class Odalar {
     const mevcut = this.liste[i];
     if (mevcut.davet || mevcut.alan) return;
     const taban = mevcut.sonZaman ?? 0;
-    let enYeni: { zaman: number; metin: string; durum: ZamanOgesi["durum"] } | null = null;
+    let enYeni: { zaman: number; metin: string; oge: ZamanOgesi } | null = null;
     for (const o of ogeler) {
       if (!o.zaman || o.zaman <= taban) continue;
       const metin = zamanOnizleme(o);
       if (!metin) continue;
-      if (!enYeni || o.zaman > enYeni.zaman) enYeni = { zaman: o.zaman, metin, durum: o.durum };
+      if (!enYeni || o.zaman > enYeni.zaman) enYeni = { zaman: o.zaman, metin, oge: o };
     }
     if (!enYeni) return;
-    if (enYeni.durum === "gonderiliyor" || enYeni.durum === "bekliyor") {
-      this.#yerelSon.set(odaId, { zaman: enYeni.zaman, metin: enYeni.metin, kayit: Date.now() });
+    const { zaman, metin, oge } = enYeni;
+    // The send state stays the backend's: it knows when it ends. · Gönderim hâli arka ucundur: ne zaman bittiğini o bilir.
+    const yama: Partial<OdaOzeti> = { sonZaman: zaman, sonMesaj: metin, sonBenden: oge.kendi, sonGonderen: oge.kendi || mevcut.dm ? null : oge.gonderenAd, sonDurum: null };
+    if (oge.durum === "gonderiliyor" || oge.durum === "bekliyor") {
+      this.#yerelSon.set(odaId, { zaman, yama, kayit: Date.now() });
     } else {
       this.#yerelSon.delete(odaId);
     }
     const yeni = this.liste.slice();
-    yeni[i] = { ...mevcut, sonZaman: enYeni.zaman, sonMesaj: enYeni.metin };
+    yeni[i] = { ...mevcut, ...yama };
     yeni.sort((a, b) => odaSirala(a, b, "son"));
     this.liste = yeni;
     this.#onbellekPlanla();
   }
 
   davetler = $derived(this.liste.filter((o) => o.davet));
+
+  /** `sohbetRenk` where only the room's id is at hand (notices, calls) · Elde yalnızca odanın kimliği varken `sohbetRenk` (bildirimler, aramalar) */
+  renk(odaId: string): string {
+    return sohbetRenk(this.liste.find((o) => o.id === odaId) ?? { id: odaId });
+  }
+
   /** Number of rooms with something unread (chip + nav badge) · Okunmamış bir şeyi olan oda sayısı (çip + menü rozeti) */
-  okunmamisOda = $derived(this.liste.filter((o) => !o.davet && !o.alan && (o.okunmamis > 0 || o.bahsedilme > 0)).length);
+  okunmamisOda = $derived(this.liste.filter((o) => !o.davet && !o.alan && dikkatIster(o)).length);
   /** Joined spaces are not chats: they live under "Alanlar" and have no message timeline · Katılınan alanlar sohbet değildir: "Alanlar"da durur ve mesaj çizelgeleri yoktur */
   alanlar = $derived(this.liste.filter((o) => o.alan && !o.davet));
 
@@ -295,7 +345,7 @@ class Odalar {
         if (!o.davet) continue;
       } else {
         if (o.davet || o.alan) continue;
-        if (suzgec === "okunmamis" && !(o.okunmamis > 0 || o.bahsedilme > 0)) continue;
+        if (suzgec === "okunmamis" && !dikkatIster(o)) continue;
         if (suzgec === "kisiler" && !o.dm) continue;
         if (suzgec === "gruplar" && o.dm) continue;
       }
@@ -316,6 +366,8 @@ class Odalar {
   }
 
   taslakYaz(odaId: string, metin: string, bahisler?: BahisKaydi[]) {
+    const bosaldi = !metin.trim() && odaId in this.taslaklar;
+    this.#taslakBekleyen.add(odaId);
     if (metin.trim()) {
       this.taslaklar[odaId] = metin;
       if (bahisler !== undefined) {
@@ -325,6 +377,36 @@ class Odalar {
     } else {
       delete this.taslaklar[odaId];
       delete this.taslakBahisleri[odaId];
+    }
+    // A sent text must not come back after a restart, so an emptied draft is written at once. · Gönderilen yazı yeniden başlatınca geri gelmemeli; boşalan taslak hemen yazılır.
+    if (bosaldi) this.taslaklariSakla();
+    else this.#taslakZamani ??= setTimeout(() => this.taslaklariSakla(), 1000);
+  }
+
+  /** Writes the changed drafts to the encrypted store now (also when the app goes to the background). · Değişen taslakları şimdi şifreli depoya yazar (uygulama arka plana geçince de). */
+  taslaklariSakla() {
+    if (this.#taslakZamani) clearTimeout(this.#taslakZamani);
+    this.#taslakZamani = null;
+    const kim = this.#kullanici;
+    // untrack: `baslat` runs inside an effect, which must not start following every keystroke. · untrack: `baslat` bir etkinin içinde çalışır; o etki her tuş vuruşunu izlemeye başlamamalı.
+    untrack(() => {
+      for (const odaId of this.#taslakBekleyen) {
+        const taslak = { metin: this.taslaklar[odaId] ?? "", bahisler: [...(this.taslakBahisleri[odaId] ?? [])] };
+        if (kim) this.#taslakSirasi = this.#taslakSirasi.then(() => taslakYaz(kim, odaId, taslak)).catch(() => {});
+      }
+    });
+    this.#taslakBekleyen.clear();
+  }
+
+  /** After a restart; what was typed meanwhile wins. · Yeniden başlatmadan sonra; bu arada yazılan kazanır. */
+  async #taslaklariYukle(kim: string) {
+    await this.#taslakSirasi;
+    const kayitli = await taslaklariAl().catch(() => null);
+    if (!kayitli || kim !== this.#kullanici) return;
+    for (const [odaId, t] of Object.entries(kayitli)) {
+      if (odaId in this.taslaklar || this.#taslakBekleyen.has(odaId)) continue;
+      this.taslaklar[odaId] = t.metin;
+      if (t.bahisler.length > 0) this.taslakBahisleri[odaId] = t.bahisler;
     }
   }
 
@@ -336,11 +418,15 @@ class Odalar {
     const bas = eski.length + ayirici.length;
     const etiket = `@${ad}`;
     const yeni = `${eski}${ayirici}${etiket} `;
+    this.taslakOdagi = odaId;
     this.taslakYaz(odaId, yeni, [...eskiBahisler, { bas, son: bas + etiket.length, etiket, kullaniciId }]);
   }
 
-  async baslat(kullaniciId = "") {
-    this.durdur();
+  /** Without an argument it starts again for the same account ("Tekrar dene"). · Argümansız çağrı aynı hesap için yeniden başlatır ("Tekrar dene"). */
+  async baslat(kullaniciId = this.#kullanici) {
+    const ayniHesap = kullaniciId !== "" && kullaniciId === this.#kullanici;
+    this.durdur(ayniHesap);
+    const tur = this.#tur;
     this.#kullanici = kullaniciId;
     const onceki = kullaniciId ? onbellekOku(kullaniciId) : [];
     if (onceki.length > 0) {
@@ -350,7 +436,7 @@ class Odalar {
       this.ilkListeGeldi = true;
       this.onbellekten = true;
     }
-    this.#abonelikler = await Promise.all([
+    const abonelikler = await Promise.all([
       odalarGuncellendi((odalar) => {
         this.#bekleyenFarklar = [];
         this.#gelenListe(odalar);
@@ -361,6 +447,15 @@ class Odalar {
       zamanFark((f) => this.#zamanOlayiIsle(f.odaId, f.degisen)),
       zamanHazir((g) => this.#zamanOlayiIsle(g.zaman.odaId, g.zaman.ogeler)),
     ]);
+    // Stopped or started again while subscribing: these listeners belong to nobody. · Abone olurken durduruldu ya da yeniden başlatıldı: bu dinleyiciler sahipsiz.
+    if (tur !== this.#tur) {
+      for (const kapat of abonelikler) kapat();
+      return;
+    }
+    const gizlenince = () => document.hidden && this.taslaklariSakla();
+    document.addEventListener("visibilitychange", gizlenince);
+    this.#abonelikler = [...abonelikler, () => document.removeEventListener("visibilitychange", gizlenince)];
+    if (kullaniciId && !ayniHesap) void this.#taslaklariYukle(kullaniciId);
     // The event may have fired before we subscribed, so ask once too. · Olay biz abone olmadan önce gelmiş olabilir; bir kez de isteriz.
     void esitlemeDurumuAl().then((d) => d && (this.esitleme = d)).catch(() => {});
     try {
@@ -376,9 +471,11 @@ class Odalar {
     }
   }
 
-  durdur() {
+  durdur(ayniHesap = false) {
+    this.#tur++;
     if (this.#yazZamanlayici) clearTimeout(this.#yazZamanlayici);
     this.#yazZamanlayici = null;
+    this.taslaklariSakla();
     this.#kullanici = "";
     this.#tamListeGeldi = false;
     this.#bekleyenFarklar = [];
@@ -390,8 +487,10 @@ class Odalar {
     this.#abonelikler = [];
     this.liste = [];
     this.ilkListeGeldi = false;
-    this.taslaklar = {};
-    this.taslakBahisleri = {};
+    if (!ayniHesap) {
+      this.taslaklar = {};
+      this.taslakBahisleri = {};
+    }
     this.esitleme = { durum: "basliyor", mesaj: null };
   }
 }

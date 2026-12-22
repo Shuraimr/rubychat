@@ -6,7 +6,7 @@
 // alınca zaman çizelgesinde SDK'nın kendi yerel yankısı (yükleme ilerlemesiyle) devralır ve bekleyen kayıt kalkar.
 import { medyaGonder, medyaTemizle, medyaYetenekleri, videoAkilliSikistir, videoSikistirmayiIptal, yuklemeSiniri } from "../api/komutlar";
 import { medyaIlerleme } from "../api/olaylar";
-import type { Hata, MedyaTuru, MedyaYetenekleri } from "../api/tipler";
+import type { AkilliVideoIstegi, AkilliVideoSonucu, Hata, MedyaTuru, MedyaYetenekleri } from "../api/tipler";
 import {
   adDegistir,
   cizCanvas,
@@ -68,6 +68,11 @@ export interface Bekleyen {
   yuzde: number;
 }
 
+function birak(o: GonderilecekOge) {
+  o.bitmap?.close();
+  o.videoEl?.removeAttribute("src");
+}
+
 class MedyaDurumu {
   bekleyenler = $state<Bekleyen[]>([]);
   yetenek = $state<MedyaYetenekleri>({ videoSikistirma: false, sistemBildirimi: false });
@@ -114,16 +119,38 @@ class MedyaDurumu {
     const b = this.bekleyenler.find((x) => x.yerelId === yerelId);
     if (b?.asama === "sikistiriliyor") void videoSikistirmayiIptal().catch(() => {});
     if (b?.asama === "hata") this.#kaldir(yerelId);
+    // Not begun, or waiting for its turn: gone from the screen now; the work sees the mark when it gets there.
+    // Başlamadı ya da sırasını bekliyor: ekrandan şimdi gider; iş oraya gelince işareti görür.
+    if (b?.asama === "hazirlaniyor") this.#gizle(yerelId);
+  }
+
+  /** One video at a time in all chats together: the encoder, its progress and its stop button are one. Without the line, cancelling one video
+   *  stopped another, and two at once finish later than one after the other. Null = cancelled while waiting.
+   *  Bütün sohbetlerde birlikte her seferinde tek video: kodlayıcı, ilerlemesi ve durdurması tektir. Sıra yokken bir videonun iptali ötekini
+   *  durduruyordu; ikisi birden, art arda olandan geç de biter. null = beklerken iptal edildi. */
+  #videoSirasi: Promise<unknown> = Promise.resolve();
+  #siraylaKodla(b: Bekleyen, istek: AkilliVideoIstegi): Promise<AkilliVideoSonucu | null> {
+    const benim = this.#videoSirasi.then(() => {
+      if (this.#iptal.has(b.yerelId)) return null;
+      b.asama = "sikistiriliyor";
+      return videoAkilliSikistir(istek);
+    });
+    this.#videoSirasi = benim.catch(() => {});
+    return benim;
   }
 
   kapat(yerelId: string) {
     this.#kaldir(yerelId);
   }
 
-  #kaldir(yerelId: string) {
+  #gizle(yerelId: string) {
     const b = this.bekleyenler.find((x) => x.yerelId === yerelId);
     if (b?.onizleme) URL.revokeObjectURL(b.onizleme);
     this.bekleyenler = this.bekleyenler.filter((x) => x.yerelId !== yerelId);
+  }
+
+  #kaldir(yerelId: string) {
+    this.#gizle(yerelId);
     this.#iptal.delete(yerelId);
   }
 
@@ -149,7 +176,12 @@ class MedyaDurumu {
     void (async () => {
       for (const k of kayitlar) {
         const canli = this.bekleyenler.find((x) => x.yerelId === k.b.yerelId);
-        if (!canli) continue;
+        if (!canli) {
+          // Cancelled before its turn · Sırası gelmeden iptal edildi
+          this.#iptal.delete(k.b.yerelId);
+          birak(k.o);
+          continue;
+        }
         await this.#isle(canli, k.o, k.aciklama);
       }
     })();
@@ -238,8 +270,7 @@ class MedyaDurumu {
         const yenidenKodlaAtla = !kesildi && !v.sessiz && !ustveriSil && (v.kalite === "orijinal" || plan.zatenUygun) && o.dosya.size <= hedefSinir;
         const yalnizRemux = !kesildi && !v.sessiz && (v.kalite === "orijinal" || plan.zatenUygun);
         if (this.yetenek.videoSikistirma && !yenidenKodlaAtla && !iptalli()) {
-          b.asama = "sikistiriliyor";
-          const s = await videoAkilliSikistir({
+          const s = await this.#siraylaKodla(b, {
             yerelId: b.yerelId,
             kimlik,
             kalite: v.kalite,
@@ -253,19 +284,21 @@ class MedyaDurumu {
             ustveriSil,
             yalnizRemux,
           });
-          if (s.kimlik !== kimlik) {
-            temizlenecek.push(s.kimlik);
-            kimlik = s.kimlik;
+          if (s) {
+            if (s.kimlik !== kimlik) {
+              temizlenecek.push(s.kimlik);
+              kimlik = s.kimlik;
+            }
+            // The user asked for metadata to be removed and it could not be: never send it silently (privacy choice wins).
+            // Kullanıcı üstverinin silinmesini istedi ve silinemedi: asla sessizce gönderme (gizlilik tercihi önce gelir).
+            if (ustveriSil && s.ustveriSilinemedi) throw { tur: "diger", mesaj: "ustveri_silinemedi:" } as Hata;
+            genislik = s.genislik || genislik;
+            yukseklik = s.yukseklik || yukseklik;
+            sureMs = s.sureMs || sureMs;
+            mime = s.mime || "video/mp4";
+            if (!s.kodlayiciYok) ad = adDegistir(ad, "mp4");
+            else bildirim.goster(m("kodlayiciYokGonderildi"), 4500);
           }
-          // The user asked for metadata to be removed and it could not be: never send it silently (privacy choice wins).
-          // Kullanıcı üstverinin silinmesini istedi ve silinemedi: asla sessizce gönderme (gizlilik tercihi önce gelir).
-          if (ustveriSil && s.ustveriSilinemedi) throw { tur: "diger", mesaj: "ustveri_silinemedi:" } as Hata;
-          genislik = s.genislik || genislik;
-          yukseklik = s.yukseklik || yukseklik;
-          sureMs = s.sureMs || sureMs;
-          mime = s.mime || "video/mp4";
-          if (!s.kodlayiciYok) ad = adDegistir(ad, "mp4");
-          else bildirim.goster(m("kodlayiciYokGonderildi"), 4500);
         }
         if (o.videoEl) kucuk = await posterAl(o.videoEl, v.basla + 0.1);
         if (mime === "application/octet-stream") mime = "video/mp4";
@@ -326,8 +359,7 @@ class MedyaDurumu {
       console.warn("medya gönderilemedi", mesaj ?? e);
     } finally {
       // Decoded pixels and the poster video are not needed any more. · Çözülmüş pikseller ve poster videosu artık gerekmez.
-      o.bitmap?.close();
-      o.videoEl?.removeAttribute("src");
+      birak(o);
     }
   }
 }

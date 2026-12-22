@@ -60,7 +60,7 @@
   // First version: straight from the room list (only fields it carries). · İlk sürüm: doğrudan oda listesinden (taşıdığı alanlarla).
   const yedek = $derived<AlanOgesi[]>(
     odalar.alanlar.map((o) => ({
-      id: o.id, ad: o.ad, avatarHarf: o.avatarHarf, avatarMxc: o.avatarMxc, konu: null, uyeSayisi: 0, alan: true, altSayisi: 0, katildi: true, dm: false, onerilen: false, via: [],
+      id: o.id, ad: o.ad, avatarHarf: o.avatarHarf, avatarMxc: o.avatarMxc, konu: null, uyeSayisi: 0, alan: true, altSayisi: 0, katildi: true, katilim: "davet", bekleyen: null, dm: false, onerilen: false, via: [],
     })),
   );
   const liste = $derived(grafik ?? yedek);
@@ -110,13 +110,13 @@
         <div class="liste-ic">
           {#if !gezinme.genis && !gezinme.yatay}
             <button type="button" class="kesfet-satir" data-dalga onclick={() => kesfetAc("")}>
-              <span class="ay-simge" style:--r="var(--tas-safir)"><Ikon ad="pusula" boyut={20} /></span>
+              <span class="ay-simge"><Ikon ad="pusula" boyut={20} /></span>
               <span class="kesfet-ad">{t("dock.kesfet")}</span>
               <Ikon ad="sagOk" boyut={20} />
             </button>
           {/if}
           {#each liste as a (a.id)}
-            <AlanSatiri oge={a} ac={() => alanlar.ac(a.id, a.ad)} />
+            <AlanSatiri oge={a} turGoster={false} ac={() => alanlar.ac(a.id, a.ad)} />
           {/each}
         </div>
       </div>
@@ -152,6 +152,8 @@
   }
   @media (hover: hover) { .kesfet-satir:hover { background: var(--yuzey-2); } }
   .kesfet-satir:active { background: var(--yuzey-3); }
+  /* As wide as the avatars below, so that the names line up · Alttaki avatarlar kadar geniş; adlar aynı hizada başlar */
+  .kesfet-satir .ay-simge { width: 3rem; height: 3rem; }
   .kesfet-satir > :global(svg) { color: var(--yazi-2); flex: none; }
   .kesfet-ad { flex: 1; min-width: 0; font-weight: 600; font-size: 1rem; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 </style>

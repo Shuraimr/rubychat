@@ -10,26 +10,25 @@
 -->
 <script lang="ts">
   import { onDestroy, untrack } from "svelte";
-  import { alanIcerigi, alanaKatil, alandanCikar, alanOneCikar, alanYetkim, kullaniciAra } from "../api/komutlar";
-  import type { AlanIcerigi, AlanOgesi, AlanYetkim, BulunanKisi, Hata } from "../api/tipler";
-  import AlanOdaOlustur from "../bilesenler/AlanOdaOlustur.svelte";
+  import { alanIcerigi, alandanCikar, alanOneCikar, alanYetkim, odaBaglantisi } from "../api/komutlar";
+  import type { AlanIcerigi, AlanOgesi, AlanYetkim } from "../api/tipler";
   import AlanaOdaEkle from "../bilesenler/AlanaOdaEkle.svelte";
   import AlanSatiri from "../bilesenler/AlanSatiri.svelte";
-  import AltSayfa from "../bilesenler/AltSayfa.svelte";
   import Avatar from "../bilesenler/Avatar.svelte";
   import BaglamMenusu, { type MenuEylemi } from "../bilesenler/BaglamMenusu.svelte";
   import Baslik from "../bilesenler/Baslik.svelte";
   import BosDurum, { hataCoz, zamanAsimli, type FormHata } from "../bilesenler/BosDurum.svelte";
+  import DavetEt from "../bilesenler/DavetEt.svelte";
   import Ikon from "../bilesenler/Ikon.svelte";
+  import OdaOlustur from "../bilesenler/OdaOlustur.svelte";
   import SilOnay from "../bilesenler/SilOnay.svelte";
   import { alanlar, type AlanAdimi } from "../durum/alanlar.svelte";
   import { bildirim } from "../durum/bildirim.svelte";
   import { gezinme } from "../durum/gezinme.svelte";
-  import { istekAc } from "../durum/istekler.svelte";
   import { alanYetkiOnbellekOku, alanYetkiOnbellekYaz } from "../durum/odaAyarOnbellek";
   import { odalar } from "../durum/odalar.svelte";
+  import { girilemez, GIRIS_METNI, GIRIS_NEDENI, odaEylemi, odayaGir } from "../durum/odayaGir.svelte";
   import { oturum } from "../durum/oturum.svelte";
-  import { uyeler } from "../durum/uyeler.svelte";
   import { artanSinir } from "../ertele.svelte";
   import { t } from "../i18n";
   import { panoyaYaz } from "../pano";
@@ -53,22 +52,12 @@
   let kapandi = false;
   let iskeletTimer: ReturnType<typeof setTimeout> | undefined;
 
-  /** Ids being joined right now (a map in state so buttons can show progress) · Şu an katılınan kimlikler (düğmeler ilerlemeyi göstersin diye) */
-  let katilan = $state<Record<string, true>>({});
   let istek = 0;
 
   // Management modals & context menu state · Yönetim pencereleri ve bağlam menüsü durumu
   let olusturAcik = $state(false);
   let ekleAcik = $state(false);
   let davetAcik = $state(false);
-  let davetKimlik = $state("");
-  let davetSonuc = $state<BulunanKisi[]>([]);
-  let davetAraniyor = $state(false);
-  let davetAramaHata = $state<FormHata | null>(null);
-  let davetAramaTetik = $state(0);
-  let davetHata = $state<FormHata | null>(null);
-  let davetSonHedef = $state<string | null>(null);
-  let davetMesgul = $state(false);
   let menu = $state<{ oge: AlanOgesi; x: number; y: number } | null>(null);
   let cikarHedef = $state<AlanOgesi | null>(null);
 
@@ -147,7 +136,7 @@
   function ac(c: AlanOgesi) {
     if (c.alan) alanlar.ac(c.id, c.ad);
     // Stay on the Alanlar tab so back returns to this space, not to the chat list. · Alanlar sekmesinde kal; geri bu alana döner, sohbet listesine değil.
-    else if (c.katildi) gezinme.odaAc(c.id, true);
+    else if (eylemi(c) === "ac") gezinme.odaAc(c.id, true);
   }
 
   function alanAyarlariAc() {
@@ -158,23 +147,15 @@
     });
   }
 
+  const eylemi = (c: AlanOgesi) => odaEylemi({ ...c, odaId: c.id, uye: c.katildi });
+
+  /** Joins and stays here: a space is where one picks several rooms. · Katılır ve burada kalır: alan, birkaç odanın seçildiği yerdir. */
   async function katil(c: AlanOgesi) {
-    if (katilan[c.id]) return;
-    katilan[c.id] = true;
-    try {
-      // The `via` servers come from the space's m.space.child event: they know where the room lives. · `via` sunucuları alanın m.space.child olayından gelir: odanın nerede olduğunu bilirler.
-      await zamanAsimli(alanaKatil(c.id, c.via));
-      if (kapandi) return;
-      bildirim.goster(t("alanlar.katildin", { ad: c.ad }), 3500, { tur: "tamam" });
-      await yukle();
-    } catch (e) {
-      if (kapandi) return;
-      // Not allowed to walk in: offer to ask for permission instead. · Doğrudan girilemiyor: onun yerine izin istemeyi öner.
-      if ((e as Hata | undefined)?.tur === "giris") istekAc({ kimlik: c.id, ad: c.ad, via: c.via });
-      else bildirim.goster(hataCoz(e).metin, 4500, { tur: "hata" });
-    } finally {
-      delete katilan[c.id];
-    }
+    // The `via` servers come from the space's m.space.child event: they know where the room lives. · `via` sunucuları alanın m.space.child olayından gelir: odanın nerede olduğunu bilirler.
+    const id = await odayaGir.gir({ kimlik: c.id, odaId: c.id, ad: c.ad, via: c.via, eylem: eylemi(c) });
+    if (!id) return;
+    bildirim.goster(t("alanlar.katildin", { ad: c.ad }), 3500, { tur: "tamam" });
+    if (!kapandi) await yukle();
   }
 
   // ---- Child context menu actions (admins only) · Çocuk bağlam menüsü eylemleri (yalnızca yöneticiler) ----
@@ -191,9 +172,10 @@
 
   async function baglantiKopyala(c: AlanOgesi) {
     const sunucu = c.via[0] ?? (c.id.includes(":") ? c.id.slice(c.id.indexOf(":") + 1) : oturum.ben?.sunucu ?? "");
-    const url = `https://matrix.to/#/${encodeURIComponent(c.id)}${sunucu ? `?via=${encodeURIComponent(sunucu)}` : ""}`;
+    const disaridan = `https://matrix.to/#/${encodeURIComponent(c.id)}${sunucu ? `?via=${encodeURIComponent(sunucu)}` : ""}`;
     try {
-      await panoyaYaz(url);
+      // From inside, the room itself knows its address and its servers. · İçerideyken oda kendi adresini ve sunucularını bilir.
+      await panoyaYaz(c.katildi ? await odaBaglantisi(c.id).catch(() => disaridan) : disaridan);
       bildirim.goster(t("alanYonet.baglantiKopyalandi"), 2500, { tur: "tamam" });
     } catch {
       bildirim.goster(t("bildirim.kopyalanamadi"), 4000, { tur: "hata" });
@@ -252,84 +234,6 @@
     return liste;
   });
 
-  // ---- Space invite sheet (reuses the same uyeler.davet flow as Uyeler.svelte + user directory search) · Alan davet sayfası ----
-  let davetTur = 0;
-  $effect(() => {
-    davetAramaTetik;
-    if (!davetAcik) {
-      davetSonuc = [];
-      davetAraniyor = false;
-      davetAramaHata = null;
-      return;
-    }
-    const s = davetKimlik.trim();
-    if (s.length < 2) {
-      ++davetTur;
-      davetSonuc = [];
-      davetAraniyor = false;
-      davetAramaHata = null;
-      return;
-    }
-    davetAraniyor = true;
-    davetAramaHata = null;
-    const bu = ++davetTur;
-    const z = setTimeout(async () => {
-      try {
-        const r = await zamanAsimli(kullaniciAra(s), 15_000);
-        if (bu === davetTur && !kapandi) davetSonuc = r.filter((k) => k.kullaniciId !== oturum.ben?.kullaniciId);
-      } catch (err) {
-        if (bu === davetTur && !kapandi) {
-          davetSonuc = [];
-          davetAramaHata = hataCoz(err);
-        }
-      } finally {
-        if (bu === davetTur && !kapandi) davetAraniyor = false;
-      }
-    }, 300);
-    return () => clearTimeout(z);
-  });
-
-  function davetKapat() {
-    if (davetMesgul) return;
-    davetAcik = false;
-    davetKimlik = "";
-    davetHata = null;
-    davetAramaHata = null;
-    davetSonHedef = null;
-    davetSonuc = [];
-  }
-
-  async function davetGonder(kimlik: string) {
-    if (davetMesgul) return;
-    const k = kimlik.trim();
-    if (!k) {
-      davetHata = { metin: t("ayarlar.hataKimlikBos"), tekrarlanabilir: false };
-      return;
-    }
-    if (!/^@[^:\s]+:[^\s]+$/.test(k)) {
-      davetHata = { metin: t("uyeler.davetGecersiz"), tekrarlanabilir: false };
-      return;
-    }
-    if (k.toLowerCase() === oturum.ben?.kullaniciId.toLowerCase()) {
-      davetHata = { metin: t("ayarlar.hataKendinDavet"), tekrarlanabilir: false };
-      return;
-    }
-    davetMesgul = true;
-    davetSonHedef = k;
-    davetHata = null;
-    try {
-      await zamanAsimli(uyeler.davet(adim.id, k));
-      if (kapandi) return;
-      bildirim.goster(t("uyeler.davetGonderildi"), 2500, { tur: "tamam" });
-      davetMesgul = false;
-      davetKapat();
-    } catch (e) {
-      if (!kapandi) davetHata = hataCoz(e);
-    } finally {
-      davetMesgul = false;
-    }
-  }
-
   // Joined / left rooms elsewhere change the list: refresh quietly. · Başka yerde katılınan / ayrılınan odalar listeyi değiştirir: sessizce yenile.
   let oncekiSayi = -1;
   $effect(() => {
@@ -338,9 +242,7 @@
     oncekiSayi = n;
   });
 
-  const eylemSatiriGorunur = $derived(
-    (!gezinme.genis && yetki.cocukYonetebilir) || (gomulu && (yetki.cocukYonetebilir || ayarAcilabilir)),
-  );
+  const eylemSatiriGorunur = $derived(((!gezinme.genis || gomulu) && (yetki.cocukYonetebilir || yetki.davetEdebilir)) || (gomulu && ayarAcilabilir));
 </script>
 
 <div class="alan-gorunumu">
@@ -356,11 +258,11 @@
               <button type="button" class="baslik-eylem" onclick={() => (ekleAcik = true)} aria-label={t("alanYonet.odaEkle")} title={t("alanYonet.odaEkle")}>
                 <Ikon ad="baglanti" boyut={20} /><span class="etiket">{t("alanYonet.odaEkle")}</span>
               </button>
-              {#if yetki.davetEdebilir}
-                <button type="button" class="baslik-eylem" onclick={() => (davetAcik = true)} aria-label={t("alanYonet.davetEt")} title={t("alanYonet.davetEt")}>
-                  <Ikon ad="kisiEkle" boyut={20} /><span class="etiket">{t("alanYonet.davetEt")}</span>
-                </button>
-              {/if}
+            {/if}
+            {#if yetki.davetEdebilir}
+              <button type="button" class="baslik-eylem" onclick={() => (davetAcik = true)} aria-label={t("alanYonet.davetEt")} title={t("alanYonet.davetEt")}>
+                <Ikon ad="kisiEkle" boyut={20} /><span class="etiket">{t("alanYonet.davetEt")}</span>
+              </button>
             {/if}
             {#if ayarAcilabilir}
               <button type="button" class="baslik-eylem" onclick={alanAyarlariAc} aria-label={t("alanYonet.ayarlar")} title={t("alanYonet.ayarlar")}>
@@ -386,11 +288,11 @@
         <button type="button" class="eylem-cip" data-dalga onclick={() => (ekleAcik = true)}>
           <Ikon ad="baglanti" boyut={18} /><span>{t("alanYonet.odaEkle")}</span>
         </button>
-        {#if yetki.davetEdebilir}
-          <button type="button" class="eylem-cip" data-dalga onclick={() => (davetAcik = true)}>
-            <Ikon ad="kisiEkle" boyut={18} /><span>{t("alanYonet.davetEt")}</span>
-          </button>
-        {/if}
+      {/if}
+      {#if yetki.davetEdebilir}
+        <button type="button" class="eylem-cip" data-dalga onclick={() => (davetAcik = true)}>
+          <Ikon ad="kisiEkle" boyut={18} /><span>{t("alanYonet.davetEt")}</span>
+        </button>
       {/if}
       {#if gomulu && ayarAcilabilir}
         <button type="button" class="eylem-cip" data-dalga onclick={alanAyarlariAc}>
@@ -423,14 +325,20 @@
   {:else if icerik}
     <div class="liste" onscroll={(e) => (kenar = e.currentTarget.scrollTop > 0)}>
       <div class="liste-ic">
-        {#if icerik.alan && !icerik.alan.katildi}
+        {#if icerik.alan && eylemi(icerik.alan) !== "ac"}
           <!-- A space I only look at: joining it is one tap. · Yalnızca baktığım bir alan: katılmak tek dokunuş. -->
+          {@const alan = icerik.alan}
+          {@const eylem = eylemi(alan)}
+          {@const neden = GIRIS_NEDENI[eylem]}
           <div class="onizleme-kart">
-            <p>{icerik.alan.konu ?? t("alanlar.katilmadin")}</p>
-            <button type="button" class="buton birincil" onclick={() => icerik?.alan && void katil(icerik.alan)} disabled={!!katilan[icerik.alan.id]}>
-              {#if katilan[icerik.alan.id]}<span class="yuklenme"></span>{/if}
-              {katilan[icerik.alan.id] ? t("alanlar.katiliyor") : t("alanlar.katil")}
-            </button>
+            <p>{alan.konu ?? t("alanlar.katilmadin")}</p>
+            {#if neden}<p>{t(neden)}</p>{/if}
+            {#if !girilemez(eylem)}
+              <button type="button" class="buton birincil" onclick={() => void katil(alan)} disabled={!!odayaGir.suren[alan.id]}>
+                {#if odayaGir.suren[alan.id]}<span class="yuklenme"></span>{/if}
+                {odayaGir.suren[alan.id] ? t("alanlar.katiliyor") : t(GIRIS_METNI[eylem])}
+              </button>
+            {/if}
           </div>
         {:else if icerik.alan?.konu}
           <p class="konu">{icerik.alan.konu}</p>
@@ -444,7 +352,7 @@
                 oge={c}
                 ac={() => ac(c)}
                 katil={() => void katil(c)}
-                katiliyor={!!katilan[c.id]}
+                katiliyor={!!odayaGir.suren[c.id]}
                 uzun={yetki.cocukYonetebilir ? (x, y) => (menu = { oge: c, x, y }) : undefined}
                 menuDugmesi={gezinme.genis}
               />
@@ -459,78 +367,21 @@
 </div>
 
 {#if olusturAcik}
-  <AlanOdaOlustur alanId={adim.id} alanAd={baslik} onolustu={() => void yukle()} onkapat={() => (olusturAcik = false)} />
+  <OdaOlustur tur="grup" ust={{ id: adim.id, ad: baslik }} onolustu={() => void yukle()} onkapat={() => (olusturAcik = false)} />
 {/if}
 
 {#if ekleAcik}
   <AlanaOdaEkle alanId={adim.id} oneklendi={() => void yukle()} onkapat={() => (ekleAcik = false)} />
 {/if}
 
-{#if davetAcik}
-  <AltSayfa baslik={t("alanYonet.davetBaslik", { alan: baslik })} onkapat={davetKapat}>
-    <form class="davet-form" onsubmit={(e) => { e.preventDefault(); void davetGonder(davetKimlik); }} novalidate>
-      <p class="davet-alt">{t("alanYonet.davetAciklama")}</p>
-      <div class="davet-satir">
-        <label class="alan-kutu davet-girdi" class:hatali={!!davetHata}>
-          <input
-            bind:value={davetKimlik}
-            placeholder={t("uyeler.davetYer")}
-            aria-label={t("uyeler.davetEt")}
-            autocapitalize="off"
-            autocomplete="off"
-            spellcheck="false"
-            disabled={davetMesgul}
-            oninput={() => (davetHata = null)}
-          />
-          {#if davetAraniyor}<span class="yuklenme"></span>{/if}
-        </label>
-        <button class="buton birincil kucuk" type="submit" disabled={davetMesgul}>
-          {#if davetMesgul}<span class="yuklenme"></span>{/if}{t("uyeler.davetGonder")}
-        </button>
-      </div>
-      {#if davetHata}
-        <div class="alan-hata-kutu" role="alert">
-          <span class="alan-hata-metin"><Ikon ad="uyari" boyut={16} /><span>{davetHata.metin}</span></span>
-          {#if davetHata.tekrarlanabilir && davetSonHedef}
-            <div class="alan-hata-eylem">
-              <button type="button" class="buton metin" disabled={davetMesgul} onclick={() => davetSonHedef && void davetGonder(davetSonHedef)}>{t("eylem.yenidenDene")}</button>
-            </div>
-          {/if}
-        </div>
-      {/if}
-      {#if davetAramaHata}
-        <div class="alan-hata-kutu" role="alert">
-          <span class="alan-hata-metin"><Ikon ad="uyari" boyut={16} /><span>{davetAramaHata.metin}</span></span>
-          {#if davetAramaHata.tekrarlanabilir}
-            <div class="alan-hata-eylem">
-              <button type="button" class="buton metin" onclick={() => davetAramaTetik++}>{t("eylem.yenidenDene")}</button>
-            </div>
-          {/if}
-        </div>
-      {/if}
-      {#if davetSonuc.length > 0}
-        <div class="davet-liste">
-          {#each davetSonuc as k (k.kullaniciId)}
-            <button type="button" class="davet-kisi" disabled={davetMesgul} onclick={() => void davetGonder(k.kullaniciId)}>
-              <Avatar harf={(k.ad ?? k.kullaniciId.slice(1)).slice(0, 1).toUpperCase()} mxc={k.avatarMxc} boyut={36} />
-              <span class="davet-metin">
-                <strong>{k.ad ?? k.kullaniciId}</strong>
-                {#if k.ad}<small>{k.kullaniciId}</small>{/if}
-              </span>
-            </button>
-          {/each}
-        </div>
-      {/if}
-    </form>
-  </AltSayfa>
-{/if}
+{#if davetAcik}<DavetEt odaId={adim.id} onkapat={() => (davetAcik = false)} />{/if}
 
 {#if menu}
   {@const hedef = menu.oge}
   <BaglamMenusu x={menu.x} y={menu.y} eylemler={menuEylemleri} onkapat={() => (menu = null)}>
     {#snippet baslik()}
       <div class="menu-baslik">
-        <Avatar harf={hedef.avatarHarf} mxc={hedef.avatarMxc} boyut={36} />
+        <Avatar harf={hedef.avatarHarf} mxc={hedef.avatarMxc} boyut={36} anahtar={hedef.id} />
         <span class="menu-kimlik">
           <strong>{hedef.ad}</strong>
           <small class="mono">{hedef.id}</small>
@@ -594,7 +445,7 @@
   }
 
   .grup-baslik {
-    font-family: var(--yazi-tipi); font-size: .8125rem; font-weight: 600; letter-spacing: .04em;
+    font-family: var(--yazi-tipi); font-size: .875rem; font-weight: 600;
     color: var(--vurgu); padding: 14px 16px 4px;
   }
 
@@ -603,15 +454,4 @@
   .menu-kimlik strong { font-size: .9375rem; font-weight: 600; color: var(--yazi); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .menu-kimlik small { font-size: .75rem; color: var(--yazi-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-  .davet-form { display: grid; gap: 12px; }
-  .davet-alt { font-size: .875rem; color: var(--yazi-2); }
-  .davet-satir { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-  .davet-girdi { flex: 1 1 11rem; min-height: 48px; }
-  .davet-liste { display: grid; gap: 2px; margin: 0 -8px; }
-  .davet-kisi { width: 100%; min-height: 52px; padding: 6px 8px; border-radius: 14px; display: flex; align-items: center; gap: 10px; text-align: left; }
-  @media (hover: hover) { .davet-kisi:hover { background: var(--yuzey-2); } }
-  .davet-metin { flex: 1; min-width: 0; display: grid; }
-  .davet-metin strong, .davet-metin small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .davet-metin strong { font-size: .9375rem; font-weight: 600; }
-  .davet-metin small { font-size: .8125rem; color: var(--yazi-2); }
 </style>

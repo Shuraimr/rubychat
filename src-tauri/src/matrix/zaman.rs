@@ -1,24 +1,27 @@
-//! Room timeline: open, stream to the UI, paginate backwards, send, mark as read.
-//! Oda zaman çizelgesi: aç, arayüze akıt, geriye sayfala, gönder, okundu işaretle.
+//! Room timeline: open, stream to the UI, load older messages, jump to an old one, send, mark as read.
 //!
-//! Simplest robust approach: on every diff batch we apply the diffs to our own copy of the item list and then send the
-//! WHOLE mapped list to the UI. Rooms are small enough for this; if it ever gets slow, switch to sending the diffs.
-//! En basit sağlam yaklaşım: her değişiklik grubunda farkları kendi liste kopyamıza uygular, sonra eşlenmiş
-//! TÜM listeyi arayüze yollarız. Odalar buna yetecek kadar küçük; yavaşlarsa farkları göndermeye geçilir.
+//! Every place that can be shown (`ZamanYeri`: the newest messages, or an old place opened by a jump) has one task that applies the SDK's
+//! diffs to its list and publishes it: the whole list first, then only what changed. That task never waits for the network, so a page being
+//! loaded holds back neither a new message nor my own. When to load more is decided by the UI (cizelge.svelte.ts).
+//! Oda zaman çizelgesi: aç, arayüze akıt, eski mesajları yükle, eski bir mesaja atla, gönder, okundu işaretle.
+//!
+//! Gösterilebilen her yerin (`ZamanYeri`: en yeni mesajlar ya da atlamayla açılan eski bir yer) SDK farklarını listesine uygulayıp yayınlayan
+//! bir görevi vardır: önce bütün liste, sonra yalnızca değişen. O görev ağı hiç beklemez; yüklenen bir sayfa ne yeni mesajı ne benimkini
+//! bekletir. Daha fazlasının ne zaman yükleneceğine arayüz karar verir (cizelge.svelte.ts).
 
 use std::{
     collections::{BTreeSet, HashMap, HashSet},
     sync::{
-        atomic::{AtomicBool, Ordering},
+        atomic::{AtomicU64, Ordering},
         Arc,
     },
     time::{Duration, Instant},
 };
 
 use eyeball_im::{Vector, VectorDiff};
-use futures_util::{FutureExt, StreamExt};
+use futures_util::{FutureExt, Stream, StreamExt};
 use matrix_sdk::{
-    room::edit::EditedContent,
+    room::{edit::EditedContent, MessagesOptions, Receipts},
     ruma::{
         api::client::receipt::create_receipt::v3::ReceiptType,
         events::{
@@ -32,27 +35,32 @@ use matrix_sdk::{
                 },
             },
             room::message::{MessageFormat, MessageType, RoomMessageEventContent, RoomMessageEventContentWithoutRelation},
-            AnyMessageLikeEventContent, Mentions, StateEventType,
+            AnyMessageLikeEventContent, Mentions, MessageLikeEventType, StateEventContentChange, StateEventType,
         },
         EventId, OwnedEventId, OwnedUserId, RoomId, UInt, UserId,
     },
     Client, Room,
 };
 use matrix_sdk_ui::timeline::{
-    EventSendState, EventTimelineItem, InReplyToDetails, MsgLikeContent, MsgLikeKind, PollResult, RoomExt, TimelineDetails,
-    TimelineEventItemId, TimelineItem, TimelineItemContent, VirtualTimelineItem,
+    AnyOtherStateEventContentChange, EventSendState, EventTimelineItem, InReplyToDetails, MembershipChange, MsgLikeContent, MsgLikeKind,
+    PollResult, RoomExt, RoomPinnedEventsChange, TimelineDetails, TimelineEventFocusThreadMode, TimelineEventItemId, TimelineFocus,
+    TimelineItem, TimelineItemContent, VirtualTimelineItem,
 };
 use tauri::{AppHandle, Emitter, Manager};
 use tokio::sync::{mpsc, oneshot};
 use tracing::warn;
 
 use crate::{
-    durum::{AcikZaman, AppState},
+    dil::sec,
+    durum::{AcikZaman, AppState, YayinIstegi, ZamanYeri},
     hata::{Hata, Sonuc},
-    matrix::odalar::{bas_harf, oda_adi},
+    matrix::{
+        oda_kurali::{gecmis_adi, kural_adi},
+        odalar::{bas_harf, oda_adi},
+    },
     tipler::{
         AnketBilgisi, AnketSecenegi, AramaSatiri, AramaSonucu, GonderimDurumu, KisiBilgisi, MedyaIlerleme, MesajGonderIstegi,
-        OdaBilgisi, OkuyanKisi, Tepki, YanitBilgisi, ZamanFark, ZamanGuncelleme, ZamanHazir, ZamanOgesi, ZamanTuru,
+        OdaBilgisi, OdaOlayTuru, OdaOlayi, OkuyanKisi, Tepki, YanitBilgisi, ZamanFark, ZamanGuncelleme, ZamanHazir, ZamanOgesi, ZamanTuru,
     },
 };
 
@@ -60,15 +68,13 @@ pub const OLAY_ZAMAN: &str = "zaman-guncellendi";
 pub const OLAY_ZAMAN_FARK: &str = "zaman-fark";
 pub const OLAY_YAZIYOR: &str = "yaziyor-guncellendi";
 
-/// Large initial backward page size so the first history load builds a deep scroll-up buffer in one round-trip.
-/// İlk geri sayfalama boyutu: ilk geçmiş yüklemesinin tek gidiş-dönüşte derin bir yukarı kaydırma tamponu kurması için büyük tutulur.
-const ILK_SAYFA_BOYU: u16 = 120;
-/// Events requested per subsequent backward pagination call (large enough to stay ahead of fast scrolling without stalling).
-/// Sonraki her geri sayfalama çağrısında istenen olay sayısı (hızlı kaydırmanın önünde kalacak kadar büyük, takılmayacak kadar ölçülü).
-const SAYFA_BOYU: u16 = 100;
-/// Minimum visible items targeted right after opening a room so the viewport and top buffer start full.
-/// Oda açıldıktan hemen sonra hedeflenen en az görünür öğe sayısı; görünüm ve üst tampon dolu başlasın.
-const ILK_HEDEF: usize = 60;
+/// Newest items in a room's first list, also when it is prepared ahead: a few screens, all from this device. The UI asks for the rest right away.
+/// Odanın ilk listesindeki (önceden hazırlanırken de) en yeni öğeler: birkaç ekran, hepsi bu cihazdan. Kalanını arayüz hemen ister.
+const ILK_LISTE: usize = 60;
+/// Messages around the target when an old place is opened (half before, half after), and how many each step onwards from there brings.
+/// Eski bir yer açılırken hedefin çevresindeki mesajlar (yarısı önce, yarısı sonra) ve oradan ileri her adımın getirdiği.
+const YER_CEVRE: u16 = 50;
+const YER_SAYFA: u16 = 50;
 /// Extra backward pages `geri_sayfala` may fetch in one call when a page holds mostly filtered/aggregated events.
 /// Bir sayfa çoğunlukla süzülen/toplanan olayları içerdiğinde `geri_sayfala`'nın tek çağrıda deneyebileceği en fazla sayfa.
 const BOS_SAYFA_DENEME: usize = 3;
@@ -84,24 +90,13 @@ const OKUNDU_TUM_UYE_SINIRI: u64 = 20;
 /// Daha büyük gruplarda canlı okundu bilgisi taşıyan en yeni görünür mesaj sayısı.
 const OKUNDU_SON_MESAJ: usize = 20;
 
-/// Pauses intermediate diff publishes while `geri_sayfala` or `olaya_git` paginates, always restoring on drop.
-/// `geri_sayfala` ya da `olaya_git` sayfalarken ara fark yayınlarını duraklatır; drop'ta her zaman geri açar.
-struct YayinDuraklat(Arc<AtomicBool>);
+type Farklar = Vec<VectorDiff<Arc<TimelineItem>>>;
 
-impl YayinDuraklat {
-    fn baslat(bayrak: &Arc<AtomicBool>) -> Self {
-        bayrak.store(true, Ordering::SeqCst);
-        Self(bayrak.clone())
-    }
+/// Numbers jumps and returns across all rooms (`AcikZaman::gidis`) · Bütün odalardaki atlama ve dönüşleri numaralar (`AcikZaman::gidis`)
+static GIDIS: AtomicU64 = AtomicU64::new(1);
+fn yeni_gidis() -> u64 {
+    GIDIS.fetch_add(1, Ordering::SeqCst)
 }
-
-impl Drop for YayinDuraklat {
-    fn drop(&mut self) {
-        self.0.store(false, Ordering::SeqCst);
-    }
-}
-
-type YayinIstegi = (bool, oneshot::Sender<()>);
 
 /// Everything `esle` needs besides the item itself, resolved once per publish (async lookups cannot run inside the sync mapper).
 /// `esle`nin öğenin kendisi dışında ihtiyaç duyduğu her şey; yayın başına bir kez çözülür (async sorgular eşleyicinin içinde çalışamaz).
@@ -109,9 +104,9 @@ struct Baglam {
     ben: OwnedUserId,
     /// Names / avatars of everyone who reacted or has a read receipt · Tepki verenlerin ve okundu bilgisi olanların adı / avatarı
     profiller: HashMap<OwnedUserId, KisiBilgisi>,
-    kendini_silebilir: bool,
-    baskasini_silebilir: bool,
-    sabitleyebilir: bool,
+    yetki: Yetki,
+    /// The room that replaced this one (`m.room.tombstone`) · Bu odanın yerini alan oda (`m.room.tombstone`)
+    yeni_oda: Option<String>,
     sabitler: HashSet<String>,
     /// Index in `ogeler` from which live read receipts are attached (0 in small rooms; last `OKUNDU_SON_MESAJ` visible items in larger groups).
     /// Canlı okundu bilgisinin ekleneceği başlangıç `ogeler` dizini (küçük odalarda 0; büyük gruplarda son `OKUNDU_SON_MESAJ` görünür öğe).
@@ -130,12 +125,40 @@ pub async fn kisi_bilgisi(room: &Room, id: &UserId) -> KisiBilgisi {
     KisiBilgisi { id: id.to_string(), ad, avatar_mxc: uye.as_ref().and_then(|m| m.avatar_url().map(|a| a.to_string())) }
 }
 
-/// Cached room power-level booleans so rapid timeline diffs skip repeated state-store reads.
-/// Hızlı zaman çizelgesi farklarında yinelenen durum deposu okumalarını atlamak için önbellekli yetki bayrakları.
-struct YetkiOnbellek {
+/// What the room's power levels let me do. They decide what the UI offers ("Sil", "Sabitle", the composer); the server stays the real
+/// judge. · Odanın yetki düzeylerinin bana izin verdikleri. Arayüzün neyi sunacağını ("Sil", "Sabitle", yazma alanı) belirler; gerçek
+/// hakem yine sunucudur.
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct Yetki {
     kendini_silebilir: bool,
     baskasini_silebilir: bool,
     sabitleyebilir: bool,
+    yazabilir: bool,
+    davet_edebilir: bool,
+}
+
+/// While the rights are not known yet: offer the ordinary things. · Yetkiler henüz bilinmezken: olağan olanı sun.
+const BILINMEYEN_YETKI: Yetki = Yetki { kendini_silebilir: true, baskasini_silebilir: false, sabitleyebilir: false, yazabilir: true, davet_edebilir: false };
+
+/// `None` = the sync has not brought them yet · `None` = eşitleme henüz getirmedi
+async fn yetki_oku(room: &Room, ben: &UserId) -> Option<Yetki> {
+    // The type that really goes out: in an encrypted room every message is an `m.room.encrypted`.
+    // Gerçekten giden tür: şifreli odada her mesaj bir `m.room.encrypted`tir.
+    let mesaj = if room.encryption_state().is_encrypted() { MessageLikeEventType::RoomEncrypted } else { MessageLikeEventType::RoomMessage };
+    let pl = room.power_levels().await.ok()?;
+    Some(Yetki {
+        kendini_silebilir: pl.user_can_redact_own_event(ben),
+        baskasini_silebilir: pl.user_can_redact_event_of_other(ben),
+        sabitleyebilir: pl.user_can_send_state(ben, StateEventType::RoomPinnedEvents),
+        yazabilir: pl.user_can_send_message(ben, mesaj),
+        davet_edebilir: pl.user_can_invite(ben),
+    })
+}
+
+/// Cached room permissions so rapid timeline diffs skip repeated state-store reads.
+/// Hızlı zaman çizelgesi farklarında yinelenen durum deposu okumalarını atlamak için önbellekli oda yetkileri.
+struct YetkiOnbellek {
+    yetki: Yetki,
     zaman: Instant,
 }
 
@@ -147,15 +170,16 @@ const YETKI_ONBELLEK_SURESI: Duration = Duration::from_secs(15);
 /// birebir aynı `ZamanOgesi`'ni üretir.
 #[derive(PartialEq, Eq)]
 struct BaglamAnahtar {
-    kendini_silebilir: bool,
-    baskasini_silebilir: bool,
-    sabitleyebilir: bool,
+    yetki: Yetki,
+    yeni_oda: Option<String>,
     sabitler: Vec<String>,
     arama_surum: u64,
 }
 
 #[derive(Default)]
 struct YayinDurumu {
+    /// Which place this is (`ZamanYeri::odak`) · Bunun hangi yer olduğu (`ZamanYeri::odak`)
+    odak: Option<String>,
     profiller: HashMap<OwnedUserId, KisiBilgisi>,
     yetki: Option<YetkiOnbellek>,
     /// unique_id -> (Arc<TimelineItem>, readers_included, mapped Option<ZamanOgesi>) for zero-clone reuse across emits.
@@ -198,42 +222,23 @@ async fn baglam_kur(
     room: &Room,
     ogeler: &Vector<Arc<TimelineItem>>,
     mut onbellek: Option<&mut HashMap<OwnedUserId, KisiBilgisi>>,
-    mut yetki_onbellek: Option<&mut Option<YetkiOnbellek>>,
+    yetki_onbellek: Option<&mut Option<YetkiOnbellek>>,
 ) -> Baglam {
     let ben = room.own_user_id().to_owned();
-    // Power levels decide which "Sil" / "Sabitle" actions are offered; the server stays the real judge.
-    // Yetki düzeyleri hangi "Sil" / "Sabitle" eylemlerinin sunulacağını belirler; gerçek hakem yine sunucudur.
-    let (baskasini, kendini, sabitle) = if let Some(Some(y)) = yetki_onbellek.as_deref() {
-        if y.zaman.elapsed() < YETKI_ONBELLEK_SURESI {
-            (y.baskasini_silebilir, y.kendini_silebilir, y.sabitleyebilir)
-        } else {
-            let v = match room.power_levels().await {
-                Ok(pl) => (
-                    pl.user_can_redact_event_of_other(&ben),
-                    pl.user_can_redact_own_event(&ben),
-                    pl.user_can_send_state(&ben, StateEventType::RoomPinnedEvents),
-                ),
-                Err(_) => (false, true, false),
-            };
-            if let Some(slot) = yetki_onbellek.as_deref_mut() {
-                *slot = Some(YetkiOnbellek { baskasini_silebilir: v.0, kendini_silebilir: v.1, sabitleyebilir: v.2, zaman: Instant::now() });
+    let taze = yetki_onbellek.as_deref().and_then(|y| y.as_ref()).filter(|y| y.zaman.elapsed() < YETKI_ONBELLEK_SURESI).map(|y| y.yetki);
+    let yetki = match taze {
+        Some(y) => y,
+        None => {
+            let y = yetki_oku(room, &ben).await;
+            // Only what is known is kept: a guess would stay on the screen after the real rights came.
+            // Yalnızca bilinen saklanır: tahmin, gerçek yetkiler geldikten sonra da ekranda kalırdı.
+            if let (Some(yer), Some(yetki)) = (yetki_onbellek, y) {
+                *yer = Some(YetkiOnbellek { yetki, zaman: Instant::now() });
             }
-            v
+            y.unwrap_or(BILINMEYEN_YETKI)
         }
-    } else {
-        let v = match room.power_levels().await {
-            Ok(pl) => (
-                pl.user_can_redact_event_of_other(&ben),
-                pl.user_can_redact_own_event(&ben),
-                pl.user_can_send_state(&ben, StateEventType::RoomPinnedEvents),
-            ),
-            Err(_) => (false, true, false),
-        };
-        if let Some(slot) = yetki_onbellek.as_deref_mut() {
-            *slot = Some(YetkiOnbellek { baskasini_silebilir: v.0, kendini_silebilir: v.1, sabitleyebilir: v.2, zaman: Instant::now() });
-        }
-        v
     };
+    let yeni_oda = room.successor_room().map(|y| y.room_id.to_string());
     let sabitler = room.pinned_event_ids().unwrap_or_default().into_iter().map(|e| e.to_string()).collect();
     let okuyucu_baslangic = okuyucu_baslangic_bul(room, ogeler);
 
@@ -281,7 +286,7 @@ async fn baglam_kur(
             profiller.insert(id, k);
         }
     }
-    Baglam { ben, profiller, kendini_silebilir: kendini, baskasini_silebilir: baskasini, sabitleyebilir: sabitle, sabitler, okuyucu_baslangic }
+    Baglam { ben, profiller, yetki, yeni_oda, sabitler, okuyucu_baslangic }
 }
 
 fn gonderen_adi(o: &EventTimelineItem) -> String {
@@ -319,6 +324,7 @@ fn sanal_oge(id: String, zaman: u64, tur: ZamanTuru) -> ZamanOgesi {
         silinebilir: false,
         sabit: false,
         duzenlenebilir: false,
+        oda_olayi: None,
     }
 }
 
@@ -350,13 +356,13 @@ pub fn icerik_metni(c: &TimelineItemContent) -> Option<String> {
     let m = c.as_msglike()?;
     let ham = match &m.kind {
         MsgLikeKind::Message(mesaj) => match mesaj.msgtype() {
-            MessageType::Image(_) => "Fotoğraf".to_owned(),
+            MessageType::Image(_) => sec("Fotoğraf", "Photo").to_owned(),
             MessageType::Video(_) => "Video".to_owned(),
-            MessageType::Audio(_) => "Ses".to_owned(),
-            MessageType::File(_) => "Dosya".to_owned(),
+            MessageType::Audio(_) => sec("Ses", "Audio").to_owned(),
+            MessageType::File(_) => sec("Dosya", "File").to_owned(),
             t => t.body().to_owned(),
         },
-        MsgLikeKind::Sticker(_) => "Çıkartma".to_owned(),
+        MsgLikeKind::Sticker(_) => sec("Çıkartma", "Sticker").to_owned(),
         MsgLikeKind::Poll(p) => p.results().question,
         _ => return None,
     };
@@ -436,6 +442,90 @@ fn html_govde(t: &MessageType) -> Option<String> {
     matches!(f.format, MessageFormat::Html).then(|| f.body.clone())
 }
 
+/// People whose latest read receipt is on this event, newest first · Son okundu bilgisi bu olayda olan kişiler, en yeni önce
+fn okuyan_listesi(o: &EventTimelineItem, b: &Baglam) -> Vec<OkuyanKisi> {
+    let gonderen = o.sender();
+    let mut liste: Vec<OkuyanKisi> = Vec::new();
+    for (uid, makbuz) in o.read_receipts() {
+        if uid.as_str() == b.ben.as_str() || uid.as_str() == gonderen.as_str() {
+            continue;
+        }
+        let k = kisi_yedek(b, uid);
+        liste.push(OkuyanKisi { id: k.id, ad: k.ad, avatar_mxc: k.avatar_mxc, zaman: makbuz.ts.map(|t| u64::from(t.0)) });
+    }
+    // Newest read receipts first, then alphabetical by display name. · En son okuyanlar önce, sonra ada göre alfabetik.
+    liste.sort_by(|a, b| b.zaman.cmp(&a.zaman).then_with(|| a.ad.cmp(&b.ad)));
+    liste
+}
+
+/// The event tells of the room itself: who came and went, its name, its rules. `None` = not worth a line (permissions, people entering and
+/// leaving a call, widgets…). The UI puts events that follow each other on one line (odaOlaylari.ts).
+/// Olay odanın kendisini anlatır: kim geldi kim gitti, adı, kuralları. `None` = satıra değmez (yetkiler, aramaya girip çıkanlar, widget'lar…).
+/// Art arda gelen olayları arayüz tek satırda toplar (odaOlaylari.ts).
+fn oda_olayi(o: &EventTimelineItem) -> Option<OdaOlayi> {
+    let dolu = |s: String| Some(s).filter(|s| !s.trim().is_empty());
+    match o.content() {
+        TimelineItemContent::MembershipChange(d) => {
+            let ne = match d.change()? {
+                MembershipChange::Joined | MembershipChange::InvitationAccepted => OdaOlayTuru::Katildi,
+                MembershipChange::Left => OdaOlayTuru::Ayrildi,
+                MembershipChange::Invited | MembershipChange::KnockAccepted => OdaOlayTuru::DavetEdildi,
+                MembershipChange::InvitationRejected => OdaOlayTuru::DavetReddedildi,
+                MembershipChange::InvitationRevoked => OdaOlayTuru::DavetGeriAlindi,
+                MembershipChange::Kicked => OdaOlayTuru::Cikarildi,
+                MembershipChange::Banned | MembershipChange::KickedAndBanned => OdaOlayTuru::Yasaklandi,
+                MembershipChange::Unbanned => OdaOlayTuru::YasagiKalkti,
+                MembershipChange::Knocked => OdaOlayTuru::GirmekIstedi,
+                MembershipChange::KnockRetracted => OdaOlayTuru::IstekGeriAlindi,
+                MembershipChange::KnockDenied => OdaOlayTuru::IstekReddedildi,
+                _ => return None,
+            };
+            let kisi = KisiBilgisi {
+                id: d.user_id().to_string(),
+                ad: d.display_name().and_then(dolu).unwrap_or_else(|| d.user_id().localpart().to_owned()),
+                avatar_mxc: d.avatar_url().map(|a| a.to_string()),
+            };
+            Some(OdaOlayi { ne, kisi: Some(kisi), deger: None })
+        }
+        // A new picture alone is no news. · Tek başına yeni resim haber değildir.
+        TimelineItemContent::ProfileChange(p) => {
+            let ad = p.displayname_change()?;
+            let yerel = || p.user_id().localpart().to_owned();
+            Some(OdaOlayi {
+                ne: OdaOlayTuru::AdiDegisti,
+                kisi: Some(KisiBilgisi { id: p.user_id().to_string(), ad: ad.old.clone().and_then(dolu).unwrap_or_else(yerel), avatar_mxc: None }),
+                deger: Some(ad.new.clone().and_then(dolu).unwrap_or_else(yerel)),
+            })
+        }
+        TimelineItemContent::OtherState(s) => {
+            use AnyOtherStateEventContentChange as Durum;
+            use StateEventContentChange::Original;
+            let (ne, deger) = match s.content() {
+                Durum::RoomCreate(_) => (OdaOlayTuru::Kuruldu, None),
+                Durum::RoomName(Original { content, .. }) => (OdaOlayTuru::OdaAdi, dolu(content.name.clone())),
+                Durum::RoomTopic(Original { content, .. }) => (OdaOlayTuru::OdaKonusu, dolu(content.topic.clone())),
+                Durum::RoomAvatar(Original { content, .. }) => (OdaOlayTuru::OdaResmi, content.url.as_ref().map(|u| u.to_string())),
+                Durum::RoomEncryption(Original { .. }) => (OdaOlayTuru::Sifreleme, None),
+                Durum::RoomJoinRules(Original { content, .. }) => (OdaOlayTuru::KatilmaKurali, Some(kural_adi(Some(&content.join_rule)).0.to_owned())),
+                Durum::RoomHistoryVisibility(Original { content, .. }) => {
+                    (OdaOlayTuru::GecmisKurali, Some(gecmis_adi(&content.history_visibility).to_owned()))
+                }
+                Durum::RoomPinnedEvents(c) => {
+                    // The very first pin has nothing before it, which the SDK calls a plain "change". · İlk sabitlemenin öncesi yoktur; SDK ona düz "değişiklik" der.
+                    let ilk = matches!(c, Original { content, prev_content: None } if !content.pinned.is_empty());
+                    if !ilk && !matches!(RoomPinnedEventsChange::from(c), RoomPinnedEventsChange::Added) {
+                        return None;
+                    }
+                    (OdaOlayTuru::Sabitlendi, None)
+                }
+                _ => return None,
+            };
+            Some(OdaOlayi { ne, kisi: None, deger })
+        }
+        _ => None,
+    }
+}
+
 fn esle(app: &AppHandle, oge: &TimelineItem, b: &Baglam, okuyucu_al: bool) -> Option<ZamanOgesi> {
     let id = oge.unique_id().0.clone();
     if let Some(sanal) = oge.as_virtual() {
@@ -453,6 +543,8 @@ fn esle(app: &AppHandle, oge: &TimelineItem, b: &Baglam, okuyucu_al: bool) -> Op
     let mut duzenlendi = false;
     let mut tepkiler = Vec::new();
     let mut yanit = None;
+    let mut olay = None;
+    let okuyanlar = if okuyucu_al { okuyan_listesi(o, b) } else { Vec::new() };
     let (tur, metin) = match o.content() {
         TimelineItemContent::CallInvite => {
             arama = Some(arama_satiri(app, o));
@@ -503,8 +595,18 @@ fn esle(app: &AppHandle, oge: &TimelineItem, b: &Baglam, okuyucu_al: bool) -> Op
                 _ => (ZamanTuru::Diger, None),
             }
         }
-        // Membership / state changes are noise for now. · Üyelik / durum değişiklikleri şimdilik gürültü.
-        _ => return None,
+        _ => {
+            olay = oda_olayi(o);
+            if olay.is_none() {
+                if okuyanlar.is_empty() {
+                    return None;
+                }
+                // Somebody read up to here: the row is not shown, but the UI needs to know it for the message before. · Biri buraya dek okumuş: satır
+                // gösterilmez ama arayüz bunu bir önceki mesaj için bilmeli.
+                olay = Some(OdaOlayi { ne: OdaOlayTuru::Gizli, kisi: None, deger: None });
+            }
+            (ZamanTuru::OdaOlayi, None)
+        }
     };
     let durum = match o.send_state() {
         Some(EventSendState::NotSentYet { .. }) => GonderimDurumu::Gonderiliyor,
@@ -516,29 +618,8 @@ fn esle(app: &AppHandle, oge: &TimelineItem, b: &Baglam, okuyucu_al: bool) -> Op
     };
     let olay_id = o.event_id().map(|e| e.to_string());
     let silinebilir = olay_id.is_some()
-        && !matches!(tur, ZamanTuru::Silindi | ZamanTuru::Arama | ZamanTuru::SifreCozulemedi)
-        && if o.is_own() { b.kendini_silebilir } else { b.baskasini_silebilir };
-    let okuyanlar = if okuyucu_al {
-        let gonderen = o.sender();
-        let mut liste: Vec<OkuyanKisi> = Vec::new();
-        for (uid, makbuz) in o.read_receipts() {
-            if uid.as_str() == b.ben.as_str() || uid.as_str() == gonderen.as_str() {
-                continue;
-            }
-            let k = kisi_yedek(b, uid);
-            liste.push(OkuyanKisi {
-                id: k.id,
-                ad: k.ad,
-                avatar_mxc: k.avatar_mxc,
-                zaman: makbuz.ts.map(|t| u64::from(t.0)),
-            });
-        }
-        // Newest read receipts first, then alphabetical by display name. · En son okuyanlar önce, sonra ada göre alfabetik.
-        liste.sort_by(|a, b| b.zaman.cmp(&a.zaman).then_with(|| a.ad.cmp(&b.ad)));
-        liste
-    } else {
-        Vec::new()
-    };
+        && !matches!(tur, ZamanTuru::Silindi | ZamanTuru::Arama | ZamanTuru::SifreCozulemedi | ZamanTuru::OdaOlayi)
+        && if o.is_own() { b.yetki.kendini_silebilir } else { b.yetki.baskasini_silebilir };
     Some(ZamanOgesi {
         id,
         gonderen: o.sender().to_string(),
@@ -564,20 +645,8 @@ fn esle(app: &AppHandle, oge: &TimelineItem, b: &Baglam, okuyucu_al: bool) -> Op
         okuyanlar,
         anket,
         silinebilir,
+        oda_olayi: olay,
     })
-}
-
-/// Maps the whole item list and emits it. Used only by fallback paths outside the main timeline task.
-/// Bütün öğe listesini eşler ve yayınlar. Yalnızca ana çizelge görevi dışındaki yedek yollarda kullanılır.
-async fn yayinla(
-    app: &AppHandle,
-    room: &Room,
-    ogeler: &Vector<Arc<TimelineItem>>,
-    ek_basa_ulasildi: bool,
-    onbellek: Option<&mut HashMap<OwnedUserId, KisiBilgisi>>,
-) {
-    let g = guncelleme_kur(app, room, ogeler, ek_basa_ulasildi, onbellek).await;
-    let _ = app.emit(OLAY_ZAMAN, g);
 }
 
 /// Maps only new/changed `Arc<TimelineItem>` entries and emits either a tiny `zaman-fark` delta or a full `zaman-guncellendi`
@@ -591,7 +660,12 @@ async fn yayinla_durumlu(
     ek_basa_ulasildi: bool,
     durum: &mut YayinDurumu,
     tam_zorla: bool,
+    sessiz: &std::sync::Mutex<bool>,
 ) {
+    let susuyor = *sessiz.lock().unwrap_or_else(|e| e.into_inner());
+    if susuyor {
+        return;
+    }
     #[cfg(debug_assertions)]
     let bas = Instant::now();
     let basa = ek_basa_ulasildi || ogeler.iter().any(|o| matches!(o.as_virtual(), Some(VirtualTimelineItem::TimelineStart)));
@@ -599,9 +673,8 @@ async fn yayinla_durumlu(
     let mut sabitler: Vec<String> = baglam.sabitler.iter().cloned().collect();
     sabitler.sort();
     let anahtar = BaglamAnahtar {
-        kendini_silebilir: baglam.kendini_silebilir,
-        baskasini_silebilir: baglam.baskasini_silebilir,
-        sabitleyebilir: baglam.sabitleyebilir,
+        yetki: baglam.yetki,
+        yeni_oda: baglam.yeni_oda.clone(),
         sabitler: sabitler.clone(),
         arama_surum: durum.arama_surum,
     };
@@ -657,12 +730,18 @@ async fn yayinla_durumlu(
         );
         let g = ZamanGuncelleme {
             oda_id: room.room_id().to_string(),
+            odak: durum.odak.clone(),
             ogeler: liste,
             basa_ulasildi: basa,
             sabitler,
-            sabitleyebilir: baglam.sabitleyebilir,
+            sabitleyebilir: baglam.yetki.sabitleyebilir,
+            yazabilir: baglam.yetki.yazabilir,
+            davet_edebilir: baglam.yetki.davet_edebilir,
+            yeni_oda: baglam.yeni_oda,
         };
-        let _ = app.emit(OLAY_ZAMAN, g);
+        if !gonder(app, sessiz, OLAY_ZAMAN, g) {
+            return;
+        }
     } else {
         #[cfg(debug_assertions)]
         tracing::debug!(
@@ -673,18 +752,35 @@ async fn yayinla_durumlu(
         );
         let f = ZamanFark {
             oda_id: room.room_id().to_string(),
+            odak: durum.odak.clone(),
             sira: sira.clone(),
             degisen,
             basa_ulasildi: basa,
             sabitler,
-            sabitleyebilir: baglam.sabitleyebilir,
+            sabitleyebilir: baglam.yetki.sabitleyebilir,
+            yazabilir: baglam.yetki.yazabilir,
+            davet_edebilir: baglam.yetki.davet_edebilir,
+            yeni_oda: baglam.yeni_oda,
         };
-        let _ = app.emit(OLAY_ZAMAN_FARK, f);
+        if !gonder(app, sessiz, OLAY_ZAMAN_FARK, f) {
+            return;
+        }
     }
     durum.onceki_sira = sira;
     durum.onceki_baglam = Some(anahtar);
     durum.onceki_basa = basa;
     durum.yayin_sayaci += 1;
+}
+
+/// Emits unless the place has been left meanwhile. The lock is held while sending: a change of place waits for it, and nothing follows.
+/// Bu arada yer bırakılmadıysa yayınlar. Kilit gönderirken tutulur: yer değişimi onu bekler, ardından hiçbir şey gelmez.
+fn gonder<T: serde::Serialize + Clone>(app: &AppHandle, sessiz: &std::sync::Mutex<bool>, olay: &str, yuk: T) -> bool {
+    let susuyor = sessiz.lock().unwrap_or_else(|e| e.into_inner());
+    if *susuyor {
+        return false;
+    }
+    let _ = app.emit(olay, yuk);
+    true
 }
 
 /// Whether a diff batch contains our own in-flight local echo (must flush with 0 ms delay for snappy send feedback).
@@ -698,13 +794,24 @@ fn yerel_yanki_var_mi(farklar: &[VectorDiff<Arc<TimelineItem>>]) -> bool {
     })
 }
 
+/// Whether a diff batch brings a state event: the permissions may have changed, so the cached ones no longer count.
+/// Bir fark grubu durum olayı getiriyor mu: yetkiler değişmiş olabilir, önbellektekiler artık geçmez.
+fn durum_olayi_var_mi(farklar: &[VectorDiff<Arc<TimelineItem>>]) -> bool {
+    let kontrol = |o: &Arc<TimelineItem>| o.as_event().is_some_and(|e| matches!(e.content(), TimelineItemContent::OtherState(_)));
+    farklar.iter().any(|f| match f {
+        VectorDiff::PushBack { value } | VectorDiff::PushFront { value } | VectorDiff::Insert { value, .. } | VectorDiff::Set { value, .. } => kontrol(value),
+        VectorDiff::Append { values } | VectorDiff::Reset { values } => values.iter().any(kontrol),
+        _ => false,
+    })
+}
+
 /// A preloaded room for the UI's memory: its header and its newest items. · Arayüz belleği için ön yüklenmiş oda: başlığı ve en yeni öğeleri.
 pub async fn hazir_kur(app: &AppHandle, room: &Room, zaman: &matrix_sdk_ui::Timeline) -> ZamanHazir {
-    let ogeler = zaman.items().await;
-    let mut g = guncelleme_kur(app, room, &ogeler, false, None).await;
-    let fazla = g.ogeler.len().saturating_sub(40);
-    g.ogeler.drain(..fazla);
-    ZamanHazir { bilgi: bilgi_kur(room).await, zaman: g }
+    let (gorunen, _) = zaman.subscribe().await;
+    // Cut before mapping: "the start was reached" must be about the part that is sent. · Eşlemeden önce kesilir: "başa ulaşıldı" yollanan kısım için doğru olmalı.
+    let son: Vector<Arc<TimelineItem>> = gorunen.iter().skip(gorunen.len().saturating_sub(ILK_LISTE)).cloned().collect();
+    let (bilgi, zaman) = tokio::join!(bilgi_kur(room), guncelleme_kur(app, room, &son, false, None));
+    ZamanHazir { bilgi, zaman }
 }
 
 async fn guncelleme_kur(
@@ -723,11 +830,23 @@ async fn guncelleme_kur(
         .collect();
     let mut sabitler: Vec<String> = baglam.sabitler.iter().cloned().collect();
     sabitler.sort();
-    ZamanGuncelleme { oda_id: room.room_id().to_string(), ogeler: liste, basa_ulasildi: basa, sabitler, sabitleyebilir: baglam.sabitleyebilir }
+    ZamanGuncelleme {
+        oda_id: room.room_id().to_string(),
+        odak: None,
+        ogeler: liste,
+        basa_ulasildi: basa,
+        sabitler,
+        sabitleyebilir: baglam.yetki.sabitleyebilir,
+        yazabilir: baglam.yetki.yazabilir,
+        davet_edebilir: baglam.yetki.davet_edebilir,
+        yeni_oda: baglam.yeni_oda,
+    }
 }
 
-/// Counts timeline items that `esle` will render (messages, stickers, polls, calls, undecryptable, redacted).
-/// `esle`nin çizeceği zaman çizelgesi öğelerini sayar (mesaj, çıkartma, anket, arama, çözülemeyen, silinmiş).
+/// Counts the messages among the items (also stickers, polls, calls, undecryptable and deleted ones). Room events do not count: a page
+/// of joins and leaves is one small line on the screen.
+/// Öğeler arasındaki mesajları sayar (çıkartma, anket, arama, çözülemeyen ve silinmişler dahil). Oda olayları sayılmaz: bir sayfa dolusu
+/// katılma ve ayrılma ekranda tek küçük satırdır.
 pub(crate) fn gorunur_sayisi(ogeler: &Vector<Arc<TimelineItem>>) -> usize {
     ogeler
         .iter()
@@ -740,12 +859,7 @@ pub(crate) fn gorunur_sayisi(ogeler: &Vector<Arc<TimelineItem>>) -> usize {
 
 async fn bilgi_kur(room: &Room) -> OdaBilgisi {
     let ad = oda_adi(room);
-    // Run `is_direct` and 1:1 partner lookup concurrently so opening a room never waits sequentially on both store reads.
-    // Oda açılışında iki depo okumasını art arda beklememek için `is_direct` ile 1:1 karşı üye sorgusunu eşzamanlı çalıştır.
-    let (dm, karsi_kullanici) = tokio::join!(
-        async { room.is_direct().await.unwrap_or(false) },
-        crate::matrix::odalar::karsi_kullanici(room),
-    );
+    let dm = crate::matrix::odalar::dm_mi(room).await;
     let avatar_mxc = crate::matrix::odalar::avatar_mxc(room, dm).await;
     OdaBilgisi {
         id: room.room_id().to_string(),
@@ -754,7 +868,8 @@ async fn bilgi_kur(room: &Room) -> OdaBilgisi {
         sifreli: room.encryption_state().is_encrypted(),
         uye_sayisi: room.joined_members_count(),
         avatar_mxc,
-        karsi_kullanici,
+        dm,
+        karsi_kullanici: if dm { crate::matrix::odalar::dm_kisisi(room).await } else { None },
     }
 }
 
@@ -793,274 +908,52 @@ pub async fn ac(app: AppHandle, durum: &AppState, client: &Client, oda_id: &str)
     if room.is_space() {
         return Err(Hata::OdaTuru);
     }
-    // Subscribe the open room in sliding sync so it gets a deeper timeline than the room-list's limit of 1.
-    // Spawned so opening never waits on or fails from it; the lock is dropped before spawning.
-    // Açık odayı sliding sync'te abone et ki oda listesinin 1 olan zaman çizelgesi sınırından kurtulsun.
-    // Oda açılışını geciktirmemesi ve bozmaması için ayrı görevde çalışır; kilit başlatmadan önce bırakılır.
-    let esitleme = durum.oturum.read().await.as_ref().and_then(|o| o.esitleme.clone());
-    if let Some(servis) = esitleme {
-        let id_abone = id.clone();
+    // Opening is reading: the "unread" I put there myself goes, even when there is nothing new to send a receipt for.
+    // Açmak okumaktır: kendi koyduğum "okunmadı" gider; okundu bilgisi yollanacak yeni bir şey olmasa da.
+    if room.is_marked_unread() {
+        let oda = room.clone();
         tokio::spawn(async move {
-            servis.room_list_service().set_room_subscriptions(&[&*id_abone]).await;
+            if let Err(e) = oda.set_unread_flag(false).await {
+                warn!("okunmadı işareti kaldırılamadı: {e}");
+            }
         });
     }
+    crate::matrix::onyukle::acildi(&app, &id);
 
     // The lock is not held while a cold timeline is built: another room must be able to open meanwhile.
     // Soğuk çizelge kurulurken kilit tutulmaz: bu arada başka bir oda açılabilmeli.
     let onceki = durum.zamanlar.lock().await.remove(&id);
     let hazir = match onceki {
         Some(o) => {
-            o.gorev.abort();
-            Some(o.zaman)
+            o.birak();
+            Some(o.canli.zaman)
         }
         None => crate::matrix::onyukle::al(&id),
     };
-    #[cfg(debug_assertions)]
-    let sicakti = hazir.is_some();
-    // Build header info and cold timeline in parallel instead of waiting on header store reads before starting the timeline.
-    // Çizelgeyi başlatmadan önce başlık depo okumalarını beklemek yerine başlık bilgisi ile soğuk çizelgeyi eşzamanlı kur.
-    let (bilgi, zaman_sonuc) = match hazir {
-        Some(z) => (bilgi_kur(&room).await, Ok(z)),
-        None => {
-            let (b, z) = tokio::join!(bilgi_kur(&room), async { room.timeline().await.map(Arc::new) });
-            (b, z)
-        }
-    };
-    let zaman = zaman_sonuc?;
-    let (baslangic, mut akis) = zaman.subscribe().await;
-    #[cfg(debug_assertions)]
-    tracing::debug!(
-        "hız: oda {} çizelge hazır (sıcak: {}, {} ham öğe) {} ms",
-        oda_id,
-        sicakti,
-        baslangic.len(),
-        acilis_bas.elapsed().as_millis()
-    );
-    // Typing notifications for ALL rooms (including this open one) are emitted once from `matrix::yazanlar`
-    // so there is no duplicate per-room subscription here.
-    // TÜM odaların (bu açık oda dahil) yazıyor bildirimleri `matrix::yazanlar`'dan tek kez yayınlanır;
-    // burada oda başına çift abonelik kurulmaz.
-    let kilit = Arc::new(tokio::sync::Mutex::new(()));
-    let yayin_duraklat = Arc::new(AtomicBool::new(false));
-    let (yayin_iste, mut yayin_rx) = mpsc::unbounded_channel::<YayinIstegi>();
-    let (app2, zaman2, room2, kilit2, duraklat2) = (
-        app.clone(),
-        zaman.clone(),
-        room.clone(),
-        kilit.clone(),
-        yayin_duraklat.clone(),
-    );
-    let gorev = tokio::spawn(async move {
-        let mut yayin_kapali = false;
-        let mut istenen_yanitlar: HashSet<String> = HashSet::new();
-        let mut yayin_durumu = YayinDurumu::default();
-        let mut liste = baslangic;
-        yayinla_durumlu(&app2, &room2, &liste, false, &mut yayin_durumu, true).await;
-        eksik_yanitlari_iste(&zaman2, &liste, &mut istenen_yanitlar);
-        // Load one deeper page of history up front based on VISIBLE items (not raw membership/state noise) so a fresh room
-        // opens with a comfortable scroll-up buffer.
-        // Yeni açılan oda rahat bir yukarı kaydırma tamponuyla başlasın diye GÖRÜNÜR öğe sayısına göre (ham üyelik/durum
-        // gürültüsü değil) en baştan büyük bir sayfa geçmiş yükle.
-        if gorunur_sayisi(&liste) < ILK_HEDEF {
-            let _kilit = kilit2.lock().await;
-            let ilk_len = liste.len();
-            match zaman2.paginate_backwards(ILK_SAYFA_BOYU).await {
-                Ok(basa) => {
-                    while let Some(Some(farklar)) = akis.next().now_or_never() {
-                        for f in farklar {
-                            f.apply(&mut liste);
-                        }
-                    }
-                    if basa || liste.len() != ilk_len {
-                        yayinla_durumlu(&app2, &room2, &liste, basa, &mut yayin_durumu, false).await;
-                        eksik_yanitlari_iste(&zaman2, &liste, &mut istenen_yanitlar);
-                    }
-                }
-                Err(e) => warn!("ilk geri sayfalama başarısız: {e}"),
-            }
-        }
-        let uyandir = app2.state::<AppState>().arama_degisti.clone();
-        loop {
-            let mut akis_kapandi = false;
-            tokio::select! {
-                farklar = akis.next() => {
-                    let Some(mut tum_farklar) = farklar else { break };
-                    // Drain any diff batches already queued so rapid bursts coalesce into a single IPC emit.
-                    // Kuyrukta bekleyen fark gruplarını boşalt ki hızlı dalgalar tek IPC yayınında birleşsin.
-                    while let Some(sonraki) = akis.next().now_or_never() {
-                        match sonraki {
-                            Some(ek) => tum_farklar.extend(ek),
-                            None => {
-                                akis_kapandi = true;
-                                break;
-                            }
-                        }
-                    }
-                    // Coalesce rapid decryption / sync bursts (e.g. 25 room keys arriving back-to-back) over 25 ms into one emit,
-                    // but never delay our own sent message local echo.
-                    // Hızlı şifre çözme / eşitleme dalgalarını (ör. art arda çözülen 25 mesaj) 25 ms içinde tek yayında birleştir,
-                    // ama kendi gönderdiğimiz mesajın yerel yankısını hiç geciktirme.
-                    if !duraklat2.load(Ordering::SeqCst) && !akis_kapandi && !yerel_yanki_var_mi(&tum_farklar) {
-                        let bitis = tokio::time::Instant::now() + Duration::from_millis(25);
-                        loop {
-                            let kalan = bitis.saturating_duration_since(tokio::time::Instant::now());
-                            if kalan.is_zero() {
-                                break;
-                            }
-                            match tokio::time::timeout(kalan, akis.next()).await {
-                                Ok(Some(ek)) => {
-                                    let acil = yerel_yanki_var_mi(&ek);
-                                    tum_farklar.extend(ek);
-                                    if acil {
-                                        break;
-                                    }
-                                }
-                                Ok(None) => {
-                                    akis_kapandi = true;
-                                    break;
-                                }
-                                Err(_) => break,
-                            }
-                        }
-                    }
-                    let sifirlandi = tum_farklar.iter().any(|f| matches!(f, VectorDiff::Clear | VectorDiff::Reset { .. }));
-                    let (eski_idler, en_eski) = if sifirlandi {
-                        yayin_durumu.yetki = None;
-                        let mut idler: HashSet<OwnedEventId> = HashSet::new();
-                        let mut ilk: Option<OwnedEventId> = None;
-                        for o in liste.iter() {
-                            if let Some(eid) = o.as_event().and_then(|e| e.event_id()) {
-                                let eid = eid.to_owned();
-                                if ilk.is_none() {
-                                    ilk = Some(eid.clone());
-                                }
-                                idler.insert(eid);
-                            }
-                        }
-                        (idler, ilk)
-                    } else {
-                        (HashSet::new(), None)
-                    };
-                    for f in tum_farklar {
-                        f.apply(&mut liste);
-                    }
-                    // When sliding sync drops a loaded timeline back to a tiny tail (Clear/Reset), refill up to the
-                    // previous oldest event before publishing so the UI keeps its old list until restored.
-                    // Skip while an external pagination holds the lock (`try_lock`) so we can never deadlock.
-                    // Sliding sync yüklü çizelgeyi küçük bir kuyruğa düşürünce (Clear/Reset), yayınlamadan önce
-                    // önceki en eski olaya dek yeniden doldur ki arayüz geri yüklenene dek eski listeyi korusun.
-                    // Dış sayfalama kilidi tutuyorken (`try_lock`) atla; kilitlenme olmasın.
-                    if !duraklat2.load(Ordering::SeqCst) {
-                        if let Some(eski_id) = en_eski.filter(|_| eski_idler.len() > 20) {
-                            if !olay_var_mi(&liste, &eski_id) {
-                                if let Ok(_kilit) = kilit2.try_lock() {
-                                    let bas = Instant::now();
-                                    let mut basa_ulasildi = false;
-                                    let mut akis_bitti = akis_kapandi;
-                                    for _ in 0..20 {
-                                        if akis_bitti || olay_var_mi(&liste, &eski_id) || bas.elapsed() >= Duration::from_secs(10) {
-                                            break;
-                                        }
-                                        match zaman2.paginate_backwards(50).await {
-                                            Ok(basa) => {
-                                                while let Ok(sonraki) = tokio::time::timeout(Duration::from_millis(150), akis.next()).await {
-                                                    match sonraki {
-                                                        Some(yeni_farklar) => {
-                                                            for f in yeni_farklar {
-                                                                f.apply(&mut liste);
-                                                            }
-                                                        }
-                                                        None => {
-                                                            akis_bitti = true;
-                                                            break;
-                                                        }
-                                                    }
-                                                }
-                                                if akis_bitti {
-                                                    break;
-                                                }
-                                                if basa {
-                                                    basa_ulasildi = true;
-                                                    break;
-                                                }
-                                            }
-                                            Err(e) => {
-                                                warn!("sıfırlama sonrası yeniden doldurma başarısız: {e}");
-                                                break;
-                                            }
-                                        }
-                                    }
-                                    if akis_bitti {
-                                        break;
-                                    }
-                                    yayinla_durumlu(&app2, &room2, &liste, basa_ulasildi, &mut yayin_durumu, false).await;
-                                    eksik_yanitlari_iste(&zaman2, &liste, &mut istenen_yanitlar);
-                                    continue;
-                                }
-                            }
-                        }
-                    }
-                    // Suppress intermediate publishes while `geri_sayfala` / `olaya_git` is running; it requests one final publish.
-                    // `geri_sayfala` / `olaya_git` çalışırken ara yayınları bastır; sonunda tek bir birleşik yayın ister.
-                    if duraklat2.load(Ordering::SeqCst) {
-                        if akis_kapandi {
-                            break;
-                        }
-                        continue;
-                    }
-                }
-                // Explicit single-publish request from `geri_sayfala`, `olaya_git`, or `yeniden_yayinla`.
-                // `geri_sayfala`, `olaya_git` ya da `yeniden_yayinla`'dan gelen tekil açık yayın isteği.
-                istek = yayin_rx.recv(), if !yayin_kapali => {
-                    match istek {
-                        Some((basa, bitti)) => {
-                            while let Some(sonraki) = akis.next().now_or_never() {
-                                match sonraki {
-                                    Some(ek) => {
-                                        for f in ek {
-                                            f.apply(&mut liste);
-                                        }
-                                    }
-                                    None => {
-                                        akis_kapandi = true;
-                                        break;
-                                    }
-                                }
-                            }
-                            yayin_durumu.yetki = None;
-                            yayinla_durumlu(&app2, &room2, &liste, basa, &mut yayin_durumu, false).await;
-                            eksik_yanitlari_iste(&zaman2, &liste, &mut istenen_yanitlar);
-                            let _ = bitti.send(());
-                            if akis_kapandi {
-                                break;
-                            }
-                        }
-                        None => yayin_kapali = true,
-                    }
-                    continue;
-                }
-                // A call outcome arrived: re-map so the call line updates. · Arama sonucu geldi: satır güncellensin diye yeniden eşle.
-                _ = uyandir.notified() => {
-                    yayin_durumu.arama_surum += 1;
-                }
-            }
-            yayinla_durumlu(&app2, &room2, &liste, false, &mut yayin_durumu, false).await;
-            eksik_yanitlari_iste(&zaman2, &liste, &mut istenen_yanitlar);
-            if akis_kapandi {
-                break;
-            }
-        }
+    // Header and messages side by side · Başlık ve mesajlar yan yana
+    let (bilgi, zaman) = tokio::join!(bilgi_kur(&room), async {
+        let z = match hazir {
+            Some(z) => z,
+            None => Arc::new(room.timeline().await?),
+        };
+        yereldekileri_ac(&z).await;
+        Ok::<_, matrix_sdk_ui::timeline::Error>(z)
     });
+    // Typing notifications of all rooms come from `matrix::yazanlar`. · Bütün odaların yazıyor bildirimleri `matrix::yazanlar`dan gelir.
+    let canli = yayina_al(&app, zaman?, None).await;
+    #[cfg(debug_assertions)]
+    tracing::debug!("hız: oda {} açıldı {} ms", oda_id, acilis_bas.elapsed().as_millis());
+
     // Abort and discard if the session closed or switched while `room.timeline()` was running.
     // `room.timeline()` sürerken oturum kapandıysa ya da hesap değiştiyse görevi durdur ve bırak.
     let ayni_oturum = durum.oturum.read().await.as_ref().is_some_and(|o| o.client.user_id() == client.user_id());
     if !ayni_oturum {
-        gorev.abort();
+        canli.birak();
         return Err(Hata::OturumYok);
     }
-    if let Some(o) = durum.zamanlar.lock().await.insert(id, AcikZaman { zaman, gorev, kilit, yayin_duraklat, yayin_iste }) {
+    if let Some(o) = durum.zamanlar.lock().await.insert(id, AcikZaman { canli, eski_yer: None, gidis: yeni_gidis() }) {
         // The same room was opened twice at once: the newer one wins. · Aynı oda aynı anda iki kez açıldı: yenisi kalır.
-        o.gorev.abort();
+        o.birak();
     }
     Ok(bilgi)
 }
@@ -1069,8 +962,8 @@ pub async fn kapat(durum: &AppState, oda_id: &str) -> Sonuc<()> {
     let id = RoomId::parse(oda_id)?;
     let kapanan = durum.zamanlar.lock().await.remove(&id);
     if let Some(a) = kapanan {
-        a.gorev.abort();
-        crate::matrix::onyukle::geri_koy(id, a.zaman).await;
+        a.birak();
+        crate::matrix::onyukle::geri_koy(id, a.canli.zaman).await;
     }
     Ok(())
 }
@@ -1079,129 +972,362 @@ pub async fn kapat(durum: &AppState, oda_id: &str) -> Sonuc<()> {
 pub async fn hepsini_kapat(durum: &AppState) {
     crate::matrix::onyukle::bosalt();
     for (_, a) in durum.zamanlar.lock().await.drain() {
-        a.gorev.abort();
+        a.birak();
     }
 }
 
-/// Clones the open room's timeline handles, releasing the map lock before any await on the pagination lock.
-/// Açık odanın çizelge tutamaçlarını kopyalar; sayfalama kilidini beklemeden önce harita kilidini bırakır.
-async fn zaman_kaydi_bul(
-    durum: &AppState,
-    oda_id: &str,
-) -> Sonuc<(Arc<matrix_sdk_ui::Timeline>, Arc<tokio::sync::Mutex<()>>, Arc<AtomicBool>, mpsc::UnboundedSender<YayinIstegi>)> {
-    let id = RoomId::parse(oda_id)?;
-    durum
-        .zamanlar
-        .lock()
-        .await
-        .get(&id)
-        .map(|a| (a.zaman.clone(), a.kilit.clone(), a.yayin_duraklat.clone(), a.yayin_iste.clone()))
-        .ok_or(Hata::OdaBulunamadi)
-}
+// ---- Publishing · Yayınlama ----
 
-async fn zaman_bul(durum: &AppState, oda_id: &str) -> Sonuc<Arc<matrix_sdk_ui::Timeline>> {
-    zaman_kaydi_bul(durum, oda_id).await.map(|(z, _, _, _)| z)
-}
-
-/// Asks the single publisher task to drain diffs and emit once, waiting until the emit completes.
-/// Tek yayıncı görevden farkları boşaltıp bir kez yayınlamasını ister ve yayın bitene dek bekler.
-async fn yayin_istegi_gonder(
-    app: &AppHandle,
-    zaman: &Arc<matrix_sdk_ui::Timeline>,
-    yayin_iste: &mpsc::UnboundedSender<YayinIstegi>,
-    basa: bool,
-) {
-    let (tx, rx) = oneshot::channel();
-    if yayin_iste.send((basa, tx)).is_ok() && rx.await.is_ok() {
-        return;
+/// The SDK holds more in memory than it shows (the newest 20 items at first): the rest is one call away, but that call goes to the server when it
+/// asks for more than is hidden. So it asks for exactly what is there.
+/// SDK bellekte gösterdiğinden (başta en yeni 20 öğe) fazlasını tutar: kalanı bir çağrı uzakta, ama gizliden fazlasını isteyen çağrı sunucuya
+/// gider. Bu yüzden tam olan kadarı istenir.
+pub(crate) async fn yereldekileri_ac(zaman: &matrix_sdk_ui::Timeline) {
+    let (gorunen, _) = zaman.subscribe().await;
+    let gizli = zaman.items().await.len().saturating_sub(gorunen.len());
+    let adet = gizli.min(ILK_LISTE.saturating_sub(gorunen.len()));
+    if adet > 0 {
+        // Should the list shrink right now, opening must still not wait for the server. · Liste tam şu an küçülse de açılış sunucuyu beklememeli.
+        let _ = tokio::time::timeout(Duration::from_millis(250), zaman.paginate_backwards(adet as u16)).await;
     }
-    // Fallback if the diff task already exited · Fark görevi zaten çıktıysa yedek
-    let ogeler = zaman.items().await;
-    yayinla(app, zaman.room(), &ogeler, basa, None).await;
 }
 
-/// Loads older messages (`Timeline::paginate_backwards` reads from the room's local event cache first, then hits the network).
-/// Intermediate diff publishes are paused so the UI receives one coalesced list update right before this command resolves.
-/// Eski mesajları yükler (`Timeline::paginate_backwards` önce odanın yerel olay önbelleğinden okur, sonra ağa çıkar).
-/// Ara fark yayınları duraklatılır; böylece arayüz bu komut dönmeden hemen önce tek birleşik liste güncellemesi alır.
-pub async fn geri_sayfala(app: AppHandle, durum: &AppState, oda_id: &str) -> Sonuc<()> {
-    let (zaman, kilit, duraklat, yayin_iste) = zaman_kaydi_bul(durum, oda_id).await?;
-    let _kilit = kilit.lock().await;
-    let _durak = YayinDuraklat::baslat(&duraklat);
-    let bas = Instant::now();
-    let onceki_gorunur = gorunur_sayisi(&zaman.items().await);
-    let mut onceki_adim = onceki_gorunur;
+/// Starts publishing a timeline: the whole list at once, then what changes. · Bir çizelgeyi yayınlamaya başlar: önce hemen bütün liste, sonra değişen.
+async fn yayina_al(app: &AppHandle, zaman: Arc<matrix_sdk_ui::Timeline>, odak: Option<String>) -> ZamanYeri {
+    let (liste, akis) = zaman.subscribe().await;
+    let (yayin_iste, istekler) = mpsc::unbounded_channel();
+    let sessiz = Arc::new(std::sync::Mutex::new(false));
+    let gorev = tokio::spawn(yayin_dongusu(app.clone(), zaman.clone(), odak.clone(), sessiz.clone(), liste, akis, istekler)).abort_handle();
+    ZamanYeri { zaman, odak, gorev, kilit: Arc::new(tokio::sync::Mutex::new(())), yayin_iste, sessiz }
+}
+
+/// Applies one batch. True = it brings a message I am sending: that must not wait for anything.
+/// Bir grubu uygular. true = yollamakta olduğum bir mesajı getiriyor: o hiçbir şeyi beklememeli.
+fn uygula(farklar: Farklar, liste: &mut Vector<Arc<TimelineItem>>, durum: &mut YayinDurumu) -> bool {
+    // A state event or a list that starts over may have changed what I am allowed to do. · Durum olayı ya da baştan başlayan liste, neye yetkim olduğunu değiştirmiş olabilir.
+    if durum_olayi_var_mi(&farklar) || farklar.iter().any(|f| matches!(f, VectorDiff::Clear | VectorDiff::Reset { .. })) {
+        durum.yetki = None;
+    }
+    let acil = yerel_yanki_var_mi(&farklar);
+    for f in farklar {
+        f.apply(liste);
+    }
+    acil
+}
+
+async fn yayin_dongusu<S>(
+    app: AppHandle,
+    zaman: Arc<matrix_sdk_ui::Timeline>,
+    odak: Option<String>,
+    sessiz: Arc<std::sync::Mutex<bool>>,
+    mut liste: Vector<Arc<TimelineItem>>,
+    mut akis: S,
+    mut istekler: mpsc::UnboundedReceiver<YayinIstegi>,
+) where
+    S: Stream<Item = Farklar> + Unpin + Send + 'static,
+{
+    let room = zaman.room().clone();
+    let uyandir = app.state::<AppState>().arama_degisti.clone();
+    let mut istenen_yanitlar: HashSet<String> = HashSet::new();
+    let mut durum = YayinDurumu { odak, ..Default::default() };
+    let mut tam = true;
     let mut basa = false;
-    for _ in 0..BOS_SAYFA_DENEME {
-        // Keep the first backward history request large so scrolling up stays well ahead of the skeleton.
-        // İlk geri geçmiş isteğini büyük tut ki yukarı kaydırma iskeletin epey önünde kalsın.
-        let boy = if onceki_gorunur < ILK_HEDEF * 2 { ILK_SAYFA_BOYU } else { SAYFA_BOYU };
-        basa = zaman.paginate_backwards(boy).await?;
-        if basa {
+    let mut bitenler: Vec<oneshot::Sender<()>> = Vec::new();
+    let mut akis_kapandi = false;
+    loop {
+        // Asked for before publishing: an outcome that arrives meanwhile is not missed. · Yayından önce istenir: bu arada gelen sonuç kaçmaz.
+        let arama_haberi = uyandir.notified();
+        yayinla_durumlu(&app, &room, &liste, basa, &mut durum, tam, &sessiz).await;
+        eksik_yanitlari_iste(&zaman, &liste, &mut istenen_yanitlar);
+        for b in bitenler.drain(..) {
+            let _ = b.send(());
+        }
+        if akis_kapandi {
             break;
         }
-        // The event cache hands the page to the timeline on its own task, so the items may grow a moment after the call
-        // returns: wait briefly for them instead of fetching more pages that were not needed.
-        // Olay önbelleği sayfayı çizelgeye kendi görevinde verir; öğeler çağrı döndükten biraz sonra artabilir: gereksiz yeni
-        // sayfalar çekmek yerine kısa bir süre onları bekle.
-        let mut guncel = onceki_adim;
-        for _ in 0..12 {
-            guncel = gorunur_sayisi(&zaman.items().await);
-            if guncel > onceki_adim {
-                break;
+        tam = false;
+        // The live timeline has an item for the start of the room; an old place is told once, so it is remembered there.
+        // Canlı çizelgede odanın başı için bir öğe vardır; eski yere bir kez söylenir, orada hatırlanır.
+        basa = basa && durum.odak.is_some();
+        tokio::select! {
+            farklar = akis.next() => {
+                let Some(farklar) = farklar else { break };
+                let mut acil = uygula(farklar, &mut liste, &mut durum);
+                // Bursts (25 room keys arriving one after another) become one update; my own message never waits.
+                // Art arda gelenler (peş peşe 25 oda anahtarı) tek güncelleme olur; kendi mesajım hiç beklemez.
+                let bas = tokio::time::Instant::now();
+                while !acil {
+                    // An emptied list is about to be filled again (a gap in the sync): do not show it empty. · Boşalan liste yeniden dolmak üzeredir (eşitlemede boşluk): boş gösterme.
+                    let sure = Duration::from_millis(if liste.is_empty() { 150 } else { 25 });
+                    match tokio::time::timeout_at(bas + sure, akis.next()).await {
+                        Ok(Some(farklar)) => acil = uygula(farklar, &mut liste, &mut durum),
+                        Ok(None) => {
+                            akis_kapandi = true;
+                            break;
+                        }
+                        Err(_) => break,
+                    }
+                }
             }
-            tokio::time::sleep(Duration::from_millis(25)).await;
+            istek = istekler.recv() => {
+                let Some(ilk) = istek else { break };
+                // What is already waiting goes out with it. · Zaten bekleyen de onunla gider.
+                while let Some(sonraki) = akis.next().now_or_never() {
+                    match sonraki {
+                        Some(farklar) => {
+                            uygula(farklar, &mut liste, &mut durum);
+                        }
+                        None => {
+                            akis_kapandi = true;
+                            break;
+                        }
+                    }
+                }
+                let mut istek = Some(ilk);
+                while let Some(i) = istek {
+                    basa |= i.basa;
+                    tam |= i.tam;
+                    bitenler.push(i.bitti);
+                    istek = istekler.try_recv().ok();
+                }
+                durum.yetki = None;
+            }
+            // A call outcome arrived: re-map so the call line updates. · Arama sonucu geldi: satır güncellensin diye yeniden eşle.
+            _ = arama_haberi => durum.arama_surum += 1,
         }
-        onceki_adim = guncel;
-        if guncel.saturating_sub(onceki_gorunur) >= MIN_YENI_GORUNUR || bas.elapsed() >= Duration::from_secs(4) {
+    }
+}
+
+/// Has the place publish now and waits until it did; a place that was left simply does not answer.
+/// Yere şimdi yayınlatır ve bitmesini bekler; bırakılmış bir yer yalnızca yanıt vermez.
+async fn yayinlat(yer: &ZamanYeri, basa: bool, tam: bool) {
+    let (bitti, bekle) = oneshot::channel();
+    if yer.yayin_iste.send(YayinIstegi { basa, tam, bitti }).is_ok() {
+        let _ = bekle.await;
+    }
+}
+
+// ---- Places of the open room · Açık odanın yerleri ----
+
+async fn gosterilen_yer(durum: &AppState, oda_id: &str) -> Sonuc<ZamanYeri> {
+    let id = RoomId::parse(oda_id)?;
+    durum.zamanlar.lock().await.get(&id).map(|a| a.gosterilen().clone()).ok_or(Hata::OdaBulunamadi)
+}
+
+/// The timeline the UI shows now. · Arayüzün şu an gösterdiği çizelge.
+pub async fn gosterilen_zaman(durum: &AppState, oda_id: &str) -> Sonuc<Arc<matrix_sdk_ui::Timeline>> {
+    gosterilen_yer(durum, oda_id).await.map(|y| y.zaman)
+}
+
+/// The timeline of the newest messages, whatever is shown. · Ne gösterilirse gösterilsin en yeni mesajların çizelgesi.
+pub async fn canli_zaman(durum: &AppState, oda_id: &str) -> Sonuc<Arc<matrix_sdk_ui::Timeline>> {
+    let id = RoomId::parse(oda_id)?;
+    durum.zamanlar.lock().await.get(&id).map(|a| a.canli.zaman.clone()).ok_or(Hata::OdaBulunamadi)
+}
+
+/// For what I send: it goes to the end of the room, so an old place is left first. · Yolladıklarım için: odanın sonuna gider, o yüzden önce eski yerden ayrılınır.
+pub async fn gonderim_zamani(durum: &AppState, oda_id: &str) -> Sonuc<Arc<matrix_sdk_ui::Timeline>> {
+    if gosterilen_yer(durum, oda_id).await?.odak.is_some() {
+        canliya_gec(durum, oda_id, None).await?;
+    }
+    canli_zaman(durum, oda_id).await
+}
+
+/// A timeline that has this message. The UI may still show one that the backend let go of after a gap, or that it only remembers; then a small
+/// one is built around it. · Bu mesajı içeren bir çizelge. Arayüz, arka ucun boşluktan sonra bıraktığı ya da kendisinin yalnızca hatırladığı bir
+/// mesajı hâlâ gösteriyor olabilir; o zaman çevresinde küçük bir tane kurulur.
+pub async fn olayin_zamani(durum: &AppState, oda_id: &str, olay: &EventId) -> Sonuc<Arc<matrix_sdk_ui::Timeline>> {
+    let canli = canli_zaman(durum, oda_id).await?;
+    for z in [gosterilen_zaman(durum, oda_id).await?, canli.clone()] {
+        if z.item_by_event_id(olay).await.is_some() {
+            return Ok(z);
+        }
+    }
+    Ok(Arc::new(yer_kur(canli.room(), olay, 1).await?))
+}
+
+/// A timeline of the messages around an old one: a single request, however far back it is.
+/// Eski bir mesajın çevresindeki mesajların çizelgesi: ne kadar geride olursa olsun tek istek.
+async fn yer_kur(room: &Room, olay: &EventId, cevre: u16) -> Result<matrix_sdk_ui::Timeline, matrix_sdk_ui::timeline::Error> {
+    room.timeline_builder()
+        .with_internal_id_prefix("o".to_owned())
+        .with_focus(TimelineFocus::Event {
+            target: olay.to_owned(),
+            num_context_events: cevre,
+            thread_mode: TimelineEventFocusThreadMode::Automatic { hide_threaded_events: false },
+        })
+        .build()
+        .await
+}
+
+/// Did the server say that there is no such message (or that I may not see it)? · Sunucu böyle bir mesaj olmadığını (ya da göremeyeceğimi) mi söyledi?
+fn olay_yok_mu(e: &matrix_sdk_ui::timeline::Error) -> bool {
+    use matrix_sdk::{event_cache::EventCacheError, paginators::PaginatorError, ruma::api::error::ErrorKind};
+    use matrix_sdk_ui::timeline::{Error, PaginationError};
+    let sebep = match e {
+        Error::EventCacheError(EventCacheError::InitialPaginationError(s)) => s,
+        Error::PaginationError(PaginationError::Pagination(s)) => s,
+        _ => return false,
+    };
+    match sebep {
+        PaginatorError::EventNotFound(_) => true,
+        PaginatorError::SdkError(h) => matches!(h.client_api_error_kind(), Some(ErrorKind::NotFound | ErrorKind::Forbidden)),
+        _ => false,
+    }
+}
+
+/// Messages a subscriber sees now (`items()` also counts the hidden ones). · Abonenin şu an gördüğü mesajlar (`items()` gizlileri de sayar).
+pub(crate) async fn gorunen_sayisi(zaman: &matrix_sdk_ui::Timeline) -> usize {
+    let (gorunen, _) = zaman.subscribe().await;
+    gorunur_sayisi(&gorunen)
+}
+
+/// The event cache hands a page to the timeline on a task of its own, so its messages may come a moment after the call returned.
+/// Olay önbelleği sayfayı çizelgeye kendi görevinde verir; mesajlar çağrı döndükten bir an sonra gelebilir.
+pub(crate) async fn artisi_bekle(zaman: &matrix_sdk_ui::Timeline, once: usize) -> usize {
+    for _ in 0..12 {
+        let simdi = gorunen_sayisi(zaman).await;
+        if simdi > once {
+            return simdi;
+        }
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+    once
+}
+
+/// Loads `adet` older messages into the shown place: from this device as far as it goes, then from the server. They reach the UI as they come.
+/// Gösterilen yere `adet` eski mesaj yükler: önce bu cihazdan, yetmezse sunucudan. Arayüze geldikçe ulaşırlar.
+pub async fn geri_sayfala(durum: &AppState, oda_id: &str, adet: u16) -> Sonuc<()> {
+    let yer = gosterilen_yer(durum, oda_id).await?;
+    let _kilit = yer.kilit.lock().await;
+    let adet = adet.clamp(1, 250);
+    let bas = Instant::now();
+    let ilk = gorunen_sayisi(&yer.zaman).await;
+    let mut simdi = ilk;
+    let mut basa = false;
+    // A page can hold nothing to show (reactions, joins): then the next one follows at once.
+    // Bir sayfada gösterilecek hiçbir şey olmayabilir (tepkiler, katılmalar): o zaman hemen sonraki gelir.
+    for _ in 0..BOS_SAYFA_DENEME {
+        basa = yer.zaman.paginate_backwards(adet).await?;
+        // The first messages of the room, too, may come a moment after "that was the start". · Odanın ilk mesajları da "başı buydu"dan bir an sonra gelebilir.
+        simdi = artisi_bekle(&yer.zaman, simdi).await;
+        if basa || simdi.saturating_sub(ilk) >= MIN_YENI_GORUNUR.min(adet as usize) || bas.elapsed() >= Duration::from_secs(4) {
             break;
         }
     }
-    yayin_istegi_gonder(&app, &zaman, &yayin_iste, basa).await;
-    drop(_durak);
+    yayinlat(&yer, basa, false).await;
     Ok(())
 }
 
-/// How many backward pages `olaya_git` may load while looking for an event, and how many events per page.
-/// `olaya_git`in bir olayı ararken yükleyebileceği geri sayfa sayısı ve sayfa başına olay sayısı.
-const OLAYA_GIT_SAYFA: usize = 60;
-const OLAYA_GIT_SAYFA_BOYU: u16 = 50;
+/// In an old place: the messages after it. Once they reach what the live timeline has, the room shows that again.
+/// Eski bir yerdeyken: sonraki mesajlar. Canlı çizelgede olana ulaşınca oda yeniden onu gösterir.
+pub async fn ileri_sayfala(durum: &AppState, oda_id: &str) -> Sonuc<()> {
+    let yer = gosterilen_yer(durum, oda_id).await?;
+    if yer.odak.is_none() {
+        return Ok(());
+    }
+    let _kilit = yer.kilit.lock().await;
+    let once = gorunen_sayisi(&yer.zaman).await;
+    let sona = yer.zaman.paginate_forwards(YER_SAYFA).await?;
+    if !sona {
+        artisi_bekle(&yer.zaman, once).await;
+    }
+    let ogeler = yer.zaman.items().await;
+    let son = ogeler.iter().rev().find_map(|o| o.as_event().and_then(|e| e.event_id()).map(|e| e.to_owned()));
+    let canli = canli_zaman(durum, oda_id).await?;
+    let bulustu = match son {
+        Some(olay) => canlida_ac(&canli, &olay).await?,
+        None => false,
+    };
+    // First these messages, then the live list: the two overlap, so the reader's place does not move. · Önce bu mesajlar, sonra canlı liste: ikisi örtüşür, okuyanın yeri oynamaz.
+    yayinlat(&yer, false, false).await;
+    if sona || bulustu {
+        canliya_gec(durum, oda_id, Some(&yer)).await?;
+    }
+    Ok(())
+}
 
-/// Makes sure the live timeline contains `olay_id` (message search "jump to result"): paginates backwards until the event
-/// shows up, the start of the room is reached, or the page limit is hit. Returns whether the event is now in the timeline.
-/// Chosen over a focused timeline (`TimelineFocus::Event`) because the UI, the diff task and every command here assume ONE
-/// live timeline per room; a second, temporary timeline would have touched all of them.
-/// Canlı zaman çizelgesinin `olay_id`yi içerdiğinden emin olur (mesaj araması "sonuca atla"): olay görünene, odanın başına
-/// ulaşılana ya da sayfa sınırına varılana dek geriye sayfalar. Olay artık çizelgede mi, onu döndürür.
-/// Odaklı zaman çizelgesi (`TimelineFocus::Event`) yerine seçildi: arayüz, fark görevi ve buradaki her komut oda başına TEK
-/// canlı çizelge varsayar; ikinci geçici çizelge hepsine dokunmayı gerektirirdi.
+/// Leaves the old place: the live timeline, which stayed current in silence, sends its whole list. `yalniz` = only if that place is still shown.
+/// Eski yerden ayrılır: sessizce güncel kalan canlı çizelge bütün listesini yollar. `yalniz` = yalnızca o yer hâlâ gösteriliyorsa.
+async fn canliya_gec(durum: &AppState, oda_id: &str, yalniz: Option<&ZamanYeri>) -> Sonuc<()> {
+    let id = RoomId::parse(oda_id)?;
+    let canli = {
+        let mut acik = durum.zamanlar.lock().await;
+        let a = acik.get_mut(&id).ok_or(Hata::OdaBulunamadi)?;
+        if let Some(y) = yalniz {
+            if !a.eski_yer.as_ref().is_some_and(|e| Arc::ptr_eq(&e.zaman, &y.zaman)) {
+                return Ok(());
+            }
+        }
+        a.gidis = yeni_gidis();
+        if let Some(e) = a.eski_yer.take() {
+            e.birak();
+        }
+        a.canli.sustur(false);
+        a.canli.clone()
+    };
+    yayinlat(&canli, false, true).await;
+    Ok(())
+}
+
+pub async fn canliya_don(durum: &AppState, oda_id: &str) -> Sonuc<()> {
+    canliya_gec(durum, oda_id, None).await
+}
+
+/// Is the message in the live timeline's memory? If it is hidden there, the list is opened down to it.
+/// Mesaj canlı çizelgenin belleğinde mi? Orada gizliyse liste ona dek açılır.
+async fn canlida_ac(zaman: &matrix_sdk_ui::Timeline, olay: &EventId) -> Sonuc<bool> {
+    let hepsi = zaman.items().await;
+    let Some(sira) = hepsi.iter().position(|o| o.as_event().and_then(|e| e.event_id()) == Some(olay)) else {
+        return Ok(false);
+    };
+    let (gorunen, _) = zaman.subscribe().await;
+    let gizli = hepsi.len().saturating_sub(gorunen.len());
+    if sira < gizli {
+        zaman.paginate_backwards((gizli - sira + YER_CEVRE as usize).min(gizli) as u16).await?;
+    }
+    Ok(true)
+}
+
+/// Makes the room show this message: in the live timeline if it is there, otherwise by opening its place in the history. False = no such message.
+/// It used to load every page in between, up to three thousand messages.
+/// Odanın bu mesajı göstermesini sağlar: canlı çizelgedeyse orada, değilse geçmişteki yerini açarak. false = böyle bir mesaj yok.
+/// Eskiden aradaki bütün sayfaları yüklerdi, üç bin mesaja kadar.
 pub async fn olaya_git(app: AppHandle, durum: &AppState, oda_id: &str, olay_id: &str) -> Sonuc<bool> {
-    let (zaman, kilit, duraklat, yayin_iste) = zaman_kaydi_bul(durum, oda_id).await?;
-    let _kilit = kilit.lock().await;
-    let _durak = YayinDuraklat::baslat(&duraklat);
-    let var_mi = |ogeler: &Vector<Arc<TimelineItem>>| ogeler.iter().any(|o| o.as_event().and_then(|e| e.event_id()).is_some_and(|e| e.as_str() == olay_id));
-    let mut basa = false;
-    let mut bulundu = false;
-    for _ in 0..OLAYA_GIT_SAYFA {
-        let ogeler = zaman.items().await;
-        if var_mi(&ogeler) {
-            bulundu = true;
-            break;
-        }
-        basa = zaman.paginate_backwards(OLAYA_GIT_SAYFA_BOYU).await?;
-        if basa {
-            let ogeler = zaman.items().await;
-            bulundu = var_mi(&ogeler);
-            break;
-        }
+    let id = RoomId::parse(oda_id)?;
+    let olay = EventId::parse(olay_id)?;
+    let (canli, gidis) = {
+        let mut acik = durum.zamanlar.lock().await;
+        let a = acik.get_mut(&id).ok_or(Hata::OdaBulunamadi)?;
+        a.gidis = yeni_gidis();
+        (a.canli.clone(), a.gidis)
+    };
+    if canlida_ac(&canli.zaman, &olay).await? {
+        canliya_gec(durum, oda_id, None).await?;
+        return Ok(true);
     }
-    if !bulundu && !basa {
-        let ogeler = zaman.items().await;
-        bulundu = var_mi(&ogeler);
+    let zaman = match yer_kur(canli.zaman.room(), &olay, YER_CEVRE).await {
+        Ok(z) => Arc::new(z),
+        Err(e) if olay_yok_mu(&e) => return Ok(false),
+        Err(e) => return Err(e.into()),
+    };
+    // Something that is never a row of its own (a reaction, an edit) cannot be shown. · Hiçbir zaman kendi satırı olmayan bir şey (tepki, düzenleme) gösterilemez.
+    if !olay_var_mi(&zaman.items().await, &olay) {
+        return Ok(false);
     }
-    yayin_istegi_gonder(&app, &zaman, &yayin_iste, basa).await;
-    drop(_durak);
-    Ok(bulundu)
+    let mut acik = durum.zamanlar.lock().await;
+    // Closed, returned or jumped elsewhere meanwhile: this answer is too late. · Bu arada kapandı, dönüldü ya da başka yere atlandı: bu yanıt geç kaldı.
+    let Some(a) = acik.get_mut(&id).filter(|a| a.gidis == gidis) else { return Ok(true) };
+    a.canli.sustur(true);
+    if let Some(e) = a.eski_yer.take() {
+        e.birak();
+    }
+    let yer = yayina_al(&app, zaman, Some(olay.to_string())).await;
+    a.eski_yer = Some(yer.clone());
+    drop(acik);
+    // Answered only when the list is out: the UI finds the message as soon as this returns. · Liste çıkınca yanıtlanır: bu döner dönmez arayüz mesajı bulur.
+    yayinlat(&yer, false, false).await;
+    Ok(true)
 }
 
 /// Builds a text message: with `html` it carries a `formatted_body` (`org.matrix.custom.html`), `metin` is the plain fallback.
@@ -1466,7 +1592,7 @@ pub async fn mesaj_gonder(durum: &AppState, istek: MesajGonderIstegi) -> Sonuc<(
     if metin.is_empty() {
         return Ok(());
     }
-    let zaman = zaman_bul(durum, &istek.oda_id).await?;
+    let zaman = gonderim_zamani(durum, &istek.oda_id).await?;
     let (html, mentions) = bahis_hazirla(zaman.room(), metin, istek.html.as_deref(), &istek.bahsedilenler, istek.oda_bahset).await?;
     match istek.yanit_olay_id.as_deref().filter(|y| !y.is_empty()) {
         Some(yanit) => {
@@ -1499,10 +1625,11 @@ pub async fn mesaj_duzenle(
 ) -> Sonuc<()> {
     let metin = metin.trim();
     if metin.is_empty() {
-        return Err(Hata::Diger("boş mesaj".into()));
+        return Err(Hata::Diger(sec("boş mesaj", "the message is empty").into()));
     }
-    let zaman = zaman_bul(durum, oda_id).await?;
-    let id = TimelineEventItemId::EventId(EventId::parse(olay_id)?);
+    let olay = EventId::parse(olay_id)?;
+    let zaman = olayin_zamani(durum, oda_id, &olay).await?;
+    let id = TimelineEventItemId::EventId(olay);
     let (sonuc_html, mentions) = bahis_hazirla(zaman.room(), metin, html, bahsedilenler, oda_bahset).await?;
     let mut icerik = metin_icerigi_iliskisiz(metin, sonuc_html.as_deref());
     // Always set `mentions` on edits (empty `Mentions::new()` when none remain) so removed mentions are cleared in `m.new_content`.
@@ -1514,30 +1641,25 @@ pub async fn mesaj_duzenle(
 
 /// Deletes (redacts) a message; the server decides whether my power level allows it. · Mesajı siler (redact); yetkimin yetip yetmediğine sunucu karar verir.
 pub async fn mesaj_sil(durum: &AppState, oda_id: &str, olay_id: &str) -> Sonuc<()> {
-    let zaman = zaman_bul(durum, oda_id).await?;
-    zaman.redact(&TimelineEventItemId::EventId(EventId::parse(olay_id)?), None).await?;
+    let olay = EventId::parse(olay_id)?;
+    let zaman = olayin_zamani(durum, oda_id, &olay).await?;
+    zaman.redact(&TimelineEventItemId::EventId(olay), None).await?;
     Ok(())
 }
 
 /// Adds my reaction, or removes it if I already reacted with the same key. Returns true when it was added.
 /// Tepkimi ekler; aynı anahtarla zaten tepki verdiysem kaldırır. Eklendiyse true döner.
 pub async fn tepki_degistir(durum: &AppState, oda_id: &str, olay_id: &str, anahtar: &str) -> Sonuc<bool> {
-    let zaman = zaman_bul(durum, oda_id).await?;
-    Ok(zaman.toggle_reaction(&TimelineEventItemId::EventId(EventId::parse(olay_id)?), anahtar).await?)
+    let olay = EventId::parse(olay_id)?;
+    let zaman = olayin_zamani(durum, oda_id, &olay).await?;
+    Ok(zaman.toggle_reaction(&TimelineEventItemId::EventId(olay), anahtar).await?)
 }
 
 /// Re-sends the current item list (after a state change the timeline does not report itself, e.g. pins).
 /// Geçerli öğe listesini yeniden yollar (çizelgenin kendiliğinden bildirmediği durum değişikliklerinden sonra, ör. sabitler).
-pub async fn yeniden_yayinla(app: AppHandle, durum: &AppState, oda_id: &str) -> Sonuc<()> {
-    let (zaman, kilit, _, yayin_iste) = zaman_kaydi_bul(durum, oda_id).await?;
-    let _kilit = kilit.lock().await;
-    yayin_istegi_gonder(&app, &zaman, &yayin_iste, false).await;
+pub async fn yeniden_yayinla(durum: &AppState, oda_id: &str) -> Sonuc<()> {
+    yayinlat(&gosterilen_yer(durum, oda_id).await?, false, false).await;
     Ok(())
-}
-
-/// The open room's timeline, for the other command modules. · Açık odanın çizelgesi; öteki komut modülleri için.
-pub async fn acik_zaman(durum: &AppState, oda_id: &str) -> Sonuc<Arc<matrix_sdk_ui::Timeline>> {
-    zaman_bul(durum, oda_id).await
 }
 
 /// Sends an MSC3381 poll (`org.matrix.msc3381.poll.start`; the SDK's timeline aggregates this form).
@@ -1553,7 +1675,7 @@ pub async fn anket_gonder(durum: &AppState, istek: crate::tipler::AnketIstegi) -
         .map(|(i, s)| UnstablePollAnswer::new(format!("s{}", i + 1), s))
         .collect();
     if soru.is_empty() || secenekler.len() < 2 {
-        return Err(Hata::Diger("anket için soru ve en az iki seçenek gerekir".into()));
+        return Err(Hata::Diger(sec("anket için soru ve en az iki seçenek gerekir", "a poll needs a question and at least two answers").into()));
     }
     let sayi = secenekler.len();
     let yedek = format!("{soru}\n{}", secenekler.iter().map(|s| format!("- {}", s.text)).collect::<Vec<_>>().join("\n"));
@@ -1563,7 +1685,7 @@ pub async fn anket_gonder(durum: &AppState, istek: crate::tipler::AnketIstegi) -
     if istek.coklu {
         blok.max_selections = UInt::from(sayi as u32);
     }
-    let zaman = zaman_bul(durum, &istek.oda_id).await?;
+    let zaman = gonderim_zamani(durum, &istek.oda_id).await?;
     zaman
         .send(AnyMessageLikeEventContent::UnstablePollStart(UnstablePollStartEventContent::New(
             NewUnstablePollStartEventContent::plain_text(yedek, blok),
@@ -1575,7 +1697,7 @@ pub async fn anket_gonder(durum: &AppState, istek: crate::tipler::AnketIstegi) -
 /// Votes in a poll: `secenekler` are answer ids; sending again replaces my previous vote (latest response wins).
 /// Ankette oy verir: `secenekler` cevap kimlikleridir; yeniden göndermek önceki oyumun yerine geçer (son cevap geçerli).
 pub async fn anket_oy_ver(durum: &AppState, oda_id: &str, anket_olay_id: &str, secenekler: Vec<String>) -> Sonuc<()> {
-    let zaman = zaman_bul(durum, oda_id).await?;
+    let zaman = canli_zaman(durum, oda_id).await?;
     let id = EventId::parse(anket_olay_id)?;
     zaman.send(AnyMessageLikeEventContent::UnstablePollResponse(UnstablePollResponseEventContent::new(secenekler, id))).await?;
     Ok(())
@@ -1583,14 +1705,46 @@ pub async fn anket_oy_ver(durum: &AppState, oda_id: &str, anket_olay_id: &str, s
 
 /// Ends a poll (only its creator can; the server enforces it). · Anketi bitirir (yalnızca oluşturan yapabilir; sunucu denetler).
 pub async fn anket_bitir(durum: &AppState, oda_id: &str, anket_olay_id: &str) -> Sonuc<()> {
-    let zaman = zaman_bul(durum, oda_id).await?;
+    let zaman = canli_zaman(durum, oda_id).await?;
     let id = EventId::parse(anket_olay_id)?;
-    zaman.send(AnyMessageLikeEventContent::UnstablePollEnd(UnstablePollEndEventContent::new("Anket sona erdi", id))).await?;
+    zaman.send(AnyMessageLikeEventContent::UnstablePollEnd(UnstablePollEndEventContent::new(sec("Anket sona erdi", "The poll has ended"), id))).await?;
     Ok(())
 }
 
-pub async fn okundu_isaretle(durum: &AppState, oda_id: &str) -> Sonuc<()> {
-    let zaman = zaman_bul(durum, oda_id).await?;
+/// The newest event of a room that is not open: from memory, or from the server when nothing is known yet.
+/// Açık olmayan odanın en yeni olayı: bellekten, henüz hiçbir şey bilinmiyorsa sunucudan.
+async fn en_yeni_olay(oda: &Room) -> Sonuc<Option<OwnedEventId>> {
+    if let Ok((onbellek, _birak)) = oda.event_cache().await {
+        let bul = onbellek.rfind_map_event_in_memory_by(|o| o.event_id().map(ToOwned::to_owned));
+        if let Ok(Some(id)) = bul.await {
+            return Ok(Some(id));
+        }
+    }
+    let mut istek = MessagesOptions::backward();
+    istek.limit = UInt::from(1u32);
+    Ok(oda.messages(istek).await?.chunk.first().and_then(|o| o.event_id().map(ToOwned::to_owned)))
+}
+
+/// Marks a room as read up to one event, in a single request. "Private read receipts" is respected here, so no path can forget it.
+/// Odayı bir olaya kadar okundu yapar, tek istekte. "Gizli okundu bilgisi"ne burada uyulur; hiçbir yol onu unutamaz.
+pub async fn olaya_kadar_oku(oda: &Room, olay: OwnedEventId) -> Sonuc<()> {
+    let makbuz = Receipts::new().fully_read_marker(olay.clone());
+    let makbuz = if crate::matrix::gizlilik::gizli_okundu() { makbuz.private_read_receipt(olay) } else { makbuz.public_read_receipt(olay) };
+    Ok(oda.send_multiple_receipts(makbuz).await?)
+}
+
+/// The open room asks its timeline, which knows whether the receipt would really move forwards. A room marked from the chat list has
+/// no timeline (this used to fail silently there), so its newest known event is used.
+/// Açık oda çizelgesine sorar; o, okundu bilgisinin gerçekten ilerleyip ilerlemeyeceğini bilir. Sohbet listesinden işaretlenen odanın
+/// çizelgesi yoktur (burada eskiden sessizce başarısız oluyordu); bilinen en yeni olayı kullanılır.
+pub async fn okundu_isaretle(client: &Client, durum: &AppState, oda_id: &str) -> Sonuc<()> {
+    let Ok(zaman) = canli_zaman(durum, oda_id).await else {
+        let oda = client.get_room(&RoomId::parse(oda_id)?).ok_or(Hata::OdaBulunamadi)?;
+        return match en_yeni_olay(&oda).await? {
+            Some(olay) => olaya_kadar_oku(&oda, olay).await,
+            None => Ok(oda.set_unread_flag(false).await?),
+        };
+    };
     // Private receipts (`m.read.private`) update unread counts on the server without telling other room members.
     // Gizli okundu (`m.read.private`), diğer oda üyelerine göstermeden sunucudaki okunmamış sayısını günceller.
     let tur = if crate::matrix::gizlilik::gizli_okundu() {
@@ -1610,7 +1764,7 @@ pub async fn okundu_isaretle(durum: &AppState, oda_id: &str) -> Sonuc<()> {
 pub async fn yeniden_dene(client: &Client, durum: &AppState, oda_id: &str, oge_id: &str) -> Sonuc<()> {
     let id = RoomId::parse(oda_id)?;
     let room = client.get_room(&id).ok_or(Hata::OdaBulunamadi)?;
-    let zaman = zaman_bul(durum, oda_id).await?;
+    let zaman = canli_zaman(durum, oda_id).await?;
     let tutamac = zaman
         .items()
         .await

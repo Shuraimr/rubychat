@@ -57,6 +57,9 @@ export const medyaIlerleme = (isle: (o: MedyaIlerlemeOlayi) => void): Promise<Un
 export const uygulamaIciBildirim = (isle: (b: UygulamaIciBildirim) => void): Promise<UnlistenFn> =>
   listen<UygulamaIciBildirim>("uygulama-ici-bildirim", (e) => isle(e.payload));
 
+/** An invitation or a request to join came, went or was answered: ask again (`istekleriAl`) · Bir davet ya da katılma isteği geldi, gitti ya da yanıtlandı: yeniden sor (`istekleriAl`) */
+export const isteklerDegisti = (isle: () => void): Promise<UnlistenFn> => listen("istekler-degisti", () => isle());
+
 /** Who is typing in a room changed · Bir odada kimlerin yazdığı değişti */
 export const yaziyorGuncellendi = (isle: (g: YaziyorGuncelleme) => void): Promise<UnlistenFn> =>
   listen<YaziyorGuncelleme>("yaziyor-guncellendi", (e) => isle(e.payload));

@@ -28,10 +28,8 @@
   import Avatar from "./Avatar.svelte";
   import BaglamMenusu, { type MenuEylemi } from "./BaglamMenusu.svelte";
   import Ikon from "./Ikon.svelte";
-  import OdaOlustur from "./OdaOlustur.svelte";
   import YeniMenusu, { type YeniSayfa } from "./YeniMenusu.svelte";
-  import YeniSohbet from "./YeniSohbet.svelte";
-  import OdaKesfet from "./OdaKesfet.svelte";
+  import YeniSayfalar from "./YeniSayfalar.svelte";
 
   let { gizli, onboyut }: { gizli: boolean; /** Reports visible dock height so lists reserve exact bottom clearance · Listelerin tam alt boşluk bırakması için görünür dock yüksekliğini bildirir */ onboyut?: (yukseklik: number) => void } = $props();
 
@@ -219,7 +217,7 @@
 </div>
 
 {#if menu}<BaglamMenusu x={menu.x} y={menu.y} eylemler={menu.eylemler} onkapat={() => (menu = null)} />{/if}
-{#if sayfa === "kisi"}<YeniSohbet onkapat={() => (sayfa = null)} />{:else if sayfa === "kesfet"}<OdaKesfet onkapat={() => (sayfa = null)} />{:else if sayfa}<OdaOlustur tur={sayfa} onkapat={() => (sayfa = null)} />{/if}
+<YeniSayfalar {sayfa} onkapat={() => (sayfa = null)} />
 
 <style>
   .perde { position: absolute; inset: 0; z-index: 5; background: color-mix(in srgb, var(--zemin) 50%, transparent); opacity: 0; visibility: hidden; transition: opacity var(--sure-cikis) linear, visibility 0s var(--sure-cikis); }
@@ -241,13 +239,13 @@
   }
   @media (prefers-color-scheme: light) {
     :global(:root:not([data-tema="koyu"])) .govde {
-      --yuzen-parlak: color-mix(in srgb, var(--yuzey-3) 90%, transparent);
-      --yuzen-ic: color-mix(in srgb, var(--yuzey-3) 60%, transparent);
+      --yuzen-parlak: color-mix(in srgb, var(--yuzey-ust) 90%, transparent);
+      --yuzen-ic: color-mix(in srgb, var(--yuzey-ust) 60%, transparent);
     }
   }
   :global(:root[data-tema="acik"]) .govde {
-    --yuzen-parlak: color-mix(in srgb, var(--yuzey-3) 90%, transparent);
-    --yuzen-ic: color-mix(in srgb, var(--yuzey-3) 60%, transparent);
+    --yuzen-parlak: color-mix(in srgb, var(--yuzey-ust) 90%, transparent);
+    --yuzen-ic: color-mix(in srgb, var(--yuzey-ust) 60%, transparent);
   }
   /* The upper storey (running call) shares the dock's outline · Üst kat (süren arama) dock'un çizgisini paylaşır */
   .kat { overflow: hidden; border-radius: 28px 28px 0 0; }

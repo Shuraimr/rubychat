@@ -7,9 +7,9 @@ export const trAlan = {
   "alanYonet.ayarlar": "Ayarlar",
 
   // Grouped space list · Gruplanmış alan listesi
-  "alanYonet.oneCikanlar": "ÖNE ÇIKANLAR",
-  "alanYonet.odalar": "ODALAR",
-  "alanYonet.altAlanlar": "ALT ALANLAR",
+  "alanYonet.oneCikanlar": "Öne çıkanlar",
+  "alanYonet.odalar": "Odalar",
+  "alanYonet.altAlanlar": "Alt alanlar",
 
   // Child row context menu · Çocuk satırı bağlam menüsü
   "alanYonet.dahaFazla": "Seçenekler",
@@ -26,22 +26,18 @@ export const trAlan = {
   "alanYonet.cikarOnay": "Oda silinmez; yalnızca bu alanın listesinden kalkar.",
   "alanYonet.cikarildi": "Alandan çıkarıldı",
 
-  // Space invite sheet · Alan davet sayfası
-  "alanYonet.davetBaslik": "{alan} alanına davet et",
-  "alanYonet.davetAciklama": "Kullanıcı adı ya da tam Matrix kimliği yaz.",
-
   // Create room / sub-space · Oda / alt alan oluştur
   "alanYonet.odaOlusturBaslik": "{alan} alanında oda oluştur",
   "alanYonet.altAlanOlusturBaslik": "{alan} alanında alt alan oluştur",
   "alanYonet.odaAdi": "Oda adı",
   "alanYonet.altAlanAdi": "Alt alan adı",
   "alanYonet.konuIstegeBagli": "Konu (isteğe bağlı)",
-  "alanYonet.kimKatilabilir": "KİM KATILABİLİR",
+  "alanYonet.kimKatilabilir": "Kim katılabilir",
   "alanYonet.alanUyeleri": "Alan üyeleri",
   "alanYonet.alanUyeleriAlt": "{alan} alanındaki herkes katılabilir, listede görür",
   "alanYonet.alanUyeleriAltGenel": "Bu alandaki herkes katılabilir",
   "alanYonet.herkeseAcik": "Herkese açık",
-  "alanYonet.herkeseAcikAlt": "Keşfet'te görünür, adresle herkes katılır",
+  "alanYonet.herkeseAcikAlt": "Adresini ya da bağlantısını bilen herkes girer",
   "alanYonet.yalnizcaDavetle": "Yalnızca davetle",
   "alanYonet.yalnizcaDavetleAlt": "Davet ettiğin kişiler",
   "alanYonet.katilmaIstegiyle": "Katılma isteğiyle",
@@ -55,7 +51,7 @@ export const trAlan = {
 
   // Add existing rooms · Var olan odaları ekle
   "alanYonet.odaEkleBaslik": "Alana oda ekle",
-  "alanYonet.odaEkleAciklama": "Yönetici olduğun odalar. Eklenen oda alan üyelerine listelenir; katılma kuralı değişmez.",
+  "alanYonet.odaEkleAciklama": "Yönetici olduğun odalar. Eklenen oda, alan üyelerinin listesinde görünür.",
   "alanYonet.odaAra": "Oda ara…",
   "alanYonet.yukleniyor": "Yükleniyor…",
   "alanYonet.yuklenemedi": "Odalar yüklenemedi",
@@ -90,5 +86,4 @@ export const trAlan = {
   "alanYonet.alandanAyril": "Alandan ayrıl",
   "alanYonet.alandanAyrilOnay": "Bu alandan ayrılmak istiyor musun? Katıldığın odalar kalmaya devam eder.",
   "alanYonet.alandanAyrildin": "Alandan ayrıldın",
-  "alanYonet.odaAyarlariAlt": "Ad, konu, resim ve erişim",
 } as const;

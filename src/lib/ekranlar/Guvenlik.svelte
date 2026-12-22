@@ -208,15 +208,11 @@
             onEylem={() => (g.kurtarma === "kapali" ? sifreleme.ac("kurtarma-olustur") : sifreleme.ac("kurtarma-gir"))}
             eylemKilitli={g.kurtarma === "kapali" && g.caprazImza !== "hazir"}
           />
-          <GuvenlikSatiri
-            baslik={t("guvenlik.yedek")}
-            durum={g.yedek === "acik" ? t("durum.acik") : g.yedek === "yukleniyor" ? t("durum.indiriliyor") : t("durum.kapali")}
-            ton={g.yedek === "acik" ? "tamam" : g.yedek === "yukleniyor" ? "bekliyor" : "notr"}
-          />
+          <!-- The switch says on or off by itself; only the download needs words. · Anahtar açık mı kapalı mı kendisi söyler; yalnızca indirme söz ister. -->
           <div class="ay-satir">
             <span class="ay-simge"><Ikon ad="bulut" boyut={20} /></span>
-            <span class="ay-metin"><strong>{t("guvenlik.yedekAc")}</strong><span>{t("guvenlik.yedekAcAlt")}</span></span>
-            <Anahtar acik={g.yedek !== "kapali"} degis={(v) => void yedekDegis(v)} etiket={t("guvenlik.yedekAc")} kilitli={yedekMesgul || g.kurtarma === "kapali"} />
+            <span class="ay-metin"><strong>{t("guvenlik.yedek")}</strong><span>{g.yedek === "yukleniyor" ? t("durum.indiriliyor") : t("guvenlik.yedekAcAlt")}</span></span>
+            <Anahtar acik={g.yedek !== "kapali"} degis={(v) => void yedekDegis(v)} etiket={t("guvenlik.yedek")} kilitli={yedekMesgul || g.kurtarma === "kapali"} />
           </div>
           <GuvenlikSatiri
             baslik={t("guvenlik.caprazImza")}
@@ -226,10 +222,12 @@
           {#if g.kurtarma === "hazir"}
             <div class="ay-satir">
               <span class="ay-simge"><Ikon ad="anahtar" boyut={20} /></span>
-              <span class="ay-metin"><strong>{t("guvenlik.anahtarSifirla")}</strong><span>{t("guvenlik.anahtarSifirlaAlt")}</span></span>
-              <button type="button" class="buton cizgili kucuk" disabled={sifirlaMesgul} onclick={() => (sifirlaOnay = true)}>
-                {#if sifirlaMesgul}<span class="yuklenme"></span>{/if}{t("guvenlik.sifirla")}
-              </button>
+              <span class="ay-yan">
+                <span class="ay-metin"><strong>{t("guvenlik.anahtarSifirla")}</strong><span>{t("guvenlik.anahtarSifirlaAlt")}</span></span>
+                <button type="button" class="buton cizgili kucuk" disabled={sifirlaMesgul} onclick={() => (sifirlaOnay = true)}>
+                  {#if sifirlaMesgul}<span class="yuklenme"></span>{/if}{t("guvenlik.sifirla")}
+                </button>
+              </span>
             </div>
           {/if}
         {:else}
@@ -237,7 +235,8 @@
         {/if}
         <GuvenlikSatiri
           baslik={t("guvenlik.gizliDepo")}
-          durum={t(`guvenlik.gizli.${oturum.ben?.gizliDepo ?? "dosya"}`)}
+          alt={t(`guvenlik.gizli.${oturum.ben?.gizliDepo ?? "dosya"}`)}
+          durum={oturum.ben?.gizliDepo === "dosya" ? t("durum.korunmuyor") : t("durum.korunuyor")}
           ton={oturum.ben?.gizliDepo === "dosya" ? "bekliyor" : "tamam"}
         />
       </div>
@@ -270,7 +269,7 @@
             <div class="cihaz">
               <span class="ay-simge" class:etkin={c.buCihaz}><Ikon ad="cihaz" boyut={20} /></span>
               <div class="cihaz-metin">
-                <strong>{c.ad ?? c.cihazId}{#if c.buCihaz} <span class="cip ton sade">{t("guvenlik.buCihaz")}</span>{/if}</strong>
+                <strong>{c.ad ?? c.cihazId}{#if c.buCihaz} <span class="cip ton">{t("guvenlik.buCihaz")}</span>{/if}</strong>
                 <small class="mono">{c.cihazId}</small>
                 <small>{c.sonGorulme ? t("guvenlik.sonGorulme", { zaman: goreliZaman(c.sonGorulme) }) : t("guvenlik.sonGorulmeYok")}</small>
                 <span class="cip {c.dogrulandi ? 'tamam' : 'bekliyor'}">{c.dogrulandi ? t("durum.dogrulandi") : t("durum.dogrulanmadi")}</span>
@@ -375,14 +374,13 @@
   .cihaz-yer { min-height: 12.75rem; }
   .cihaz-metin { flex: 1; min-width: 0; display: grid; gap: 3px; justify-items: start; }
   .cihaz-metin strong { font-size: .9375rem; font-weight: 600; overflow-wrap: anywhere; }
+  .cihaz-metin strong .cip { margin-left: .25rem; vertical-align: .0625rem; }
   .cihaz-metin small { font-size: .8125rem; color: var(--yazi-2); }
   .cihaz-eylem { flex: none; display: flex; }
-  .kirmizi { color: var(--hata); }
   .mono { font-family: var(--mono-tipi); overflow-wrap: anywhere; }
   .nrm { font-size: .9375rem; line-height: 1.45; color: var(--yazi-2); }
   .anahtar-kod { display: block; padding: .875rem 1rem; border-radius: .75rem; background: var(--yuzey-2); font-family: var(--mono-tipi); font-size: .9375rem; line-height: 1.6; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
   .maskot-yer { display: flex; justify-content: center; }
   .uyari-not { font-size: .8125rem; line-height: 1.45; color: var(--bekliyor); padding: 0 .375rem; }
   .form { display: grid; gap: 12px; }
-  .form-eylem { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr)); gap: 8px; margin-top: 4px; }
 </style>

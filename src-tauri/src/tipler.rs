@@ -1,7 +1,7 @@
 //! DTOs sent to the UI. They mirror `src/lib/api/tipler.ts` EXACTLY (camelCase). Change both together.
 //! Arayüze giden veri yapıları. `src/lib/api/tipler.ts` ile BİREBİR aynıdır (camelCase). İkisini birlikte değiştir.
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 #[derive(Serialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
@@ -31,10 +31,25 @@ pub struct OdaOzeti {
     pub son_mesaj: Option<String>,
     /// Milliseconds since the Unix epoch · Unix epoch'tan beri milisaniye
     pub son_zaman: Option<u64>,
+    /// The last message is mine · Son mesaj benim
+    pub son_benden: bool,
+    /// Who wrote the last message; None when it is mine and in a DM, where it goes without saying.
+    /// Son mesajı yazan; benimse ve zaten belli olduğu DM'de None.
+    pub son_gonderen: Option<String>,
+    /// Only while my last message is not on the server · Yalnızca son mesajım sunucuda değilken
+    pub son_durum: Option<GonderimDurumu>,
+    /// Muted by the user · Kullanıcı sessize aldı
+    pub sessiz: bool,
+    /// At least 1 when I marked the room unread myself (see `isaretli`), so "is it unread" stays one question.
+    /// Odayı kendim okunmadı yaptıysam en az 1 (bkz. `isaretli`); "okunmamış mı" tek soru olarak kalır.
     pub okunmamis: u64,
+    /// Unread only because I marked it so: there is no count to show · Yalnızca ben işaretlediğim için okunmamış: gösterilecek sayı yok
+    pub isaretli: bool,
     pub bahsedilme: u64,
     pub sifreli: bool,
     pub dm: bool,
+    /// The other person of a direct chat, for suggesting people to invite · Birebir sohbetteki öbür kişi; davet ederken kişi önermek için
+    pub dm_kisi: Option<String>,
     pub davet: bool,
     /// The room is a space (`m.space`): it has no message timeline, so the UI shows it under "Alanlar" and never opens it as a chat.
     /// Oda bir alan (`m.space`): mesaj çizelgesi yoktur; arayüz onu "Alanlar"da gösterir, asla sohbet olarak açmaz.
@@ -123,6 +138,46 @@ pub enum ZamanTuru {
     Cikartma,
     /// A poll (`m.poll.start`, MSC3381 unstable form) · Anket (`m.poll.start`, MSC3381 kararsız biçim)
     Anket,
+    /// Something happened to the room itself (`oda_olayi`): "Ayşe joined" · Odanın kendisine bir şey oldu (`oda_olayi`): "Ayşe katıldı"
+    OdaOlayi,
+}
+
+/// What happened to the room. The words are made in the UI (odaOlaylari.ts). · Odaya ne olduğu. Sözler arayüzde kurulur (odaOlaylari.ts).
+#[derive(Serialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum OdaOlayTuru {
+    Katildi,
+    Ayrildi,
+    DavetEdildi,
+    DavetReddedildi,
+    DavetGeriAlindi,
+    Cikarildi,
+    Yasaklandi,
+    YasagiKalkti,
+    GirmekIstedi,
+    IstekGeriAlindi,
+    IstekReddedildi,
+    AdiDegisti,
+    Kuruldu,
+    OdaAdi,
+    OdaKonusu,
+    OdaResmi,
+    Sifreleme,
+    KatilmaKurali,
+    GecmisKurali,
+    Sabitlendi,
+    /// Not shown; it only carries the readers whose receipt is on it · Gösterilmez; yalnızca okundu bilgisi üstünde kalanları taşır
+    Gizli,
+}
+
+#[derive(Serialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct OdaOlayi {
+    pub ne: OdaOlayTuru,
+    /// Whom it is about; who did it is the item's sender · Kimin hakkında olduğu; yapan, öğenin göndereni
+    pub kisi: Option<KisiBilgisi>,
+    /// The new name, topic or rule; `None` = taken away · Yeni ad, konu ya da kural; `None` = kaldırıldı
+    pub deger: Option<String>,
 }
 
 /// How a call ended, as far as we know. `bilinmiyor` = we never saw its answer/hangup events (old history).
@@ -197,6 +252,18 @@ pub struct ZamanOgesi {
     pub sabit: bool,
     /// It can be edited (own text message) · Düzenlenebilir (kendi metin mesajım)
     pub duzenlenebilir: bool,
+    /// Set when `tur == OdaOlayi` · `tur == OdaOlayi` iken dolu
+    pub oda_olayi: Option<OdaOlayi>,
+}
+
+/// Text typed but not sent, with the mentions in it. The mentions are the composer's own business: kept and given back as they are.
+/// Yazılmış ama gönderilmemiş metin ve içindeki bahsetmeler. Bahsetmeler yazma alanının işidir: olduğu gibi saklanıp geri verilir.
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct Taslak {
+    pub metin: String,
+    #[serde(default)]
+    pub bahisler: Vec<serde_json::Value>,
 }
 
 /// One person (reactor, reader, typer) · Bir kişi (tepki veren, okuyan, yazan)
@@ -301,8 +368,9 @@ pub struct OdaBilgisi {
     pub sifreli: bool,
     pub uye_sayisi: u64,
     pub avatar_mxc: Option<String>,
-    /// In a 2-member room: the other person's user id (callable). Otherwise None.
-    /// 2 üyeli odada: karşıdaki kişinin kimliği (aranabilir). Değilse None.
+    /// A direct chat (`odalar::dm_mi`), not merely a room that has two people · İkili sohbet (`odalar::dm_mi`); iki kişisi olan her oda değil
+    pub dm: bool,
+    /// The other person of a direct chat · İkili sohbetteki öbür kişi
     pub karsi_kullanici: Option<String>,
 }
 
@@ -310,6 +378,8 @@ pub struct OdaBilgisi {
 #[serde(rename_all = "camelCase")]
 pub struct ZamanGuncelleme {
     pub oda_id: String,
+    /// The event an old place was opened at; None = the newest messages · Eski yerin açıldığı olay; None = en yeni mesajlar
+    pub odak: Option<String>,
     pub ogeler: Vec<ZamanOgesi>,
     /// True when the start of the room history was reached · Odanın geçmişinin başına ulaşıldıysa true
     pub basa_ulasildi: bool,
@@ -317,6 +387,12 @@ pub struct ZamanGuncelleme {
     pub sabitler: Vec<String>,
     /// May I pin / unpin here? · Burada sabitleyebilir / kaldırabilir miyim?
     pub sabitleyebilir: bool,
+    /// May I write here? · Buraya yazabilir miyim?
+    pub yazabilir: bool,
+    /// May I invite people? · Kişi davet edebilir miyim?
+    pub davet_edebilir: bool,
+    /// The room that replaced this one · Bu odanın yerini alan oda
+    pub yeni_oda: Option<String>,
 }
 
 /// A preloaded room (event `zaman-hazir`) · Ön yüklenmiş oda (`zaman-hazir` olayı)
@@ -428,8 +504,12 @@ pub struct AlanOgesi {
     pub alan: bool,
     /// How many children it has (spaces only) · Kaç çocuğu var (yalnızca alanlar)
     pub alt_sayisi: u64,
-    /// I am joined (opens normally); otherwise the "Katıl" button shows · Katılmışım (normal açılır); değilse "Katıl" düğmesi çıkar
+    /// I am joined (opens normally); otherwise `katilim` says how to get in · Katılmışım (normal açılır); değilse nasıl girileceğini `katilim` söyler
     pub katildi: bool,
+    /// "acik" | "kapi" | "davet" (see `oda_kurali::giris_yolu`) · (bkz. `oda_kurali::giris_yolu`)
+    pub katilim: &'static str,
+    /// "davet" | "istek" | "yasak" (see `oda_kurali::bekleyen_durum`) · (bkz. `oda_kurali::bekleyen_durum`)
+    pub bekleyen: Option<&'static str>,
     pub dm: bool,
     pub onerilen: bool,
     /// Homeserver names to join through (the `via` of the `m.space.child` event) · Katılırken kullanılacak sunucu adları
@@ -710,6 +790,21 @@ pub struct UygulamaIciBildirim {
     pub metin: String,
     pub avatar_mxc: Option<String>,
     pub arama: bool,
+    /// Somebody asks to enter the room: a tap opens the requests, not the chat · Biri odaya girmek istiyor: dokunmak sohbeti değil istekleri açar
+    pub istek: bool,
+    /// The message mentions me · Mesaj benden bahsediyor
+    pub bahsetme: bool,
+}
+
+/// What leaving the room would mean (`ayrilma_bilgisi`) · Odadan ayrılmanın ne anlama geleceği (`ayrilma_bilgisi`)
+#[derive(Serialize, Clone, Copy, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct AyrilmaBilgisi {
+    /// Nobody else can manage it · Benden başka yönetebilen yok
+    pub tek_yonetici: bool,
+    pub son_kisi: bool,
+    /// Coming back needs an invitation · Geri dönmek davet ister
+    pub davetle: bool,
 }
 
 // ---- Message search · Mesaj araması ----
@@ -770,13 +865,17 @@ pub struct BenimYetkilerim {
     pub atma_esigi: i64,
     pub yasaklama_esigi: i64,
     pub davet_esigi: i64,
-    /// Level needed to send messages (events_default); below it a member is "muted" · Mesaj göndermek için gereken düzey (events_default); altındaki üye "susturulmuş" sayılır
+    /// Level needed to send messages (events_default) · Mesaj göndermek için gereken düzey (events_default)
     pub yazma_esigi: i64,
+    /// Level of a member nobody gave a role (users_default); a member below it is "muted" · Kendisine rol verilmemiş üyenin düzeyi (users_default); altındaki üye "susturulmuş" sayılır
+    pub varsayilan_guc: i64,
     /// Level needed to change power levels · Yetki düzeylerini değiştirmek için gereken düzey
     pub guc_esigi: i64,
     pub atabilir: bool,
     pub yasaklayabilir: bool,
     pub davet_edebilir: bool,
+    /// May delete other people's messages · Başkalarının mesajını silebilir
+    pub mesaj_silebilir: bool,
     pub guc_degistirebilir: bool,
     /// May notify the whole room (`@room`) · Tüm odayı bildirebilir (`@room`)
     pub odayi_bildirebilir: bool,
@@ -890,11 +989,15 @@ pub struct OdaListeFarki {
 #[serde(rename_all = "camelCase")]
 pub struct ZamanFark {
     pub oda_id: String,
+    pub odak: Option<String>,
     pub sira: Vec<String>,
     pub degisen: Vec<ZamanOgesi>,
     pub basa_ulasildi: bool,
     pub sabitler: Vec<String>,
     pub sabitleyebilir: bool,
+    pub yazabilir: bool,
+    pub davet_edebilir: bool,
+    pub yeni_oda: Option<String>,
 }
 
 /// One person who read an event, with optional receipt timestamp (`matrix/olay_bilgisi.rs`).

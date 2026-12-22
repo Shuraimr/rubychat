@@ -2,17 +2,13 @@
 // Wire into src/vitrin/kur.ts at the top of `isleyici(komut, payload)`:
 //   const ayarHata = vitrinAyarlarHataDenetle(komut, arg);
 //   if (ayarHata) throw ayarHata;
-// Optional for "Add room to space" testing in `kur.ts`:
-//   case "eklenebilir_odalar": return vitrinAyarlarEklenebilirOdalar();
 //
 // Görev D (ayarlar, oda ayarları ve oluşturma/davet formları) için vitrin sahte hata tetikleyicileri.
 // src/vitrin/kur.ts içindeki `isleyici(komut, payload)` başında bağlanır:
 //   const ayarHata = vitrinAyarlarHataDenetle(komut, arg);
 //   if (ayarHata) throw ayarHata;
-// İsteğe bağlı olarak "Alana oda ekle" denemesi için `kur.ts` içinde:
-//   case "eklenebilir_odalar": return vitrinAyarlarEklenebilirOdalar();
 
-import type { EklenebilirOda, Hata } from "../lib/api/tipler";
+import type { Hata } from "../lib/api/tipler";
 
 function metinHataEsles(metin: string): Hata | null {
   const k = metin.trim().toLocaleLowerCase("tr");
@@ -100,45 +96,4 @@ export function vitrinAyarlarHataDenetle(komut: string, arg: Record<string, unkn
     default:
       return null;
   }
-}
-
-/**
- * Sample rooms for "Add existing rooms to space" in showcase mode: includes a normal room, a room whose id triggers
- * a server error on add, and a room where the user has no admin permission.
- * Vitrin kipinde "Alana oda ekle" için örnek odalar: normal bir oda, eklenirken sunucu hatası döndüren bir oda ve
- * kullanıcının yetkisiz olduğu bir oda içerir.
- */
-export function vitrinAyarlarEklenebilirOdalar(): EklenebilirOda[] {
-  return [
-    {
-      id: "!tasarim-ekibi:ornek.org",
-      ad: "Tasarım ekibi",
-      avatarHarf: "T",
-      avatarMxc: null,
-      uyeSayisi: 14,
-      sifreli: true,
-      alan: false,
-      yetkili: true,
-    },
-    {
-      id: "!hata-test-odasi:ornek.org",
-      ad: "Hata deneme odası",
-      avatarHarf: "H",
-      avatarMxc: null,
-      uyeSayisi: 3,
-      sifreli: false,
-      alan: false,
-      yetkili: true,
-    },
-    {
-      id: "!duyurular-salt:ornek.org",
-      ad: "Genel duyurular",
-      avatarHarf: "G",
-      avatarMxc: null,
-      uyeSayisi: 120,
-      sifreli: false,
-      alan: false,
-      yetkili: false,
-    },
-  ];
 }

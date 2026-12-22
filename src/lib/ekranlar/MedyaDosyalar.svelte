@@ -311,6 +311,7 @@
       silinebilir: false,
       sabit: false,
       duzenlenebilir: false,
+      odaOlayi: null,
     };
   }
 

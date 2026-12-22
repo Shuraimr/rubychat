@@ -40,6 +40,7 @@ use tauri::{
 };
 
 use crate::{
+    dil::sec,
     durum::AppState,
     hata::{Hata, Sonuc},
 };
@@ -340,7 +341,7 @@ pub fn ec_gonder(widget_id: String, mesaj: String) -> Sonuc<()> {
     let handle = oturumlar().lock().unwrap_or_else(|e| e.into_inner()).get(&widget_id).map(|o| o.handle.clone());
     match handle {
         Some(h) if h.send(mesaj) => Ok(()),
-        _ => Err(Hata::Diger("arama oturumu yok".into())),
+        _ => Err(Hata::Diger(sec("arama oturumu yok", "there is no call session").into())),
     }
 }
 

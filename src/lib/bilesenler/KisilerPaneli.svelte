@@ -2,17 +2,19 @@
   Right-side People panel (desktop / tablet only): 300px, surface-1, hairline left border.
   Group rooms: search box, Admins (power >= 50), Online, Others, 36px avatars with green online dot, typing / last-seen / mxid subtitle,
   click opens KullaniciKarti, paginated for large rooms, 400ms delayed row skeleton.
-  DM rooms: other person's profile (80px avatar, name, copyable mxid, presence, verification status, shared rooms from cached room lists,
-  quick actions and Block / Unblock via YasaklaPenceresi where power allows).
+  DM rooms: other person's profile (80px avatar, name, copyable mxid, presence, verification status, shared rooms, quick actions). Blocking
+  lives in the person card alone ("Profili aç"): here the same word used to ban them from this one chat, which is something else.
   Wide desktop (>1180px) shrinks the message area; tablet / narrow desktop overlays the room with a light scrim.
   Sağ Kişiler paneli (yalnızca masaüstü / tablet): 300px, yüzey-1, solda ince çizgi.
   Grup odaları: arama kutusu, Yöneticiler (güç >= 50), Çevrimiçi, Diğerleri, 36px avatar ve çevrimiçi yeşil nokta, yazıyor / son görülme /
   mxid alt satırı, tıkla = KullaniciKarti, büyük odalarda sayfalama, 400ms gecikmeli satır iskeleti.
-  DM'de karşıdaki kişinin profili: büyük avatar, ad, kopyalanabilir mxid, varlık, doğrulama durumu, ortak odalar, hızlı eylemler ve Engelle.
+  DM'de karşıdaki kişinin profili: büyük avatar, ad, kopyalanabilir mxid, varlık, doğrulama durumu, ortak odalar, hızlı eylemler. Engelleme
+  yalnızca kişi kartındadır ("Profili aç"): burada aynı sözcük kişiyi yalnızca bu sohbetten yasaklıyordu, o başka bir şey.
   Geniş masaüstünde (>1180px) mesaj alanını daraltır; tablet / dar masaüstünde hafif karartmayla üstüne kayar.
 -->
 <script lang="ts">
   import { untrack } from "svelte";
+  import { ortakOdalariAl } from "../api/komutlar";
   import type { OdaBilgisi, Uye } from "../api/tipler";
   import { arama } from "../durum/arama.svelte";
   import { bildirim } from "../durum/bildirim.svelte";
@@ -30,10 +32,10 @@
   import { panoyaYaz } from "../pano";
   import { goreliZaman } from "../zaman-bicim";
   import Avatar from "./Avatar.svelte";
+  import { sohbetRenk } from "../kisiRenk";
   import BosDurum from "./BosDurum.svelte";
   import Ikon from "./Ikon.svelte";
   import VarlikRozeti from "./VarlikRozeti.svelte";
-  import YasaklaPenceresi from "./YasaklaPenceresi.svelte";
 
   let {
     odaId,
@@ -53,8 +55,6 @@
   const SAYFA = 60;
   let sorgu = $state("");
   let gorunenLimit = $state(hareketVar() ? ILK_DILIM : SAYFA);
-  let yasakAcik = $state(false);
-  let mesgul = $state(false);
   let panelEl: HTMLElement | undefined = $state();
 
   // 200ms translateX slide-in / slide-out; instant under reduced motion (--sure-orta = 0ms).
@@ -88,7 +88,6 @@
     const id = odaId;
     sorgu = "";
     gorunenLimit = hareketVar() ? ILK_DILIM : SAYFA;
-    yasakAcik = false;
     untrack(() => {
       const mevcut = uyeler.al(id);
       if (mevcut.liste.length === 0 && !mevcut.yukleniyor) void uyeler.yukle(id);
@@ -171,10 +170,18 @@
   const karsiUye = $derived(karsiId ? uyeler.uye(odaId, karsiId) : undefined);
   const karsiAd = $derived(karsiUye?.ad ?? bilgi?.ad ?? (karsiId ?? "").replace(/^@/, "").split(":")[0]);
   const karsiAvatar = $derived(karsiUye?.avatarMxc ?? bilgi?.avatarMxc ?? null);
-  const ortakOdalar = $derived.by(() => {
-    if (!karsiId) return [];
-    return odalar.liste.filter((o) => !o.alan && !o.davet && o.id !== odaId && uyeler.uye(o.id, karsiId)?.uyelik === "join");
+  // Rooms we are both in. The store learns members bit by bit, so an empty answer is not "none": the section is then left out.
+  // İkimizin de olduğu odalar. Depo üyeleri azar azar öğrenir; boş yanıt "yok" demek değildir, o zaman bölüm hiç çıkmaz.
+  let ortakIdler = $state<string[]>([]);
+  $effect(() => {
+    const kimlik = karsiId;
+    ortakIdler = [];
+    if (!kimlik) return;
+    let gecerli = true;
+    ortakOdalariAl(kimlik).then((l) => gecerli && (ortakIdler = l), () => {});
+    return () => (gecerli = false);
   });
+  const ortakOdalar = $derived(odalar.liste.filter((o) => ortakIdler.includes(o.id)));
 
   async function kopyala(id: string) {
     try {
@@ -190,19 +197,6 @@
     odalar.taslakBahisEkle(odaId, karsiId, karsiAd);
     if (kaplama) onkapat();
     document.querySelector<HTMLElement>(".oda .yazma textarea")?.focus();
-  }
-
-  async function engeliKaldir() {
-    if (!karsiId || mesgul) return;
-    mesgul = true;
-    try {
-      await uyeler.yasagiKaldir(odaId, karsiId);
-      bildirim.goster(t("uyeler.yasagiKaldirildi"), 2500, { tur: "tamam" });
-    } catch (e) {
-      bildirim.goster(t("yasakla.hata", { mesaj: (e as { mesaj?: string }).mesaj ?? "" }), 5000, { tur: "hata" });
-    } finally {
-      mesgul = false;
-    }
   }
 
   function panelTus(e: KeyboardEvent) {
@@ -221,9 +215,9 @@
 
 <svelte:window onkeydown={panelTus} />
 
-{#if kaplama}
-  <div class="perde" role="presentation" onclick={onkapat} in:perdeGir out:perdeCik></div>
-{/if}
+<!-- Not in an {#if} of its own: a transition only plays with the block it stands in, and here that is the panel's own opening.
+     Kendi {#if}'inde değil: geçiş yalnızca içinde durduğu blokla oynar; burada o blok panelin kendi açılışıdır. -->
+<div class="perde" role="presentation" style:display={kaplama ? undefined : "none"} onclick={onkapat} in:perdeGir out:perdeCik></div>
 
 <aside
   class="panel"
@@ -237,7 +231,7 @@
 >
   <header class="baslik">
     <h2>{t("kisiler.baslik")}</h2>
-    <kbd class="kisayol-ipucu" aria-hidden="true">Ctrl+L</kbd>
+    <kbd class="kisayol-ipucu" aria-hidden="true">Ctrl+Shift+L</kbd>
     <button class="simge-dugme kapat" aria-label={t("kisiler.kapat")} onclick={onkapat}>
       <Ikon ad="kapat" boyut={18} />
     </button>
@@ -278,38 +272,25 @@
         </div>
       </section>
 
-      <section class="bolum">
-        <h4>{t("kisiler.ortakOdalar")}{#if ortakOdalar.length > 0} · {ortakOdalar.length}{/if}</h4>
-        {#if ortakOdalar.length === 0}
-          <p class="bos-metin">{t("kisiler.ortakOdaYok")}</p>
-        {:else}
+      {#if ortakOdalar.length > 0}
+        <section class="bolum">
+          <h4>{t("kisiler.ortakOdalar")}{" · "}{ortakOdalar.length}</h4>
           <div class="ortak-liste">
             {#each ortakOdalar as o (o.id)}
               <button class="ortak-satir" data-kisi-satir data-dalga onclick={() => gezinme.odaAc(o.id)}>
-                <Avatar harf={o.avatarHarf} mxc={o.avatarMxc} boyut={32} anahtar={o.id} />
+                <Avatar harf={o.avatarHarf} mxc={o.avatarMxc} boyut={32} anahtar={sohbetRenk(o)} />
                 <span class="ortak-ad">{o.ad}</span>
               </button>
             {/each}
           </div>
-        {/if}
-      </section>
+        </section>
+      {/if}
 
       <section class="bolum dm-alt">
         <button class="alt-satir" data-kisi-satir onclick={() => kullaniciKartiAc(karsiId, odaId, karsiAd, karsiAvatar)}>
           <Ikon ad="bilgi" boyut={18} />
           <span>{t("kisiler.kullaniciKarti")}</span>
         </button>
-        {#if karsiUye && uyeler.yasaklayabilir(odaId, karsiUye)}
-          <button class="alt-satir tehlike" data-kisi-satir onclick={() => (yasakAcik = true)}>
-            <Ikon ad="kapat" boyut={18} />
-            <span>{t("kisiler.engelle")}</span>
-          </button>
-        {:else if karsiUye && uyeler.yasagiKaldirabilir(odaId, karsiUye)}
-          <button class="alt-satir" data-kisi-satir disabled={mesgul} onclick={() => void engeliKaldir()}>
-            <Ikon ad="onay" boyut={18} />
-            <span>{t("kisiler.engeliKaldir")}</span>
-          </button>
-        {/if}
       </section>
     </div>
   {:else}
@@ -382,10 +363,6 @@
   {/if}
 </aside>
 
-{#if yasakAcik && karsiId}
-  <YasaklaPenceresi {odaId} kullaniciId={karsiId} ad={karsiAd} avatarMxc={karsiAvatar} onkapat={() => (yasakAcik = false)} />
-{/if}
-
 {#snippet kisiSatiri(u: Uye)}
   {@const v = varlik.al(u.kullaniciId)}
   {@const cevrimici = v?.durum === "cevrimici"}
@@ -411,9 +388,9 @@
       <small class:yaziyor class:mono={!yaziyor && (cevrimici || v?.sonEtkinlikMs == null)}>{altMetin}</small>
     </span>
     {#if rolAdi(u.guc) === "yonetici"}
-      <span class="rol yonetici">{t("uyeler.yoneticiRol")}</span>
+      <span class="cip ton">{t("uyeler.yoneticiRol")}</span>
     {:else if rolAdi(u.guc) === "moderator"}
-      <span class="rol">{t("uyeler.moderatorRol")}</span>
+      <span class="cip">{t("uyeler.moderatorRol")}</span>
     {/if}
   </button>
 {/snippet}
@@ -522,9 +499,8 @@
 
   .grup-baslik {
     padding: 12px 8px 4px;
-    font-size: .6875rem;
+    font-size: .8125rem;
     font-weight: 600;
-    letter-spacing: .06em;
     color: var(--yazi-2);
   }
   .satir {
@@ -571,25 +547,12 @@
   .metin small {
     font-size: .75rem;
     color: var(--yazi-2);
-    line-height: 1.25;
+    line-height: 1.35;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
   .metin small.yaziyor { color: var(--vurgu); font-weight: 500; }
-  .rol {
-    flex: none;
-    padding: 2px 8px;
-    border-radius: 999px;
-    background: var(--yuzey-3);
-    color: var(--yazi-2);
-    font-size: .6875rem;
-    font-weight: 600;
-  }
-  .rol.yonetici {
-    background: var(--ton);
-    color: var(--ton-ustu);
-  }
 
   .daha-fazla {
     width: 100%;
@@ -662,6 +625,7 @@
   @media (hover: hover) {
     .mxid:hover { background: var(--yuzey-2); color: var(--yazi); }
   }
+  @media (pointer: coarse) { .mxid { min-height: 44px; } }
   .dm-varlik { font-size: .8125rem; color: var(--yazi-2); min-height: 18px; }
   .dm-eylemler { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .dm-eylem {
@@ -682,10 +646,9 @@
   .bolum { display: grid; gap: 8px; }
   .bolum h4 {
     margin: 0;
-    font-size: .6875rem;
+    font-family: var(--yazi-tipi);
+    font-size: .8125rem;
     font-weight: 600;
-    letter-spacing: .06em;
-    text-transform: uppercase;
     color: var(--yazi-2);
   }
   .durum-kart {
@@ -703,7 +666,6 @@
     background: color-mix(in srgb, var(--cozum) 14%, var(--yuzey-1));
     color: var(--cozum);
   }
-  .bos-metin { font-size: .8125rem; color: var(--yazi-2); }
   .ortak-liste { display: grid; gap: 4px; }
   .ortak-satir {
     width: 100%;
@@ -737,7 +699,6 @@
   @media (hover: hover) {
     .alt-satir:hover { background: var(--yuzey-2); }
   }
-  .alt-satir.tehlike { color: var(--hata); font-weight: 600; }
 
   .panel-ipucu {
     flex: none;

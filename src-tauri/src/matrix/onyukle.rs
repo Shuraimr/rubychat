@@ -1,17 +1,26 @@
 //! Smart preloading: builds the timelines of the rooms the user is likely to open next and keeps them warm, so opening is instant.
-//! The UI ranks the rooms (visits, unread, pinned); this side only works through the list, two at a time, and stops whenever a newer
-//! list arrives. The room the user taps never waits here: `zaman::ac` runs on its own.
+//! The UI ranks the rooms (visits, unread, pinned) and says whether the network may be used; this side only works through the list, two at a
+//! time, and stops whenever a newer list arrives. What this device already has is handed over first, the server comes second. The same rooms
+//! are subscribed to, so their new messages arrive in full: a room that was busy while closed opens without a hole. The room the user taps
+//! never waits here: `zaman::ac` runs on its own.
 //! Akıllı ön yükleme: kullanıcının açması muhtemel odaların çizelgelerini kurup sıcak tutar; açılış anında olur. Odaları arayüz sıralar
-//! (ziyaret, okunmamış, sabit); bu taraf listeyi ikişer ikişer işler ve yeni liste gelince durur. Kullanıcının dokunduğu oda burada
-//! hiç beklemez: `zaman::ac` kendi başına çalışır.
+//! (ziyaret, okunmamış, sabit) ve ağın kullanılıp kullanılamayacağını söyler; bu taraf listeyi ikişer ikişer işler ve yeni liste gelince
+//! durur. Önce bu cihazda olan verilir, sunucu sonra gelir. Aynı odalara abone de olunur ki yeni mesajları eksiksiz gelsin: kapalıyken
+//! kalabalıklaşan oda deliksiz açılır. Kullanıcının dokunduğu oda burada hiç beklemez: `zaman::ac` kendi başına çalışır.
 
 use std::{
     collections::VecDeque,
-    sync::{atomic::{AtomicBool, AtomicU64, Ordering}, Arc, Mutex},
+    sync::{
+        atomic::{AtomicBool, AtomicU64, Ordering},
+        Arc, Mutex, MutexGuard,
+    },
     time::{Duration, Instant},
 };
 
-use matrix_sdk::{ruma::{OwnedRoomId, RoomId}, RoomState};
+use matrix_sdk::{
+    ruma::{OwnedRoomId, RoomId},
+    Client, Room, RoomState,
+};
 use matrix_sdk_ui::{timeline::RoomExt, Timeline};
 use tauri::{AppHandle, Emitter, Manager, State};
 use tokio::sync::Semaphore;
@@ -21,7 +30,7 @@ use super::zaman;
 use crate::{durum::AppState, hata::Sonuc};
 
 pub const OLAY_HAZIR: &str = "zaman-hazir";
-/// Warm timelines kept in memory · Bellekte tutulan sıcak çizelge sayısı
+/// Warm timelines kept in memory, and rooms subscribed to for them · Bellekte tutulan sıcak çizelge ve onlar için abone olunan oda sayısı
 const EN_COK: usize = 12;
 /// A long scrolled-back timeline is cheaper to rebuild than to send whole · Uzun geri kaydırılmış çizelgeyi yeniden kurmak bütününü yollamaktan ucuz
 const EN_COK_OGE: usize = 240;
@@ -29,46 +38,71 @@ const SAYFA: u16 = 50;
 /// Enough to fill the viewport plus a comfortable scroll-up buffer · Görünümü ve rahat bir yukarı kaydırma tamponunu doldurmaya yeter
 const YETER: usize = 40;
 
-static IZIN: Semaphore = Semaphore::const_new(2);
+struct Sicak {
+    id: OwnedRoomId,
+    zaman: Arc<Timeline>,
+    /// A page was asked for once: a room that stays short is not asked about again with every new list.
+    /// Bir kez sayfa istendi: kısa kalan oda her yeni listede yeniden sorulmaz.
+    soruldu: bool,
+}
+
+/// Two rooms at a time; apart for the network, so a slow server does not hold up what is already on this device.
+/// Aynı anda iki oda; ağ için ayrı, böylece yavaş sunucu bu cihazda zaten duranı bekletmez.
+static YEREL_IZIN: Semaphore = Semaphore::const_new(2);
+static AG_IZIN: Semaphore = Semaphore::const_new(2);
 static NESIL: AtomicU64 = AtomicU64::new(0);
 /// Set at logout: nothing may enter the pool any more · Çıkışta kurulur: havuza artık hiçbir şey girmez
 static SICAK_KAPALI: AtomicBool = AtomicBool::new(false);
-static SICAK: Mutex<VecDeque<(OwnedRoomId, Arc<Timeline>)>> = Mutex::new(VecDeque::new());
+static SICAK: Mutex<VecDeque<Sicak>> = Mutex::new(VecDeque::new());
+/// Rooms wanted warm while the network could be used, best first · Ağ kullanılabilirken sıcak istenen odalar, en iyi önce
+static ISTENEN: Mutex<Vec<OwnedRoomId>> = Mutex::new(Vec::new());
+static SON_ACILAN: Mutex<Option<OwnedRoomId>> = Mutex::new(None);
+static ABONE: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
-fn sicak() -> std::sync::MutexGuard<'static, VecDeque<(OwnedRoomId, Arc<Timeline>)>> {
-    SICAK.lock().unwrap_or_else(|e| e.into_inner())
+fn kilitle<T>(m: &'static Mutex<T>) -> MutexGuard<'static, T> {
+    m.lock().unwrap_or_else(|e| e.into_inner())
 }
 
-/// Whether the room belongs to the account signed in right now. · Oda şu an girişli hesaba mı ait.
-async fn ayni_hesap(app: &AppHandle, room: &matrix_sdk::Room) -> bool {
-    match app.state::<AppState>().client().await {
-        Ok(c) => c.user_id() == Some(room.own_user_id()),
-        Err(_) => false,
+/// Still worth preparing: signed in, not open. After an account switch the pool is open again for the NEW account, so the flag alone is not
+/// enough: the room must belong to the account in use now.
+/// Hâlâ hazırlamaya değer: oturum açık, oda kapalı. Hesap değişince havuz YENİ hesap için yeniden açılır; bayrak tek başına yetmez: oda şu an
+/// kullanılan hesabın olmalı.
+async fn uygun(app: &AppHandle, room: &Room) -> bool {
+    let durum = app.state::<AppState>();
+    if SICAK_KAPALI.load(Ordering::SeqCst) {
+        return false;
     }
+    match durum.client().await {
+        Ok(c) if c.user_id() == Some(room.own_user_id()) => {}
+        _ => return false,
+    }
+    let acik = durum.zamanlar.lock().await.contains_key(room.room_id());
+    !acik
 }
 
 /// Takes the warm timeline of a room, if there is one. · Odanın sıcak çizelgesini (varsa) alır.
 pub fn al(id: &RoomId) -> Option<Arc<Timeline>> {
-    let mut s = sicak();
-    let i = s.iter().position(|(r, _)| r == id)?;
-    s.remove(i).map(|(_, z)| z)
+    let mut s = kilitle(&SICAK);
+    let i = s.iter().position(|o| o.id == *id)?;
+    s.remove(i).map(|o| o.zaman)
 }
 
 /// Puts a timeline into the pool; the least recently used ones fall out. · Çizelgeyi havuza koyar; en eski kullanılanlar düşer.
-fn koy(id: OwnedRoomId, z: Arc<Timeline>) {
-    let mut s = sicak();
-    s.retain(|(r, _)| *r != id);
-    s.push_back((id, z));
-    let dusen: Vec<_> = if s.len() > EN_COK { let n = s.len() - EN_COK; s.drain(..n).collect() } else { Vec::new() };
+fn koy(yeni: Sicak) {
+    let mut s = kilitle(&SICAK);
+    s.retain(|o| o.id != yeni.id);
+    s.push_back(yeni);
+    let fazla = s.len().saturating_sub(EN_COK);
+    let dusen: Vec<Sicak> = s.drain(..fazla).collect();
     drop(s);
     // Dropped outside the lock. · Kilidin dışında bırakılır.
     drop(dusen);
 }
 
 /// The room was closed: keep its timeline warm. · Oda kapandı: çizelgesini sıcak tut.
-pub async fn geri_koy(id: OwnedRoomId, z: Arc<Timeline>) {
-    if z.items().await.len() <= EN_COK_OGE && !SICAK_KAPALI.load(Ordering::SeqCst) {
-        koy(id, z);
+pub async fn geri_koy(id: OwnedRoomId, zaman: Arc<Timeline>) {
+    if zaman.items().await.len() <= EN_COK_OGE && !SICAK_KAPALI.load(Ordering::SeqCst) {
+        koy(Sicak { id, zaman, soruldu: true });
     }
 }
 
@@ -76,106 +110,146 @@ pub async fn geri_koy(id: OwnedRoomId, z: Arc<Timeline>) {
 pub fn bosalt() {
     SICAK_KAPALI.store(true, Ordering::SeqCst);
     NESIL.fetch_add(1, Ordering::SeqCst);
-    let eski = std::mem::take(&mut *sicak());
+    kilitle(&ISTENEN).clear();
+    *kilitle(&SON_ACILAN) = None;
+    let eski = std::mem::take(&mut *kilitle(&SICAK));
     drop(eski);
 }
 
-/// The new list of rooms to keep ready, best first; replaces the previous one. Empty = pause. Returns at once.
-/// Hazır tutulacak odaların yeni listesi, en iyi önce; öncekinin yerine geçer. Boş = duraklat. Hemen döner.
+/// A room is being opened: from now on the server sends its messages in full, not only the newest one.
+/// Bir oda açılıyor: bundan sonra sunucu yalnızca en yeni mesajını değil hepsini yollar.
+pub fn acildi(app: &AppHandle, id: &RoomId) {
+    *kilitle(&SON_ACILAN) = Some(id.to_owned());
+    abone_ol(app);
+}
+
+/// Subscribes to what is open and what is kept warm. The set is built here from the current state, one caller at a time, so two rooms opened in
+/// quick succession cannot undo each other. Runs on its own: nobody waits for it and nothing fails from it.
+/// Açık olana ve sıcak tutulana abone olur. Küme burada, o anki durumdan ve sırayla kurulur; art arda açılan iki oda birbirini silemez.
+/// Kendi başına çalışır: kimse onu beklemez, hiçbir şey onunla bozulmaz.
+fn abone_ol(app: &AppHandle) {
+    let app = app.clone();
+    tokio::spawn(async move {
+        let _sira = ABONE.lock().await;
+        let durum = app.state::<AppState>();
+        let servis = durum.oturum.read().await.as_ref().and_then(|o| o.esitleme.clone());
+        let Some(servis) = servis else { return };
+        let mut odalar: Vec<OwnedRoomId> = durum.zamanlar.lock().await.keys().cloned().collect();
+        odalar.extend(kilitle(&SON_ACILAN).clone());
+        odalar.extend(kilitle(&ISTENEN).iter().cloned());
+        odalar.sort();
+        odalar.dedup();
+        let kimlikler: Vec<&RoomId> = odalar.iter().map(|o| &**o).collect();
+        servis.room_list_service().set_room_subscriptions(&kimlikler).await;
+    });
+}
+
+/// The new list of rooms to keep ready, best first; replaces the previous one. Empty = pause. `ag` = the network may be used for it. Returns at once.
+/// Hazır tutulacak odaların yeni listesi, en iyi önce; öncekinin yerine geçer. Boş = duraklat. `ag` = bunun için ağ kullanılabilir. Hemen döner.
 #[tauri::command]
-pub async fn odalari_hazirla(app: AppHandle, durum: State<'_, AppState>, idler: Vec<String>) -> Sonuc<()> {
+pub async fn odalari_hazirla(app: AppHandle, durum: State<'_, AppState>, idler: Vec<String>, ag: bool) -> Sonuc<()> {
     let client = durum.client().await?;
     SICAK_KAPALI.store(false, Ordering::SeqCst);
     let nesil = NESIL.fetch_add(1, Ordering::SeqCst) + 1;
     let idler: Vec<OwnedRoomId> = idler.iter().take(EN_COK).filter_map(|i| RoomId::parse(i).ok()).collect();
+    if idler.is_empty() {
+        return Ok(());
+    }
     // Already warm: mark as recently wanted, worst first, so the best ones fall out last.
     // Zaten sıcak: yeni istenmiş say; en kötüden başla ki en iyiler en son düşsün.
     {
-        let mut s = sicak();
+        let mut s = kilitle(&SICAK);
         for id in idler.iter().rev() {
-            if let Some(o) = s.iter().position(|(r, _)| r == id).and_then(|i| s.remove(i)) {
+            if let Some(o) = s.iter().position(|o| o.id == *id).and_then(|i| s.remove(i)) {
                 s.push_back(o);
             }
         }
     }
+    if ag {
+        // The UI sends its best few first and the rest shortly after: what was wanted before stays as long as there is room, otherwise the server
+        // would send the same messages again each time. · Arayüz önce en iyileri, kalanı az sonra yollar: önceden istenen yer oldukça kalır, yoksa
+        // sunucu aynı mesajları her seferinde yeniden yollardı.
+        {
+            let mut istenen = kilitle(&ISTENEN);
+            let onceki = std::mem::replace(&mut *istenen, idler.clone());
+            for o in onceki {
+                if istenen.len() < EN_COK && !istenen.contains(&o) {
+                    istenen.push(o);
+                }
+            }
+        }
+        abone_ol(&app);
+    }
     for id in idler {
-        if sicak().iter().any(|(r, _)| *r == id) {
-            continue;
-        }
         let Some(room) = client.get_room(&id) else { continue };
-        if room.state() != RoomState::Joined || room.is_space() {
-            continue;
+        if room.state() == RoomState::Joined && !room.is_space() {
+            // The semaphore is fair: tasks start in the order of the list. · Semafor adildir: görevler listenin sırasıyla başlar.
+            tokio::spawn(hazirla(app.clone(), client.clone(), room, nesil, ag));
         }
-        let app = app.clone();
-        let client = client.clone();
-        // The semaphore is fair: tasks start in the order of the list. · Semafor adildir: görevler listenin sırasıyla başlar.
-        tokio::spawn(async move {
-            let Ok(_izin) = IZIN.acquire().await else { return };
-            let gecerli = || NESIL.load(Ordering::SeqCst) == nesil;
-            if !gecerli() || app.state::<AppState>().zamanlar.lock().await.contains_key(&id) || sicak().iter().any(|(r, _)| *r == id) {
-                return;
-            }
-            let bas = Instant::now();
-            let zaman = match room.timeline().await {
-                Ok(z) => Arc::new(z),
-                Err(e) => {
-                    warn!("ön yükleme: çizelge kurulamadı: {e}");
-                    return;
-                }
-            };
-            let ilk_gorunur = zaman::gorunur_sayisi(&zaman.items().await);
-            // Hand cached items to the UI right away (before any network pagination) so tapping this room renders on frame 0.
-            // Önbellekteki öğeleri ağ sayfalamasından önce arayüze hemen ver ki bu odaya dokununca 0. karede çizilsin.
-            if ilk_gorunur > 0
-                && !SICAK_KAPALI.load(Ordering::SeqCst)
-                && ayni_hesap(&app, &room).await
-                && !app.state::<AppState>().zamanlar.lock().await.contains_key(&id)
-            {
-                let hazir = zaman::hazir_kur(&app, &room, &zaman).await;
-                if !SICAK_KAPALI.load(Ordering::SeqCst)
-                    && ayni_hesap(&app, &room).await
-                    && !app.state::<AppState>().zamanlar.lock().await.contains_key(&id)
-                {
-                    let _ = app.emit(OLAY_HAZIR, hazir);
-                }
-            }
-            let mut sayfaladi = false;
-            if gecerli() && ilk_gorunur < YETER {
-                // One slow/federated room timing out must not cancel preloading for all other rooms in the list.
-                // Tek bir yavaş/federasyon odasının zaman aşımına uğraması listedeki diğer odaların ön yüklemesini iptal etmemeli.
-                if let Ok(Ok(_)) = tokio::time::timeout(Duration::from_secs(12), zaman.paginate_backwards(SAYFA)).await {
-                    sayfaladi = true;
-                }
-            }
-            // Logged out, switched account or opened meanwhile. After an account switch the pool is open again for the NEW
-            // account, so the closed flag alone is not enough: the timeline must belong to the account in use now.
-            // Bu arada çıkıldı, hesap değişti ya da oda açıldı. Hesap değişince havuz YENİ hesap için yeniden açılır; yalnızca
-            // kapalı bayrağı yetmez: çizelge şu an kullanılan hesaba ait olmalı.
-            if SICAK_KAPALI.load(Ordering::SeqCst) || !ayni_hesap(&app, &room).await || app.state::<AppState>().zamanlar.lock().await.contains_key(&id) {
-                return;
-            }
-            let son_gorunur = zaman::gorunur_sayisi(&zaman.items().await);
-            let guncelle = ilk_gorunur == 0 || (sayfaladi && son_gorunur > ilk_gorunur);
-            let oda_id = id.clone();
-            if guncelle {
-                let hazir = zaman::hazir_kur(&app, &room, &zaman).await;
-                if SICAK_KAPALI.load(Ordering::SeqCst) || !ayni_hesap(&app, &room).await {
-                    return;
-                }
-                koy(id, zaman);
-                let _ = app.emit(OLAY_HAZIR, hazir);
-            } else {
-                koy(id, zaman);
-            }
-            // Pagination may have brought the room's newest message into the event cache for the first time: refresh its
-            // chat-list summary (`odayi_yayinla` diffs against the last emitted summary and emits nothing if unchanged).
-            // Sayfalama odanın en yeni mesajını olay önbelleğine ilk kez getirmiş olabilir: sohbet listesi özetini tazele
-            // (`odayi_yayinla` son yayınla karşılaştırır, değişmediyse hiçbir şey yollamaz).
-            if guncelle && son_gorunur > 0 && !SICAK_KAPALI.load(Ordering::SeqCst) && ayni_hesap(&app, &room).await {
-                super::esitleme::odayi_yayinla(&app, &client, &oda_id).await;
-            }
-            info!("ön yükleme: oda {} ms'de hazır ({} görünür öğe)", bas.elapsed().as_millis(), son_gorunur);
-        });
     }
     Ok(())
+}
+
+async fn hazirla(app: AppHandle, client: Client, room: Room, nesil: u64, ag: bool) {
+    let gecerli = || NESIL.load(Ordering::SeqCst) == nesil;
+    let id = room.room_id().to_owned();
+    let (zaman, soruldu) = {
+        let Ok(_izin) = YEREL_IZIN.acquire().await else { return };
+        if !gecerli() || !uygun(&app, &room).await {
+            return;
+        }
+        let sicak = kilitle(&SICAK).iter().find(|o| o.id == id).map(|o| (o.zaman.clone(), o.soruldu));
+        match sicak {
+            Some(s) => s,
+            None => {
+                let bas = Instant::now();
+                let zaman = match room.timeline().await {
+                    Ok(z) => Arc::new(z),
+                    Err(e) => {
+                        warn!("ön yükleme: çizelge kurulamadı: {e}");
+                        return;
+                    }
+                };
+                zaman::yereldekileri_ac(&zaman).await;
+                if !uygun(&app, &room).await {
+                    return;
+                }
+                // Into the pool and to the UI before any request: a tap right now already finds it. · Her istekten önce havuza ve arayüze: tam şu an dokunulsa bile hazır bulunur.
+                koy(Sicak { id: id.clone(), zaman: zaman.clone(), soruldu: false });
+                if zaman::gorunen_sayisi(&zaman).await > 0 {
+                    ver(&app, &room, &zaman).await;
+                }
+                info!("ön yükleme: oda {} ms'de hazır", bas.elapsed().as_millis());
+                (zaman, false)
+            }
+        }
+    };
+    let ilk = zaman::gorunen_sayisi(&zaman).await;
+    if !ag || soruldu || ilk >= YETER {
+        return;
+    }
+    let Ok(_izin) = AG_IZIN.acquire().await else { return };
+    if !gecerli() || !uygun(&app, &room).await {
+        return;
+    }
+    if let Some(o) = kilitle(&SICAK).iter_mut().find(|o| o.id == id) {
+        o.soruldu = true;
+    }
+    // One slow/federated room must not hold up the others in the list for long. · Tek bir yavaş/federasyon odası listedeki ötekileri uzun süre bekletmemeli.
+    if let Ok(Ok(_)) = tokio::time::timeout(Duration::from_secs(12), zaman.paginate_backwards(SAYFA)).await {
+        if zaman::artisi_bekle(&zaman, ilk).await > ilk && uygun(&app, &room).await {
+            ver(&app, &room, &zaman).await;
+            // The page may have brought the room's newest message for the first time: refresh its line in the chat list (sends nothing if unchanged).
+            // Sayfa odanın en yeni mesajını ilk kez getirmiş olabilir: sohbet listesindeki satırını tazele (değişmediyse bir şey yollamaz).
+            super::esitleme::odayi_yayinla(&app, &client, &id).await;
+        }
+    }
+}
+
+/// Hands the room to the UI's memory, unless it was opened or the account changed meanwhile. · Bu arada açılmadıysa ya da hesap değişmediyse odayı arayüzün belleğine verir.
+async fn ver(app: &AppHandle, room: &Room, zaman: &Timeline) {
+    let hazir = zaman::hazir_kur(app, room, zaman).await;
+    if uygun(app, room).await {
+        let _ = app.emit(OLAY_HAZIR, hazir);
+    }
 }

@@ -44,7 +44,7 @@
     </button>
   {/each}
   <button type="button" class="ay-satir dugme" data-dalga onclick={() => void gec(null)} disabled={oturum.mesgul || !!gidilen}>
-    <span class="ay-simge" style:--r="var(--tas-zumrut)"><Ikon ad="kisiEkle" boyut={20} /></span>
+    <span class="ay-simge"><Ikon ad="kisiEkle" boyut={20} /></span>
     <span class="ay-metin"><strong>{t("hesaplar.ekle")}</strong></span>
     {#if gidilen === "+"}<span class="yuklenme"></span>{:else}<Ikon ad="sagOk" boyut={20} />{/if}
   </button>

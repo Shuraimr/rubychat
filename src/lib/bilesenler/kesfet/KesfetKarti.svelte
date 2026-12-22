@@ -1,13 +1,14 @@
 <!--
   Directory card for Popular Rooms and Spaces in the Explore showcase.
-  Layout keeps the avatar, 1-line title, member count (+ sub-room count for spaces when known), 2-line clamped topic,
+  Layout keeps the avatar, title (up to 2 lines), member count (+ sub-room count for spaces when known), 2-line clamped topic,
   and a single Join / Open / Request action button cleanly separated (no nested buttons).
   Keşfet vitrininde Popüler Odalar ve Alanlar için dizin kartı.
-  Avatar, 1 satır ad, üye sayısı (biliniyorsa alan için alt oda sayısı), 2 satır kırpılan konu ve tek Katıl / Aç / İste
+  Avatar, ad (en çok 2 satır), üye sayısı (biliniyorsa alan için alt oda sayısı), 2 satır kırpılan konu ve tek Katıl / Aç / İste
   düğmesini iç içe düğme olmadan temiz biçimde ayırır.
 -->
 <script lang="ts">
   import type { BulunanOda } from "../../api/tipler";
+  import { girilemez, GIRIS_METNI, odaEylemi } from "../../durum/odayaGir.svelte";
   import { t } from "../../i18n";
   import { odaAdi, odaHarfi, sayiBicimle } from "../../kesfet";
   import Avatar from "../Avatar.svelte";
@@ -38,9 +39,7 @@
     }
     return uye;
   });
-  const eylemMetin = $derived(
-    oda.uye ? t("kesfet.ac") : oda.katilim === "kapi" ? t("kesfet.iste") : t("kesfet.katil"),
-  );
+  const eylem = $derived(odaEylemi(oda));
 </script>
 
 <article class="kart" class:secili>
@@ -64,12 +63,12 @@
   <div class="alt">
     <button
       type="button"
-      class="buton {oda.uye ? 'tonlu' : 'birincil'} kart-dugme"
-      disabled={mesgul}
+      class="buton {eylem === 'ac' ? 'tonlu' : 'birincil'} kart-dugme"
+      disabled={mesgul || girilemez(eylem)}
       onclick={onkatil}
     >
       {#if mesgul}<span class="yuklenme"></span>{/if}
-      {eylemMetin}
+      {t(GIRIS_METNI[eylem])}
     </button>
   </div>
 </article>
@@ -135,9 +134,12 @@
     font-weight: 600;
     line-height: 1.3;
     color: var(--yazi);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
     overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
   }
   .meta {
     width: 100%;

@@ -14,6 +14,8 @@ export interface TercihDeger {
   titresim: boolean;
   saat24: boolean;
   enterGonder: boolean;
+  /** Lines for people coming and going inside the chat (odaOlaylari.ts) · Sohbetin içinde gelen giden satırları (odaOlaylari.ts) */
+  gelenGiden: boolean;
   baglantiOnizleme: OnizlemeKipi;
   sifreliOnizle: boolean;
   resimKalitesi: ResimKalitesi;
@@ -29,6 +31,8 @@ export interface TercihDeger {
   kompakt: Kompakt;
   /** Rail and list hidden with Ctrl+B (wide window) · Ray ve liste Ctrl+B ile gizli (geniş pencere) */
   listeGizli: boolean;
+  /** The chats under "Sohbetler" on the compact strip are open · Kompakt şeritte "Sohbetler"in altındaki sohbetler açık */
+  sohbetKlasoru: boolean;
   /** Right-side People panel open on desktop/tablet · Masaüstü/tablette sağdaki Kişiler paneli açık */
   kisilerPaneli: boolean;
   /** Modeless Ctrl keyboard shortcuts (lib/klavyeKisayol.svelte.ts) · Kipsiz Ctrl klavye kısayolları */
@@ -37,6 +41,8 @@ export interface TercihDeger {
   kisayolIpucuAcik: boolean;
   /** Check GitHub Releases automatically at start and every 12h · Açılışta ve 12 saatte bir GitHub Releases'ı otomatik denetle */
   guncellemeOtomatik: boolean;
+  /** Offer beta releases too; a beta build gets them anyway · Beta sürümleri de sun; beta sürüm onları zaten alır */
+  guncellemeBeta: boolean;
   /** Release version the user chose to skip until a newer one comes out · Kullanıcının yenisi çıkana dek atlamayı seçtiği sürüm */
   guncellemeAtlanan: string | null;
   /** First-run onboarding tour completed/skipped (always true when upgrading from an older version) · İlk kurulum tanıtım turu görüldü/geçildi (eski sürümden yükseltmede hep true) */
@@ -58,10 +64,10 @@ export interface TercihDeger {
 }
 
 const VARSAYILAN: TercihDeger = {
-  titresim: true, saat24: true, enterGonder: true, baglantiOnizleme: "hepsi", sifreliOnizle: false, resimKalitesi: "standart",
+  titresim: true, saat24: true, enterGonder: true, gelenGiden: true, baglantiOnizleme: "hepsi", sifreliOnizle: false, resimKalitesi: "standart",
   bildirimAcik: true, bildirimOnizleme: true, bildirimTitresim: true, arkaPlan: true, acilistaBaslat: false,
-  klipyAnahtar: "", kompakt: "otomatik", listeGizli: false, kisilerPaneli: false, ctrlKisayol: false, kisayolIpucuAcik: false,
-  guncellemeOtomatik: true, guncellemeAtlanan: null,
+  klipyAnahtar: "", kompakt: "otomatik", listeGizli: false, sohbetKlasoru: true, kisilerPaneli: false, ctrlKisayol: false, kisayolIpucuAcik: false,
+  guncellemeOtomatik: true, guncellemeBeta: false, guncellemeAtlanan: null,
   turGoruldu: false, raporGosterildi: false, rubychatKartiKapali: false,
   gizlilikUstveriSil: true, gizlilikDosyaAdiGizle: true, gizlilikGizliOkundu: false, gizlilikYaziyorKapat: false, gizlilikCevrimiciGizle: false,
 };
@@ -72,7 +78,7 @@ function oku(): TercihDeger {
   try {
     const ham = localStorage.getItem(ANAHTAR);
     const h = JSON.parse(ham ?? "{}") as Record<string, unknown>;
-    for (const k of ["titresim", "saat24", "enterGonder", "sifreliOnizle", "bildirimAcik", "bildirimOnizleme", "bildirimTitresim", "arkaPlan", "acilistaBaslat", "listeGizli", "kisilerPaneli", "ctrlKisayol", "kisayolIpucuAcik", "guncellemeOtomatik", "raporGosterildi", "rubychatKartiKapali", "gizlilikUstveriSil", "gizlilikDosyaAdiGizle", "gizlilikGizliOkundu", "gizlilikYaziyorKapat", "gizlilikCevrimiciGizle"] as const) {
+    for (const k of ["titresim", "saat24", "enterGonder", "gelenGiden", "sifreliOnizle", "bildirimAcik", "bildirimOnizleme", "bildirimTitresim", "arkaPlan", "acilistaBaslat", "listeGizli", "sohbetKlasoru", "kisilerPaneli", "ctrlKisayol", "kisayolIpucuAcik", "guncellemeOtomatik", "guncellemeBeta", "raporGosterildi", "rubychatKartiKapali", "gizlilikUstveriSil", "gizlilikDosyaAdiGizle", "gizlilikGizliOkundu", "gizlilikYaziyorKapat", "gizlilikCevrimiciGizle"] as const) {
       if (typeof h[k] === "boolean") g[k] = h[k] as boolean;
     }
     if (typeof h.turGoruldu === "boolean") {

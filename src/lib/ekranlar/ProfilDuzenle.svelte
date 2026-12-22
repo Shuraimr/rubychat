@@ -172,20 +172,18 @@
       <h2>{t("profil.gorunenAd")}</h2>
       <form class="ay-kart govde" onsubmit={(e) => { e.preventDefault(); void adKaydet(); }} novalidate>
         <label class="alan">
-          <span class="alan-ust">
-            <span class="etiket">{t("profil.gorunenAd")}</span>
-            {#if ad.trim().length > 48}
-              <span class="alan-sayac" class:sinir={ad.trim().length > MAKS_AD}>{ad.trim().length}/{MAKS_AD}</span>
-            {/if}
-          </span>
           <span class="alan-kutu" class:hatali={!!adHata}>
             <input
               type="text"
               bind:value={ad}
               disabled={adMesgul}
               placeholder={kimlik}
+              aria-label={t("profil.gorunenAd")}
               oninput={() => { adDokunuldu = true; adHata = null; }}
             />
+            {#if ad.trim().length > 48}
+              <span class="alan-sayac" class:sinir={ad.trim().length > MAKS_AD}>{ad.trim().length}/{MAKS_AD}</span>
+            {/if}
           </span>
         </label>
         {#if adHata}
@@ -208,17 +206,17 @@
       <h2>{t("profil.hesap")}</h2>
       <div class="ay-kart">
         <button type="button" class="ay-satir dugme" data-dalga onclick={() => void kopyala(kimlik)}>
-          <span class="ay-simge" style:--r="var(--tas-safir)"><Ikon ad="kisi" boyut={20} /></span>
+          <span class="ay-simge"><Ikon ad="kisi" boyut={20} /></span>
           <span class="ay-metin"><strong>{t("ben.kullaniciId")}</strong><span class="mono">{kimlik}</span></span>
           <Ikon ad="kopya" boyut={18} />
         </button>
         <button type="button" class="ay-satir dugme" data-dalga onclick={() => void kopyala(oturum.ben?.cihazId ?? "")}>
-          <span class="ay-simge" style:--r="var(--tas-zumrut)"><Ikon ad="cihaz" boyut={20} /></span>
+          <span class="ay-simge"><Ikon ad="cihaz" boyut={20} /></span>
           <span class="ay-metin"><strong>{t("ben.cihazId")}</strong><span class="mono">{oturum.ben?.cihazId}</span></span>
           <Ikon ad="kopya" boyut={18} />
         </button>
         <button type="button" class="ay-satir dugme" data-dalga onclick={() => gezinme.benAltAc("guvenlik")}>
-          <span class="ay-simge" style:--r="var(--tas-ametist)"><Ikon ad="kalkan" boyut={20} /></span>
+          <span class="ay-simge"><Ikon ad="kalkan" boyut={20} /></span>
           <span class="ay-metin"><strong>{t("profil.cihazlarim")}</strong><span>{t("profil.cihazlarimAlt")}</span></span>
           <Ikon ad="sagOk" boyut={20} />
         </button>

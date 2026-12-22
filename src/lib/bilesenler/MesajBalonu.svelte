@@ -50,7 +50,6 @@
   let {
     oge,
     konum,
-    uzak = false,
     gonderenGoster = false,
     yeni = false,
     vurgulu = false,
@@ -69,7 +68,6 @@
     oge: ZamanOgesi;
     konum: Konum;
     /** Far above the newest messages: painting may be skipped while off screen · En yeni mesajların epey üstünde: ekran dışındayken boyanmayabilir */
-    uzak?: boolean;
     /** Show the sender name above the first bubble of a group (group rooms) · Grubun ilk balonunun üstünde gönderen adını göster (grup odaları) */
     gonderenGoster?: boolean;
     /** Arrived after the room was opened: plays the rise animation once · Oda açıldıktan sonra geldi: yükselme animasyonu bir kez oynar */
@@ -91,7 +89,8 @@
     /** (DM) the other person has read up to this message · (DM) karşı kişi bu mesaja kadar okudu */
     okundu?: boolean;
     /** Swipe-right-to-reply fired · Sağa kaydırarak yanıtla çalıştı */
-    yanitla: (oge: ZamanOgesi) => void;
+    /** Missing where nothing can be written · Yazılamayan odada yok */
+    yanitla?: (oge: ZamanOgesi) => void;
     /** Long press on a reaction chip: who reacted · Tepki çipine uzun basma: kimler tepki verdi */
     tepkiKimleri: (oge: ZamanOgesi, tepki: Tepki) => void;
     /** Tap on the read avatars · Okundu avatarlarına dokunma */
@@ -129,10 +128,10 @@
     const m = metin;
     const kelimeler = vurguSorgu.trim().split(/\s+/).filter((k) => k.length > 1).map(katlamaDeseni);
     const re = kelimeler.length ? new RegExp(`(${kelimeler.join("|")})`, "gi") : null;
-    const sonuc: { m: string; v: boolean; url: boolean }[] = [];
+    const sonuc: { m: string; v: boolean; url: string | null }[] = [];
     for (const p of parcala(m)) {
       if (p.url || !re) sonuc.push({ m: p.m, v: false, url: p.url });
-      else for (const [i, x] of p.m.split(re).entries()) if (x) sonuc.push({ m: x, v: i % 2 === 1, url: false });
+      else for (const [i, x] of p.m.split(re).entries()) if (x) sonuc.push({ m: x, v: i % 2 === 1, url: null });
     }
     return sonuc;
   });
@@ -179,10 +178,9 @@
     class:kendi={oge.kendi}
     class:yeni
     class:vurgulu
-    class:uzak={uzak && !vurgulu && !secili}
     data-olay-id={oge.olayId ?? undefined}
     data-imlec={secili ? "" : undefined}
-    use:kaydirYanit={{ ac: () => yanitla(oge), etkin: yanitlanabilir }}
+    use:kaydirYanit={{ ac: () => yanitla?.(oge), etkin: yanitlanabilir && !!yanitla }}
     use:ciftDokun={{ ac: kalpBirak, etkin: yanitlanabilir }}
   >
     <span class="yanit-ipucu" aria-hidden="true"><Ikon ad="yanitla" boyut={20} /></span>
@@ -249,7 +247,7 @@
           {:else}
             <div class="metin" class:soluk={oge.tur === "diger"}>
               <!-- In-chat search highlights work on the plain text, so a formatted message shows its HTML only while no search is active. · Sohbet içi arama vurgusu düz metinde çalışır; biçimli mesaj HTML'ini yalnızca arama etkin değilken gösterir. -->
-              {#if oge.html && !vurguSorgu.trim()}<BicimliMetin html={oge.html} {odaId} />{:else}{#each parcalar as p, i (i)}{#if p.url}<button class="baglanti-metin" use:baglantiBas={p.m} onclick={() => baglantiAc(p.m)}>{p.m}</button>{:else if p.v}<mark>{p.m}</mark>{:else}{p.m}{/if}{/each}{/if}
+              {#if oge.html && !vurguSorgu.trim()}<BicimliMetin html={oge.html} {odaId} />{:else}{#each parcalar as p, i (i)}{#if p.url}{@const adres = p.url}<button class="baglanti-metin" use:baglantiBas={adres} onclick={() => baglantiAc(adres)}>{p.m}</button>{:else if p.v}<mark>{p.m}</mark>{:else}{p.m}{/if}{/each}{/if}
               {@render saatSatiri("meta")}
             </div>
             {#each kartlar as k (k.url)}<BaglantiKarti b={k} sifreli={zaman.bilgi?.sifreli ?? false} />{/each}
@@ -293,18 +291,19 @@
   .satir.orta, .satir.son { margin-top: var(--balon-aralik, 2px); }
   .satir.kendi { justify-content: flex-end; }
   .avatar-yer { width: var(--sohbet-avatar, 2em); flex: none; }
+  /* Sized from the slot (%), not in em: the avatar has its own smaller letter size, so em drew it at 84% of the design size. */
+  /* Ölçü yuvadan (%) gelir, em'den değil: avatarın kendi harf boyu daha küçük olduğundan em onu tasarımın %84'ünde çiziyordu. */
   .avatar-yer :global(.avatar) {
-    width: var(--sohbet-avatar, 2em) !important;
-    height: var(--sohbet-avatar, 2em) !important;
-    border-radius: calc(var(--sohbet-avatar, 2em) * 0.25) !important;
+    display: flex;
+    width: 100% !important;
+    height: auto !important;
+    aspect-ratio: 1;
+    border-radius: 25% !important;
     font-size: calc(var(--sohbet-avatar, 2em) * 0.42) !important;
   }
   /* Keep >=44px hit target around the avatar at every density/zoom without shifting layout. */
   /* Her yoğunluk ve ölçekte düzeni kaydırmadan avatarın çevresinde >=44px dokunma alanı koru. */
-  .avatar-dugme { display: block; margin: min(0px, calc((var(--sohbet-avatar, 2em) - 44px) / 2)); padding: max(0px, calc((44px - var(--sohbet-avatar, 2em)) / 2)); border-radius: 14px; }
-  /* Off-screen old rows cost nothing. The clip margin keeps tails, hearts and reactions that stick out of the row. */
-  /* Ekran dışı eski satırlar bedava. Kırpma payı satırdan taşan kuyruk, kalp ve tepkileri korur. */
-  .satir.uzak { content-visibility: auto; contain-intrinsic-size: auto 4em; overflow-clip-margin: 32px; }
+  .avatar-dugme { display: block; box-sizing: content-box; width: 100%; margin: min(0px, calc((var(--sohbet-avatar, 2em) - 44px) / 2)); padding: max(0px, calc((44px - var(--sohbet-avatar, 2em)) / 2)); border-radius: 14px; }
   .satir.vurgulu { position: relative; z-index: 32; }
 
   /* Rise: only newly arriving messages animate; short, smooth transform + opacity. */
@@ -331,6 +330,9 @@
   .balon.tek:not(.kendi):not(.medyali), .balon.son:not(.kendi):not(.medyali) { border-bottom-left-radius: 0; }
   .balon.tek.kendi:not(.medyali), .balon.son.kendi:not(.medyali) { border-bottom-right-radius: 0; }
   .balon.medyali { padding: 4px; }
+  /* The picture reaches the edge, words do not: they start where they start in a text bubble · Görsel kenara dek uzanır, yazı uzanmaz: metin balonundaki yerinden başlar */
+  .balon.medyali > .gonderen { margin-inline: .5em; }
+  .balon.medyali :global(.aciklama) { padding-inline: .5em; }
   .gif-kart { position: relative; border-radius: .75em; overflow: hidden; max-width: min(100%, 16em); }
   .gif-kart img, .gif-kart video { display: block; width: 100%; height: auto; }
   .klipy { position: absolute; left: .375rem; bottom: .375rem; padding: .0625rem .375rem; border-radius: .375rem; font-size: .625rem; font-weight: 700; letter-spacing: .04em; background: rgb(0 0 0 / .55); color: #fff; }
@@ -361,7 +363,7 @@
   /* Time + status: floats to the right so it shares the last text line when there is room, else drops below. */
   /* Saat + durum: sağa yüzer; yer varsa son metin satırını paylaşır, yoksa alta düşer. */
   .meta { float: right; display: inline-flex; align-items: center; gap: .3em; margin: .5em 0 -.15em .85em; font-size: .6875em; line-height: 1; color: inherit; opacity: .78; font-style: normal; white-space: nowrap; font-variant-numeric: tabular-nums; }
-  .meta.alt-satir { float: none; justify-content: flex-end; margin: .2em .35em .2em 0; }
+  .meta.alt-satir { float: none; display: flex; justify-content: flex-end; margin: .35em .7em .4em; }
   .duzenlendi { font-style: italic; }
   .silindi { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
   .silindi .meta { margin-left: auto; }

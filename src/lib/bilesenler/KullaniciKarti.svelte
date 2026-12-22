@@ -1,16 +1,20 @@
 <!--
   The user card (design 22/07), mounted ONCE in App.svelte and opened from anywhere with `kullaniciKartiAc(kullaniciId, odaId?)`:
   avatar, display name, copyable mxid, Mesaj (open / create the DM) · Bahset (adds @name to the room's draft). With a room context and
-  power there, a moderation section appears: power level picker (Yönetici 100 / Moderatör 50 / Üye 0 / Özel…), Sessize al, Odadan çıkar,
-  Yasakla. Buttons the user may not use are HIDDEN, not disabled. Verification state and shared rooms are not shown: the backend has no command for them yet.
+  power there, "Bu odada" lists what I may do to them here: role (Yönetici 100 / Moderatör 50 / Üye 0 / Özel…, folded until asked for),
+  Sustur, Odadan çıkar, Yasakla. The last row, apart from those, blocks the person for my whole account.
+  What cannot be taken back, or is felt by the other person, asks first: a role as high as my own, removing, banning, blocking.
+  Buttons the user may not use are HIDDEN, not disabled. Verification state and shared rooms are not shown: the backend has no command for them yet.
   Kullanıcı kartı (tasarım 22/07), App.svelte'te BİR kez bağlanır ve her yerden `kullaniciKartiAc(kullaniciId, odaId?)` ile açılır:
-  avatar, görünen ad, kopyalanabilir mxid, Mesaj (DM'i aç / kur) · Bahset (odanın taslağına @ad ekler). Oda bağlamı ve orada yetkim varsa bir
-  yönetim bölümü çıkar: yetki seçici (Yönetici 100 / Moderatör 50 / Üye 0 / Özel…), Sessize al, Odadan çıkar, Yasakla.
+  avatar, görünen ad, kopyalanabilir mxid, Mesaj (DM'i aç / kur) · Bahset (odanın taslağına @ad ekler). Oda bağlamı ve orada yetkim varsa
+  "Bu odada" bölümü ona burada ne yapabileceğimi sıralar: yetki (Yönetici 100 / Moderatör 50 / Üye 0 / Özel…; istenene dek katlı),
+  Sustur, Odadan çıkar, Yasakla. Onlardan ayrı duran son satır kişiyi bütün hesabım için engeller.
+  Geri alınamayan ya da karşıdakinin hissedeceği şey önce sorulur: benimkine eşit yetki, çıkarma, yasaklama, engelleme.
   Kullanıcının kullanamayacağı düğmeler devre dışı değil GİZLİ. Doğrulama durumu ve ortak odalar gösterilmez: arka uçta henüz komut yok.
 -->
 <script lang="ts">
   import { panoyaYaz } from "../pano";
-  import { dmAc, kullaniciProfili } from "../api/komutlar";
+  import { dmAc, kullaniciEngelle, kullaniciProfili } from "../api/komutlar";
   import { arama } from "../durum/arama.svelte";
   import { bildirim } from "../durum/bildirim.svelte";
   import { gezinme } from "../durum/gezinme.svelte";
@@ -18,12 +22,15 @@
   import { odalar } from "../durum/odalar.svelte";
   import { oturum } from "../durum/oturum.svelte";
   import { rolAdi, uyeler } from "../durum/uyeler.svelte";
+  import { zaman } from "../durum/zaman.svelte";
   import { animasyonSonrasi } from "../ertele.svelte";
   import { hareketVar } from "../hareket";
   import { t } from "../i18n";
+  import { hataBildir } from "../mesaj/eylemler";
   import AltSayfa from "./AltSayfa.svelte";
-  import Ikon from "./Ikon.svelte";
+  import Ikon, { type IkonAdi } from "./Ikon.svelte";
   import ProfilAvatar from "./ProfilAvatar.svelte";
+  import SilOnay from "./SilOnay.svelte";
   import YasaklaPenceresi from "./YasaklaPenceresi.svelte";
 
   const hedef = $derived(kullaniciKarti.hedef);
@@ -37,21 +44,51 @@
   // Whether a DM already exists decides the button: "Mesaj" opens it, "İstek gönder" invites (it used to invite without saying so).
   // DM'in zaten olup olmadığı düğmeyi belirler: "Mesaj" onu açar, "İstek gönder" davet eder (eskiden söylemeden davet ediyordu).
   let dmOda = $state<string | null | undefined>(undefined);
+  let davetli = $state(false);
   $effect(() => {
     const kimlik = hedef?.kullaniciId;
     dmOda = undefined;
+    davetli = false;
+    engellendi = false;
+    soru = null;
+    yetkiAcik = ozelAcik = false;
     if (!kimlik) return;
     let gecerli = true;
     kullaniciProfili(kimlik)
-      .then((p) => gecerli && (dmOda = p.dmOda))
+      .then((p) => {
+        if (!gecerli) return;
+        dmOda = p.dmOda;
+        davetli = !!p.davetOda;
+        engellendi = p.engellendi;
+      })
       .catch(() => gecerli && (dmOda = null));
     return () => (gecerli = false);
   });
 
+  let engellendi = $state(false);
+  async function engelle(deger: boolean) {
+    const kimlik = hedef?.kullaniciId;
+    if (!kimlik || mesgul) return;
+    mesgul = true;
+    try {
+      await kullaniciEngelle(kimlik, deger);
+      if (deger) zaman.kisiyiUnut(kimlik);
+      engellendi = deger;
+      bildirim.goster(t(deger ? "engel.engellendi" : "engel.kaldirildi"), 3000, { tur: "tamam" });
+    } catch (e) {
+      hataBildir(e);
+    } finally {
+      mesgul = false;
+    }
+  }
+
   let yasakAcik = $state(false);
+  let yetkiAcik = $state(false);
   let ozelAcik = $state(false);
-  let ozelDeger = $state("");
+  let ozelDeger = $state<number | null>(null);
   let mesgul = $state(false);
+  /** The question that stands open · Açık duran soru */
+  let soru = $state<{ tur: "cikar" | "engelle" } | { tur: "yetki"; guc: number } | null>(null);
   // Defer late-arriving moderation controls until the sheet's enter slide finishes so the phone bottom sheet never changes height mid-flight.
   // Geç gelen yönetim denetimlerini sayfa açılış kayması bitene kadar beklet; telefonda alt sayfa yüksekliği animasyon ortasında zıplamasın.
   let yonetimHazir = $state(true);
@@ -82,7 +119,7 @@
   function kapat() {
     kullaniciKarti.hedef = null;
     yasakAcik = false;
-    ozelAcik = false;
+    soru = null;
   }
 
   async function kopyala() {
@@ -136,88 +173,172 @@
       { guc: 0, ad: t("kart.uye") },
     ].filter((g) => !yetki || g.guc <= yetki.guc),
   );
-  const ozelMi = $derived(!!uye && ![100, 50, 0].includes(uye.guc));
-  function ozelUygula() {
-    const n = Math.round(Number(ozelDeger));
-    if (!hedef || !odaId || !Number.isFinite(n) || n > (yetki?.guc ?? 0)) return;
-    void yap(() => uyeler.guc(odaId!, hedef!.kullaniciId, n));
-    ozelAcik = false;
+  const susturulmus = $derived(!!uye && !!odaId && uyeler.susturulmus(odaId, uye));
+  const ozelMi = $derived(!!uye && !susturulmus && ![100, 50, 0].includes(uye.guc));
+  const rolMetni = $derived(
+    !uye ? "" : susturulmus ? t("uyeler.susturulmus") : ozelMi ? String(uye.guc) : t(`kart.${rolAdi(uye.guc)}`),
+  );
+  const ozelGecerli = $derived(typeof ozelDeger === "number" && Number.isFinite(ozelDeger) && Math.round(ozelDeger) <= (yetki?.guc ?? 0));
+
+  /** Somebody as powerful as me is out of my reach from then on: the server lets nobody lower an equal. So that one is asked first.
+   *  Benim kadar yetkili biri artık elimden çıkar: sunucu kimseye dengini indirtmez. O yüzden bu bir kez sorulur. */
+  function yetkiSec(guc: number) {
+    if (!odaId || !hedef || !uye || mesgul || guc === uye.guc) return;
+    if (guc >= (yetki?.guc ?? 0)) soru = { tur: "yetki", guc };
+    else void yetkiVer(guc);
   }
+  async function yetkiVer(guc: number) {
+    const [oda, kimlik] = [odaId, hedef?.kullaniciId];
+    if (!oda || !kimlik) return;
+    await yap(() => uyeler.guc(oda, kimlik, guc));
+    yetkiAcik = ozelAcik = false;
+  }
+  function sustur() {
+    const [oda, kimlik] = [odaId, hedef?.kullaniciId];
+    if (oda && kimlik) void yap(() => uyeler.sustur(oda, kimlik, !susturulmus));
+  }
+  /** Out of the room, or an invitation taken back · Odadan dışarı ya da geri alınan davet */
+  function cikar() {
+    const [oda, kimlik] = [odaId, hedef?.kullaniciId];
+    if (!oda || !kimlik) return;
+    void yap(async () => {
+      await uyeler.cikar(oda, kimlik);
+      kapat();
+    });
+  }
+  /** What I may do to this person in this room; without any of it the section is not there · Bu odada bu kişiye yapabileceklerim; hiçbiri yoksa bölüm de yok */
+  const izin = $derived.by(() => {
+    if (!odaId || !uye || ben || !yonetimHazir) return null;
+    const i = {
+      yetki: uyeler.gucDegistirebilir(odaId, uye),
+      sustur: uyeler.susturabilir(odaId, uye),
+      cikar: uyeler.atabilir(odaId, uye),
+      geriCek: uyeler.davetiCekebilir(odaId, uye),
+      yasakla: uyeler.yasaklayabilir(odaId, uye),
+      yasagiKaldir: uyeler.yasagiKaldirabilir(odaId, uye),
+    };
+    return Object.values(i).some(Boolean) ? i : null;
+  });
 </script>
 
 {#if hedef}
-  <AltSayfa baslik={ad} onkapat={kapat}>
+  <AltSayfa baslik={t("profil.baslik")} onkapat={kapat}>
     <div class="kimlik">
       <ProfilAvatar harf={ad.charAt(0).toUpperCase() || "#"} mxc={avatarMxc} boyut={72} anahtar={hedef.kullaniciId} />
       <div class="adlar">
         <strong>{ad}</strong>
         <button class="mxid" onclick={kopyala} aria-label={t("kart.kimlikKopyala")}>{hedef.kullaniciId}<Ikon ad="kopya" boyut={14} /></button>
         {#if uye && uye.uyelik !== "join"}<span class="cip {uye.uyelik === "ban" ? 'hata' : 'bekliyor'}">{uye.uyelik === "ban" ? t("kart.yasakli") : t("kart.davetli")}</span>{/if}
+        {#if engellendi}<span class="cip hata">{t("engel.engellendi")}</span>{/if}
       </div>
     </div>
 
-    {#if !ben}
+    {#if !ben && (!engellendi || dmOda)}
       <div class="eylemler">
-        <button class="eylem" onclick={mesajGonder} disabled={mesgul || dmOda === undefined} data-dalga><Ikon ad="sohbet" boyut={22} />{t(dmOda === null ? "kart.istek" : "kart.mesaj")}</button>
-        {#if odaId}<button class="eylem" onclick={bahset} data-dalga><Ikon ad="kisi" boyut={22} />{t("kart.bahset")}</button>{/if}
+        <button class="eylem" onclick={mesajGonder} disabled={mesgul || dmOda === undefined} data-dalga><Ikon ad="sohbet" boyut={22} />{t(dmOda !== null ? "kart.mesaj" : davetli ? "profil.davetiKabulEt" : "kart.istek")}</button>
+        {#if odaId && !engellendi}<button class="eylem" onclick={bahset} data-dalga><Ikon ad="kisi" boyut={22} />{t("kart.bahset")}</button>{/if}
       </div>
     {/if}
 
-    {#if odaId && uye && !ben && yonetimHazir}
-      {#if uyeler.gucDegistirebilir(odaId, uye)}
-        <section>
-          <h3>{t("kart.yetki")}</h3>
-          <div class="liste" role="radiogroup" aria-label={t("kart.yetki")}>
-            {#each gucler as g (g.guc)}
-              <button class="secenek" class:secili={rolAdi(uye.guc) === (g.guc >= 100 ? "yonetici" : g.guc >= 50 ? "moderator" : "uye") && !ozelMi} role="radio" aria-checked={uye.guc === g.guc} disabled={mesgul} onclick={() => yap(() => uyeler.guc(odaId, hedef.kullaniciId, g.guc))}>
-                <span>{g.ad}</span><span class="sayi">{g.guc}</span>
-              </button>
-            {/each}
-            <button class="secenek" class:secili={ozelMi} role="radio" aria-checked={ozelMi} onclick={() => { ozelAcik = !ozelAcik; ozelDeger = String(uye.guc); }}>
-              <span>{t("kart.ozel")}</span>{#if ozelMi}<span class="sayi">{uye.guc}</span>{/if}
+    {#if izin && odaId && uye}
+      <section class="bolum" aria-labelledby="kart-oda">
+        <h3 id="kart-oda">{t("kart.buOdada")}</h3>
+        <div class="ay-kart satirlar">
+          {#if izin.yetki}
+            <button type="button" class="ay-satir" aria-expanded={yetkiAcik} data-dalga onclick={() => (yetkiAcik = !yetkiAcik)}>
+              <span class="ay-simge" aria-hidden="true"><Ikon ad="kalkan" boyut={20} /></span>
+              <span class="ay-metin"><strong>{t("kart.yetki")}</strong></span>
+              <span class="deger">{rolMetni}</span>
+              <Ikon ad="asagiOk" boyut={18} />
             </button>
-            {#if ozelAcik}
-              <div class="ozel">
-                <input type="number" inputmode="numeric" bind:value={ozelDeger} max={yetki?.guc} aria-label={t("kart.ozelAlan")} />
-                <button class="buton tonlu" onclick={ozelUygula}>{t("kart.uygula")}</button>
+            {#if yetkiAcik}
+              <div class="roller" role="radiogroup" aria-label={t("kart.yetki")}>
+                {#each gucler as g (g.guc)}
+                  {@render rol(g.ad, g.guc, uye.guc === g.guc, () => yetkiSec(g.guc))}
+                {/each}
+                {@render rol(t("kart.ozel"), ozelMi ? uye.guc : null, ozelMi, () => { ozelAcik = !ozelAcik; ozelDeger = uye.guc; })}
+                {#if ozelAcik}
+                  <form class="ozel" onsubmit={(e) => { e.preventDefault(); if (ozelGecerli) yetkiSec(Math.round(ozelDeger!)); }}>
+                    <span class="alan-kutu"><input type="number" inputmode="numeric" bind:value={ozelDeger} max={yetki?.guc} aria-label={t("kart.ozelAlan")} /></span>
+                    <button class="buton tonlu" disabled={mesgul || !ozelGecerli}>{t("kart.uygula")}</button>
+                  </form>
+                {/if}
               </div>
             {/if}
-          </div>
-        </section>
-        <button class="satir" disabled={mesgul} onclick={() => yap(() => uyeler.guc(odaId, hedef.kullaniciId, uyeler.susturulmus(odaId, uye) ? 0 : Math.max(-1, (yetki?.yazmaEsigi ?? 0) - 1)))}>
-          {uyeler.susturulmus(odaId, uye) ? t("kart.sessizden") : t("kart.sessize")}
-        </button>
-      {/if}
-      {#if uyeler.atabilir(odaId, uye)}
-        <button class="satir kirmizi" disabled={mesgul} onclick={() => yap(async () => { await uyeler.cikar(odaId, hedef.kullaniciId); kapat(); })}>{t("kart.cikar")}</button>
-      {/if}
-      {#if uyeler.yasaklayabilir(odaId, uye)}
-        <button class="satir kirmizi" onclick={() => (yasakAcik = true)}>{t("kart.yasakla")}</button>
-      {:else if uyeler.yasagiKaldirabilir(odaId, uye)}
-        <button class="satir" disabled={mesgul} onclick={() => yap(() => uyeler.yasagiKaldir(odaId, hedef.kullaniciId))}>{t("kart.yasagiKaldir")}</button>
-      {/if}
+          {/if}
+          {#if izin.sustur}
+            <button type="button" class="ay-satir" disabled={mesgul} data-dalga onclick={sustur}>
+              <span class="ay-simge" aria-hidden="true"><Ikon ad={susturulmus ? "sohbet" : "sesYok"} boyut={20} /></span>
+              <span class="ay-metin"><strong>{t(susturulmus ? "kart.sessizden" : "kart.sessize")}</strong><span>{t(susturulmus ? "kart.sessizdenAlt" : "kart.sessizeAlt")}</span></span>
+            </button>
+          {/if}
+          {#if izin.cikar}{@render satir("cikis", t("kart.cikar"), () => (soru = { tur: "cikar" }), true)}{/if}
+          {#if izin.geriCek}{@render satir("kapat", t("kart.davetiGeriCek"), cikar)}{/if}
+          {#if izin.yasakla}{@render satir("engel", t("kart.yasakla"), () => (yasakAcik = true), true)}{/if}
+          {#if izin.yasagiKaldir}{@render satir("onay", t("kart.yasagiKaldir"), () => void yap(() => uyeler.yasagiKaldir(odaId, hedef.kullaniciId)))}{/if}
+        </div>
+      </section>
+    {/if}
+
+    {#if !ben}
+      <div class="ay-kart satirlar">
+        {#if engellendi}{@render satir("onay", t("engel.kaldir"), () => void engelle(false))}
+        {:else}{@render satir("gozKapali", t("engel.engelle"), () => (soru = { tur: "engelle" }), true)}{/if}
+      </div>
     {/if}
   </AltSayfa>
+
   {#if yasakAcik && odaId}
     <YasaklaPenceresi {odaId} kullaniciId={hedef.kullaniciId} {ad} {avatarMxc} onkapat={() => (yasakAcik = false)} onbitti={kapat} />
   {/if}
+  {#if soru?.tur === "cikar"}
+    <SilOnay baslik={t("ayarlar.uyeCikarBaslik", { ad })} metin={t("ayarlar.uyeCikarOnay")} eylem={t("uyeler.cikar")} onay={cikar} onkapat={() => (soru = null)} />
+  {:else if soru?.tur === "engelle"}
+    <SilOnay baslik={t("engel.sor", { ad })} metin={t("engel.sorAlt")} eylem={t("engel.engelle")} onay={() => void engelle(true)} onkapat={() => (soru = null)} />
+  {:else if soru?.tur === "yetki"}
+    {@const guc = soru.guc}
+    <SilOnay baslik={t("kart.esitSor", { ad })} metin={t("kart.esitAlt")} eylem={t("kart.esitVer")} tehlike={false} onay={() => void yetkiVer(guc)} onkapat={() => (soru = null)} />
+  {/if}
 {/if}
+
+{#snippet satir(ikon: IkonAdi, metin: string, calistir: () => void, tehlike = false)}
+  <button type="button" class="ay-satir" class:tehlike disabled={mesgul} data-dalga onclick={calistir}>
+    <span class="ay-simge" aria-hidden="true"><Ikon ad={ikon} boyut={20} /></span>
+    <span class="ay-metin"><strong>{metin}</strong></span>
+  </button>
+{/snippet}
+
+{#snippet rol(metin: string, guc: number | null, secili: boolean, calistir: () => void)}
+  <button type="button" class="ay-satir ay-radyo rol" class:secili role="radio" aria-checked={secili} disabled={mesgul} data-dalga onclick={calistir}>
+    <span class="ay-radyo-daire" aria-hidden="true"><span class="ay-radyo-nokta"></span></span>
+    <span class="ay-metin"><strong>{metin}</strong></span>
+    {#if guc !== null}<span class="deger">{guc}</span>{/if}
+  </button>
+{/snippet}
 
 <style>
   .kimlik { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
   .adlar { display: grid; gap: 4px; min-width: 0; justify-items: start; }
   .adlar strong { font-family: var(--baslik-tipi); font-size: 1.25rem; line-height: 1.3; }
-  .mxid { min-height: 32px; display: inline-flex; align-items: center; gap: 6px; font-family: var(--mono-tipi); font-size: .8125rem; color: var(--yazi-2); max-width: 100%; overflow-wrap: anywhere; text-align: left; }
-  .eylemler { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 12px; }
-  .eylem { min-height: 72px; border-radius: 16px; background: var(--yuzey-2); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font-size: .8125rem; font-weight: 600; }
-  h3 { font-size: .75rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--yazi-2); margin-bottom: 8px; }
-  .liste { display: grid; gap: 8px; }
-  .secenek { min-height: 48px; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; border-radius: 14px; background: var(--yuzey-2); text-align: left; }
-  .secenek.secili { background: color-mix(in srgb, var(--vurgu) 18%, var(--zemin)); color: var(--vurgu); font-weight: 600; }
-  .sayi { color: var(--yazi-2); font-size: .875rem; }
-  .ozel { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
-  .ozel input { min-height: 48px; padding: 0 14px; border-radius: 14px; background: var(--yuzey-2); border: 1px solid var(--kenar); outline: none; color: var(--yazi); }
-  .ozel .buton { width: auto; min-height: 3rem; }
-  .satir { min-height: 48px; text-align: left; padding: 0 4px; font-size: 1rem; font-weight: 500; }
-  .kirmizi { color: var(--hata); font-weight: 600; }
+  /* 44px to press; the negative margin keeps the lines as close as they look · Basmak için 44px; eksi boşluk satırları göründüğü kadar yakın tutar */
+  .mxid { min-height: 44px; margin: -8px 0; display: inline-flex; align-items: center; gap: 6px; font-family: var(--mono-tipi); font-size: .8125rem; color: var(--yazi-2); max-width: 100%; overflow-wrap: anywhere; text-align: left; }
+  /* Side by side while the labels fit, one under the other in large text · Etiketler sığdıkça yan yana, büyük yazıda alt alta */
+  .eylemler { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); gap: 12px; }
+  .eylem {
+    min-height: 72px; border-radius: 16px; background: var(--yuzey-2); display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 6px; font-size: .8125rem; font-weight: 600; transition: background-color var(--sure-hizli) var(--egri-cikis);
+  }
+  .eylem:disabled { color: var(--yazi-2); }
+  @media (hover: hover) { .eylem:not(:disabled):hover { background: var(--yuzey-3); } }
+  .bolum { display: grid; gap: 8px; }
+  h3 { font-family: var(--yazi-tipi); font-size: .8125rem; font-weight: 600; color: var(--yazi-2); padding: 0 4px; }
+  /* A menu about one person, not a settings page: lower rows · Ayar sayfası değil, tek kişiye ait menü: daha alçak satırlar */
+  .satirlar .ay-satir { min-height: 3.5rem; padding-block: .5rem; }
+  .ay-satir[aria-expanded] > :global(svg) { margin-left: -.5rem; transition: transform var(--sure-hizli) var(--egri-cikis); }
+  .ay-satir[aria-expanded="true"] > :global(svg) { transform: rotate(180deg); }
+  .roller { padding: 4px 0 8px; }
+  .satirlar .rol { min-height: 2.75rem; align-items: center; padding: .25rem 1rem .25rem 1.625rem; gap: 1.625rem; }
+  .rol .ay-radyo-daire { margin-top: 0; }
+  .ozel { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 8px 1rem 4px 4.5rem; }
+  .ozel .buton { width: auto; min-height: 3.25rem; }
 </style>

@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Shuraimr/rubychat/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/Shuraimr/rubychat?include_prereleases&label=release&color=9DB4FF&labelColor=1E1E21"></a>
+  <a href="https://github.com/Shuraimr/rubychat/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/Shuraimr/rubychat?label=release&color=9DB4FF&labelColor=1E1E21"></a>
   <img alt="Platforms" src="https://img.shields.io/badge/platforms-Android%20%C2%B7%20Linux-9DB4FF?labelColor=1E1E21">
   <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/license-AGPL--3.0--or--later-9DB4FF?labelColor=1E1E21"></a>
   <a href="https://matrix.org"><img alt="Matrix" src="https://img.shields.io/badge/protocol-Matrix-9DB4FF?labelColor=1E1E21"></a>
@@ -18,7 +18,7 @@ rubychat is a chat app for [Matrix](https://matrix.org), the open, decentralised
 
 It is part of the [rubyyard](https://github.com/Shuraimr/rubyyard) family and is written with [Tauri 2](https://tauri.app), [matrix-rust-sdk](https://github.com/matrix-org/matrix-rust-sdk) and [Svelte 5](https://svelte.dev).
 
-> **Beta.** rubychat is young and changes quickly. Expect rough edges and report them in [Issues](https://github.com/Shuraimr/rubychat/issues).
+> rubychat is young and changes quickly. If you hit a rough edge, tell us in [Issues](https://github.com/Shuraimr/rubychat/issues).
 
 ## Download
 
@@ -51,7 +51,7 @@ Both packages are on the [Releases](https://github.com/Shuraimr/rubychat/release
 - **Messaging:** replies, edits, deletes, forwarding, reactions, pinned messages, polls, stickers and sticker packs, read receipts, typing notices.
 - **Photos and video:** compressed before sending; crop photos and trim videos first.
 - **Encryption:** on by default, with device verification (emoji comparison), cross-signing and key backup or recovery.
-- **People and rooms:** direct messages, invites and knock requests, a People panel, and moderation (invite, kick, ban, power levels).
+- **People and rooms:** direct messages, invites and knock requests, a People panel, blocking and reporting, and moderation (invite, kick, ban, power levels).
 - **Spaces and discovery:** browse room directories on any server, preview a room before joining, and create and manage spaces.
 - **Links:** `matrix.to` and `matrix:` links open in rubychat on Android and Linux.
 - **Calls:** one-to-one voice calls; group calls through Element Call are experimental.

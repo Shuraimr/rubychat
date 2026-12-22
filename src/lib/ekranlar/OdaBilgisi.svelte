@@ -10,16 +10,17 @@
 -->
 <script lang="ts">
   import { onDestroy, onMount, untrack } from "svelte";
-  import { odaAyarlari, odaAyarlariniYaz, odaAvatarAyarla, odaAyril, odaBildirimModu } from "../api/komutlar";
+  import { odaAyarlari, odaAyarlariniYaz, odaAvatarAyarla, odaAyril, odaBaglantisi, odaBildirimModu } from "../api/komutlar";
   import type { OdaAyarlari as OdaAyarBilgisi, OdaBildirimModu } from "../api/tipler";
   import Avatar from "../bilesenler/Avatar.svelte";
+  import AyrilOnay from "../bilesenler/AyrilOnay.svelte";
   import Baslik from "../bilesenler/Baslik.svelte";
   import BildirimSayfasi from "../bilesenler/BildirimSayfasi.svelte";
   import { hataCoz, zamanAsimli, type FormHata } from "../bilesenler/BosDurum.svelte";
+  import DavetEt from "../bilesenler/DavetEt.svelte";
   import Ikon from "../bilesenler/Ikon.svelte";
   import KareKirp from "../bilesenler/KareKirp.svelte";
   import Maskot from "../bilesenler/Maskot.svelte";
-  import SilOnay from "../bilesenler/SilOnay.svelte";
   import { bildirim } from "../durum/bildirim.svelte";
   import { gezinme } from "../durum/gezinme.svelte";
   import { istekler } from "../durum/istekler.svelte";
@@ -30,7 +31,6 @@
     odaBildirimOnbellekOku,
     odaBildirimOnbellekYaz,
   } from "../durum/odaAyarOnbellek";
-  import { odalar } from "../durum/odalar.svelte";
   import { zaman } from "../durum/zaman.svelte";
   import { kayCik, kayGir } from "../gecis";
   import { geriKaydir } from "../geriKaydir";
@@ -48,6 +48,7 @@
   let katman = 0;
   let kenar = $state(false);
   let ayrilOnay = $state(false);
+  let davetAcik = $state(false);
   let mesgul = $state(false);
   let sabitAcik = $state(false);
   let medyaAcik = $state(false);
@@ -58,7 +59,7 @@
   // Kept while the page is leaving (see Oda.svelte). · Sayfa giderken tutulur (bkz. Oda.svelte).
   let son: typeof zaman.bilgi = null;
   const b = $derived.by(() => (son = zaman.bilgi?.id === buOda ? zaman.bilgi : son));
-  const aranabilir = $derived(!!b && b.uyeSayisi === 2 && !!b.karsiKullanici);
+  const aranabilir = $derived(!!b && b.dm && !!b.karsiKullanici);
 
   // One settings fetch provides topic, canonical alias and edit permissions together; seed from SWR cache for frame-0 paint.
   // Tek ayar çağrısı konuyu, kanonik takma adı ve düzenleme izinlerini verir; 0. kare çizimi için SWR önbellekten başlar.
@@ -237,14 +238,11 @@
     }
   }
 
-  const kapida = $derived(istekler.veri.odalar.find((o) => o.oda.id === buOda)?.kisiler.length ?? 0);
+  const kapida = $derived(istekler.kapidakiler(buOda).length);
 
   async function baglantiKopyala() {
-    // Prefer canonical alias so shared links stay human-readable; fall back to room id.
-    // Paylaşılan bağlantılar okunaklı kalsın diye kanonik takma adı yeğle; yoksa oda kimliğine düş.
-    const hedef = ayar?.adres?.trim() || odalar.liste.find((o) => o.id === buOda)?.takmaAd?.trim() || buOda;
     try {
-      await panoyaYaz(`https://matrix.to/#/${hedef}`);
+      await panoyaYaz(await zamanAsimli(odaBaglantisi(buOda), 10_000));
       bildirim.goster(t("bildirim.kopyalandi"), 3000, { tur: "tamam" });
     } catch {
       bildirim.goster(t("bildirim.kopyalanamadi"), 4000, { tur: "hata" });
@@ -275,7 +273,7 @@
     {#if b}
       <div class="kimlik">
         <div class="avatar-kutu">
-          <Avatar harf={b.avatarHarf} mxc={b.avatarMxc} boyut={96} anahtar={b.id} />
+          <Avatar harf={b.avatarHarf} mxc={b.avatarMxc} boyut={96} anahtar={b.karsiKullanici ?? b.id} />
           {#if ayar?.avatarDegistirebilir}
             <button
               type="button"
@@ -352,25 +350,25 @@
 
         <!-- The description belongs to the name, right under it. · Açıklama isme aittir, hemen altında durur. -->
         {#if konu}<p class="konu">{konu}</p>{/if}
-        <span class="sifre" class:yok={!b.sifreli}>
-          {#if b.sifreli}<Maskot poz="kilit" boyut={28} />{t("bilgi.sifreli")}{:else}{t("bilgi.sifresiz")}{/if}
-        </span>
+        {#if b.sifreli}<span class="sifre"><Maskot poz="kilit" boyut={28} />{t("bilgi.sifreli")}</span>{:else}<span class="cip">{t("bilgi.sifresiz")}</span>{/if}
       </div>
 
       <!-- Design 10: quick actions are things the rows below do not already do (no mute, no call — calls live in the room bar).
            Tasarım 10: hızlı eylemler aşağıdaki satırların zaten yapmadığı işlerdir (sessize al yok, arama oda çubuğunda). -->
       <div class="eylemler">
-        <button type="button" class="eylem" data-dalga onclick={ara}>
-          <Ikon ad="ara" boyut={22} /><span>{t("odaBilgi.sohbetteAra")}</span>
+        <button aria-label={t("odaBilgi.sohbetteAra")} type="button" class="eylem" data-dalga onclick={ara}>
+          <Ikon ad="ara" boyut={22} /><span>{t("odaBilgi.ara")}</span>
         </button>
         {#if aranabilir}
           <button type="button" class="eylem" data-dalga onclick={() => b.karsiKullanici && kullaniciKartiAc(b.karsiKullanici, buOda, b.ad, b.avatarMxc)}>
             <Ikon ad="kisi" boyut={22} /><span>{t("bilgi.kisi")}</span>
           </button>
         {:else}
-          <button type="button" class="eylem" data-dalga onclick={uyelerAc}>
-            <Ikon ad="kisiEkle" boyut={22} /><span>{t("odaBilgi.davetEt")}</span>
-          </button>
+          {#if zaman.davetEdebilir}
+            <button type="button" class="eylem" data-dalga onclick={() => (davetAcik = true)}>
+              <Ikon ad="kisiEkle" boyut={22} /><span>{t("odaBilgi.davetEt")}</span>
+            </button>
+          {/if}
           <button type="button" class="eylem" data-dalga onclick={() => void baglantiKopyala()}>
             <Ikon ad="baglanti" boyut={22} /><span>{t("odaBilgi.baglanti")}</span>
           </button>
@@ -388,7 +386,7 @@
           </button>
           {#if kapida > 0}
             <button type="button" class="ay-satir dugme" data-dalga onclick={() => istekler.ac()}>
-              <span class="ay-simge"><Ikon ad="zil" boyut={20} /></span>
+              <span class="ay-simge"><Ikon ad="kapi" boyut={20} /></span>
               <span class="ay-metin"><strong>{t("istek.baslik")}</strong><span>{t("istek.bekleyenKisi", { n: kapida })}</span></span>
               <span class="rozet">{kapida}</span>
               <Ikon ad="sagOk" boyut={20} />
@@ -489,15 +487,9 @@
   <KareKirp dosya={kirpDosya} cikti={512} onbitti={avatarYukle} onkapat={() => (kirpDosya = null)} />
 {/if}
 
-{#if ayrilOnay}
-  <SilOnay
-    baslik={t("bilgi.ayril")}
-    metin={t("bilgi.ayrilOnay")}
-    eylem={t("bilgi.ayrilEvet")}
-    onay={() => void ayril()}
-    onkapat={() => (ayrilOnay = false)}
-  />
-{/if}
+{#if davetAcik}<DavetEt odaId={buOda} onkapat={() => (davetAcik = false)} />{/if}
+
+{#if ayrilOnay}<AyrilOnay odaId={buOda} onay={() => void ayril()} onkapat={() => (ayrilOnay = false)} />{/if}
 
 <style>
   .ekran { container-type: inline-size; touch-action: pan-y; position: absolute; inset: 0; z-index: 20; display: flex; flex-direction: column; background: var(--zemin); }
@@ -511,7 +503,8 @@
   @media (hover: hover) { .avatar-dugme:hover .avatar-daire { background: var(--yuzey-3); } }
   .avatar-dugme:active .avatar-daire { background: var(--yuzey-3); }
   .gizli-dosya { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; overflow: hidden; }
-  h2 { font-size: 1.5rem; line-height: 1.25; margin: 0; max-width: 100%; overflow-wrap: anywhere; }
+  /* The room's name only: the section titles below keep the settings size. · Yalnızca odanın adı: aşağıdaki bölüm başlıkları ayar boyunda kalır. */
+  .kimlik h2 { font-size: 1.5rem; line-height: 1.25; margin: 0; max-width: 100%; overflow-wrap: anywhere; }
   .ad-dugme { min-height: 44px; max-width: 100%; padding: 4px 10px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; color: var(--yazi); transition: background-color var(--sure-hizli) var(--egri-cikis); }
   @media (hover: hover) { .ad-dugme:hover { background: var(--yuzey-2); } }
   .ad-dugme:active { background: var(--yuzey-3); }
@@ -521,22 +514,19 @@
   .ad-girdi { width: 100%; min-width: 0; min-height: 44px; padding: 6px 12px; box-sizing: border-box; font-family: var(--baslik-tipi); font-size: 1.375rem; font-weight: 700; line-height: 1.25; text-align: center; color: var(--yazi); background: var(--yuzey-2); border: 1px solid var(--vurgu); border-radius: 12px; outline: none; }
   .ad-girdi.hatali { border-color: var(--hata); }
   .ad-duzenle-eylem { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
-  .kucuk { width: 16px; height: 16px; color: var(--yazi-2); }
   .konu { max-width: 32rem; margin: -2px 0 4px; font-size: .9375rem; line-height: 1.45; color: var(--yazi-2); white-space: pre-line; overflow-wrap: anywhere; }
   .sifre { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px 0 6px; border-radius: 16px; background: color-mix(in srgb, var(--cozum) 16%, var(--zemin)); color: var(--cozum); font-size: .8125rem; font-weight: 600; }
-  .sifre.yok { background: var(--yuzey-3); color: var(--yazi-2); padding-left: 12px; }
   .eylemler { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; min-width: 0; }
   .eylem {
     min-width: 0; min-height: 72px; border-radius: 1.5rem; background: var(--yuzey-2);
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 8px 6px;
-    font-size: min(.8125rem, 14px); font-weight: 600; text-align: center; line-height: 1.2; overflow: hidden;
+    font-size: min(.8125rem, 14px); font-weight: 600; text-align: center; line-height: 1.4; overflow: hidden;
     transition: background-color var(--sure-hizli) var(--egri-cikis);
   }
   .eylem > :global(svg) { color: var(--yazi-2); }
   .eylem > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   @media (hover: hover) { .eylem:hover { background: var(--yuzey-3); } }
   .eylem:active { background: var(--yuzey-3); }
-  .deger { flex: none; max-width: 50%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .875rem; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--yazi-2); }
   .isk-avatar { width: 96px; height: 96px; border-radius: 26px; }
   .isk-baslik { width: 10rem; height: 1.5rem; border-radius: .75rem; }
   .isk-cip { width: 11rem; height: 2rem; border-radius: 1rem; }

@@ -1,9 +1,12 @@
 // Decides which rooms are kept warm. Score = how often and how recently the user visits (halves every 5 days) + unread / mention / pinned.
-// Saves data and battery: on mobile data only the best few, with low battery or data saver nothing, hidden app nothing.
+// Messages already on this device are always worth preparing: at start and offline too, so a tapped room opens with them. The network is only used
+// when it is fair to: on mobile data for the best few, with low battery or data saver not at all. A hidden app prepares nothing.
 // Hangi odaların sıcak tutulacağına karar verir. Puan = ne sıklıkla ve ne kadar yakında ziyaret edildiği (5 günde yarılanır) + okunmamış /
-// bahsedilme / sabit. Veri ve pil korunur: mobil veride yalnızca en iyiler; düşük pil ya da veri tasarrufunda, gizli uygulamada hiçbiri.
+// bahsedilme / sabit. Bu cihazda zaten duran mesajları hazırlamak hep değer: açılışta ve çevrimdışıyken de; dokunulan oda onlarla açılır. Ağ yalnızca
+// uygun olunca kullanılır: mobil veride en iyiler için, düşük pil ya da veri tasarrufunda hiç. Gizli uygulama hiçbir şey hazırlamaz.
 import { odalariHazirla } from "../api/komutlar";
 import type { OdaOzeti } from "../api/tipler";
+import { dikkatIster } from "./odalar.svelte";
 
 const DEPO = "rubychat.ziyaret";
 const DEPO_OLCUM = "rubychat.acilisMs";
@@ -67,13 +70,13 @@ class OnYukle {
     this.#cevrimici = cevrimici;
     // Do not keep pushing back an already-scheduled initial warmup on every incoming message tick.
     // Gelen her mesajda zaten planlanmış ilk ısınmayı sürekli erteleme.
-    if (!this.#z || (!oncekiCevrimici && cevrimici)) this.#planla(oncekiCevrimici ? 1000 : 500);
+    if (!this.#z || (!oncekiCevrimici && cevrimici)) this.#planla(this.#son ? 1000 : 150);
   }
 
   /** Optional hint from the chat list about which rooms are currently scrolled into view. · Sohbet listesinden şu an ekranda görünen odalar için isteğe bağlı ipucu. */
   gorunenler(idler: string[]) {
     this.#gorunen = idler.slice(0, HEPSI);
-    if (this.#cevrimici && !this.#z) this.#planla(500);
+    if (!this.#z) this.#planla(500);
   }
 
   /** The user opened a room: count the visit and stay out of its way · Kullanıcı oda açtı: ziyareti say, yolundan çekil */
@@ -97,7 +100,7 @@ class OnYukle {
     this.#z = undefined;
     clearTimeout(this.#bosta);
     this.#bosta = undefined;
-    if (this.#son) void odalariHazirla([]).catch(() => {});
+    if (this.#son) void odalariHazirla([], false).catch(() => {});
     this.#son = "";
   }
   sil() {
@@ -122,11 +125,16 @@ class OnYukle {
       this.#calistir();
     }, ms);
   }
-  #calistir() {
+  /** May the network be used for this? · Bunun için ağ kullanılabilir mi? */
+  #agVar(): boolean {
     const b = baglanti();
-    if (document.hidden || !this.#cevrimici || b?.saveData || /2g/.test(b?.effectiveType ?? "")) return;
-    if (this.#pil && !this.#pil.charging && this.#pil.level < 0.15) return;
-    const mobil = b?.type === "cellular";
+    if (!this.#cevrimici || b?.saveData || /2g/.test(b?.effectiveType ?? "")) return false;
+    return !this.#pil || this.#pil.charging || this.#pil.level >= 0.15;
+  }
+  #calistir() {
+    if (document.hidden || this.#liste.length === 0) return;
+    const ag = this.#agVar();
+    const mobil = ag && baglanti()?.type === "cellular";
     const simdi = Date.now();
     const adaylar = this.#liste.filter((o) => !o.davet && !o.alan && o.id !== this.#acik);
     // Visible order matches the chat list: pinned first, then newest activity (or explicit viewport ids when reported).
@@ -138,7 +146,7 @@ class OnYukle {
         const gecen = o.sonZaman ? (simdi - o.sonZaman) / 3600e3 : 1e6;
         // Unread counts more while it is fresh; a room nobody visits does not win by noise alone. · Okunmamış tazeyken daha çok sayılır; kimsenin girmediği oda yalnızca gürültüyle öne geçmez.
         const taze = gecen < 24 ? 1 : 0.4;
-        const okunmamis = o.bahsedilme > 0 ? 4 : o.okunmamis > 0 ? (o.dm ? 3 : 1.2) * taze : 0;
+        const okunmamis = o.bahsedilme > 0 ? 4 : dikkatIster(o) ? (o.dm ? 3 : 1.2) * taze : 0;
         // Visible rooms on the first screen get a gentle boost so fresh starts warm what the user is looking at right away.
         // İlk ekrandaki görünür odalar hafif öncelik alır; yeni açılışlarda kullanıcının baktığı odalar hemen ısınır.
         const gorunurEk = gorunenKume.has(o.id) ? 1.0 : 0;
@@ -153,10 +161,10 @@ class OnYukle {
       if (iyi.length >= ilkLimit) break;
       if (!iyi.includes(id)) iyi.push(id);
     }
-    const iyiImza = iyi.join("|");
+    const iyiImza = this.#imza(iyi, ag);
     // The wider list already starts with these: nothing new to ask. · Geniş liste zaten bunlarla başlıyor: istenecek yeni şey yok.
     if (iyi.length > 0 && (this.#son === iyiImza || this.#son.startsWith(`${iyiImza}|`))) return;
-    this.#gonder(iyi);
+    this.#gonder(iyi, ag);
     // Wi-Fi / desktop: warm the next visible rooms shortly after instead of waiting 8 seconds. · Wi-Fi / masaüstü: 8 sn beklemek yerine kısa süre sonra sonraki görünür odaları da ısıt.
     clearTimeout(this.#bosta);
     if (!mobil) {
@@ -164,16 +172,17 @@ class OnYukle {
       if (geri.length > 0) {
         this.#bosta = setTimeout(() => {
           this.#bosta = undefined;
-          this.#gonder([...iyi, ...geri].slice(0, HEPSI));
-        }, 2500);
+          this.#gonder([...iyi, ...geri].slice(0, HEPSI), ag);
+        }, ag ? 2500 : 500);
       }
     }
   }
-  #gonder(idler: string[]) {
-    const imza = idler.join("|");
-    if (!imza || imza === this.#son || document.hidden) return;
+  #imza = (idler: string[], ag: boolean) => `${ag ? "ag" : "yerel"}|${idler.join("|")}`;
+  #gonder(idler: string[], ag: boolean) {
+    const imza = this.#imza(idler, ag);
+    if (idler.length === 0 || imza === this.#son || document.hidden) return;
     this.#son = imza;
-    void odalariHazirla(idler).catch(() => {});
+    void odalariHazirla(idler, ag).catch(() => {});
   }
 }
 export const onYukle = new OnYukle();

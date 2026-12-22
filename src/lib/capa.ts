@@ -3,14 +3,13 @@
 // Masaüstü sayfaları ve paletler için çapa izleyici ve açılır kart konumlandırma.
 // Son tıklanan veya klavyeyle etkinleştirilen tetikleyici düğmeyi tutar; pencereler geniş ekranda onun yanında açılır.
 
-import { waapiOynat } from "./gecis";
-import { egri, sureMs } from "./hareket";
-
 const CAPA_SECICI = "button, a, [role=button], [role=menuitem], [data-capa]";
 const KENAR_PAY = 8;
 const YAN_ESIK = 140;
 const ALT_YETERLI = 320;
 const EN_AZ_YUKSEKLIK = 120;
+/** Less than this on either side squeezes a form until its list shows two rows · İki yanda da bundan azı, formu listesi iki satır gösterene dek sıkıştırır */
+const RAHAT_YUKSEKLIK = 440;
 
 interface CapaKaydi {
   oge: Element | null;
@@ -179,8 +178,10 @@ export function capaKonumla(
 
   const ox = Math.round(Math.max(0, Math.min(w, (r.left + r.right) / 2 - sol)));
 
-  if (asagi) {
-    const ust = Math.max(KENAR_PAY, Math.min(r.bottom + KENAR_PAY, vh - KENAR_PAY - EN_AZ_YUKSEKLIK));
+  // Neither side has room: the card moves up over its button as far as it needs, still beside it. · İki yanda da yer yok: kart gerektiği kadar düğmesinin üstüne kayar, yine onun yanındadır.
+  const enUst = Math.max(altKalan, ustKalan) < RAHAT_YUKSEKLIK ? vh - KENAR_PAY - Math.min(RAHAT_YUKSEKLIK, vh - KENAR_PAY * 2) : Infinity;
+  if (asagi || enUst !== Infinity) {
+    const ust = Math.max(KENAR_PAY, Math.min(r.bottom + KENAR_PAY, vh - KENAR_PAY - EN_AZ_YUKSEKLIK, enUst));
     const maxYukseklik = Math.max(EN_AZ_YUKSEKLIK, vh - ust - KENAR_PAY);
     return { sol, ust, maxYukseklik, kok: `${ox}px top` };
   }
@@ -188,46 +189,6 @@ export function capaKonumla(
   const alt = Math.max(KENAR_PAY, Math.min(vh - r.top + KENAR_PAY, vh - KENAR_PAY - EN_AZ_YUKSEKLIK));
   const maxYukseklik = Math.max(EN_AZ_YUKSEKLIK, vh - alt - KENAR_PAY);
   return { sol, alt, maxYukseklik, kok: `${ox}px bottom` };
-}
-
-/**
- * Anchored popover enter transition: opacity + scale(0.96) from transform-origin, no spring/overshoot.
- * Çapalı açılır kart giriş geçişi: transform-origin'den opacity + scale(0.96), yay veya taşma yok.
- */
-export function acilirGir(node: Element) {
-  const sure = sureMs("--sure-orta");
-  if (sure > 0) {
-    waapiOynat(
-      node,
-      [
-        { opacity: 0, transform: "scale(.96)" },
-        { opacity: 1, transform: "scale(1)" },
-      ],
-      { duration: sure, easing: egri("--egri-ac"), fill: "backwards" },
-      "transform, opacity",
-    );
-  }
-  return { duration: sure };
-}
-
-/**
- * Anchored popover exit transition: faster close with --sure-hizli.
- * Çapalı açılır kart çıkış geçişi: --sure-hizli ile daha hızlı kapanış.
- */
-export function acilirCik(node: Element) {
-  const sure = sureMs("--sure-hizli");
-  if (sure > 0) {
-    waapiOynat(
-      node,
-      [
-        { opacity: 1, transform: "scale(1)" },
-        { opacity: 0, transform: "scale(.96)" },
-      ],
-      { duration: sure, easing: egri("--egri-giris"), fill: "forwards" },
-      "transform, opacity",
-    );
-  }
-  return { duration: sure };
 }
 
 /**

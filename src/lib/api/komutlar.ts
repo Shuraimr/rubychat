@@ -3,6 +3,8 @@
 import { invoke } from "@tauri-apps/api/core";
 import type {
   Istekler,
+  AyrilmaBilgisi,
+  YeniOda,
   EsitlemeDurumu,
   AramaGonderIstegi,
   AlanIcerigi,
@@ -44,7 +46,9 @@ import type {
   VideoSikistirIstegi,
   VideoSonucu,
   BulunanKisi,
+  KisiBilgisi,
   KisiProfili,
+  Taslak,
   BulunanOda,
   KesifSayfasi,
   GuncellemeBilgisi,
@@ -83,14 +87,22 @@ export const odayiAc = (odaId: string) => cagir<OdaBilgisi>("odayi_ac", { odaId 
 export const odayiKapat = (odaId: string) => cagir<void>("odayi_kapat", { odaId });
 /** Newest cached messages of a room for the palette preview (no network, no timeline) · Palet önizlemesi için odanın önbellekteki en yeni mesajları (ağ yok, çizelge yok) */
 export const odaOnizleme = (odaId: string, adet = 20) => cagir<OnizlemeMesaji[]>("oda_onizleme", { odaId, adet });
-/** Rooms to keep warm, best first; replaces the previous list, [] pauses · Sıcak tutulacak odalar, en iyi önce; öncekinin yerine geçer, [] duraklatır */
-export const odalariHazirla = (idler: string[]) => cagir<void>("odalari_hazirla", { idler });
-export const geriSayfala = (odaId: string) => cagir<void>("geri_sayfala", { odaId });
+/** Rooms to keep warm, best first; replaces the previous list, [] pauses. `ag` false = only what is on this device.
+ *  Sıcak tutulacak odalar, en iyi önce; öncekinin yerine geçer, [] duraklatır. `ag` false = yalnızca bu cihazda olan. */
+export const odalariHazirla = (idler: string[], ag: boolean) => cagir<void>("odalari_hazirla", { idler, ag });
+/** Loads `adet` older messages into what the room shows (the newest messages, or the old place) · Odanın gösterdiğine (en yeni mesajlar ya da eski yer) `adet` eski mesaj yükler */
+export const geriSayfala = (odaId: string, adet: number) => cagir<void>("geri_sayfala", { odaId, adet });
+/** In an old place: loads the messages after it. Once they meet the newest ones the room shows those again (`odak` null).
+ *  Eski bir yerdeyken: sonraki mesajları yükler. En yenilere kavuşunca oda yeniden onları gösterir (`odak` null). */
+export const ileriSayfala = (odaId: string) => cagir<void>("ileri_sayfala", { odaId });
+/** Leaves the old place · Eski yerden ayrılır */
+export const canliyaDon = (odaId: string) => cagir<void>("canliya_don", { odaId });
 // ---- Message search · Mesaj araması ----
 export const mesajAra = (sorgu: string, odaId?: string, sinir?: number) =>
   cagir<MesajAramaSonucu[]>("mesaj_ara", { sorgu, odaId: odaId ?? null, sinir: sinir ?? null });
 export const dizinDurumu = () => cagir<DizinDurumu>("dizin_durumu");
-/** Loads history until the event is in the open room's timeline; false = not found within the limit · Olay açık odanın çizelgesine girene dek geçmişi yükler; false = sınır içinde bulunamadı */
+/** Makes the open room show this message: as it is when loaded, otherwise by opening that place in the history (`odak`). False = there is no such message.
+ *  Açık odanın bu mesajı göstermesini sağlar: yüklüyse olduğu gibi, değilse geçmişte o yeri açarak (`odak`). False = böyle bir mesaj yok. */
 export const olayaGit = (odaId: string, olayId: string) => cagir<boolean>("olaya_git", { odaId, olayId });
 export const mesajGonder = (istek: MesajGonderIstegi) => cagir<void>("mesaj_gonder", { istek });
 // ---- Message actions · Mesaj eylemleri ----
@@ -120,6 +132,8 @@ export const emojiPaketleri = (odaId: string) => cagir<GorselPaketi[]>("emoji_pa
 export const alanlariAl = () => cagir<AlanOgesi[]>("alanlari_al");
 export const alanIcerigi = (alanId: string) => cagir<AlanIcerigi>("alan_icerigi", { alanId });
 /** Joins by room id or alias through the given servers; returns the room id · Verilen sunucular üzerinden oda kimliği ya da takma adla katılır; oda kimliğini döndürür */
+/** From a replaced room to its successor; returns the new room's id · Yeri değiştirilen odadan yenisine; yeni odanın kimliğini döndürür */
+export const yeniOdayaGec = (odaId: string) => cagir<string>("yeni_odaya_gec", { odaId });
 export const alanaKatil = (kimlik: string, via: string[]) => cagir<string>("alana_katil", { kimlik, via });
 /** Previews a room or space by id or alias before joining (matrix.to / matrix: links) · Katılmadan önce kimlik ya da takma adla oda/alan önizler */
 export const baglantiOnizle = (kimlik: string, via: string[]) => cagir<BulunanOda>("baglanti_onizle", { kimlik, via });
@@ -128,13 +142,11 @@ export const bekleyenBaglantilariAl = () => cagir<string[]>("bekleyen_baglantila
 // ---- Space management and room settings · Alan yönetimi ve oda ayarları ----
 /** What I may do in a space · Bir alanda neler yapabileceğim */
 export const alanYetkim = (alanId: string) => cagir<AlanYetkim>("alan_yetkim", { alanId });
-/** Creates a room or sub-space inside a space and links it both ways; returns the new room id · Alanın içinde oda ya da alt alan oluşturur, iki yönde bağlar; yeni oda kimliğini döndürür */
-export const alandaOdaOlustur = (alanId: string, ad: string, konu: string | null, katilim: "alan" | "acik" | "davet", duyuru: boolean, sifreli: boolean, altAlan: boolean) =>
-  cagir<string>("alanda_oda_olustur", { alanId, ad, konu, katilim, duyuru, sifreli, altAlan });
 /** Joined rooms that can be added to the space · Alana eklenebilecek katılınmış odalar */
 export const eklenebilirOdalar = (alanId: string) => cagir<EklenebilirOda[]>("eklenebilir_odalar", { alanId });
-/** Adds existing rooms; returns how many were added · Var olan odaları ekler; kaç tane eklendiğini döndürür */
-export const alanaOdaEkle = (alanId: string, odaIdler: string[]) => cagir<number>("alana_oda_ekle", { alanId, odaIdler });
+/** Adds existing rooms; returns how many were added. `uyelereAc`: rooms the space's members could not enter let them in from now on.
+ *  Var olan odaları ekler; kaç tane eklendiğini döndürür. `uyelereAc`: alan üyelerinin giremediği odalar bundan sonra onları içeri alır. */
+export const alanaOdaEkle = (alanId: string, odaIdler: string[], uyelereAc: boolean) => cagir<number>("alana_oda_ekle", { alanId, odaIdler, uyelereAc });
 /** Takes a room out of the space (does not delete it) · Odayı alandan çıkarır (silmez) */
 export const alandanCikar = (alanId: string, odaId: string) => cagir<void>("alandan_cikar", { alanId, odaId });
 /** Marks a child as featured (suggested) or not · Bir çocuğu öne çıkarır ya da geri alır */
@@ -142,8 +154,7 @@ export const alanOneCikar = (alanId: string, odaId: string, onerilen: boolean) =
 /** Settings of a room or space + what I may change · Oda ya da alan ayarları + neyi değiştirebileceğim */
 export const odaAyarlari = (odaId: string) => cagir<OdaAyarlari>("oda_ayarlari", { odaId });
 /** Writes only the given settings · Yalnızca verilen ayarları yazar */
-export const odaAyarlariniYaz = (odaId: string, d: OdaAyarYazimi) =>
-  cagir<void>("oda_ayarlarini_yaz", { odaId, ad: d.ad ?? null, konu: d.konu ?? null, katilim: d.katilim ?? null, katilimAlani: d.katilimAlani ?? null, dizinde: d.dizinde ?? null, duyuru: d.duyuru ?? null, sifrele: d.sifrele ?? null });
+export const odaAyarlariniYaz = (odaId: string, istek: OdaAyarYazimi) => cagir<void>("oda_ayarlarini_yaz", { odaId, istek });
 /** Sets a room avatar from a picked temp file (same flow as the profile avatar) · Seçilen geçici dosyadan oda avatarı koyar */
 export const odaAvatarAyarla = (odaId: string, kimlik: string, mime: string) => cagir<string>("oda_avatar_ayarla", { odaId, kimlik, mime });
 export const odaAvatarKaldir = (odaId: string) => cagir<void>("oda_avatar_kaldir", { odaId });
@@ -156,6 +167,13 @@ export const katilmaIstegi = (kimlik: string, via: string[], sebep: string | nul
 export const katilmaYanitla = (odaId: string, kullaniciId: string, kabul: boolean) => cagir<void>("katilma_yanitla", { odaId, kullaniciId, kabul });
 export const dilAyarla = (en: boolean) => cagir<void>("dil_ayarla", { en });
 export const okunduIsaretle = (odaId: string) => cagir<void>("okundu_isaretle", { odaId });
+/** "I will come back to this": opening the room clears it · "Buna döneceğim": odayı açmak kaldırır */
+export const okunmadiIsaretle = (odaId: string) => cagir<void>("okunmadi_isaretle", { odaId });
+// ---- Blocking and reporting (matrix/engelleme.rs) · Engelleme ve şikâyet (matrix/engelleme.rs) ----
+export const kullaniciEngelle = (kullaniciId: string, engelle: boolean) => cagir<void>("kullanici_engelle", { kullaniciId, engelle });
+export const engellenenleriAl = () => cagir<KisiBilgisi[]>("engellenenler");
+/** To the administrators of my server · Kendi sunucumun yöneticilerine */
+export const mesajSikayet = (odaId: string, olayId: string, neden: string | null) => cagir<void>("mesaj_sikayet", { odaId, olayId, neden });
 export const mesajYenidenDene = (odaId: string, ogeId: string) => cagir<void>("mesaj_yeniden_dene", { odaId, ogeId });
 export const aramaTurnSunuculari = () => cagir<TurnSunucu[]>("arama_turn_sunuculari");
 export const aramaOlayiGonder = (istek: AramaGonderIstegi) => cagir<void>("arama_olayi_gonder", { istek });
@@ -202,6 +220,8 @@ export const odaBildirimModu = (odaId: string) => cagir<OdaBildirimModu>("oda_bi
 /** Writes the room's notification mode; `sureDk` (60/480/1440) sets a local mute timer · Odanın bildirim modunu yazar; `sureDk` (60/480/1440) yerel sessiz zamanlayıcısı kurar */
 export const odaBildirimModuYaz = (odaId: string, mod: OdaBildirimModAdi, sureDk: number | null = null) =>
   cagir<OdaBildirimModu>("oda_bildirim_modu_yaz", { odaId, kip: mod, sureDk });
+/** Unmute: back to what the room had before · Sesi aç: odanın önceki hâline döner */
+export const odaSesiniAc = (odaId: string) => cagir<void>("oda_sesini_ac", { odaId });
 /** The room a tapped notification wants opened at cold start (consumed once). · Dokunulan bildirimin soğuk açılışta açılmasını istediği oda (bir kez tüketilir). */
 export const bildirimBekleyenOda = () => cagir<string | null>("bildirim_bekleyen_oda");
 export const uygulamaArkaPlanda = (arkaPlanda: boolean) => cagir<void>("uygulama_arka_planda", { arkaPlanda });
@@ -216,16 +236,25 @@ export const uyeleriListele = (odaId: string) => cagir<Uye[]>("uyeleri_listele",
 export const benimYetkilerim = (odaId: string) => cagir<BenimYetkilerim>("benim_yetkilerim", { odaId });
 export const uyeDavetEt = (odaId: string, kullaniciId: string) => cagir<void>("uye_davet_et", { odaId, kullaniciId });
 export const uyeCikar = (odaId: string, kullaniciId: string, sebep?: string) => cagir<void>("uye_cikar", { odaId, kullaniciId, sebep: sebep ?? null });
-/** Returns how many of the person's recent messages were deleted · Kişinin silinen son mesajlarının sayısını döndürür */
-export const uyeYasakla = (odaId: string, kullaniciId: string, sebep: string | undefined, mesajlariSil: boolean) =>
-  cagir<number>("uye_yasakla", { odaId, kullaniciId, sebep: sebep ?? null, mesajlariSil });
+export const uyeYasakla = (odaId: string, kullaniciId: string, sebep?: string) => cagir<void>("uye_yasakla", { odaId, kullaniciId, sebep: sebep ?? null });
+/** Deletes what a person wrote here in the last 24 hours; returns how many messages went. Can take minutes: servers slow deletions down.
+ *  Kişinin burada son 24 saatte yazdıklarını siler; silinen mesaj sayısını döndürür. Dakikalar sürebilir: sunucular silmeyi yavaşlatır. */
+export const mesajlariniSil = (odaId: string, kullaniciId: string) => cagir<number>("mesajlarini_sil", { odaId, kullaniciId });
 export const yasakKaldir = (odaId: string, kullaniciId: string) => cagir<void>("yasak_kaldir", { odaId, kullaniciId });
 export const gucAyarla = (odaId: string, kullaniciId: string, guc: number) => cagir<void>("guc_ayarla", { odaId, kullaniciId, guc });
-/** Opens (or creates) the DM with a person; returns the room id · Kişiyle DM'i açar (yoksa kurar); oda kimliğini döndürür */
-/** Private encrypted group, or a space; returns the room id · Özel şifreli grup ya da alan; oda kimliğini döndürür */
-export const odaOlustur = (ad: string, alan: boolean) => cagir<string>("oda_olustur", { ad, alan });
+/** Ids of the rooms we are both in; may miss one, so empty does not mean "none" · İkimizin de olduğu odaların kimlikleri; eksik kalabilir, boş olması "yok" demek değildir */
+export const ortakOdalariAl = (kullaniciId: string) => cagir<string[]>("ortak_odalar", { kullaniciId });
+/** Creates a room or a space, also inside another space; returns its id · Oda ya da alan oluşturur, başka bir alanın içinde de; kimliğini döndürür */
+export const odaOlustur = (istek: YeniOda) => cagir<string>("oda_olustur", { istek });
+/** Is this address (the part before ":sunucu") free on my server? · Bu adres (":sunucu"dan önceki parça) sunucumda boşta mı? */
+export const adresUygun = (adres: string) => cagir<boolean>("adres_uygun", { adres });
+/** Opens (or creates) the chat with a person; returns the room id. If they invited me already, that chat is joined. · Kişiyle sohbeti açar (yoksa kurar); oda kimliğini döndürür. Beni zaten davet etmişse o sohbete girilir. */
 export const dmAc = (kullaniciId: string) => cagir<string>("dm_ac", { kullaniciId });
+/** What leaving would mean, for the question before it · Ayrılmanın ne anlama geleceği; öncesindeki soru için */
+export const ayrilmaBilgisi = (odaId: string) => cagir<AyrilmaBilgisi>("ayrilma_bilgisi", { odaId });
 export const odaAyril = (odaId: string) => cagir<void>("oda_ayril", { odaId });
+/** The link others get into the room with · Başkalarının odaya girdiği bağlantı */
+export const odaBaglantisi = (odaId: string) => cagir<string>("oda_baglantisi", { odaId });
 
 // ---- Element Call (calls) · Element Call (aramalar) ----
 /** Builds the widget URL and starts the Matrix side of the call; returns the URL for the iframe · Widget adresini kurar, aramanın Matrix tarafını başlatır; iframe adresini döndürür */
@@ -281,6 +310,10 @@ export const kayitPenceresiAc = (adres: string, baslik: string) => cagir<void>("
 export const kayitPenceresiKapat = () => cagir<void>("kayit_penceresi_kapat");
 export const kullaniciAra = (sorgu: string) => cagir<BulunanKisi[]>("kullanici_ara", { sorgu });
 /** Profile + existing DM, creates nothing · Profil + var olan DM, hiçbir şey oluşturmaz */
+/** Unsent texts of this account, by room · Bu hesabın gönderilmemiş yazıları, oda kimliğiyle */
+export const taslaklariAl = () => cagir<Record<string, Taslak>>("taslaklari_al");
+/** Empty text removes the draft; `kullaniciId` = the account it was typed in · Boş metin taslağı siler; `kullaniciId` = yazıldığı hesap */
+export const taslakYaz = (kullaniciId: string, odaId: string, taslak: Taslak) => cagir<void>("taslak_yaz", { kullaniciId, odaId, taslak });
 export const kullaniciProfili = (kullaniciId: string) => cagir<KisiProfili>("kullanici_profili", { kullaniciId });
 export const odalariKesfet = (sunucu: string, sorgu: string, tur: "" | "oda" | "alan", sonraki: string | null) =>
   cagir<KesifSayfasi>("odalari_kesfet", { sunucu, sorgu, tur, sonraki });

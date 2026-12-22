@@ -5,8 +5,11 @@ export const enDuzen: Record<keyof typeof trDuzen, string> = {
   "kesfet.dizinAraYer": "Search directory or type #address:server",
   "kesfet.herkeseAcik": "Public",
   "kesfet.gecmisGorulur": "History visible",
-  "yeniMenu.olustur": "CREATE",
-  "yeniMenu.katil": "JOIN",
+  "yeniMenu.olustur": "Create",
+  "yeniMenu.katil": "Join",
   "yeniMenu.adresleKatil": "Join by address",
   "yeniMenu.geri": "Back to menu",
+  "serit.klasor": "Recent chats",
+  "serit.klasorAc": "Show recent chats",
+  "serit.klasorKapat": "Hide recent chats",
 };

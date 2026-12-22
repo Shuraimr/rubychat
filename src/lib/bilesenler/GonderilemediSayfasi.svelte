@@ -15,8 +15,8 @@
 <AltSayfa baslik={t("gonderilemedi.baslik")} {onkapat}>
   {#if oge.medya?.dosyaAdi || oge.metin}<p class="ne">{oge.medya?.dosyaAdi ?? oge.metin}</p>{/if}
   <p class="metin">{t("gonderilemedi.alt")}</p>
-  <div class="dugmeler">
-    <button class="buton tehlike" onclick={() => { sil(); onkapat(); }}>{t("sil.sil")}</button>
+  <div class="form-eylem">
+    <button class="buton cizgili kirmizi" onclick={() => { sil(); onkapat(); }}>{t("sil.sil")}</button>
     <button class="buton birincil" onclick={() => { yeniden(); onkapat(); }}>{t("eylem.yenidenDene")}</button>
   </div>
 </AltSayfa>
@@ -24,5 +24,4 @@
 <style>
   .ne { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
   .metin { font-size: .9375rem; color: var(--yazi-2); }
-  .dugmeler { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 </style>
