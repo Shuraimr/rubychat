@@ -23,7 +23,8 @@ Ayrıntı: `docs/MIMARI.md` "Cila turu". Kutular yalnızca telefonda ya da masa�
 ### Yeni paketler (2026-12-23): GitHub'ın makinelerinde kurulup açılıyor; gerçek bilgisayarda denenecek
 - [ ] Windows: kurucu, giriş, mesajlaşma, bildirim ve üstüne tıklama, tepsi, bilgisayar açılınca başlama
 - [ ] Windows: uygulama içinden güncelleme (0.1.x → sonraki)
-- [ ] .rpm Fedora'da, .deb Ubuntu / Debian'da: giriş, bildirim, `matrix:` bağlantısı, güncelleme komutu
+- [ ] .rpm Fedora'da, .deb Ubuntu / Debian'da: giriş, bildirim, `matrix:` bağlantısı, parola penceresiyle güncelleme
+- [ ] Flatpak: bir kez `--reinstall` ile adrese geçiş, sonraki güncellemenin uygulamanın içinden gelmesi
 - [ ] AppImage: GNOME, KDE ve niri'de açılış; tarayıcıda bağlantı açma; kendini güncelleme
 - Eksik: Windows'ta uygulama içi arama ve video sıkıştırma; Windows kurucusunun imzası (sertifika ücretli)
 

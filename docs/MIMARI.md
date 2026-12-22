@@ -423,12 +423,21 @@ Element Call webview'u yerine Android'de de aynı motor çalışır (`yerel-aram
 | Tür | Nasıl tanınır | Güncelleme |
 |---|---|---|
 | apk | Android | sistem yükleyicisi |
-| flatpak | `/.flatpak-info` | `flatpak install --user --bundle` komutu |
+| flatpak | `/.flatpak-info` | Flatpak'ın portalı imzalı adresten kurar, yeni sürüm açılır |
 | appimage | `APPIMAGE` + program `APPDIR` içinde | yeni dosya eskisinin adını alır, uygulama yeniden açılır |
-| deb, rpm | `/usr/lib/rubychat/paket` (paket/linux.sh yazar) | `apt` / `dnf` / `zypper` komutu |
+| deb, rpm | `/usr/lib/rubychat/paket` (paket/linux.sh yazar) | sistem parolayı sorar (`pkexec`), `paket/kur.sh` kurar, uygulama yeniden açılır |
 | kurucu | Windows | kurucu `/P /R /UPDATE` ile çalışır, uygulamayı yeniden açar |
 | diger | hiçbiri (elle derlenmiş, başkasının paketi) | yalnızca sürüm sayfası gösterilir |
 
+- **Güncellemede komut yok** (kullanıcı kararı, 2026-12-23): komut yalnızca sistem uygulamaya yol bırakmazsa gösterilir (`KurmaSonucu::Komutla`).
+  `guncelleme_kur` yalnızca `guncelleme_indir`in az önce doğruladığı dosyayı kurar (`DOGRULANAN`).
+- **.deb / .rpm:** `pkexec --disable-internal-agent /usr/lib/rubychat/kur <dosya> <sha256>`; soru metni `paket/dev.rubyyard.rubychat.policy`'de. `kur`
+  root'un kendi kopyasında özeti ve paket adını yeniden denetler (dosya kullanıcının klasöründe durduğu için arada değiştirilebilir). Çıkış 126 = kişi
+  vazgeçti, 127 = parola penceresi açılamadı → komut.
+- **Flatpak:** `guncelleme_flatpak.rs`, `org.freedesktop.portal.Flatpak` (`CreateUpdateMonitor` → `Update`, sonra `Spawn` 2 = en yeni sürüm, `--yeniden`
+  eski kopya kapanana dek bekler). `flatpak/depo.sh` imzalı depo, `rubychat.flatpakref` ve adresi bilen `.flatpak` dosyasını üretir; `surum.yml` depoyu
+  sürümden önce GitHub Pages'e koyar (sır `FLATPAK_ANAHTAR`). 0.1.1 ve öncesinden kurulan kopya adres bilmez ve portal onu güncelleyemez: komut bir kez
+  gösterilir (`--reinstall`, veriler kalır). Yeni sürüm yeni bir izin isterse portal yine kabul etmez: `build-finish` izinlerini değiştirirken hatırla.
 - **Platform katmanı:** `masaustu` takma adı Linux'ta `masaustu_linux.rs`, Windows'ta `masaustu_windows.rs`; ortak kısım `masaustu_ortak.rs`.
   Flatpak dışındaki Linux'ta bildirim `org.freedesktop.Notifications` ile, otomatik başlatma `~/.config/autostart` ile yapılır (Flatpak: portallar).
 - **Windows:** tek kopya adlandırılmış boruyla (ikinci açılış bağlantısını devreder), bildirim WinRT ile (AUMID = `dev.rubyyard.rubychat`), tepsi
@@ -439,6 +448,7 @@ Element Call webview'u yerine Android'de de aynı motor çalışır (`yerel-aram
 - **Derleme** (`.github/workflows/paketler.yml`): Linux paketleri Ubuntu 22.04 kabında tek programdan (`paket/linux.sh`), Windows kurucusu (NSIS, kullanıcı
   başına, yönetici izni istemez) GitHub'ın Windows makinesinde. `surum.yml` sürümde bunu çağırır.
 - **Deneme** aynı akışta: `paket/dene-linux.sh` paketi temiz Ubuntu, Debian, Fedora ve openSUSE'ye kurup X11 ve Wayland'da açar;
+  `paket/dene-parola.sh` parola yolunu gerçek polkit'le, `paket/dene-flatpak.sh` Flatpak'ın kendini güncellemesini üç kurulum biçiminde dener;
   `paket/dene-windows.ps1` + `dene-sayfa.mjs` Windows'ta kurar, açar, günceller, kaldırır. Görüntüler ve Windows filmi çalışmanın "Artifacts" bölümünde.
 
 ## Cila turu (2026-12-22)

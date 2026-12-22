@@ -26,12 +26,12 @@ rubychat, açık ve merkezsiz mesajlaşma ağı [Matrix](https://matrix.org) iç
 |---|---|---|
 | Android (arm64) | `rubychat-<sürüm>.apk` | Dosyayı telefonda aç, bu kaynaktan kuruluma izin ver. |
 | Windows 10/11 (x64) | `rubychat-<sürüm>-x64-setup.exe` | Dosyayı aç. Henüz imzalı değil; Windows "Windows kişisel bilgisayarınızı korudu" diyebilir: Ek bilgi → Yine de çalıştır. |
-| Linux, her dağıtım | `rubychat-<sürüm>-x86_64.flatpak` | `flatpak install --user --bundle rubychat-<sürüm>-x86_64.flatpak` |
+| Linux, her dağıtım | Flatpak | `flatpak install --user https://shuraimr.github.io/rubychat/rubychat.flatpakref` |
 | Debian, Ubuntu, Mint | `rubychat-<sürüm>-amd64.deb` | `sudo apt install ./rubychat-<sürüm>-amd64.deb` |
 | Fedora, openSUSE | `rubychat-<sürüm>-x86_64.rpm` | `sudo dnf install ./rubychat-<sürüm>-x86_64.rpm` ya da `sudo zypper install --allow-unsigned-rpm ./rubychat-<sürüm>-x86_64.rpm` |
 | Linux, kurmadan | `rubychat-<sürüm>-x86_64.AppImage` | Çalıştırma izni ver ve aç. |
 
-Bütün paketler [Releases](https://github.com/Shuraimr/rubychat/releases) sayfasında, SHA-256 değerleriyle birlikte. Bir kez indirmen yeter: sonra yeni sürüm çıkınca rubychat sana sorar ve dosyayı SHA-256 ile doğrular. Android'de, Windows'ta ve AppImage'da güncellemeyi kendisi kurar; öteki Linux paketlerinde komutunu verir. .deb ve .rpm için en az Ubuntu 22.04, Debian 12 ya da Fedora 36 gerekir. Uygulama içi aramalar Windows sürümünde henüz yok.
+Bütün paketler [Releases](https://github.com/Shuraimr/rubychat/releases) sayfasında, SHA-256 değerleriyle birlikte. Bir kez kurman yeter: yeni sürüm çıkınca rubychat sana sorar, dosyayı doğrular ve güncellemeyi kendisi kurar. .deb ve .rpm'de sistem parolanı sorar. rubychat'i 0.1.1 ya da öncesinde Flatpak dosyasından kurduysan yukarıdaki komutu `--reinstall` ekleyerek bir kez çalıştır; hesabın ve mesajların yerinde kalır. .deb ve .rpm için en az Ubuntu 22.04, Debian 12 ya da Fedora 36 gerekir. Uygulama içi aramalar Windows sürümünde henüz yok.
 
 ## Ekranlar
 
