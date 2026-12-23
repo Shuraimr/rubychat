@@ -1695,7 +1695,7 @@
     padding: 0 16px;
     border-radius: 12px;
     background: var(--vurgu);
-    color: var(--vurgu-ustu);
+    color: var(--vurgu-ustu); --odak-renk: currentColor; --odak-ic: -4px;
     font-weight: 600;
     display: inline-flex;
     align-items: center;
@@ -2129,7 +2129,7 @@
     height: 44px;
     border-radius: 50%;
     background: var(--vurgu);
-    color: var(--vurgu-ustu);
+    color: var(--vurgu-ustu); --odak-renk: currentColor; --odak-ic: -4px;
     display: grid;
     place-items: center;
   }

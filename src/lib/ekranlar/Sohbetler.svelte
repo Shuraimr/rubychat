@@ -447,7 +447,7 @@
   .izin-simge { flex: none; width: 2.5rem; height: 2.5rem; border-radius: 50%; display: grid; place-items: center; background: var(--ton); color: var(--ton-ustu); }
   .izin-metin { flex: 1; min-width: 0; display: grid; gap: 2px; font-size: .875rem; }
   .izin-metin small { color: var(--yazi-2); font-size: .8125rem; }
-  .izin-ac { flex: none; min-width: 3.5rem; min-height: 2.75rem; padding: 0 1rem; border-radius: .75rem; background: var(--vurgu); color: var(--vurgu-ustu); font-weight: 600; }
+  .izin-ac { flex: none; min-width: 3.5rem; min-height: 2.75rem; padding: 0 1rem; border-radius: .75rem; background: var(--vurgu); color: var(--vurgu-ustu); --odak-renk: currentColor; --odak-ic: -4px; font-weight: 600; }
   .liste { contain: layout style; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-top: var(--tepe-yer); scroll-padding: var(--tepe-yer) 0 var(--dock-yer, 96px); }
   /* Landscape phone: two columns, read like a page (newest top left, next to it the second). Cards and states span both. In rem, so
      that with large text one readable column stays one.

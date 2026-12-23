@@ -7,7 +7,7 @@
 <script lang="ts">
   import { onDestroy, onMount } from "svelte";
   import { bildirim } from "../durum/bildirim.svelte";
-  import { gezinme } from "../durum/gezinme.svelte";
+  import { gezinme, KAL } from "../durum/gezinme.svelte";
   import { uyeler } from "../durum/uyeler.svelte";
   import { menuCik, menuGir, perdeCik, perdeGir } from "../gecis";
   import { t } from "../i18n";
@@ -23,7 +23,7 @@
   const silebilir = $derived(uyeler.al(odaId).yetki?.mesajSilebilir ?? false);
   let katman = 0;
   function birak() {
-    if (mesgul) return false; // finish the request first · önce isteği bitir
+    if (mesgul) return KAL; // finish the request first · önce isteği bitir
     onkapat();
   }
   onMount(() => {

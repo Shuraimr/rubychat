@@ -179,7 +179,7 @@
   .ay-yan > .ay-metin.kisi { flex-basis: 7rem; }
   .yanit { display: inline-flex; gap: 8px; }
   .yuvarlak { flex: none; width: 44px; height: 44px; border-radius: .75rem; display: inline-flex; align-items: center; justify-content: center; background: var(--yuzey-3); color: var(--yazi-2); }
-  .yuvarlak.evet { background: var(--vurgu); color: var(--vurgu-ustu); }
+  .yuvarlak.evet { background: var(--vurgu); color: var(--vurgu-ustu); --odak-renk: currentColor; --odak-ic: -4px; }
   .yuvarlak:disabled, .geri-cek:disabled { opacity: .38; }
   .bekliyor { display: inline-flex; align-items: center; gap: 4px; color: var(--bekliyor) !important; }
   .geri-cek { flex: none; min-height: 44px; padding: 0 16px; border-radius: .75rem; background: var(--yuzey-3); font-size: .875rem; font-weight: 600; white-space: nowrap; }

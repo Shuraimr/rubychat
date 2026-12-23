@@ -6,7 +6,7 @@
 // Yalnızca önizlemede: bulduğu her düğmeye basar.
 const bekle = (ms) => new Promise((r) => setTimeout(r, ms));
 // Leaving the account, reloading or opening an outside window would end the run · Hesaptan çıkmak, yenilemek ya da dış pencere açmak koşuyu bitirirdi
-const ATLA = /çıkış|oturumu kapat|hesabı sil|yeniden başlat|yenile|sıfırla|dosya|fotoğraf|galeri|kamera|kaydet ve|sign out|restart|^(türkçe|english)|hesaba geç/i;
+const ATLA = /çıkış|oturumu kapat|hesabı sil|yeniden başlat|yenile|sıfırla|dosya|fotoğraf|galeri|kamera|kaydet ve|sign out|restart|^(türkçe|english)|hesaba geç|hesap ekle|add account/i;
 const TUSLAR = [
   ["Escape"], ["Escape"], [" ", { ctrlKey: true }], ["k", { ctrlKey: true }], ["l", { ctrlKey: true }], ["b", { ctrlKey: true }], ["f", { ctrlKey: true }],
   ["ArrowDown"], ["ArrowUp"], ["ArrowLeft", { altKey: true }], ["ArrowRight", { altKey: true }], ["Tab"], ["Enter"],
@@ -70,7 +70,7 @@ export function halkaHatalari(gorulen = new Set()) {
     return y.reverse().reduce((alt, r) => renk(r, alt).r, [255, 255, 255]);
   };
   const sonuc = [];
-  for (const e of document.querySelectorAll('button,a[href],summary,[tabindex]:not([tabindex="-1"]),input:is([type=checkbox],[type=radio],[type=range],[type=color],[type=file])')) {
+  for (const e of document.querySelectorAll('button:not([tabindex="-1"]),a[href],summary,[tabindex]:not([tabindex="-1"]),input:is([type=checkbox],[type=radio],[type=range],[type=color],[type=file])')) {
     const imza = `${e.tagName}.${e.className}|${e.parentElement?.className}|${document.documentElement.dataset.tema}`;
     if (gorulen.has(imza) || !gorunur(e)) continue;
     gorulen.add(imza);
@@ -118,6 +118,8 @@ export async function zorla({ tohum = 1, sure = 15000, aralik = 28 } = {}) {
   };
   const hatalar = [];
   const iz = [];
+  // Each step is also told to the runner, so a page that freezes still shows where · Her adım koşturana da söylenir; donan sayfa da nerede donduğunu gösterir
+  iz.push = (...a) => { console.debug(`zorla: ${a.join(" ")}`); return Array.prototype.push.apply(iz, a); };
   const halkaGorulen = new Set();
   const not = (m) => hatalar.push({ m: String(m).slice(0, 300), iz: iz.slice(-6).join(" > ") });
   const e1 = (e) => not(e.message);

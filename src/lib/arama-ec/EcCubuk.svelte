@@ -27,7 +27,7 @@
     /* dark text on the green status colour */
     background: var(--cozum); color: var(--zemin); font-size: .9375rem; font-weight: 600;
   }
-  .don { flex: 1; min-width: 0; min-height: 44px; display: flex; align-items: center; gap: 10px; padding: 0 8px 0 16px; text-align: left; color: inherit; }
+  .don { --odak-renk: currentColor; --odak-ic: -4px; border-radius: .75rem; flex: 1; min-width: 0; min-height: 44px; display: flex; align-items: center; gap: 10px; padding: 0 8px 0 16px; text-align: left; color: inherit; }
   .don:active { opacity: .85; }
   .metin { flex: 1; min-width: 0; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .geri { font-weight: 700; }

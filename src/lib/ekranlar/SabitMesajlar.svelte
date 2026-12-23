@@ -81,7 +81,7 @@
     // Geri tuşu yığınının temiz çözülmesi için oda bilgisini kapatmadan önce bu katmanı bırak.
     if (katman) {
       gezinme.katmanBirak(katman);
-      katman = 0;
+      katman = -1; // gone, not "never opened" · gitti, "hiç açılmadı" değil
     }
     onGit();
     void mesajaGit(buOda, olayId);

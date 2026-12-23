@@ -316,6 +316,7 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    border-radius: .75rem;
   }
   .nokta-ic {
     display: block;

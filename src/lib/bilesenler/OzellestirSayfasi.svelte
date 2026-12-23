@@ -98,7 +98,7 @@
       </label>
       {#each ZEMINLER as z (z)}
         {@const secili = !g.resim && g.zemin === z}
-        <button type="button" class="karo" class:aktif={secili} role="radio" aria-checked={secili} aria-label={t(`ozellestir.zemin.${z}` as TrAnahtar)} style:background={ZEMIN_RENKLERI[z]} onclick={() => { if (g.resim) void fotoKaldir(); yaz("zemin", z); }}>
+        <button type="button" class="karo" class:aktif={secili} class:siyah={z === "amoled"} role="radio" aria-checked={secili} aria-label={t(`ozellestir.zemin.${z}` as TrAnahtar)} style:background={ZEMIN_RENKLERI[z]} onclick={() => { if (g.resim) void fotoKaldir(); yaz("zemin", z); }}>
           {#if secili}<Ikon ad="onay" boyut={22} />{/if}
         </button>
       {/each}
@@ -141,7 +141,9 @@
   .karo { position: relative; aspect-ratio: 3 / 4; border-radius: 1rem; border: 1px solid var(--kenar); display: inline-flex; align-items: center; justify-content: center; color: var(--yazi); outline: 2px solid transparent; outline-offset: 2px; transition: transform var(--sure-hizli) var(--egri-cikis); }
   .karo.aktif { outline-color: var(--vurgu); border-radius: 1rem; }
   /* Chosen = the ring outside, keyboard = the ring inside · Seçili = dıştaki halka, klavye = içteki halka */
-  .karo:is(:focus-visible, :has(input:focus-visible)) { outline-color: var(--yazi); outline-offset: -4px; }
+  .karo:is(:focus-visible, :has(input:focus-visible)) { outline-color: currentColor; outline-offset: -4px; }
+  /* Black in both themes, so its tick and ring are always light · İki temada da siyah; tiki ve halkası hep açık renkli */
+  .siyah { color: white; }
   .karo.kilitli { opacity: .55; pointer-events: none; }
   .foto { background: var(--ton); color: var(--ton-ustu); border-color: transparent; cursor: pointer; }
   .foto input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }

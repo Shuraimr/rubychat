@@ -710,7 +710,7 @@
   /* Gönder: kapsayıcı kare başına düzen hesabı yapmadan yerini açar; yalnızca düğme transform + opacity ile canlanır. */
   .gonder-yer { pointer-events: auto; flex: none; width: 0; margin-left: -.5em; display: flex; justify-content: flex-end; overflow: hidden; border-radius: 1.125em; }
   .gonder-yer.acik { width: clamp(44px, 3.25em, 64px); margin-left: 0; }
-  .gonder { border-radius: 1.125em; background: var(--vurgu); color: var(--vurgu-ustu); transform: scale(.6); opacity: 0; transition: transform var(--sure-orta) var(--egri-ac), opacity var(--sure-hizli) linear; }
+  .gonder { border-radius: 1.125em; background: var(--vurgu); color: var(--vurgu-ustu); --odak-renk: currentColor; --odak-ic: -4px; transform: scale(.6); opacity: 0; transition: transform var(--sure-orta) var(--egri-ac), opacity var(--sure-hizli) linear; }
   .acik > .gonder { transform: none; opacity: 1; }
   /* Popover cards above the bar; kept at 1rem so emoji/attach/mention cards never blow up when chat zoom is high. */
   /* Çubuğun üstündeki açılır kartlar; sohbet ölçeği yüksekken taşmasın diye 1rem'de tutulur. */

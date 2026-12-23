@@ -78,7 +78,7 @@
   ul, ol { margin: .25em 0; padding-left: 1.4em; }
   .baglanti { display: inline; padding: 0; color: inherit; text-decoration: underline; text-underline-offset: 2px; font: inherit; text-align: left; overflow-wrap: anywhere; }
   .pill { display: inline; padding: 1px 6px; border-radius: 8px; font: inherit; font-weight: 600; text-align: left; overflow-wrap: anywhere; background: var(--ton); color: var(--ton-ustu); transition: opacity var(--sure-hizli) var(--egri-cikis); }
-  .pill.ben { background: var(--vurgu); color: var(--vurgu-ustu); }
+  .pill.ben { background: var(--vurgu); color: var(--vurgu-ustu); --odak-renk: currentColor; --odak-ic: -4px; }
   .pill:active { opacity: .82; }
   /* Spoiler: solid tonal cover revealed via opacity only (no blur filter). · Spoiler: yalnızca opaklıkla açılan düz tonlu örtü (blur filtresi yok). */
   .spoiler { display: inline; padding: 0 4px; font: inherit; color: inherit; border-radius: 4px; text-align: left; background: color-mix(in srgb, var(--yazi) 22%, var(--yuzey-3)); }

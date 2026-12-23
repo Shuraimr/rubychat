@@ -26,7 +26,7 @@
   import { asagiKaydir } from "../asagiKaydir";
   import { capaKonumla, sonCapaAyrinti, type CapaAyrinti } from "../capa";
   import { menuCik, menuGir, perdeCik, perdeGir, sayfaCik, sayfaGir } from "../gecis";
-  import { gezinme } from "../durum/gezinme.svelte";
+  import { gezinme, KAL } from "../durum/gezinme.svelte";
   import { waapiOynat } from "../gecis";
   import { egri, sureMs } from "../hareket";
   import { t } from "../i18n";
@@ -104,12 +104,12 @@
   const konum = $derived(acilirMi && yakalananCapa ? capaKonumla(yakalananCapa, 420, ekranW, ekranH, yenidenOlc) : null);
 
   function birak() {
-    if (!kapatilabilir) return false;
+    if (!kapatilabilir) return KAL;
     onkapat();
   }
 
   onMount(() => {
-    // Refusing (false) when the step cannot be dismissed keeps the sheet and restores the history entry. · Adım kapatılamıyorsa reddetmek (false) sayfayı tutar ve history girdisini yeniler.
+    // Refusing (KAL) when the step cannot be dismissed keeps the sheet and restores the history entry. · Adım kapatılamıyorsa reddetmek (KAL) sayfayı tutar ve history girdisini yeniler.
     katmanId = gezinme.katmanAc(birak);
     // Focus without scrolling so the opening frame never forces a layout/scroll pass. · Açılış karesinde kaydırma/düzen hesabı zorlamamak için preventScroll ile odakla.
     if (kutu && !kutu.contains(document.activeElement)) kutu.focus({ preventScroll: true });

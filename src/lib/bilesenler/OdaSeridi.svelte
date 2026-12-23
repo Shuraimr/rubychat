@@ -8,7 +8,7 @@
   import { onDestroy } from "svelte";
   import { titret } from "../dokunma";
   import { duzen } from "../durum/duzen.svelte";
-  import { gezinme, type Sekme } from "../durum/gezinme.svelte";
+  import { gezinme, KAL, type Sekme } from "../durum/gezinme.svelte";
   import { odalar } from "../durum/odalar.svelte";
   import { oturum } from "../durum/oturum.svelte";
   import { sifreleme } from "../durum/sifreleme.svelte";
@@ -52,7 +52,7 @@
     yeniKatman = gezinme.katmanAc(() => {
       // On Escape/back while showing an inline form, return to the menu first instead of dismissing the card.
       // Gömülü formdayken Escape/geri tuşu kartı kapatmak yerine önce menüye döner.
-      if (!zorlaKapat && yeniMenu?.geriAl()) return false;
+      if (!zorlaKapat && yeniMenu?.geriAl()) return KAL;
       zorlaKapat = false;
       yeniKatman = 0;
       yeniAcik = false;
@@ -257,6 +257,8 @@
     place-items: center;
     background: var(--vurgu);
     color: var(--vurgu-ustu);
+    --odak-renk: currentColor;
+    --odak-ic: -4px;
     margin-bottom: 8px;
     transition: opacity var(--sure-hizli) var(--egri-cikis);
   }

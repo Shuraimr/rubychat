@@ -40,7 +40,7 @@
       return;
     }
     if (!tam) return;
-    const k = untrack(() => gezinme.katmanAc(() => (tam = false)));
+    const k = untrack(() => gezinme.katmanAc(() => void (tam = false)));
     return () => gezinme.katmanBirak(k);
   });
 

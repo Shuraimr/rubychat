@@ -18,7 +18,7 @@
   import { titret } from "../dokunma";
   import SohbetSatiri from "../bilesenler/SohbetSatiri.svelte";
   import YeniMenusu, { type YeniSayfa } from "../bilesenler/YeniMenusu.svelte";
-  import { gezinme } from "../durum/gezinme.svelte";
+  import { gezinme, KAL } from "../durum/gezinme.svelte";
   import { kabuk } from "../durum/kabuk.svelte";
   import { odalar } from "../durum/odalar.svelte";
   import { sonAramaEkle, sonAramalariOku, sonAramaSil, sonAramalariTemizle, sorguAyir } from "../durum/sonAramalar";
@@ -56,7 +56,7 @@
     yeniKatman = gezinme.katmanAc(() => {
       // On Escape/back while showing an inline form, return to the menu first instead of dismissing the card.
       // Gömülü formdayken Escape/geri tuşu kartı kapatmak yerine önce menüye döner.
-      if (!zorlaKapat && yeniMenu?.geriAl()) return false;
+      if (!zorlaKapat && yeniMenu?.geriAl()) return KAL;
       zorlaKapat = false;
       yeniKatman = 0;
       yeniAcik = false;

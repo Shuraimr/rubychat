@@ -48,10 +48,19 @@ interface AnlikGoruntu {
   benAlt: BenAlt | null;
 }
 
+/**
+ * What a layer answers when it must stay open (a step the user has to finish, unsaved changes). It used to be plain `false`, which
+ * `() => (open = false)` also answers: the layer had closed, but was taken for one that refused, and back / Escape stopped at it for good.
+ * Açık kalması gereken katmanın cevabı (bitirilmesi gereken adım, kaydedilmemiş değişiklik). Eskiden düz `false` idi; onu `() => (acik = false)`
+ * da döndürür: kapanmış katman reddetmiş sayılıyor, geri tuşu ve Escape bir daha ondan öteye geçemiyordu.
+ */
+export const KAL: unique symbol = Symbol("kal");
+type Kapat = () => void | typeof KAL;
+
 interface Katman {
   id: number;
-  /** Close it. Return false to refuse (a step the user must finish): the history entry is pushed again. · Kapat. false dönerse reddeder (kullanıcının bitirmesi gereken adım): history girdisi yeniden eklenir. */
-  kapat: () => void | false;
+  /** Close it, or answer KAL to refuse: the history entry is pushed again. · Kapat ya da KAL diyerek reddet: history girdisi yeniden eklenir. */
+  kapat: Kapat;
   /** Has its history entry been pushed yet? (pushes wait while a back() is in flight) · history girdisi eklendi mi? (back() sürerken ekleme bekler) */
   eklendi: boolean;
 }
@@ -130,7 +139,7 @@ class Gezinme {
       let kapanan = 0;
       while (this.#katmanlar.length > 0 && this.#katmanlar[this.#katmanlar.length - 1].id > simdi) {
         const ust = this.#katmanlar.pop()!;
-        if (ust.kapat() === false) {
+        if (ust.kapat() === KAL) {
           // Refused: put it back and restore its history entry so back does nothing visible. · Reddedildi: geri koy ve history girdisini yenile; geri hiçbir şey göstermesin.
           this.#katmanlar.push(ust);
           history.pushState({ kat: ust.id }, "");
@@ -151,7 +160,7 @@ class Gezinme {
       if (kapanan === 0 && simdi > 0 && !this.#katmanlar.some((k) => k.id === simdi)) {
         const ust = this.#katmanlar.pop();
         if (!ust) history.back();
-        else if (ust.kapat() === false) this.#katmanlar.push(ust);
+        else if (ust.kapat() === KAL) this.#katmanlar.push(ust);
       }
     });
 
@@ -171,11 +180,15 @@ class Gezinme {
    * Bir katman aç (telefonda oda, sayfa, pencere, bağlam menüsü, tam ekran medya akışı, ayar alt sayfası).
    * Kimliğini döndürür; katman kendiliğinden kapanınca (düğme, biten akış) katmanBirak()'a ver.
    */
-  katmanAc(kapat: () => void | false): number {
+  katmanAc(kapat: Kapat): number {
     const k: Katman = { id: ++this.#sayac, kapat, eklendi: false };
     this.#katmanlar.push(k);
     const ekle = () => {
-      history.pushState({ kat: k.id }, "");
+      try {
+        history.pushState({ kat: k.id }, "");
+      } catch {
+        return; // WebKit refuses more than 100 entries in a few seconds; the layer still closes without one · WebKit birkaç saniyede 100'den çok girdiyi reddeder; katman girdisiz de kapanır
+      }
       k.eklendi = true;
     };
     // A back() still in flight would pop the entry we are about to push: wait for its popstate.
@@ -204,7 +217,11 @@ class Gezinme {
    * onMount'ta katman açan ve kapanış geçişi olan her şeyin `onintrostart`ı için. Kapanırken yeniden açılırsa Svelte AYNI bileşeni onMount'u
    * çalıştırmadan geri getirir; katmanı o sırada gitmiştir, bu yüzden ✕, perde ve geri hiçbir şey yapmıyor, pencere ekranda takılı kalıyordu.
    */
-  katmanTazele(id: number, kapat: () => void | false, e: Event): number {
+  katmanTazele(id: number, kapat: Kapat, e: Event): number {
+    // The very first opening: this event comes BEFORE onMount, which is about to open the layer. Opening one here too left a second layer nobody owned,
+    // and every card then needed two back presses. · İlk açılış: bu olay, katmanı birazdan açacak olan onMount'tan ÖNCE gelir. Burada da açmak
+    // sahipsiz ikinci bir katman bırakıyor, her kart iki geri basışı istiyordu.
+    if (!id) return id;
     // Opened and closed within one frame: the start of the opening arrives after the closing began. · Aynı karede açılıp kapandı: açılışın başlangıcı, kapanış başladıktan sonra gelir.
     if ((e.currentTarget as HTMLElement | null)?.inert || this.#katmanlar.some((k) => k.id === id)) return id;
     return this.katmanAc(kapat);
@@ -216,7 +233,7 @@ class Gezinme {
     // closing to the pop handler was a bug: it skips pops we caused, so ✕ never closed anything.
     // Katmanı BURADA kapat, sonra history girdisini kendi back()'imizle tüket (pop işleyicisi kendi pop'larımızı yok sayar).
     // Kapatmayı pop işleyicisine bırakmak hataydı: bizim yaptığımız pop'ları atlıyor, bu yüzden ✕ hiçbir şeyi kapatmıyordu.
-    if (k.kapat() === false) return;
+    if (k.kapat() === KAL) return;
     const i = this.#katmanlar.indexOf(k);
     const enUstte = i === this.#katmanlar.length - 1;
     if (i >= 0) this.#katmanlar.splice(i, 1);
@@ -339,7 +356,7 @@ class Gezinme {
     if (this.#odaAyarKatmani) this.katmanBirak(this.#odaAyarKatmani);
     this.odaAyar = hedef;
     this.#odaAyarKatmani = this.katmanAc(() => {
-      if (this.odaAyarBirak?.() === false) return false;
+      if (this.odaAyarBirak?.() === false) return KAL;
       this.#odaAyarKatmani = 0;
       this.odaAyar = null;
     });
