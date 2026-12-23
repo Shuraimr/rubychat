@@ -286,6 +286,6 @@
   .bolum { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .bolum > h3 { font-family: var(--yazi-tipi); font-size: .8125rem; font-weight: 500; color: var(--yazi-2); }
   .gomulu { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 12px 16px 16px; }
-  .oneri { min-height: 44px; padding: 8px 16px; border-radius: 24px; background: var(--ton); color: var(--ton-ustu); font-size: .9375rem; font-weight: 500; overflow-wrap: anywhere; }
+  .oneri { min-height: 44px; padding: 8px 16px; border-radius: .75rem; background: var(--ton); color: var(--ton-ustu); font-size: .9375rem; font-weight: 500; overflow-wrap: anywhere; }
   footer { flex: none; display: grid; gap: 8px; padding: 8px 16px 16px; border-top: 1px solid var(--kenar-ince); }
 </style>

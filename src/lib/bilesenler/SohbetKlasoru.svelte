@@ -145,7 +145,7 @@
     display: grid;
     gap: 2px;
     padding: 4px;
-    border-radius: 18px;
+    border-radius: .75rem;
     background: var(--yuzey-2);
   }
   .oda {

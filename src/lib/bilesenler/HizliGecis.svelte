@@ -93,12 +93,12 @@
   .perde { position: fixed; inset: 0; z-index: 44; contain: layout style; background: color-mix(in srgb, var(--zemin) 50%, transparent); opacity: 0; visibility: hidden; transition: opacity var(--sure-cikis) linear, visibility 0s var(--sure-cikis); }
   .perde.acik { opacity: 1; visibility: visible; transition: opacity var(--sure-orta) linear; }
   .perde.bekler { pointer-events: none; }
-  .kart { position: fixed; z-index: 45; width: var(--en); max-height: min(70vh, calc(var(--gorunen-yukseklik, 100vh) - 24px)); overflow-y: auto; scrollbar-width: none; padding: 8px; border-radius: 1.75rem; transform-origin: 85% 100%; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; touch-action: none; }
+  .kart { position: fixed; z-index: 45; width: var(--en); max-height: min(70vh, calc(var(--gorunen-yukseklik, 100vh) - 24px)); overflow-y: auto; scrollbar-width: none; padding: 8px; border-radius: 1rem; transform-origin: 85% 100%; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; touch-action: none; }
   .kart.ara { --en: min(22rem, calc(100vw - 24px)); }
   .kart.profil { --en: min(16.5rem, calc(100vw - 24px)); }
   .kart.asagi { transform-origin: 85% 0; }
   .baslik { padding: .5rem .75rem .25rem; font-size: .8125rem; font-weight: 600; color: var(--yazi-2); }
-  .satir { min-height: 3.25rem; padding: .375rem .875rem; display: flex; align-items: center; gap: .875rem; border-radius: 1.25rem; text-align: left; color: var(--yazi); }
+  .satir { min-height: 3.25rem; padding: .375rem .875rem; display: flex; align-items: center; gap: .875rem; border-radius: .75rem; text-align: left; color: var(--yazi); }
   .satir :global(svg) { flex: none; color: var(--yazi-2); }
   .ad { flex: 1; min-width: 0; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .kimlik { padding: .5rem; margin-bottom: 4px; }
@@ -108,7 +108,7 @@
   .metin span { font-size: .8125rem; color: var(--yazi-2); }
   .nokta { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--bekliyor); }
   .yuzler { display: grid; grid-template-columns: repeat(auto-fill, minmax(4.5rem, 1fr)); gap: 2px; }
-  .yuz { min-width: 0; padding: .5rem .25rem; display: grid; justify-items: center; gap: .375rem; border-radius: 1.25rem; color: var(--yazi); }
+  .yuz { min-width: 0; padding: .5rem .25rem; display: grid; justify-items: center; gap: .375rem; border-radius: .75rem; color: var(--yazi); }
   .resim { position: relative; display: inline-flex; }
   .sayi { position: absolute; right: -6px; top: -5px; display: inline-flex; }
   .yuz-ad { max-width: 100%; font-size: .75rem; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

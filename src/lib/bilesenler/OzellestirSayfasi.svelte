@@ -128,7 +128,7 @@
 </AltSayfa>
 
 <style>
-  .onizleme { position: relative; overflow: hidden; isolation: isolate; min-height: 11rem; display: grid; align-content: end; gap: var(--grup-aralik, .5rem); padding: 1rem; border-radius: 1.5rem; border: 1px solid var(--kenar-ince); }
+  .onizleme { position: relative; overflow: hidden; isolation: isolate; min-height: 11rem; display: grid; align-content: end; gap: var(--grup-aralik, .5rem); padding: 1rem; border-radius: 1rem; border: 1px solid var(--kenar-ince); }
   .o-gelen, .o-giden { position: relative; z-index: 1; max-width: 78%; padding: var(--balon-dolgu); border-radius: var(--balon-r); }
   .o-gelen { background: var(--gelen-dolgu); justify-self: start; border-bottom-left-radius: .375rem; }
   .o-giden { background: var(--giden-dolgu); justify-self: end; border-bottom-right-radius: .375rem; }
@@ -139,7 +139,7 @@
   /* Nine tiles: five and four · Dokuz karo: beş ve dört */
   .karolar { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .5rem; }
   .karo { position: relative; aspect-ratio: 3 / 4; border-radius: 1rem; border: 1px solid var(--kenar); display: inline-flex; align-items: center; justify-content: center; color: var(--yazi); outline: 2px solid transparent; outline-offset: 2px; transition: transform var(--sure-hizli) var(--egri-cikis); }
-  .karo.aktif { outline-color: var(--vurgu); border-radius: 1.5rem; }
+  .karo.aktif { outline-color: var(--vurgu); border-radius: 1rem; }
   .karo.kilitli { opacity: .55; pointer-events: none; }
   .foto { background: var(--ton); color: var(--ton-ustu); border-color: transparent; cursor: pointer; }
   .foto input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }

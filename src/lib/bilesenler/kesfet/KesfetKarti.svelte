@@ -80,7 +80,7 @@
     flex-direction: column;
     background: var(--yuzey-2);
     border: 1px solid var(--kenar-ince);
-    border-radius: 18px;
+    border-radius: .75rem;
     overflow: hidden;
     transition: background-color var(--sure-hizli) var(--egri-cikis), border-color var(--sure-hizli) var(--egri-cikis);
   }

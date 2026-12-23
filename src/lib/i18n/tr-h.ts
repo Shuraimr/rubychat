@@ -51,5 +51,5 @@ export const trH = {
   "palet.komutKlavyeYardim": "Kısayol listesini göster",
   "palet.komutIstekler": "Davetler ve istekler",
   "palet.komutAzAnimasyon": "Animasyonları azalt",
-  "palet.ipucu": "Tab kip · ↑↓ seç · Enter aç · Esc kapat",
+  "palet.ipucu": "Tab kip · ↑↓ seç · Enter aç",
 } as const;

@@ -15,6 +15,7 @@
   import { hataCoz } from "../bilesenler/BosDurum.svelte";
   import HesapListesi from "../bilesenler/HesapListesi.svelte";
   import Ikon from "../bilesenler/Ikon.svelte";
+  import KartManzarasi from "../bilesenler/KartManzarasi.svelte";
   import Maskot from "../bilesenler/Maskot.svelte";
   import { alanlar } from "../durum/alanlar.svelte";
   import { arama } from "../durum/arama.svelte";
@@ -240,6 +241,7 @@
       <section class="ay-bolum" aria-label={t("benHakkinda.bolum")}>
         <h2>{t("benHakkinda.bolum")}</h2>
         <div class="ay-kart govde hakkinda-kart">
+          <KartManzarasi />
           <div class="hakkinda-ust">
             <div class="hakkinda-maskot">
               <Maskot poz="selam" boyut={40} />
@@ -318,7 +320,9 @@
   .yan :global(.ay-satir[aria-current="page"] > .avatar) { background: var(--vurgu); color: var(--vurgu-ustu); }
   .yan .hakkinda-metin { display: none; }
 
-  .hakkinda-kart { gap: .75rem; }
+  /* Own layer for the drawing; the extra top space keeps the snow off the name · Çizim kendi katmanında; üstteki pay karı addan uzak tutar */
+  .ay-kart.hakkinda-kart { position: relative; isolation: isolate; gap: .75rem; padding-top: 2rem; background: none; }
+  .ay-kart.hakkinda-kart { --cizgili-zemin: var(--yuzey-2); }
   .hakkinda-ust { display: flex; align-items: center; gap: .75rem; }
   .hakkinda-maskot {
     flex: none; width: 48px; height: 48px; border-radius: 12px; background: var(--yuzey-1);

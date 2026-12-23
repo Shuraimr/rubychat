@@ -1043,7 +1043,7 @@
   /* Phone B separated capsules over messages (no background gradient) · Telefon B mesajların üstünde üç ayrık kapsül (zemin geçişi yok) */
   .katil-dugme { flex: none; min-height: 44px; padding: 0 4px; display: inline-flex; align-items: center; }
   .katil-hap {
-    display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px 0 10px; border-radius: 18px;
+    display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px 0 10px; border-radius: .75rem;
     background: var(--cozum); color: var(--zemin); font-weight: 600; font-size: .875rem; white-space: nowrap;
   }
   .katil-sayi { min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; font-size: .75rem; background: color-mix(in srgb, var(--zemin) 18%, transparent); }
@@ -1057,7 +1057,7 @@
     pointer-events: auto;
     background: var(--panel-zemin);
     border: 1px solid var(--kenar-ince);
-    border-radius: 24px;
+    border-radius: 1rem;
     height: 48px;
     min-height: 48px;
   }
@@ -1099,7 +1099,7 @@
     align-items: center;
     gap: 8px;
     text-align: left;
-    border-radius: 24px 0 0 24px;
+    border-radius: 1rem 0 0 24px;
     transition: background-color var(--sure-hizli) var(--egri-cikis);
   }
   .kapsul-kimlik-ic:active { background: var(--panel-zemin-3); }
@@ -1144,7 +1144,7 @@
   .telefon-sabit {
     pointer-events: auto;
     margin-top: 6px;
-    border-radius: 18px;
+    border-radius: .75rem;
     background: var(--panel-zemin);
     border: 1px solid var(--kenar-ince);
     overflow: hidden;
@@ -1177,7 +1177,7 @@
     padding: calc(6px + env(safe-area-inset-top)) var(--yan) 0;
   }
   :global([data-sekil="yatay"]) .kapsuller { flex: 1 1 18rem; width: auto; }
-  :global([data-sekil="yatay"]) .telefon-sabit { flex: 1 1 14rem; min-width: 0; margin-top: 0; border-radius: 24px; }
+  :global([data-sekil="yatay"]) .telefon-sabit { flex: 1 1 14rem; min-width: 0; margin-top: 0; border-radius: 1rem; }
   :global([data-sekil="yatay"]) .telefon-esitle { flex: 0 0 100%; margin-top: 0; }
   :global([data-sekil="yatay"]) .telefon-esitle:empty { display: none; }
   .orta { text-align: center; font-size: .8125em; color: var(--yazi-2); padding: .75em; }

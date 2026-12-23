@@ -287,14 +287,13 @@
   .zemin-hap {
     position: absolute;
     inset: 0;
-    border-radius: 16px;
+    border-radius: 10px;
     background: var(--ton);
     opacity: 0;
-    transform: scaleX(.5);
-    transition: transform var(--sure-orta) var(--egri-ac), opacity var(--sure-orta) var(--egri-cikis);
+    transition: opacity var(--sure-hizli) linear;
   }
-  .aktif .zemin-hap { opacity: 1; transform: scaleX(1); }
-  @media (hover: hover) { .oge:not(.aktif):hover .zemin-hap { opacity: 1; transform: scaleX(1); background: var(--yuzey-3); } }
+  .aktif .zemin-hap { opacity: 1; }
+  @media (hover: hover) { .oge:not(.aktif):hover .zemin-hap { opacity: 1; background: color-mix(in srgb, var(--yazi) 8%, transparent); } }
   .simge, .yuz { position: relative; display: inline-flex; }
   .aktif .simge { color: var(--ton-ustu); }
   .etiket {

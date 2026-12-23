@@ -224,7 +224,7 @@
     --yuzen-parlak: color-mix(in srgb, var(--yazi) 12%, transparent);
     --yuzen-ic: color-mix(in srgb, var(--yazi) 5%, transparent);
     position: relative;
-    border-radius: 28px;
+    border-radius: 20px;
     background: var(--panel-zemin);
     border: 1px solid color-mix(in srgb, var(--kenar) 65%, transparent);
     box-shadow: inset 0 1px 0 var(--yuzen-parlak), inset 0 0 0 1px var(--yuzen-ic), var(--kat-1), var(--kat-2);
@@ -240,7 +240,7 @@
     --yuzen-ic: color-mix(in srgb, var(--yuzey-ust) 60%, transparent);
   }
   /* The upper storey (running call) shares the dock's outline · Üst kat (süren arama) dock'un çizgisini paylaşır */
-  .kat { overflow: hidden; border-radius: 28px 28px 0 0; }
+  .kat { overflow: hidden; border-radius: 20px 20px 0 0; }
   .kat :global(.cubuk) { padding-top: 0; min-height: 52px; background: transparent; border-bottom: 1px solid var(--kenar-ince); color: var(--yazi); }
   .kat :global(.cubuk > svg), .kat :global(.don > svg) { color: var(--cozum); }
   .kat :global(.kapat) { color: var(--hata); }
@@ -248,10 +248,10 @@
   .dock { touch-action: none; position: relative; height: 64px; padding: 0 6px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .iz { position: absolute; inset: 0 6px; pointer-events: none; }
   .gosterge { position: absolute; left: 0; top: 14px; width: 20%; height: 36px; display: flex; justify-content: center; }
-  .hap { width: min(60px, 100%); height: 36px; border-radius: 18px; background: var(--ton); }
+  .hap { width: min(60px, 100%); height: 36px; border-radius: 12px; background: var(--ton); }
   .oge { position: relative; min-width: 0; display: flex; align-items: center; justify-content: center; color: var(--yazi-2); -webkit-tap-highlight-color: transparent; }
   /* Material state layer: the same pill as the indicator, only while pressed · Material durum katmanı: göstergeyle aynı hap, yalnızca basılıyken */
-  .oge::before { content: ""; position: absolute; left: 50%; top: 14px; width: min(60px, 100%); height: 36px; border-radius: 18px; transform: translateX(-50%) scaleX(.6); background: currentColor; opacity: 0; transition: opacity var(--sure-yavas) var(--egri-cikis), transform var(--sure-yavas) var(--egri-cikis); }
+  .oge::before { content: ""; position: absolute; left: 50%; top: 14px; width: min(60px, 100%); height: 36px; border-radius: 12px; transform: translateX(-50%); background: currentColor; opacity: 0; transition: opacity var(--sure-yavas) var(--egri-cikis), transform var(--sure-yavas) var(--egri-cikis); }
   .oge:active::before { opacity: .12; transform: translateX(-50%); transition-duration: calc(60ms * var(--hareket)), var(--sure-orta); }
   .simge { position: relative; display: inline-flex; align-items: center; }
   .simge :global(svg) { width: 28px !important; height: 28px !important; }
@@ -262,7 +262,7 @@
   .fab { position: relative; overflow: hidden; width: 52px; height: 48px; border-radius: 16px; display: inline-flex; align-items: center; justify-content: center; background: var(--vurgu); color: var(--vurgu-ustu); }
   .fab::after { content: ""; position: absolute; inset: 0; background: currentColor; opacity: 0; transition: opacity var(--sure-orta) var(--egri-cikis); }
   .yeni:active .fab::after { opacity: .14; transition-duration: calc(60ms * var(--hareket)); }
-  .acik .fab { border-radius: 24px; }
+  .acik .fab { border-radius: 16px; }
   .fab :global(svg) { width: 28px !important; height: 28px !important; }
   .cevir { display: inline-flex; transition: transform var(--sure-yavas) var(--egri-ac); }
   .acik .cevir { transform: rotate(135deg); }

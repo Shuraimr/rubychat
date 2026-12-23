@@ -90,3 +90,8 @@ Ayrıntı: `docs/MIMARI.md` "Aramalar: Element Call". Kullanıcının yapması g
 - Linux: `gst-inspect-1.0 nicesrc` (yoksa `libnice-gstreamer1`); WebRTC/ses ve `getDisplayMedia` denemesi; Wayland + X11.
 - Android: ses (ahize/hoparlör/Bluetooth), kilit ekranı/arka plan, mikrofon ve kamera izni akışı, "Kapat" bildirim eylemi, Bluetooth için BLUETOOTH_CONNECT çalışma anı izni (şimdilik istenmiyor).
 - Eksik: uygulama arka plandayken gelen DM araması için sistem bildirimi/zil (yalnızca uygulama içi şerit + titreşim var); `m.rtc.notification` zili; EC adresini Ayarlar'dan değiştirme (sabit: `ec.rs` `EC_YEDEK_URL`); EC 0.28.x ↔ matrix-sdk 0.19.1 yetki uyumsuzluğu (`rtc_livekit_*`) gerçek aramada izlenmeli.
+
+## 3.0 için çizilecek, onay bekleyen (2026-12-23)
+- [ ] Yan yana sohbet: bütün bölmeler için tek yazma kutusu; üstündeki anahtar "her sohbetin yazısı ayrı kalsın" (açıkken geçilen sohbet kendi taslağıyla açılır).
+- [ ] Aramalar ikiye iner: genel arama (liste altı + Ctrl+Boşluk aynı pencere; komutlar `>` ile) ve sohbette ara (bilgisayarda düğmenin altında, telefonda altta).
+- [ ] Güncellemeler sayfasının üstünde sürüm tanıtımı (yeni yıl teması, hafif kar), "yeni sürümde neler geldi" turu, sürüme dağ adı.

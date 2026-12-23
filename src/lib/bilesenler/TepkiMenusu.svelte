@@ -99,7 +99,7 @@
     contain: layout style;
     width: min(20rem, calc(100vw - 2rem));
     padding: .25rem .5rem;
-    border-radius: 1.75rem;
+    border-radius: 1rem;
     background: var(--yuzey-ust);
     box-shadow: var(--kat-2);
   }

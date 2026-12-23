@@ -267,7 +267,7 @@
 </div>
 
 <style>
-  .hap { flex: none; display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem; padding: 0 .875rem; border-radius: 1.25rem; background: var(--yuzey-2); font-size: .875rem; font-weight: 500; color: var(--yazi); }
+  .hap { flex: none; display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem; padding: 0 .875rem; border-radius: .75rem; background: var(--yuzey-2); font-size: .875rem; font-weight: 500; color: var(--yazi); }
   .hap.aktif { background: color-mix(in srgb, var(--vurgu) 18%, var(--zemin)); color: var(--vurgu); font-weight: 600; }
   /* Search results panel · Arama sonuç paneli */
   .arama-paneli { position: absolute; inset: 0; z-index: 3; contain: layout style; background: var(--zemin); display: flex; flex-direction: column; animation: belir var(--sure-orta) var(--egri-ac); }
@@ -296,7 +296,7 @@
   .alt-cubuk.aramada { flex-wrap: wrap; row-gap: .5rem; }
   .kapsamlar { pointer-events: auto; flex: 0 0 calc(100% + 1.5rem); margin: 0 -.75rem; padding: 0 .75rem; box-sizing: border-box; display: flex; gap: .5rem; overflow-x: auto; scrollbar-width: none; animation: belir var(--sure-orta) var(--egri-ac); }
   .cip-k { flex: none; min-height: 2.75rem; padding: 0 1rem 0 .75rem; display: inline-flex; align-items: center; gap: .5rem; border-radius: .875rem; background: var(--yuzey-3); color: var(--yazi-2); font-size: .875rem; font-weight: 500; }
-  .cip-k.secili { background: var(--ton); color: var(--ton-ustu); border-radius: 1.375rem; }
+  .cip-k.secili { background: var(--ton); color: var(--ton-ustu); border-radius: .75rem; }
   .alt-cubuk.gizli { transform: translate3d(0, calc(100% + 1rem), 0); opacity: 0; }
   .alt-cubuk.gizli > * { pointer-events: none; }
   .yeni-perde { position: absolute; inset: 0; z-index: 3; background: transparent; }
@@ -310,7 +310,7 @@
   .cevir { display: inline-flex; transition: transform var(--sure-orta) var(--egri-ac); }
   .fab.acik .cevir { animation: fab-don var(--sure-orta) var(--egri-ac); }
   @keyframes fab-don { from { transform: rotate(-90deg); opacity: 0; } }
-  .arama-hapi { background: var(--zemin); box-shadow: inset 0 0 0 1px var(--kenar); pointer-events: auto; flex: 1; min-width: 0; min-height: 3rem; display: flex; align-items: center; border-radius: 1.5rem; overflow: hidden; view-transition-name: arama-hapi; }
+  .arama-hapi { background: var(--zemin); box-shadow: inset 0 0 0 1px var(--kenar); pointer-events: auto; flex: 1; min-width: 0; min-height: 3rem; display: flex; align-items: center; border-radius: .75rem; overflow: hidden; view-transition-name: arama-hapi; }
   .arama-hapi.odakta { box-shadow: inset 0 0 0 2px var(--vurgu); }
   .ara-simge { flex: none; width: 3rem; min-height: 3rem; display: inline-flex; align-items: center; justify-content: center; color: var(--yazi-2); }
   .arama-hapi input { flex: 1; min-width: 0; min-height: 3rem; padding-right: .875rem; background: none; border: 0; outline: none; color: var(--yazi); font-size: 1rem; text-overflow: ellipsis; }
@@ -326,7 +326,7 @@
     --yuzen-parlak: color-mix(in srgb, var(--yazi) 12%, transparent);
     --yuzen-ic: color-mix(in srgb, var(--yazi) 5%, transparent);
     min-height: 3.5rem;
-    border-radius: 1.75rem;
+    border-radius: 1rem;
     background: var(--panel-zemin-3);
     border: 1px solid color-mix(in srgb, var(--kenar) 65%, transparent);
     box-shadow: inset 0 1px 0 var(--yuzen-parlak), inset 0 0 0 1px var(--yuzen-ic), var(--kat-1), var(--kat-2);

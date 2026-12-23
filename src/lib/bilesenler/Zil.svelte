@@ -112,7 +112,7 @@
     flex: none;
     width: 44px;
     height: 44px;
-    border-radius: 22px;
+    border-radius: .75rem;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -180,21 +180,18 @@
   .zemin-hap {
     position: absolute;
     inset: 0;
-    border-radius: 16px;
+    border-radius: 10px;
     background: var(--ton);
     opacity: 0;
-    transform: scaleX(.5);
-    transition: transform var(--sure-orta) var(--egri-ac), opacity var(--sure-orta) var(--egri-cikis);
+    transition: opacity var(--sure-hizli) linear;
   }
   .aktif .zemin-hap {
     opacity: 1;
-    transform: scaleX(1);
   }
   @media (hover: hover) {
     .ray-oge:not(.aktif):hover .zemin-hap {
       opacity: 1;
-      transform: scaleX(1);
-      background: var(--yuzey-3);
+      background: color-mix(in srgb, var(--yazi) 8%, transparent);
     }
   }
   .ray-oge .simge {

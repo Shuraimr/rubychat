@@ -203,18 +203,18 @@
        İstenen sabit yükseklik (--en-az) alçak ekranda geri çekilir: içeriğe verilince altındaki düğmeleri ekranın dışına itiyordu. */
     --en-cok: min(88%, calc(var(--gorunen-yukseklik, 100vh) - 24px));
     max-height: var(--en-cok); min-height: min(var(--en-cok), var(--en-az, 0px));
-    border-radius: 1.75rem 1.75rem 0 0;
+    border-radius: 1.25rem 1.25rem 0 0;
     padding-bottom: env(safe-area-inset-bottom);
   }
   .sayfa.tam { --en-cok: var(--gorunen-yukseklik, 100vh); min-height: var(--en-cok); border-radius: 0; padding-top: env(safe-area-inset-top); }
-  .dialog .sayfa { width: min(480px, calc(100% - 32px)); --en-cok: min(85%, 720px); border-radius: 1.75rem; padding-bottom: 0; }
+  .dialog .sayfa { width: min(480px, calc(100% - 32px)); --en-cok: min(85%, 720px); border-radius: 1rem; padding-bottom: 0; }
   /* Anchored popover card on desktop: fixed beside its trigger button, follows panel translucency. · Masaüstünde açılır kart: tetikleyici düğmenin yanında sabitlenir, panel saydamlığını izler. */
   .sayfa.acilir-kart {
     position: fixed;
     width: min(420px, calc(100vw - 16px));
     background: var(--kart-zemin);
     border: 1px solid color-mix(in srgb, var(--kenar) 65%, transparent);
-    border-radius: 1.25rem;
+    border-radius: 1rem;
     padding-bottom: 0;
     transition: none;
   }

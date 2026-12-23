@@ -688,10 +688,10 @@
   /* Landscape phone: the same centred column as the messages, and less air around the pill · Yatay telefon: mesajlarla aynı ortalı sütun, hapın çevresinde daha az boşluk */
   :global([data-sekil="yatay"]) .yazma { --yan: max(12px, env(safe-area-inset-left), env(safe-area-inset-right), calc((100% - var(--yatay-sutun)) / 2)); padding-left: var(--yan); padding-right: var(--yan); }
   :global([data-sekil="yatay"]) .satir { padding: .25em 0 .375em; }
-  .yan, .gonder { pointer-events: auto; flex: none; width: clamp(44px, 3.25em, 64px); height: clamp(44px, 3.25em, 64px); border-radius: 1.625em; display: inline-flex; align-items: center; justify-content: center; }
+  .yan, .gonder { pointer-events: auto; flex: none; width: clamp(44px, 3.25em, 64px); height: clamp(44px, 3.25em, 64px); border-radius: 1em; display: inline-flex; align-items: center; justify-content: center; }
   .yan { background: var(--ton); color: var(--ton-ustu); }
   /* Opaque tonal surface, no border: the shape itself is the field. · Opak tonlu yüzey, kenarlık yok: biçimin kendisi alandır. */
-  .kutu { position: relative; pointer-events: auto; flex: 1; min-width: 0; min-height: clamp(44px, 3.25em, 64px); display: flex; align-items: flex-end; border-radius: 1.625em; background: var(--yuzey-ust); }
+  .kutu { position: relative; pointer-events: auto; flex: 1; min-width: 0; min-height: clamp(44px, 3.25em, 64px); display: flex; align-items: flex-end; border-radius: 1em; background: var(--yuzey-ust); }
   textarea {
     flex: 1; min-width: 0; min-height: 44px; resize: none; background: none; border: 0; outline: none;
     scrollbar-width: none; padding: .875em 0 .875em clamp(14px, 1.25em, 24px); line-height: 1.5em; font-size: 1em; color: var(--yazi);
@@ -703,7 +703,7 @@
   .kip b { flex: none; font-family: var(--mono-tipi); font-weight: 700; letter-spacing: .04em; color: var(--vurgu); }
   .kip kbd { flex: none; font-family: var(--mono-tipi); font-weight: 700; color: var(--yazi); }
   .kip span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-  .uc { flex: none; width: clamp(44px, 3em, 56px); height: clamp(44px, 3.25em, 64px); border-radius: 1.5em; display: inline-flex; align-items: center; justify-content: center; color: var(--yazi-2); }
+  .uc { flex: none; width: clamp(44px, 3em, 56px); height: clamp(44px, 3.25em, 64px); border-radius: .875em; display: inline-flex; align-items: center; justify-content: center; color: var(--yazi-2); }
   .uc.acik { color: var(--vurgu); }
   /* Send: container snaps width without per-frame layout reflow; only the button animates via transform + opacity. */
   /* Gönder: kapsayıcı kare başına düzen hesabı yapmadan yerini açar; yalnızca düğme transform + opacity ile canlanır. */
@@ -714,7 +714,7 @@
   /* Popover cards above the bar; kept at 1rem so emoji/attach/mention cards never blow up when chat zoom is high. */
   /* Çubuğun üstündeki açılır kartlar; sohbet ölçeği yüksekken taşmasın diye 1rem'de tutulur. */
   .ek, .emoji, .bahis { --kart-yer: calc(var(--gorunen-yukseklik, 100vh) - var(--tepe-yer, 88px) - var(--yazma-yer, 72px) - 12px); font-size: 1rem; position: absolute; z-index: 4; bottom: 100%; box-sizing: border-box; }
-  .bahis { left: .75rem; bottom: calc(100% + 4px); width: min(26rem, calc(100% - 1.5rem)); max-height: min(21rem, var(--kart-yer)); overflow-y: auto; overscroll-behavior: contain; padding: 6px; border-radius: 1.5rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; transform-origin: 1.5rem 100%; }
+  .bahis { left: .75rem; bottom: calc(100% + 4px); width: min(26rem, calc(100% - 1.5rem)); max-height: min(21rem, var(--kart-yer)); overflow-y: auto; overscroll-behavior: contain; padding: 6px; border-radius: 1rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; transform-origin: 1.5rem 100%; }
   .bahis-satir { width: 100%; min-width: 0; min-height: 48px; padding: 6px 10px; display: flex; align-items: center; gap: .625rem; text-align: left; border-radius: .75rem; color: var(--yazi); }
   .bahis-satir:first-child { border-top-left-radius: 1.125rem; border-top-right-radius: 1.125rem; }
   .bahis-satir:last-child { border-bottom-left-radius: 1.125rem; border-bottom-right-radius: 1.125rem; }
@@ -726,7 +726,7 @@
   .bahis-alt { font-size: .75rem; line-height: 1.25; color: var(--yazi-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .bahis-satir.secili .bahis-alt, .bahis-satir:active .bahis-alt { color: inherit; opacity: .82; }
   .ek { left: .75rem; width: max-content; min-width: 14rem; max-width: calc(100% - 1.5rem); max-height: var(--kart-yer); overflow-y: auto; padding: 6px; display: grid; grid-template-columns: minmax(0, 1fr); transform-origin: 1.6rem 100%; }
-  .emoji { right: .75rem; width: min(26rem, calc(100% - 1.5rem)); height: min(22rem, var(--kart-yer)); border-radius: 1.75rem; display: flex; flex-direction: column; overflow: hidden; transform-origin: calc(100% - 2rem) 100%; }
+  .emoji { right: .75rem; width: min(26rem, calc(100% - 1.5rem)); height: min(22rem, var(--kart-yer)); border-radius: 1rem; display: flex; flex-direction: column; overflow: hidden; transform-origin: calc(100% - 2rem) 100%; }
   /* Landscape phone: the cards stand over their buttons in the centred column; the "+" menu takes two columns, one would have to scroll.
      Yatay telefon: kartlar ortalı sütunda, düğmelerinin üstünde durur; "+" menüsü iki sütundur, tek sütun kaydırma isterdi. */
   :global([data-sekil="yatay"]) .ek, :global([data-sekil="yatay"]) .bahis { left: var(--yan); }

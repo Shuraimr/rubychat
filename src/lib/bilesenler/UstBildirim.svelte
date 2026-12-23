@@ -310,7 +310,7 @@
 <style>
   .yer { position: fixed; z-index: 48; top: calc(env(safe-area-inset-top) + .5rem); left: .75rem; right: .75rem; max-width: 30rem; margin: 0 auto; pointer-events: none; }
   .yer.odada { right: auto; max-width: none; margin: 0; }
-  .kart { pointer-events: auto; position: relative; width: 100%; max-width: 30rem; margin: 0 auto; min-height: 4.5rem; padding: .75rem 1rem 1rem; display: flex; align-items: center; gap: .875rem; text-align: left; border-radius: 1.75rem; background: var(--yuzey-ust); color: var(--yazi); box-shadow: var(--kat-2); touch-action: none; transition: transform var(--sure-orta) var(--egri-cikis); }
+  .kart { pointer-events: auto; position: relative; width: 100%; max-width: 30rem; margin: 0 auto; min-height: 4.5rem; padding: .75rem 1rem 1rem; display: flex; align-items: center; gap: .875rem; text-align: left; border-radius: 1rem; background: var(--yuzey-ust); color: var(--yazi); box-shadow: var(--kat-2); touch-action: none; transition: transform var(--sure-orta) var(--egri-cikis); }
   .kart.basili, .kart.ucuyor { transition: none; }
   .kart.ucuyor { border-radius: 999px; pointer-events: none; }
   .kart.ucuyor::after { opacity: 0; }

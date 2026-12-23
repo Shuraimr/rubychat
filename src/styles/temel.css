@@ -66,14 +66,14 @@ a { color: var(--vurgu); }
 .simge-dugme.kirmizi { color: var(--hata); }
 
 .buton {
-  white-space: nowrap; min-width: 0; max-width: 100%; min-height: 3rem; width: 100%; padding: .5rem 1.25rem; border-radius: 1.5rem; font-weight: 600; font-size: .9375rem; line-height: 1.3; text-align: center;
+  white-space: nowrap; min-width: 0; max-width: 100%; min-height: 3rem; width: 100%; padding: .5rem 1.25rem; border-radius: .75rem; font-weight: 600; font-size: .9375rem; line-height: 1.3; text-align: center;
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   overflow: hidden; text-overflow: ellipsis;
   transition: opacity var(--sure-hizli) var(--egri-cikis), background-color var(--sure-hizli) var(--egri-cikis);
 }
 .buton.birincil { background: var(--vurgu); color: var(--vurgu-ustu); }
 .buton.tonlu { background: var(--ton); color: var(--ton-ustu); }
-.buton.cizgili { border: 1px solid var(--kenar); color: var(--yazi); }
+.buton.cizgili { border: 1px solid var(--kenar); background: var(--cizgili-zemin, none); color: var(--yazi); }
 .buton.cizgili:not(:disabled):active { background: var(--yuzey-3); opacity: 1; }
 .buton.metin { color: var(--vurgu); }
 .buton.metin:not(:disabled):active { background: var(--yuzey-3); opacity: 1; }
@@ -179,10 +179,10 @@ a { color: var(--vurgu); }
 /* Rail and dock items: pressing and the keyboard ring follow the pill around the icon, never the bare rectangle of the button.
    Ray ve dock öğeleri: basma tonu ve klavye halkası simgenin çevresindeki hapı izler, düğmenin çıplak dikdörtgenini değil. */
 button[data-basili]:has(> .hap > .zemin-hap) { box-shadow: none; }
-button[data-basili]:has(> .hap > .zemin-hap) > .hap > .zemin-hap { opacity: 1; transform: none; box-shadow: inset 0 0 0 99px color-mix(in srgb, var(--yazi) 8%, transparent); }
-button[data-basili]:not(.aktif):has(> .hap > .zemin-hap) > .hap > .zemin-hap { background: var(--yuzey-3); }
+button[data-basili]:has(> .hap > .zemin-hap) > .hap > .zemin-hap { opacity: 1; box-shadow: inset 0 0 0 99px color-mix(in srgb, var(--yazi) 8%, transparent); }
+button[data-basili]:not(.aktif):has(> .hap > .zemin-hap) > .hap > .zemin-hap { background: color-mix(in srgb, var(--yazi) 8%, transparent); }
 button:focus-visible:has(> .hap > .zemin-hap) { outline: none; }
-button:focus-visible:has(> .hap > .zemin-hap) > .hap { outline: 2px solid var(--vurgu); outline-offset: 0; border-radius: 16px; }
+button:focus-visible:has(> .hap > .zemin-hap) > .hap { outline: 2px solid var(--vurgu); outline-offset: 0; border-radius: 10px; }
 /* Registered so the room button's colours can flow into each other (OdaRengi.svelte) · Oda butonunun renkleri birbirine akabilsin diye tanımlı (OdaRengi.svelte) */
 @property --r1 { syntax: "<color>"; inherits: true; initial-value: transparent; }
 @property --r2 { syntax: "<color>"; inherits: true; initial-value: transparent; }
@@ -222,10 +222,10 @@ code, kbd, pre, .mono { font-family: var(--mono-tipi); }
 .ay-not { font-size: .8125rem; line-height: 1.45; color: var(--yazi-2); padding: 0 1rem; }
 .ay-kart { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; min-width: 0; }
 .ay-kart:not(.govde) > * { background: var(--yuzey-2); border-radius: .25rem; }
-.ay-kart:not(.govde) > :first-child { border-top-left-radius: 1.5rem; border-top-right-radius: 1.5rem; }
-.ay-kart:not(.govde) > :last-child { border-bottom-left-radius: 1.5rem; border-bottom-right-radius: 1.5rem; }
+.ay-kart:not(.govde) > :first-child { border-top-left-radius: 1rem; border-top-right-radius: 1rem; }
+.ay-kart:not(.govde) > :last-child { border-bottom-left-radius: 1rem; border-bottom-right-radius: 1rem; }
 /* One tile with free content · Serbest içerikli tek karo */
-.ay-kart.govde { gap: .75rem; padding: 1rem; border-radius: 1.5rem; background: var(--yuzey-2); }
+.ay-kart.govde { gap: .75rem; padding: 1rem; border-radius: 1rem; background: var(--yuzey-2); }
 .ay-kart > .ay-not { padding: 1rem; }
 .ay-satir {
   display: flex; align-items: center; gap: 1rem; min-height: 4.25rem; padding: .625rem 1rem;
@@ -301,7 +301,7 @@ button.ay-satir:not(:disabled):active, .ay-satir.dugme:not(:disabled):active { b
   }
   .ay-bolum {
     padding: 1rem;
-    border-radius: 1.5rem;
+    border-radius: 1rem;
     background: var(--yuzey-1);
     border: 1px solid var(--kenar-ince);
     gap: .625rem;
@@ -336,7 +336,7 @@ button.ay-satir:not(:disabled):active, .ay-satir.dugme:not(:disabled):active { b
    No permanent will-change: closed cards must not pin idle GPU layers.
    Açılır kart (ek menüsü, emoji seçici, "Yeni"): sayfada hazır durur; açılmak yalnızca opaklık + dönüşümdür ve yarıda geri alınabilir.
    Kalıcı will-change yok: kapalı kartlar boşta GPU katmanı tutmamalı. */
-.acilir { contain: layout style; pointer-events: none; opacity: 0; transform: translate3d(0, 6px, 0) scale(.95); transition: opacity var(--sure-cikis) linear, transform var(--sure-cikis) var(--egri-cikis); background: var(--menu-zemin); border: 1px solid color-mix(in srgb, var(--kenar) 65%, transparent); border-radius: 1.25rem; box-shadow: var(--kat-2); }
+.acilir { contain: layout style; pointer-events: none; opacity: 0; transform: translate3d(0, 6px, 0) scale(.95); transition: opacity var(--sure-cikis) linear, transform var(--sure-cikis) var(--egri-cikis); background: var(--menu-zemin); border: 1px solid color-mix(in srgb, var(--kenar) 65%, transparent); border-radius: .75rem; box-shadow: var(--kat-2); }
 .acilir.acik { pointer-events: auto; opacity: 1; transform: none; transition: opacity var(--sure-hizli) linear, transform var(--sure-menu) var(--egri-ac); }
 .acilir-satir { width: 100%; min-height: 3rem; padding: .375rem .875rem; display: flex; align-items: center; gap: .875rem; border-radius: .875rem; text-align: left; font-size: .9375rem; line-height: 1.3; font-weight: 500; color: var(--yazi); }
 .acilir-satir:active { background: var(--yuzey-2); }

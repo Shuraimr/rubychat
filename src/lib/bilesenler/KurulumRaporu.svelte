@@ -271,7 +271,7 @@
     width: min(600px, 100%);
     height: auto;
     max-height: min(86vh, 760px);
-    border-radius: 1.75rem;
+    border-radius: 1rem;
     border: 1px solid var(--kenar-ince);
     box-shadow: var(--kat-2);
     padding-top: 0;

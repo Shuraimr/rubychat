@@ -78,9 +78,10 @@
   .ust, .alt { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 100%; }
   .oge { width: 100%; min-height: 56px; padding: 0 2px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: var(--yazi-2); }
   .hap { position: relative; width: 56px; height: 32px; display: inline-flex; align-items: center; justify-content: center; }
-  .zemin-hap { position: absolute; inset: 0; border-radius: 16px; background: var(--ton); opacity: 0; transform: scaleX(.5); transition: transform var(--sure-orta) var(--egri-ac), opacity var(--sure-orta) var(--egri-cikis); }
-  .aktif .zemin-hap { opacity: 1; transform: scaleX(1); }
-  @media (hover: hover) { .oge:not(.aktif):hover .zemin-hap { opacity: 1; transform: scaleX(1); background: var(--yuzey-3); } }
+  /* A quiet fade; it used to stretch sideways into place, which drew more attention than the change itself · Sessiz bir belirme; eskiden yana doğru esneyerek açılıyor, değişimin kendisinden çok göze batıyordu */
+  .zemin-hap { position: absolute; inset: 0; border-radius: 10px; background: var(--ton); opacity: 0; transition: opacity var(--sure-hizli) linear; }
+  .aktif .zemin-hap { opacity: 1; }
+  @media (hover: hover) { .oge:not(.aktif):hover .zemin-hap { opacity: 1; background: color-mix(in srgb, var(--yazi) 8%, transparent); } }
   .simge { position: relative; display: inline-flex; }
   .aktif .simge { color: var(--ton-ustu); }
   .yuz { position: relative; display: inline-flex; }

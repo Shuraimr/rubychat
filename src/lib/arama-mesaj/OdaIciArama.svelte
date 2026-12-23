@@ -238,13 +238,13 @@
   :global([data-sekil="yatay"]) .cubuk { grid-template-columns: minmax(16rem, 1fr) auto; align-items: center; padding-top: 6px; padding-bottom: calc(6px + env(safe-area-inset-bottom)); }
   :global([data-sekil="yatay"]) .cipler { order: 1; }
   .cipler { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
-  .hap { flex: none; min-height: 44px; display: inline-flex; align-items: center; gap: 6px; padding: 0 16px; border-radius: 22px; background: var(--yuzey-2); font-size: .875rem; font-weight: 500; }
+  .hap { flex: none; min-height: 44px; display: inline-flex; align-items: center; gap: 6px; padding: 0 16px; border-radius: .75rem; background: var(--yuzey-2); font-size: .875rem; font-weight: 500; }
   .hap.aktif { background: color-mix(in srgb, var(--vurgu) 18%, var(--zemin)); color: var(--vurgu); font-weight: 600; }
-  .satir { display: flex; align-items: center; gap: 4px; min-height: 52px; padding: 0 4px; border-radius: 26px; background: var(--yuzey-2); }
-  .ikon { flex: none; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; color: var(--yazi-2); border-radius: 22px; }
+  .satir { display: flex; align-items: center; gap: 4px; min-height: 52px; padding: 0 4px; border-radius: .75rem; background: var(--yuzey-2); }
+  .ikon { flex: none; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; color: var(--yazi-2); border-radius: .75rem; }
   input { flex: 1; min-width: 0; height: 48px; background: none; border: 0; outline: none; color: var(--yazi); font-size: 1rem; }
   .sayac { flex: none; font-size: .875rem; color: var(--yazi-2); font-variant-numeric: tabular-nums; padding: 0 4px; }
-  .ok { flex: none; width: 44px; height: 44px; border-radius: 22px; background: var(--yuzey-3); display: inline-flex; align-items: center; justify-content: center; }
+  .ok { flex: none; width: 44px; height: 44px; border-radius: .75rem; background: var(--yuzey-3); display: inline-flex; align-items: center; justify-content: center; }
   .ok:disabled { opacity: .38; }
   .gonderen-liste { display: grid; }
   .g { min-height: 52px; text-align: left; padding: 0 8px; border-radius: 12px; font-size: 1rem; }

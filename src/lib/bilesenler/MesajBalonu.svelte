@@ -316,19 +316,19 @@
   .balon {
     --balon-bg: var(--gelen-dolgu);
     position: relative; max-width: 100%; min-width: 0; padding: var(--balon-dolgu, .5em .75em); border-radius: var(--balon-r, 1.25em);
-    background: var(--balon-bg); color: var(--yazi); box-shadow: var(--kat-1);
+    background: var(--balon-bg); color: var(--yazi);
   }
+  /* No shadow: it stopped where the tail begins and drew a grey line around every message; the fill alone sets a bubble apart.
+     Gölge yok: kuyruğun başladığı yerde kesiliyor ve her mesajın çevresine gri bir çizgi çekiyordu; balonu ayırmaya dolgusu yeter. */
   /* TAIL (Telegram style): the last bubble of a group (and a lone one) gets a small curved tail at its bottom outer corner. It is a
-     masked square filled with the bubble colour, so it follows every theme; the bubble's own corner there is square so they join.
+     masked square filled with the bubble colour, so it follows every theme, and lies over the bubble's round corner so they join.
      KUYRUK (Telegram tarzı): grubun son balonu (ve tek balon) alt dış köşesinde küçük kıvrımlı bir kuyruk alır. Balon rengiyle dolu maskeli
-     bir karedir, her temayı izler; balonun o köşesi kare olur, böylece birleşirler. */
+     bir karedir, her temayı izler ve balonun yuvarlak köşesinin üstüne oturur, böylece birleşirler. */
   .balon.tek:not(.medyali)::after, .balon.son:not(.medyali)::after {
-    content: ""; position: absolute; bottom: 0; width: .75em; height: .875em; background: var(--balon-bg); pointer-events: none;
-    left: -.6875em; -webkit-mask: var(--kuyruk-sol) no-repeat center / 100% 100%; mask: var(--kuyruk-sol) no-repeat center / 100% 100%;
+    content: ""; position: absolute; bottom: 0; width: 1.25em; height: 1.25em; background: var(--balon-bg); pointer-events: none;
+    left: -.375em; -webkit-mask: var(--kuyruk-sol) no-repeat center / 100% 100%; mask: var(--kuyruk-sol) no-repeat center / 100% 100%;
   }
-  .balon.kendi.tek:not(.medyali)::after, .balon.kendi.son:not(.medyali)::after { left: auto; right: -.6875em; -webkit-mask-image: var(--kuyruk-sag); mask-image: var(--kuyruk-sag); }
-  .balon.tek:not(.kendi):not(.medyali), .balon.son:not(.kendi):not(.medyali) { border-bottom-left-radius: 0; }
-  .balon.tek.kendi:not(.medyali), .balon.son.kendi:not(.medyali) { border-bottom-right-radius: 0; }
+  .balon.kendi.tek:not(.medyali)::after, .balon.kendi.son:not(.medyali)::after { left: auto; right: -.375em; -webkit-mask-image: var(--kuyruk-sag); mask-image: var(--kuyruk-sag); }
   .balon.medyali { padding: 4px; }
   /* The picture reaches the edge, words do not: they start where they start in a text bubble · Görsel kenara dek uzanır, yazı uzanmaz: metin balonundaki yerinden başlar */
   .balon.medyali > .gonderen { margin-inline: .5em; }

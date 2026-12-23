@@ -518,7 +518,7 @@
   .sifre { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px 0 6px; border-radius: 16px; background: color-mix(in srgb, var(--cozum) 16%, var(--zemin)); color: var(--cozum); font-size: .8125rem; font-weight: 600; }
   .eylemler { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; min-width: 0; }
   .eylem {
-    min-width: 0; min-height: 72px; border-radius: 1.5rem; background: var(--yuzey-2);
+    min-width: 0; min-height: 72px; border-radius: 1rem; background: var(--yuzey-2);
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 8px 6px;
     font-size: min(.8125rem, 14px); font-weight: 600; text-align: center; line-height: 1.4; overflow: hidden;
     transition: background-color var(--sure-hizli) var(--egri-cikis);
@@ -538,7 +538,7 @@
     :global([data-sekil="yatay"]) .bilgi > .kimlik ~ .ay-bolum { grid-row: 1 / span 3; }
     :global([data-sekil="yatay"]) .bilgi > .ay-bolum ~ .ay-bolum { grid-row: 4; }
   }
-  .isk-avatar { width: 96px; height: 96px; border-radius: 26px; }
+  .isk-avatar { width: 96px; height: 96px; border-radius: 1rem; }
   .isk-baslik { width: 10rem; height: 1.5rem; border-radius: .75rem; }
   .isk-cip { width: 11rem; height: 2rem; border-radius: 1rem; }
 </style>

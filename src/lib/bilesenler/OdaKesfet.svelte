@@ -956,7 +956,7 @@
   .rc-kart {
     background: var(--yuzey-2);
     border: 1px solid var(--kenar);
-    border-radius: 20px;
+    border-radius: .75rem;
     padding: 14px 16px 16px;
     display: grid;
     gap: 12px;

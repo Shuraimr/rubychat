@@ -164,5 +164,5 @@
   .kod { font-size: .9375rem; line-height: 1.45; max-width: 34ch; }
   .kod strong { font-family: var(--mono-tipi); font-size: 1.25rem; letter-spacing: .12em; }
   .alt { font-size: .8125rem; line-height: 1.45; color: var(--yazi-2); max-width: 38ch; }
-  .buyuk { width: 100%; height: 56px; border-radius: 28px; font-size: 1rem; }
+  .buyuk { width: 100%; height: 56px; border-radius: .75rem; font-size: 1rem; }
 </style>

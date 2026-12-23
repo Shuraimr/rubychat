@@ -415,7 +415,7 @@
     :global([data-sekil="yatay"]) .liste-ic > :is(.konu, .onizleme-kart, .grup-baslik), :global([data-sekil="yatay"]) .liste-ic > :global(.bos) { grid-column: 1 / -1; }
   }
   .konu { padding: 4px 16px 8px; font-size: .875rem; line-height: 1.45; color: var(--yazi-2); }
-  .onizleme-kart { margin: 4px 16px 8px; padding: 16px; border-radius: 1.5rem; background: var(--yuzey-2); border: 1px solid var(--kenar-ince); display: grid; gap: 12px; }
+  .onizleme-kart { margin: 4px 16px 8px; padding: 16px; border-radius: 1rem; background: var(--yuzey-2); border: 1px solid var(--kenar-ince); display: grid; gap: 12px; }
   .onizleme-kart p { font-size: .875rem; color: var(--yazi-2); }
 
   /* Phone horizontal scrollable chip bar (44px target height) · Telefonda yatay kaydırılabilir çip sırası (44px yükseklik) */
@@ -425,7 +425,7 @@
   }
   .eylem-satiri::-webkit-scrollbar { display: none; }
   .eylem-cip {
-    flex: none; min-height: 44px; padding: 0 14px; border-radius: 22px;
+    flex: none; min-height: 44px; padding: 0 14px; border-radius: .75rem;
     display: inline-flex; align-items: center; gap: 8px;
     background: var(--yuzey-2); color: var(--yazi); font-size: .875rem; font-weight: 600; white-space: nowrap;
   }
@@ -434,7 +434,7 @@
   /* Wide-screen header action buttons: 44px icon buttons in narrow sidebar, labelled pills when container is wide · Geniş ekran başlık düğmeleri: dar sütunda 44px simge, geniş alanda etiketli */
   .baslik-butonlar { display: flex; align-items: center; gap: 4px; }
   .baslik-eylem {
-    min-width: 44px; min-height: 44px; padding: 0 10px; border-radius: 22px;
+    min-width: 44px; min-height: 44px; padding: 0 10px; border-radius: .75rem;
     display: inline-flex; align-items: center; justify-content: center; gap: 6px;
     color: var(--yazi); font-size: .8125rem; font-weight: 600; white-space: nowrap;
   }

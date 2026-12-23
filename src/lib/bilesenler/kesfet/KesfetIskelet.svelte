@@ -138,7 +138,7 @@
   }
   .kart-iskelet {
     padding: 12px;
-    border-radius: 18px;
+    border-radius: .75rem;
     background: var(--yuzey-2);
     border: 1px solid var(--kenar-ince);
     display: grid;
@@ -202,6 +202,6 @@
     flex: none;
     width: 72px;
     height: 44px;
-    border-radius: 22px;
+    border-radius: .75rem;
   }
 </style>

@@ -10,7 +10,7 @@
   --kenar-ince: #29292D;
   --yazi: #EDEDED;
   --yazi-2: #A3A3A8;
-  --hata: #FF8FA3;
+  --hata: #F7A0B0;
   --cozum: #4FD08A;      /* "processed" green · "işlendi" yeşili */
   --bekliyor: #F5C46B;   /* "pending" yellow · "bekliyor" sarısı */
   --vurgu: #9DB4FF;
@@ -79,14 +79,14 @@
   --alt-yer: 0px;
   /* Accent swatch colours for Görünüm (the gems' own colours, dark values; light values below) */
   /* Görünüm'deki vurgu örnek renkleri (taşların kendi renkleri, koyu değerler; açık değerler aşağıda) */
-  --tas-safir: #9DB4FF; --tas-zumrut: #5FE0A8; --tas-kehribar: #FFC94D; --tas-ametist: #C2A3FF; --tas-yakut: #FF8FA3;
+  --tas-safir: #9DB4FF; --tas-zumrut: #86D6B4; --tas-kehribar: #EFC47C; --tas-ametist: #C3AEF7; --tas-yakut: #F7A0B0;
   /* Per-person / per-room avatar gem palette and matching sender-name ink (dark values; light values below) */
   /* Kişi / oda başına avatar taş renkleri ve eşleşen gönderen adı rengi (koyu değerler; açık değerler aşağıda) */
   --kisi-1-zemin: #1F2A4D; --kisi-1-yazi: #C9D5FF; --kisi-1-isim: #9DB4FF;
-  --kisi-2-zemin: #123A2C; --kisi-2-yazi: #8FE8BF; --kisi-2-isim: #5FE0A8;
-  --kisi-3-zemin: #3B2D0A; --kisi-3-yazi: #FFD77A; --kisi-3-isim: #FFC94D;
-  --kisi-4-zemin: #2C2150; --kisi-4-yazi: #D2BEFF; --kisi-4-isim: #C2A3FF;
-  --kisi-5-zemin: #44172A; --kisi-5-yazi: #FFB3C1; --kisi-5-isim: #FF8FA3;
+  --kisi-2-zemin: #123A2C; --kisi-2-yazi: #8FE8BF; --kisi-2-isim: #86D6B4;
+  --kisi-3-zemin: #3B2D0A; --kisi-3-yazi: #FFD77A; --kisi-3-isim: #EFC47C;
+  --kisi-4-zemin: #2C2150; --kisi-4-yazi: #D2BEFF; --kisi-4-isim: #C3AEF7;
+  --kisi-5-zemin: #44172A; --kisi-5-yazi: #FFB3C1; --kisi-5-isim: #F7A0B0;
   --kisi-6-zemin: #2A2A2F; --kisi-6-yazi: #C4C4CA; --kisi-6-isim: #B8B8BF;
   color-scheme: dark;
 }
@@ -101,16 +101,16 @@
   :root:not([data-tema="koyu"]) {
     --zemin: #E1E7F0; --yuzey-1: #F3F6FA; --yuzey-2: #FFFFFF; --yuzey-3: #D3DBE7; --yuzey-ust: #FFFFFF;
     --kenar: #AEBBCC; --kenar-ince: #C8D2DF; --yazi: #0B1220; --yazi-2: #3D4858;
-    --hata: #C2183E; --cozum: #0F7A4F; --bekliyor: #744700;
+    --hata: #A92C4A; --cozum: #1F6B55; --bekliyor: #744700;
     --vurgu: #2E4BB8; --vurgu-ustu: #FFFFFF; --ton: #CFDAFF; --ton-ustu: #13235E;
     --kat-1: 0 0 0 1px rgb(11 18 32 / .08), 0 1px 2px rgb(11 18 32 / .1);
     --kat-2: 0 1px 2px rgb(0 0 0 / .1), 0 10px 28px -8px rgb(0 0 0 / .14);
-    --tas-safir: #2E4BB8; --tas-zumrut: #0F7A4F; --tas-kehribar: #8A5A00; --tas-ametist: #6B3FD6; --tas-yakut: #C2183E;
+    --tas-safir: #2E4BB8; --tas-zumrut: #1F6B55; --tas-kehribar: #8A5118; --tas-ametist: #6546B0; --tas-yakut: #A92C4A;
     --kisi-1-zemin: #CBD7FF; --kisi-1-yazi: #13235E; --kisi-1-isim: #2E4BB8;
-    --kisi-2-zemin: #BFEBD5; --kisi-2-yazi: #0A3B27; --kisi-2-isim: #0F7A4F;
-    --kisi-3-zemin: #F9DFA0; --kisi-3-yazi: #5A3B00; --kisi-3-isim: #8A5A00;
-    --kisi-4-zemin: #DCCBFF; --kisi-4-yazi: #3A1F86; --kisi-4-isim: #6B3FD6;
-    --kisi-5-zemin: #FFC9D4; --kisi-5-yazi: #7A0F28; --kisi-5-isim: #C2183E;
+    --kisi-2-zemin: #BFEBD5; --kisi-2-yazi: #0A3B27; --kisi-2-isim: #1F6B55;
+    --kisi-3-zemin: #F9DFA0; --kisi-3-yazi: #5A3B00; --kisi-3-isim: #8A5118;
+    --kisi-4-zemin: #DCCBFF; --kisi-4-yazi: #3A1F86; --kisi-4-isim: #6546B0;
+    --kisi-5-zemin: #FFC9D4; --kisi-5-yazi: #7A0F28; --kisi-5-isim: #A92C4A;
     --kisi-6-zemin: #D0D8E3; --kisi-6-yazi: #2D3748; --kisi-6-isim: #4A5568;
     color-scheme: light;
     --giden-oran: 30%; --giden-taban: #FFFFFF;
@@ -119,37 +119,37 @@
 :root[data-tema="acik"] {
   --zemin: #E1E7F0; --yuzey-1: #F3F6FA; --yuzey-2: #FFFFFF; --yuzey-3: #D3DBE7; --yuzey-ust: #FFFFFF;
   --kenar: #AEBBCC; --kenar-ince: #C8D2DF; --yazi: #0B1220; --yazi-2: #3D4858;
-  --hata: #C2183E; --cozum: #0F7A4F; --bekliyor: #744700;
+  --hata: #A92C4A; --cozum: #1F6B55; --bekliyor: #744700;
   --vurgu: #2E4BB8; --vurgu-ustu: #FFFFFF; --ton: #CFDAFF; --ton-ustu: #13235E;
   --kat-1: 0 0 0 1px rgb(11 18 32 / .08), 0 1px 2px rgb(11 18 32 / .1);
   --kat-2: 0 1px 2px rgb(0 0 0 / .1), 0 10px 28px -8px rgb(0 0 0 / .14);
-  --tas-safir: #2E4BB8; --tas-zumrut: #0F7A4F; --tas-kehribar: #8A5A00; --tas-ametist: #6B3FD6; --tas-yakut: #C2183E;
+  --tas-safir: #2E4BB8; --tas-zumrut: #1F6B55; --tas-kehribar: #8A5118; --tas-ametist: #6546B0; --tas-yakut: #A92C4A;
   --kisi-1-zemin: #CBD7FF; --kisi-1-yazi: #13235E; --kisi-1-isim: #2E4BB8;
-  --kisi-2-zemin: #BFEBD5; --kisi-2-yazi: #0A3B27; --kisi-2-isim: #0F7A4F;
-  --kisi-3-zemin: #F9DFA0; --kisi-3-yazi: #5A3B00; --kisi-3-isim: #8A5A00;
-  --kisi-4-zemin: #DCCBFF; --kisi-4-yazi: #3A1F86; --kisi-4-isim: #6B3FD6;
-  --kisi-5-zemin: #FFC9D4; --kisi-5-yazi: #7A0F28; --kisi-5-isim: #C2183E;
+  --kisi-2-zemin: #BFEBD5; --kisi-2-yazi: #0A3B27; --kisi-2-isim: #1F6B55;
+  --kisi-3-zemin: #F9DFA0; --kisi-3-yazi: #5A3B00; --kisi-3-isim: #8A5118;
+  --kisi-4-zemin: #DCCBFF; --kisi-4-yazi: #3A1F86; --kisi-4-isim: #6546B0;
+  --kisi-5-zemin: #FFC9D4; --kisi-5-yazi: #7A0F28; --kisi-5-isim: #A92C4A;
   --kisi-6-zemin: #D0D8E3; --kisi-6-yazi: #2D3748; --kisi-6-isim: #4A5568;
   color-scheme: light;
   --giden-oran: 30%; --giden-taban: #FFFFFF;
 }
 
-/* ---- Accent gems (values copied exactly from rubyyard/public/css/rubyyard.css). Sapphire (safir) is the default and has no attribute. ---- */
-/* ---- Vurgu taşları (değerler rubyyard/public/css/rubyyard.css'ten birebir). Safir varsayılandır, öznitelik taşımaz. ---- */
-:root[data-vurgu="zumrut"]   { --vurgu: #5FE0A8; --vurgu-ustu: #03170F; --ton: #123A2C; --ton-ustu: #C8F5E0; }
-:root[data-vurgu="kehribar"] { --vurgu: #FFC94D; --vurgu-ustu: #1F1500; --ton: #3B2D0A; --ton-ustu: #FFE7A8; }
-:root[data-vurgu="ametist"]  { --vurgu: #C2A3FF; --vurgu-ustu: #160A33; --ton: #2C2150; --ton-ustu: #E4D8FF; }
-:root[data-vurgu="yakut"]    { --vurgu: #FF8FA3; --vurgu-ustu: #2A0510; --ton: #44172A; --ton-ustu: #FFD6DE; }
+/* ---- Accent gems, tuned to sapphire's own lightness and strength so none shouts next to the blue-grey surfaces. Sapphire (safir) is the default and has no attribute. ---- */
+/* ---- Vurgu taşları; açıklıkları ve doygunlukları safire göre ayarlandı, mavi-gri yüzeylerin yanında hiçbiri bağırmaz. Safir varsayılandır, öznitelik taşımaz. ---- */
+:root[data-vurgu="zumrut"]   { --vurgu: #86D6B4; --vurgu-ustu: #03170F; --ton: #123A2C; --ton-ustu: #C8F5E0; }
+:root[data-vurgu="kehribar"] { --vurgu: #EFC47C; --vurgu-ustu: #1F1500; --ton: #3B2D0A; --ton-ustu: #FFE7A8; }
+:root[data-vurgu="ametist"]  { --vurgu: #C3AEF7; --vurgu-ustu: #160A33; --ton: #2C2150; --ton-ustu: #E4D8FF; }
+:root[data-vurgu="yakut"]    { --vurgu: #F7A0B0; --vurgu-ustu: #2A0510; --ton: #44172A; --ton-ustu: #FFD6DE; }
 /* Light versions: forced light, and "sistem" while the OS is light · Açık sürümler: zorla açık ve işletim sistemi açıkken "sistem" */
-:root[data-tema="acik"][data-vurgu="zumrut"]   { --vurgu: #0F7A4F; --vurgu-ustu: #FFFFFF; --ton: #D5F3E4; --ton-ustu: #0A3B27; }
-:root[data-tema="acik"][data-vurgu="kehribar"] { --vurgu: #8A5A00; --vurgu-ustu: #FFFFFF; --ton: #FFEFC7; --ton-ustu: #4A3000; }
-:root[data-tema="acik"][data-vurgu="ametist"]  { --vurgu: #6B3FD6; --vurgu-ustu: #FFFFFF; --ton: #ECE3FF; --ton-ustu: #2E1670; }
-:root[data-tema="acik"][data-vurgu="yakut"]    { --vurgu: #C2183E; --vurgu-ustu: #FFFFFF; --ton: #FFE0E6; --ton-ustu: #5C0A1F; }
+:root[data-tema="acik"][data-vurgu="zumrut"]   { --vurgu: #1F6B55; --vurgu-ustu: #FFFFFF; --ton: #D5F3E4; --ton-ustu: #0A3B27; }
+:root[data-tema="acik"][data-vurgu="kehribar"] { --vurgu: #8A5118; --vurgu-ustu: #FFFFFF; --ton: #FFEFC7; --ton-ustu: #4A3000; }
+:root[data-tema="acik"][data-vurgu="ametist"]  { --vurgu: #6546B0; --vurgu-ustu: #FFFFFF; --ton: #ECE3FF; --ton-ustu: #2E1670; }
+:root[data-tema="acik"][data-vurgu="yakut"]    { --vurgu: #A92C4A; --vurgu-ustu: #FFFFFF; --ton: #FFE0E6; --ton-ustu: #5C0A1F; }
 @media (prefers-color-scheme: light) {
-  :root[data-tema="sistem"][data-vurgu="zumrut"]   { --vurgu: #0F7A4F; --vurgu-ustu: #FFFFFF; --ton: #D5F3E4; --ton-ustu: #0A3B27; }
-  :root[data-tema="sistem"][data-vurgu="kehribar"] { --vurgu: #8A5A00; --vurgu-ustu: #FFFFFF; --ton: #FFEFC7; --ton-ustu: #4A3000; }
-  :root[data-tema="sistem"][data-vurgu="ametist"]  { --vurgu: #6B3FD6; --vurgu-ustu: #FFFFFF; --ton: #ECE3FF; --ton-ustu: #2E1670; }
-  :root[data-tema="sistem"][data-vurgu="yakut"]    { --vurgu: #C2183E; --vurgu-ustu: #FFFFFF; --ton: #FFE0E6; --ton-ustu: #5C0A1F; }
+  :root[data-tema="sistem"][data-vurgu="zumrut"]   { --vurgu: #1F6B55; --vurgu-ustu: #FFFFFF; --ton: #D5F3E4; --ton-ustu: #0A3B27; }
+  :root[data-tema="sistem"][data-vurgu="kehribar"] { --vurgu: #8A5118; --vurgu-ustu: #FFFFFF; --ton: #FFEFC7; --ton-ustu: #4A3000; }
+  :root[data-tema="sistem"][data-vurgu="ametist"]  { --vurgu: #6546B0; --vurgu-ustu: #FFFFFF; --ton: #ECE3FF; --ton-ustu: #2E1670; }
+  :root[data-tema="sistem"][data-vurgu="yakut"]    { --vurgu: #A92C4A; --vurgu-ustu: #FFFFFF; --ton: #FFE0E6; --ton-ustu: #5C0A1F; }
 }
 /* "ozel" (custom colour): the four variables are written inline on <html> by ayarlar.svelte.ts, so no rule is needed here. */
 /* "ozel" (özel renk): dört değişken ayarlar.svelte.ts tarafından <html> üzerine satır içi yazılır; burada kural gerekmez. */
@@ -165,11 +165,15 @@
   }
 }
 
-/* ---- Fonts: the selected family. Headings keep Space Grotesk unless "sistem" is chosen. ---- */
-/* ---- Yazı tipi: seçilen aile. "Sistem" seçilmedikçe başlıklar Space Grotesk kalır. ---- */
-:root[data-font="sistem"] { --yazi-tipi: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; --baslik-tipi: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-:root[data-font="atkinson"] { --yazi-tipi: "Atkinson Hyperlegible", system-ui, sans-serif; }
-:root[data-font="maple"] { --yazi-tipi: "Maple Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; }
+/* ---- Fonts: the selected family, headings included: a second typeface in the headings clashed with every choice but Inter. ---- */
+/* ---- Yazı tipi: seçilen aile, başlıklar dahil; başlıklarda kalan ikinci yazı tipi Inter dışındaki her seçimle çatışıyordu. ---- */
+:root[data-font="sistem"] { --yazi-tipi: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; --baslik-tipi: var(--yazi-tipi); }
+:root[data-font="atkinson"] { --yazi-tipi: "Atkinson Hyperlegible", system-ui, sans-serif; --baslik-tipi: var(--yazi-tipi); }
+:root[data-font="maple"] { --yazi-tipi: "Maple Arayuz", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; --baslik-tipi: var(--yazi-tipi); }
+/* Every Maple letter is as wide as an "m", which stretches menus; a little less spacing brings words together. Code keeps its columns.
+   Maple'ın her harfi "m" kadar geniştir, menüleri uzatır; biraz dar aralık sözcükleri toparlar. Kod kendi sütunlarını korur. */
+:root[data-font="maple"] body { letter-spacing: -.03em; }
+:root[data-font="maple"] :is(code, kbd, pre, .mono) { letter-spacing: normal; }
 
 /* ---- Text size ---- */
 /* ---- Yazı boyutu ---- */
