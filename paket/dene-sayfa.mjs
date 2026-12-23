@@ -108,7 +108,14 @@ if (asama === "giris") {
   await tikla("form.kart button[type=submit]");
   bak(await bekle(`!document.querySelector("form.kart") && document.querySelector("[data-oda-id], nav")`, 60), "giriş yapıldı", await ekran());
   bak(await bekle(`document.body.innerText.includes("Kitap kulübü")`, 40), "davet geldi", await ekran());
+  // A new account is asked for a recovery key; here the person puts it off. · Yeni hesaptan kurtarma anahtarı istenir; buradaki kişi erteler.
+  const gec = "[role=dialog] footer .buton.metin";
+  bak(await bekle(`document.querySelector("${gec}")`, 20), "kurtarma anahtarı hatırlatılıyor", await ekran());
   await uyu(1500);
+  await cek("sayfa-2-anahtar");
+  await calistir(`document.querySelector("${gec}")?.click()`);
+  bak(await bekle(`!document.querySelector("${gec}")`, 5), "hatırlatma ertelenebiliyor");
+  await uyu(1000);
   await cek("sayfa-2-davet");
   const k = await komut("davet_kabul", { odaId: defter.oda });
   bak(!k.hata, "davet kabul edildi", k.hata);

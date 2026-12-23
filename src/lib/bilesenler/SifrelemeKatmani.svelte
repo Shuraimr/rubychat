@@ -9,6 +9,7 @@
   import { bildirim } from "../durum/bildirim.svelte";
   import { oturum } from "../durum/oturum.svelte";
   import { sifreleme } from "../durum/sifreleme.svelte";
+  import { matrisBaglanti } from "../durum/matrisBaglanti.svelte";
   import { t } from "../i18n";
   import Maskot from "./Maskot.svelte";
   import AltSayfa from "./AltSayfa.svelte";
@@ -66,7 +67,8 @@
   }
 </script>
 
-{#if sifreleme.katman === "kurulum"}
+<!-- The reminder opens by itself, so it steps aside for a room link the person just clicked and comes back afterwards. · Hatırlatma kendiliğinden açılır: az önce tıklanan oda bağlantısına yer açar, o kapanınca geri gelir. -->
+{#if sifreleme.katman === "kurulum" && !matrisBaglanti.onizleme}
   <AltSayfa baslik={t("kurulum.baslik")} onkapat={() => sifreleme.kapat()} yerlesim="orta">
     <Maskot poz="kilit" boyut={96} />
     <p class="aciklama">{t("kurulum.alt")}</p>
