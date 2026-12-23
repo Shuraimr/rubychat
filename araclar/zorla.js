@@ -40,6 +40,74 @@ export const ortulenler = () =>
       return ne.length ? [`${ad(e)}: ${[...new Set(ne)].join("; ")}`] : [];
     });
 
+/** The keyboard ring of every control on the screen, as the style sheets would draw it: it has to stay inside the control, have the control's corners,
+ *  stand out from what is under it, and not lie beneath the control's own picture. Focus is only imitated (each `:focus-visible` rule gets a twin that
+ *  listens to an attribute), so it also works in a window that has no focus.
+ *  Ekrandaki her öğenin klavye halkası, stillerin çizeceği hâliyle: öğenin içinde kalmalı, onun köşelerini almalı, altındakinden ayırt edilmeli ve
+ *  öğenin kendi resminin altında kalmamalı. Odak yalnızca taklit edilir (her `:focus-visible` kuralının, bir özniteliği dinleyen ikizi eklenir);
+ *  böylece odağı olmayan pencerede de çalışır. */
+export function halkaHatalari(gorulen = new Set()) {
+  const ikizle = (kap) => {
+    for (let i = kap.cssRules.length - 1; i >= 0; i--) {
+      const k = kap.cssRules[i];
+      if (k.selectorText?.includes(":focus-visible") && !k.selectorText.includes("data-odak-deneme")) kap.insertRule(k.cssText.replaceAll(":focus-visible", "[data-odak-deneme]"), i + 1);
+      else if (k.cssRules?.length && !k.selectorText) ikizle(k);
+    }
+  };
+  for (const s of document.styleSheets) if (!s.odakIkizi) { try { ikizle(s); s.odakIkizi = true; } catch { /* another site's sheet · başka sitenin stili */ } }
+  const cizim = Object.assign(document.createElement("canvas"), { width: 1, height: 1 }).getContext("2d", { willReadFrequently: true });
+  const renk = (r, alt = [0, 0, 0]) => {
+    cizim.clearRect(0, 0, 1, 1);
+    cizim.fillStyle = r;
+    cizim.fillRect(0, 0, 1, 1);
+    const [a, b, c, o] = cizim.getImageData(0, 0, 1, 1).data;
+    return { o: o / 255, r: [a, b, c].map((x, i) => x * (o / 255) + alt[i] * (1 - o / 255)) };
+  };
+  const parlak = (r) => r.map((x) => ((x /= 255) <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)).reduce((t, x, i) => t + x * [0.2126, 0.7152, 0.0722][i], 0);
+  const zemin = (e) => {
+    const y = [];
+    for (let x = e; x; x = x.parentElement) y.push(getComputedStyle(x).backgroundColor);
+    return y.reverse().reduce((alt, r) => renk(r, alt).r, [255, 255, 255]);
+  };
+  const sonuc = [];
+  for (const e of document.querySelectorAll('button,a[href],summary,[tabindex]:not([tabindex="-1"]),input:is([type=checkbox],[type=radio],[type=range],[type=color],[type=file])')) {
+    const imza = `${e.tagName}.${e.className}|${e.parentElement?.className}|${document.documentElement.dataset.tema}`;
+    if (gorulen.has(imza) || !gorunur(e)) continue;
+    gorulen.add(imza);
+    e.setAttribute("data-odak-deneme", "");
+    // The ring may belong to the shape inside, or to the box around a hidden input · Halka içteki biçimin ya da gizli girdinin çevresindeki kutunun olabilir
+    const aday = [e, ...e.querySelectorAll("*"), e.parentElement, ...(e.matches("input") ? e.parentElement.querySelectorAll("*") : [])];
+    const cizen = (x, ne) => { const c = getComputedStyle(x, ne); return c.display !== "none" && c.outlineStyle !== "none" && parseFloat(c.outlineWidth) > 0 && renk(c.outlineColor).o > 0.5 && c.opacity !== "0" && (!ne || c.content !== "none"); };
+    const ustte = aday.find((x) => cizen(x, "::after"));
+    /** Drawn below the control's own ring, itself or with the box it is in · Kendisi ya da içinde durduğu kutu, öğenin halkasının altında çizilir */
+    const altta = (x, ust) => { for (let y = x; y && y !== ust; y = y.parentElement) if (parseInt(getComputedStyle(y).zIndex) < 0) return true; return false; };
+    const sahip = ustte ?? aday.find((x) => cizen(x));
+    const kim = `${ad(e)} (${e.tagName.toLowerCase()}.${String(e.className).replace(/ ?svelte-\w+/g, "")})`;
+    if (!sahip) sonuc.push(`${kim}: halka yok`);
+    else {
+      const c = getComputedStyle(sahip, ustte ? "::after" : null);
+      const k = sahip.getBoundingClientRect();
+      const [en, ic] = [parseFloat(c.outlineWidth), parseFloat(c.outlineOffset)];
+      const ne = [];
+      if (ic + en > 0.5) ne.push(`dışarı taşıyor ${ic + en}px`);
+      const kose = [c.borderTopLeftRadius, c.borderTopRightRadius, c.borderBottomLeftRadius, c.borderBottomRightRadius].map(parseFloat);
+      if (kose.every((x) => x === 0) && k.width < innerWidth - 2) ne.push("köşesiz");
+      const [a, b] = [parlak(renk(c.outlineColor, zemin(sahip)).r), parlak(zemin(sahip))].sort((x, y) => y - x);
+      if ((a + 0.05) / (b + 0.05) < 3) ne.push(`seçilmiyor ${((a + 0.05) / (b + 0.05)).toFixed(1)}`);
+      // A positioned child that fills the control is painted over the ring · Öğeyi dolduran konumlu çocuk halkanın üstüne boyanır
+      if (!ustte) for (const x of sahip.querySelectorAll("*")) {
+        const s = getComputedStyle(x);
+        const r = x.getBoundingClientRect();
+        const dolu = x.matches("img,video,canvas") || renk(s.backgroundColor).o > 0.5;
+        if (s.position !== "static" && !altta(x, sahip) && s.opacity !== "0" && dolu && r.width >= k.width - 4 && r.height >= k.height - 4) ne.push(`üstünü örtüyor: ${x.tagName.toLowerCase()}.${String(x.className).replace(/ ?svelte-\w+/g, "")}`);
+      }
+      if (ne.length) sonuc.push(`${kim}: ${ne.join("; ")}`);
+    }
+    e.removeAttribute("data-odak-deneme");
+  }
+  return sonuc;
+}
+
 export async function zorla({ tohum = 1, sure = 15000, aralik = 28 } = {}) {
   let s = tohum >>> 0;
   const rast = () => {
@@ -50,6 +118,7 @@ export async function zorla({ tohum = 1, sure = 15000, aralik = 28 } = {}) {
   };
   const hatalar = [];
   const iz = [];
+  const halkaGorulen = new Set();
   const not = (m) => hatalar.push({ m: String(m).slice(0, 300), iz: iz.slice(-6).join(" > ") });
   const e1 = (e) => not(e.message);
   const e2 = (e) => not(`söz: ${e.reason?.stack ?? e.reason}`);
@@ -115,6 +184,7 @@ export async function zorla({ tohum = 1, sure = 15000, aralik = 28 } = {}) {
       const cift = a.filter((x, i) => a.indexOf(x) !== i && !x.startsWith("perde"));
       if (cift.length) not(`çift: ${cift.join(", ")}`);
       for (const o of ortulenler()) not(`örtülü: ${o}`);
+      for (const o of halkaHatalari(halkaGorulen)) not(`halka: ${o}`);
     }
     await bekle(aralik);
     const simdi = performance.now();

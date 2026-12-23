@@ -224,7 +224,7 @@
 <!-- Transparent list scrim while the New menu is open so clicking a chat row closes the menu without opening the chat. -->
 <!-- Yeni menüsü açıkken liste üstünde saydam perde: bir sohbet satırına tıklamak sohbeti açmadan menüyü kapatır. -->
 {#if !dock && yeniAcik}
-  <button bind:this={yeniPerde} class="yeni-perde" type="button" aria-label={t("dock.yeniKapat")} data-bas="yok" onclick={yeniKapat}></button>
+  <button bind:this={yeniPerde} class="yeni-perde" type="button" tabindex="-1" aria-label={t("dock.yeniKapat")} data-bas="yok" onclick={yeniKapat}></button>
 {/if}
 
 <!-- Bottom bar: ONLY the search pill + the round "+" button; a fixed bottom bar (data-alt-cubuk) while visible. -->
@@ -305,18 +305,18 @@
      2026-12-17). So "new chat" is a rounded-square pencil (compose, not attach) and the search field is outlined, not filled.
      Açık bir odanın yanında bu çubuk yazma alanının kendi yuvarlak "+"sı ve hapının yanında duruyordu: yan yana iki aynı ikili
      (kullanıcı, 2026-12-17). Bu yüzden "yeni sohbet" köşeli kalemdir (ekle değil, yaz) ve arama alanı dolgulu değil çerçevelidir. */
-  .fab { width: 48px; height: 48px; border-radius: 16px; display: inline-flex; align-items: center; justify-content: center; background: var(--vurgu); color: var(--vurgu-ustu); box-shadow: var(--kat-2); transition: opacity var(--sure-hizli) var(--egri-cikis); }
+  .fab { width: 48px; height: 48px; border-radius: 16px; display: inline-flex; align-items: center; justify-content: center; background: var(--vurgu); color: var(--vurgu-ustu); --odak-renk: currentColor; --odak-ic: -4px; box-shadow: var(--kat-2); transition: opacity var(--sure-hizli) var(--egri-cikis); }
   .fab:active { opacity: .82; }
   .cevir { display: inline-flex; transition: transform var(--sure-orta) var(--egri-ac); }
   .fab.acik .cevir { animation: fab-don var(--sure-orta) var(--egri-ac); }
   @keyframes fab-don { from { transform: rotate(-90deg); opacity: 0; } }
   .arama-hapi { background: var(--zemin); box-shadow: inset 0 0 0 1px var(--kenar); pointer-events: auto; flex: 1; min-width: 0; min-height: 3rem; display: flex; align-items: center; border-radius: .75rem; overflow: hidden; view-transition-name: arama-hapi; }
   .arama-hapi.odakta { box-shadow: inset 0 0 0 2px var(--vurgu); }
-  .ara-simge { flex: none; width: 3rem; min-height: 3rem; display: inline-flex; align-items: center; justify-content: center; color: var(--yazi-2); }
+  .ara-simge { flex: none; width: 3rem; min-height: 3rem; border-radius: inherit; display: inline-flex; align-items: center; justify-content: center; color: var(--yazi-2); }
   .arama-hapi input { flex: 1; min-width: 0; min-height: 3rem; padding-right: .875rem; background: none; border: 0; outline: none; color: var(--yazi); font-size: 1rem; text-overflow: ellipsis; }
   .arama-hapi input.dolu { padding-right: 0; }
   .arama-hapi input::placeholder { color: var(--yazi-2); }
-  .temizle { flex: none; width: 2.75rem; height: 2.75rem; display: inline-flex; align-items: center; justify-content: center; color: var(--yazi-2); }
+  .temizle { flex: none; width: 2.75rem; height: 2.75rem; border-radius: .75rem; display: inline-flex; align-items: center; justify-content: center; color: var(--yazi-2); }
   /* The FAB scales away via transform + opacity only (no per-frame margin animation). · Arama sırasında FAB yalnızca transform + opacity ile kaybolur (kare başına margin animasyonu yok). */
   .fab-yer { pointer-events: auto; flex: none; display: inline-flex; transition: transform var(--sure-orta) var(--egri-ac), opacity var(--sure-cikis) linear; }
   .fab-yer.gizli-fab { transform: scale(.3); opacity: 0; margin-left: -3.75rem; pointer-events: none; }

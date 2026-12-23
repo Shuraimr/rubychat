@@ -522,8 +522,6 @@
     .satir:hover { background: var(--uzerine); }
   }
   .satir:focus-visible {
-    outline: 2px solid var(--vurgu);
-    outline-offset: -2px;
     background: var(--yuzey-2);
   }
   .av-kap { position: relative; flex: none; display: inline-flex; }

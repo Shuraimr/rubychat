@@ -157,7 +157,6 @@
   }
   @media (hover: hover) { .kesfet-satir:hover { background: var(--uzerine-zemin); } }
   .kesfet-satir:active { background: var(--yuzey-2); }
-  .kesfet-satir:focus-visible { outline-offset: -2px; }
   /* As wide as the avatars below, so that the names line up · Alttaki avatarlar kadar geniş; adlar aynı hizada başlar */
   .kesfet-satir .ay-simge { width: 3rem; height: 3rem; }
   .kesfet-satir > :global(svg) { color: var(--yazi-2); flex: none; }

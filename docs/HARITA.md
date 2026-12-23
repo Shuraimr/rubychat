@@ -65,25 +65,25 @@ kendi baş yorumlarından üretildi; yeni dosya eklersen baş yorumunu yaz, kata
 | Dosya | Satır | Ne yapar | Props |
 |---|---|---|---|
 | `AlanGorunumu.svelte` | 463 | One space: its child rooms and sub-spaces from the server's `/hierarchy` (so rooms I have NOT joined are listed too, with name, topic and | `adim, gomulu = false` |
-| `Alanlar.svelte` | 165 | Spaces tab. Lists the spaces I have joined that are not inside another joined space (sub-spaces are reached through their parent); | `gomulu = false` |
+| `Alanlar.svelte` | 164 | Spaces tab. Lists the spaces I have joined that are not inside another joined space (sub-spaces are reached through their parent); | `gomulu = false` |
 | `Arama.svelte` | 169 | Call screen (design section 11). Phone: full screen. Tablet: a centred card inside the room column (the parent is `position: relative`). |  |
 | `Ben.svelte` | 333 | "Me": account card, grouped settings list (Account & security, App preferences, Info & support, Session), and the About rubychat card. |  |
 | `BildirimAyarlari.svelte` | 210 | Ben › Bildirimler: the system permission (card + link to Android settings), background mode, and the in-app banner options |  |
 | `Giris.svelte` | 177 | Login screen (design 22/11 and 22/12): the waving raccoon on a soft accent halo, "rubychat'e hoş geldin", username + password with |  |
 | `GizlilikAyarlari.svelte` | 156 | Ben › Gizlilik: individual opt-in/opt-out switches for metadata stripping, file name hiding, private read receipts, |  |
-| `Gorunum.svelte` | 369 | Görünüm (appearance) page: live preview, theme, AMOLED black, accent (rubyyard gems + a custom colour), font, text size, density, |  |
+| `Gorunum.svelte` | 372 | Görünüm (appearance) page: live preview, theme, AMOLED black, accent (rubyyard gems + a custom colour), font, text size, density, |  |
 | `Guncellemeler.svelte` | 166 | Ben › Güncellemeler: installed version, manual check, automatic-check and beta toggles (beta is a read-only status on a prerelease), |  |
 | `Guvenlik.svelte` | 386 | Ben › Güvenlik (design section 12d): device verification, recovery key, key backup, where secrets are kept, and active sessions. |  |
-| `Hakkinda.svelte` | 188 | Ben › Hakkında: the mascot, version, licenses (AGPL app, OFL fonts, matrix-rust-sdk, Element Call, icons) and the source link. |  |
+| `Hakkinda.svelte` | 190 | Ben › Hakkında: the mascot, version, licenses (AGPL app, OFL fonts, matrix-rust-sdk, Element Call, icons) and the source link. |  |
 | `Hesap.svelte` | 386 | Ben › Hesap. What you can do depends on the server: |  |
 | `Istekler.svelte` | 192 | "İstekler": one card per invitation (who invites, what the room is, decline / accept), the people waiting at the door of my rooms, |  |
 | `Kayit.svelte` | 168 | In-app sign-up. OAuth (MAS) servers such as matrix.org only allow sign-up on their own account page, so the device login is started |  |
 | `KlavyeAyarlari.svelte` | 81 | Ben › Klavye kısayolları (desktop only): main switch for Vim & modeless Ctrl shortcuts, hint strip switch (when main is on), |  |
 | `MedyaDosyalar.svelte` | 798 | Room Info › Media and files screen (Figma 10 |  |
-| `Oda.svelte` | 1227 | One open room: header (back, avatar, name, encryption chip, call button in 1:1 rooms), timeline and the composer. | `odaId` |
+| `Oda.svelte` | 1226 | One open room: header (back, avatar, name, encryption chip, call button in 1:1 rooms), timeline and the composer. | `odaId` |
 | `OdaAyarlari.svelte` | 961 | Shared settings screen for both rooms and spaces (full-screen sub-screen on phones, room-column overlay on wide screens). | `hedef` |
 | `OdaBilgisi.svelte` | 546 | Room info (Figma 10 |  |
-| `ProfilDuzenle.svelte` | 246 | Ben › Profil: change my display name, change / remove my avatar (pick a photo → square crop → upload → set as avatar, confirmed removal), |  |
+| `ProfilDuzenle.svelte` | 247 | Ben › Profil: change my display name, change / remove my avatar (pick a photo → square crop → upload → set as avatar, confirmed removal), |  |
 | `SabitMesajlar.svelte` | 226 | Pinned messages screen opened from Room Info (Figma 10 |  |
 | `SohbetAramasi.svelte` | 357 | Smart search of the chat list (results panel + the field at the bottom). On phones (`dock`) the field stays hidden and grows out of the |  |
 | `SohbetAyarlari.svelte` | 142 | Ben › Sohbet: Enter ile gönder, bağlantı açma tercihleri, bağlantı önizlemeleri (+ şifreli odalarda önizle), KLIPY GIF anahtarı ve |  |
@@ -99,9 +99,9 @@ kendi baş yorumlarından üretildi; yeni dosya eklersen baş yorumunu yaz, kata
 | `Acilis.svelte` | 41 | Cold-start splash: the raccoon settles in, the wordmark follows, and the whole page fades into the app. Transform/opacity only, each |  |
 | `AdresAlani.svelte` | 132 | The room address field: "#" and ":my-server" are fixed, only the middle is typed, and it says while typing whether the address is free. |  |
 | `AdresleKatil.svelte` | 80 | "Join by address": an address, a room id or a pasted link. It does not join blindly: the room is shown first (name, members, whether it is |  |
-| `AlanSatiri.svelte` | 112 | One row of the space screens: a joined room / space opens when tapped; a room that is not joined shows its name, topic and member |  |
+| `AlanSatiri.svelte` | 111 | One row of the space screens: a joined room / space opens when tapped; a room that is not joined shows its name, topic and member |  |
 | `AlanaOdaEkle.svelte` | 254 | Add existing rooms to a space (bottom sheet on phones, anchored card on wide screens via AltSayfa). |  |
-| `AltDock.svelte` | 288 | Phone dock (Figma 24 |  |
+| `AltDock.svelte` | 293 | Phone dock (Figma 24 |  |
 | `AltSayfa.svelte` | 288 | Modal sheet: a bottom sheet on phones (24px top corners, rises 280ms with a slight spring, drag the handle down >=30% to close) |  |
 | `Anahtar.svelte` | 31 | Switch (design section 3): 52x32 track inside a 52x48 hit area. Used by Ben, Görünüm and room settings. |  |
 | `AnketKarti.svelte` | 112 | A poll inside a message bubble (MSC3381). Rules: | `oge` |
@@ -145,7 +145,7 @@ kendi baş yorumlarından üretildi; yeni dosya eklersen baş yorumunu yaz, kata
 | `KartManzarasi.svelte` | 96 | The release's scenery: snow-capped ridges in the accent's own tones, a moon in the dark theme and a sun in the light one. It fills the | `ortu = yilbasiMi(new Date()), sayfa = false, rakun = false,` |
 | `KisayolIpucu.svelte` | 114 | Thin one-line shortcut hint + Vim mode strip right under the composer while a message is selected. | `oge` |
 | `KisiAra.svelte` | 148 | Search box + list of people, shared by "New chat" (a row opens the person) and "Invite" (a row ticks the person). |  |
-| `KisilerPaneli.svelte` | 717 | Right-side People panel (desktop / tablet only): 300px, surface-1, hairline left border. |  |
+| `KisilerPaneli.svelte` | 715 | Right-side People panel (desktop / tablet only): 300px, surface-1, hairline left border. |  |
 | `KlasorSekmeleri.svelte` | 206 | Folder tabs of the chat list (Telegram style): a horizontally scrolling strip. The tinted pill behind the selected tab is ONE element that |  |
 | `KlavyeDurum.svelte` | 336 | The ":" mini command line, and a small pill for a count or pending key ("5g…") while no chat is open. In a chat the composer itself shows the |  |
 | `KlavyeListesi.svelte` | 265 | Grouped, searchable shortcut list driven by YARDIM_GRUPLARI / YARDIM_OGELERI. | `otoOdak = false` |
@@ -161,22 +161,22 @@ kendi baş yorumlarından üretildi; yeni dosya eklersen baş yorumunu yaz, kata
 | `OdaOnizlemeSayfasi.svelte` | 419 | Room / space preview: modal sheet (AltSayfa) on phones & Matrix links, or embedded in the desktop room column (`gomulu`) |  |
 | `OdaPaleti.svelte` | 1104 | Ctrl+Space: multi-mode room, message and command palette with an optional side preview panel. |  |
 | `OdaRengi.svelte` | 55 | The room's colours on its own button in the chat header, nowhere else (switch: Ayarlar › Sohbet › "Oda renkleri"). | `renkler` |
-| `OdaSeridi.svelte` | 347 | Compact window strip (~76px): Search (OdaPaleti beside the button), "+" New menu (to its right), Chats (toggles the drawer) with the |  |
+| `OdaSeridi.svelte` | 345 | Compact window strip (~76px): Search (OdaPaleti beside the button), "+" New menu (to its right), Chats (toggles the drawer) with the |  |
 | `OkunmamisRozeti.svelte` | 28 | The unread badge of a room, the same everywhere a room is listed: "@" when I was mentioned, the message count (grey when the room is | `oda, sayiYaninda = false,` |
-| `OkuyanAvatarlar.svelte` | 59 | Read-receipt avatars of the people whose latest read receipt is on this message (both group rooms and DMs; never the sender or me). |  |
+| `OkuyanAvatarlar.svelte` | 58 | Read-receipt avatars of the people whose latest read receipt is on this message (both group rooms and DMs; never the sender or me). |  |
 | `OkuyanListesi.svelte` | 89 | Sheet / popover listing who has read up to a message, with each person's read time carried directly on the timeline item. |  |
-| `OzellestirSayfasi.svelte` | 151 | Chat look sheet, like WhatsApp: scope, a tall live preview, wallpaper tiles (solid colours + own photo), dimming and message text size. |  |
-| `ProfilAvatar.svelte` | 34 | A profile or room picture that can be looked at: tap / click opens it in the full-screen photo viewer, like any photo in a chat. | `harf, mxc, anahtar, ad = "", boyut = 72` |
+| `OzellestirSayfasi.svelte` | 153 | Chat look sheet, like WhatsApp: scope, a tall live preview, wallpaper tiles (solid colours + own photo), dimming and message text size. |  |
+| `ProfilAvatar.svelte` | 33 | A profile or room picture that can be looked at: tap / click opens it in the full-screen photo viewer, like any photo in a chat. | `harf, mxc, anahtar, ad = "", boyut = 72` |
 | `RadyoListe.svelte` | 55 | Settings card with one choice out of a few, each with its own explanation (who can join, who sees the history). Arrow keys move the choice. |  |
 | `Ray.svelte` | 93 | Side rail of the wide layout: desktop and tablet (Figma 18:555). Phones have the dock (AltDock). |  |
-| `SabitCubugu.svelte` | 107 | Pinned-messages bar at the top of a room (only when something is pinned). Shows the current pinned message (name + one line); tapping it jumps | `odaId, idler` |
+| `SabitCubugu.svelte` | 108 | Pinned-messages bar at the top of a room (only when something is pinned). Shows the current pinned message (name + one line); tapping it jumps | `odaId, idler` |
 | `Sayfalayici.svelte` | 382 | Horizontal pager on native scroll-snap: the page follows the finger 1:1, flicks, and never drops frames because the browser scrolls it. |  |
 | `Secici.svelte` | 50 | Segmented selector (design section 3: "Sistem |  |
 | `SifrelemeKatmani.svelte` | 304 | All encryption sheets in one place (opened through `sifreleme.katman`): |  |
 | `SikayetSayfasi.svelte` | 73 | "Mesajı şikâyet et": says who sees the report, takes a reason, and can block the writer in the same step. In an encrypted room the |  |
 | `SilOnay.svelte` | 52 | "Bu mesaj silinsin mi?" confirm sheet. Deleting is not undoable, so it asks once: Vazgeç / Sil (red). The deletion itself is the |  |
-| `SohbetKlasoru.svelte` | 199 | Folder of the compact strip: the latest chats right under "Sohbetler", in one quiet tray that the small arrow opens and closes (the | `adet, gizli = false,` |
-| `SohbetSatiri.svelte` | 136 | One 72px row in the chat list (design section 5). States: unread (bold name + preview, accent time, count badge), mention ("@" badge), |  |
+| `SohbetKlasoru.svelte` | 198 | Folder of the compact strip: the latest chats right under "Sohbetler", in one quiet tray that the small arrow opens and closes (the | `adet, gizli = false,` |
+| `SohbetSatiri.svelte` | 135 | One 72px row in the chat list (design section 5). States: unread (bold name + preview, accent time, count badge), mention ("@" badge), |  |
 | `SohbetZemini.svelte` | 32 | The chat wallpaper: an own photo (this device only) under a dimming layer. Solid colours come from --sohbet-zemin, so this renders nothing then. | `resim, resimAnahtari, karart` |
 | `Tembel.svelte` | 67 | Draws a lazily loaded screen (src/lib/tembel.ts). Already loaded: drawn at once, in the same frame. Not yet: the skeleton that mimics | `ad, iskelet, ...props` |
 | `TepkiCubugu.svelte` | 41 | Quick reaction bar shown above the message context menu (❤️ 😂 👍 😮 😢 🙏 and "+" for the full emoji picker). The reactions I already |  |
@@ -186,7 +186,7 @@ kendi baş yorumlarından üretildi; yeni dosya eklersen baş yorumunu yaz, kata
 | `Tur.svelte` | 398 | First-run onboarding tour (6 cards explaining Matrix). Shown once on a clean install before Giris, and replayable from Ben › About rubychat. |  |
 | `UstBildirim.svelte` | 325 | In-app heads-up banner for incoming messages and update alerts. |  |
 | `UstKat.svelte` | 34 | Draws cards, menus and their curtains at the top of the window instead of inside the column that opened them. A column that is still sliding in, or | `children` |
-| `UyeSatiri.svelte` | 124 | One member row (design 22/06): avatar, name, mxid, role pill. Swipe LEFT reveals "Çıkar" / "Yasakla" (only the ones my power allows: the |  |
+| `UyeSatiri.svelte` | 125 | One member row (design 22/06): avatar, name, mxid, role pill. Swipe LEFT reveals "Çıkar" / "Yasakla" (only the ones my power allows: the |  |
 | `VarlikRozeti.svelte` | 43 | Presence line for the other person of a DM ("çevrimiçi" / "son görülme ..."): asked from the server once when the room opens. Many servers | `kullaniciId` |
 | `YanitAlintisi.svelte` | 34 | The quote at the top of a reply bubble: the replied-to person's name (accent), one line of their text and a thin accent bar on the left. |  |
 | `YanitOnizleme.svelte` | 32 | The strip above the composer while replying ("<ad> kişisine yanıt") or editing ("Mesajı düzenle"): a short preview of the message and a ✕ |  |
@@ -250,10 +250,10 @@ kendi baş yorumlarından üretildi; yeni dosya eklersen baş yorumunu yaz, kata
 | `Goruntuleyici.svelte` | 929 | Full-screen media viewer (photos and videos). |  |
 | `IlerlemeHalkasi.svelte` | 73 | Round progress ring with a cancel cross in the middle (design 10-medya, part 5). `oran` null = unknown (slow spin). |  |
 | `KameraCekim.svelte` | 479 | Desktop in-app camera capture dialog (photo only, no video recording): live getUserMedia preview (mirrored only in preview), |  |
-| `MedyaAkisi.svelte` | 1508 | Full-screen media flow (design 10-medya): pick (gallery / camera / file) → preview + edit (crop, rotate, flip, quality with a size |  |
+| `MedyaAkisi.svelte` | 1504 | Full-screen media flow (design 10-medya): pick (gallery / camera / file) → preview + edit (crop, rotate, flip, quality with a size |  |
 | `MedyaBekleyenler.svelte` | 117 | Our own media messages that are still being prepared (compressing / copying), drawn as right-aligned bubbles at the end of the room's | `odaId` |
 | `MedyaIcerik.svelte` | 400 | The inside of a media bubble: | `oge` |
-| `Oynatici.svelte` | 2250 | Unified custom video and audio player styled with rubychat's design tokens (replaces browser <video controls> / <audio controls>). |  |
+| `Oynatici.svelte` | 2233 | Unified custom video and audio player styled with rubychat's design tokens (replaces browser <video controls> / <audio controls>). |  |
 | `isleme.ts` | 268 | Image and video preparation in the WebView (no packages): decode, crop / rotate / flip on a canvas, downscale, re-encode, thumbnails, |  |
 | `katman.ts` | 28 | Back-button layers for the media screens (crop screen → media flow → viewer). A thin adapter over the app's single layer stack |  |
 | `metin.ts` | 168 | Turkish texts of the media screens. Kept in one small local dictionary (like i18n/tr.ts) so the media work does not edit the |  |
@@ -266,7 +266,7 @@ kendi baş yorumlarından üretildi; yeni dosya eklersen baş yorumunu yaz, kata
 
 | Dosya | Satır | Ne yapar | Props |
 |---|---|---|---|
-| `MesajAramaSonuclari.svelte` | 113 | Message search results for a query (and an optional room). Self-contained: give it `sorgu`, it debounces, searches, shows the list |  |
+| `MesajAramaSonuclari.svelte` | 112 | Message search results for a query (and an optional room). Self-contained: give it `sorgu`, it debounces, searches, shows the list |  |
 | `OdaAramasi.svelte` | 20 | Takes the open room to the search result that was tapped (`atlama.hedef`), as soon as the room has its first messages. No UI of its own: the | `odaId` |
 | `OdaIciArama.svelte` | 259 | In-chat search bar (design 22/04): replaces the composer. Shows "3/17" with ˄ ˅ to step between matches (the current bubble is outlined and |  |
 | `atla.ts` | 31 | "Take me to that message in the open room": reply quotes, the pinned bar, search results and links all come through here. The store finds the |  |

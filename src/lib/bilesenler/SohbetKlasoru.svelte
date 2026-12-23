@@ -191,7 +191,6 @@
     border-radius: 0 2px 2px 0;
     background: var(--vurgu);
   }
-  .oda:focus-visible, .ac:focus-visible { outline-offset: -2px; }
   /* Top-right corner, so the chat's letter stays readable · Sağ üst köşe; sohbetin harfi okunur kalsın */
   .oda-rozet { position: absolute; right: -2px; top: -2px; display: inline-flex; }
   .oda-rozet :global(.rozet) { min-width: 18px; height: 18px; padding: 0 5px; font-size: .6875rem; box-shadow: 0 0 0 2px var(--yuzey-2); }

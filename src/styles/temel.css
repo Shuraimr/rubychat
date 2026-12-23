@@ -54,7 +54,13 @@ button { background: none; border: 0; padding: 0; cursor: pointer; }
 button:disabled { cursor: default; }
 h1, h2, h3, h4, h5, h6, p { margin: 0; }
 h1, h2 { font-family: var(--baslik-tipi); }
-:focus-visible { outline: 2px solid var(--vurgu); outline-offset: 2px; }
+/* The keyboard ring has ONE place: the control's own edge, inside it, along its own corners. Drawn outside, it was wider than the row, met the
+   neighbour 2px away and was cut by it (user, 2026-12-24). A control that is filled with the accent asks for a ring in its text colour, a
+   little further in: --odak-renk, --odak-ic. `npm test` and the stress run both refuse a ring that leaves its control.
+   Klavye halkasının TEK yeri var: öğenin kendi kenarı, içeriden, kendi köşeleri boyunca. Dışarı çizilince satırdan geniş oluyor, 2 piksel
+   ötedeki komşusuna çarpıp kesiliyordu (kullanıcı, 2026-12-24). Vurguyla dolu öğe, yazısının renginde ve biraz daha içeride bir halka
+   ister: --odak-renk, --odak-ic. Öğesinden taşan halkayı hem `npm test` hem zorlama denemesi geri çevirir. */
+:focus-visible { outline: 2px solid var(--odak-renk, var(--vurgu)); outline-offset: var(--odak-ic, -2px); }
 /* A small button is exactly as large as it looks, so its ring and hover fit it; only a finger gets 44px around it.
    Küçük düğme tam göründüğü kadardır; halkası ve üzerine gelme tonu ona oturur. Çevresindeki 44px yalnızca parmak içindir. */
 .kucuk-hedef { position: relative; }
@@ -82,6 +88,7 @@ a { color: var(--vurgu); }
 .simge-dugme.tonlu:not(:disabled):active, .simge-dugme.vurgulu:not(:disabled):active, .buton:not(:disabled):active { opacity: .82; }
 .simge-dugme.tonlu { background: var(--ton); color: var(--ton-ustu); }
 .simge-dugme.vurgulu { background: var(--vurgu); color: var(--vurgu-ustu); }
+:is(.simge-dugme.vurgulu, .buton.birincil, .buton.tehlike) { --odak-renk: currentColor; --odak-ic: -4px; }
 .simge-dugme.kirmizi { color: var(--hata); }
 
 .buton {
@@ -207,8 +214,16 @@ a { color: var(--vurgu); }
 button[data-basili]:has(> .hap > .zemin-hap) { box-shadow: none; }
 button[data-basili]:has(> .hap > .zemin-hap) > .hap > .zemin-hap { opacity: 1; box-shadow: inset 0 0 0 99px color-mix(in srgb, var(--yazi) 8%, transparent); }
 button[data-basili]:not(.aktif):has(> .hap > .zemin-hap) > .hap > .zemin-hap { background: color-mix(in srgb, var(--yazi) 8%, transparent); }
-button:focus-visible:has(> .hap > .zemin-hap) { outline: none; }
-button:focus-visible:has(> .hap > .zemin-hap) > .hap { outline: 2px solid var(--vurgu); outline-offset: 0; border-radius: 10px; }
+/* A picture or a pill that fills the control is painted over the control's own ring; there the ring is a layer on top of it.
+   Öğeyi dolduran resim ya da hap, öğenin kendi halkasının üstüne boyanır; orada halka onun üstünde ayrı bir katmandır. */
+button:focus-visible:has(> .hap > .zemin-hap, > .avatar:only-child) { outline: none; }
+button:focus-visible > :is(.hap:has(> .zemin-hap), .avatar:only-child)::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; outline: 2px solid var(--vurgu); outline-offset: -2px;
+}
+button:focus-visible > .hap:has(> .zemin-hap)::after { border-radius: 10px; }
+/* A file picker is an invisible input over a button-like label; the label shows the ring · Dosya seçici, düğme gibi duran bir etiketin üstünde görünmez bir girdidir; halkayı etiket gösterir */
+:where(label:has(> input[type="file"]:focus-visible)) { outline: 2px solid var(--vurgu); outline-offset: -2px; }
+input[type="range"] { border-radius: .75rem; }
 /* Registered so the room button's colours can flow into each other (OdaRengi.svelte) · Oda butonunun renkleri birbirine akabilsin diye tanımlı (OdaRengi.svelte) */
 @property --r1 { syntax: "<color>"; inherits: true; initial-value: transparent; }
 @property --r2 { syntax: "<color>"; inherits: true; initial-value: transparent; }

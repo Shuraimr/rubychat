@@ -339,7 +339,7 @@
   .balon.kendi.tek:not(.medyali)::after, .balon.kendi.son:not(.medyali)::after { left: auto; right: -.375em; -webkit-mask-image: var(--kuyruk-sag); mask-image: var(--kuyruk-sag); }
   .balon.medyali { padding: 4px; }
   /* The picture reaches the edge, words do not: they start where they start in a text bubble · Görsel kenara dek uzanır, yazı uzanmaz: metin balonundaki yerinden başlar */
-  .balon.medyali > .gonderen { margin-inline: .5em; }
+  .balon.medyali > .gonderen { margin-inline: .25em; }
   .balon.medyali :global(.aciklama) { padding-inline: .5em; }
   .gif-kart { position: relative; border-radius: .75em; overflow: hidden; max-width: min(100%, 16em); }
   .gif-kart img, .gif-kart video { display: block; width: 100%; height: auto; }
@@ -356,7 +356,7 @@
   .balon.sifre-yok { --balon-bg: color-mix(in srgb, var(--bekliyor) 14%, var(--yuzey-1)); border: 1px solid color-mix(in srgb, var(--bekliyor) 30%, transparent); }
 
   /* Who is speaking is read before what is said, so the name is as large as the words and heavier · Kimin konuştuğu ne dendiğinden önce okunur; ad yazı kadar büyük ve daha kalın */
-  .gonderen { display: block; min-height: 1.5em; margin: -.1em 0 0; font-size: .9375em; font-weight: 700; color: var(--vurgu); text-align: left; }
+  .gonderen { display: block; width: fit-content; max-width: 100%; min-height: 1.5em; margin: -.1em -.25em 0; padding: 0 .25em; border-radius: .375em; font-size: .9375em; font-weight: 700; color: var(--vurgu); text-align: left; }
   /* In-chat search: the current match is outlined, search words highlighted · Sohbet içi arama: şu anki eşleşme çerçeveli, aranan kelimeler vurgulu */
   .balon.eslesme { outline: 2px solid var(--bekliyor); outline-offset: 2px; }
   mark { background: color-mix(in srgb, var(--bekliyor) 38%, transparent); color: inherit; border-radius: .375em; padding: 0 1px; }
@@ -379,7 +379,7 @@
   /* Sticker: no bubble; a small chip with the time sits over its corner · Çıkartma: balon yok; saat küçük bir çipte köşesinde durur */
   .cikartma-kap { position: relative; max-width: 100%; }
   .cikartma-yanit { max-width: 16em; margin-bottom: 4px; padding: .375em .5em; border-radius: .75em; background: var(--yuzey-1); box-shadow: var(--kat-1); }
-  .cikartma-kap .gonderen { margin: 0 0 2px; }
+  .cikartma-kap .gonderen { margin: 0 -.25em 2px; }
   .cikartma-kap :global(.cikartma-saat) { position: absolute; right: 6px; bottom: 6px; display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px; border-radius: 8px; font-size: .6875em; line-height: 1.2; color: var(--yazi); background: color-mix(in srgb, var(--zemin) 72%, transparent); }
 
   .baglanti-metin { display: inline; padding: 0; text-align: left; color: inherit; text-decoration: underline; text-underline-offset: 2px; font: inherit; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }

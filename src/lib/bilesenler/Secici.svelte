@@ -45,6 +45,6 @@
   @media (hover: hover) {
     button:not(.aktif):not(:disabled):hover { background: color-mix(in srgb, var(--yazi) 8%, var(--yuzey-3)); color: var(--yazi); }
   }
-  button.aktif { background: var(--vurgu); color: var(--vurgu-ustu); font-weight: 600; border-radius: 1rem; }
+  button.aktif { background: var(--vurgu); color: var(--vurgu-ustu); font-weight: 600; border-radius: 1rem; --odak-renk: currentColor; --odak-ic: -4px; }
   button:disabled { opacity: .45; }
 </style>

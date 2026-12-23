@@ -233,7 +233,8 @@
   .resim.kilitli { pointer-events: none; }
   .resim input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
   .degistir { position: absolute; right: -.625rem; bottom: -.625rem; width: 2rem; height: 2rem; border-radius: .75rem; display: grid; place-items: center; background: var(--vurgu); color: var(--vurgu-ustu); border: 3px solid color-mix(in srgb, var(--ton) 55%, var(--yuzey-2)); box-sizing: content-box; }
-  .resim:has(input:focus-visible) .degistir { outline: 2px solid var(--vurgu); outline-offset: 2px; }
+  .resim:has(input:focus-visible) { outline: none; }
+  .resim:has(input:focus-visible) .degistir { outline: 2px solid currentColor; outline-offset: -6px; }
   .ad-form { flex: 1 1 14rem; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; }
   .ad-etiket { font-size: .8125rem; font-weight: 600; color: var(--yazi-2); }
   .ad-eylem { display: flex; flex-wrap: wrap; gap: .5rem; }

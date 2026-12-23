@@ -176,7 +176,9 @@
   .ay-bolum { align-self: start; }
   .ust { display: grid; justify-items: center; gap: 4px; text-align: center; padding-top: 8px; }
   .ust h2 { font-size: 1.5rem; }
-  .maskot-dugme { border-radius: 2rem; line-height: 0; }
+  .maskot-dugme { position: relative; isolation: isolate; border-radius: 2rem; line-height: 0; }
+  /* Under the keyboard ring · Klavye halkasının altında */
+  .maskot-dugme .zipla { position: relative; z-index: -1; }
   .sevindi .zipla { display: inline-block; animation: zipla var(--sure-yay-uzun) var(--egri-yay); }
   @keyframes zipla { from { transform: translateY(6px) scale(.94); } }
   .soz p { position: relative; margin: 6px 0 8px; padding: .625rem 1rem; max-width: 20rem; border-radius: 1.125rem; background: var(--ton); color: var(--ton-ustu); font-size: .9375rem; font-weight: 600; line-height: 1.4; animation: soz-gel var(--sure-orta) var(--egri-cikis); }

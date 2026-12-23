@@ -140,6 +140,8 @@
   .karolar { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .5rem; }
   .karo { position: relative; aspect-ratio: 3 / 4; border-radius: 1rem; border: 1px solid var(--kenar); display: inline-flex; align-items: center; justify-content: center; color: var(--yazi); outline: 2px solid transparent; outline-offset: 2px; transition: transform var(--sure-hizli) var(--egri-cikis); }
   .karo.aktif { outline-color: var(--vurgu); border-radius: 1rem; }
+  /* Chosen = the ring outside, keyboard = the ring inside · Seçili = dıştaki halka, klavye = içteki halka */
+  .karo:is(:focus-visible, :has(input:focus-visible)) { outline-color: var(--yazi); outline-offset: -4px; }
   .karo.kilitli { opacity: .55; pointer-events: none; }
   .foto { background: var(--ton); color: var(--ton-ustu); border-color: transparent; cursor: pointer; }
   .foto input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }

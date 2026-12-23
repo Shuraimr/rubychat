@@ -101,6 +101,7 @@
     gap: 4px;
     text-align: left;
     color: var(--yazi);
+    border-radius: calc(.75rem - 1px) calc(.75rem - 1px) .25rem .25rem;
   }
   .ust { width: 100%; display: flex; align-items: center; gap: 10px; min-height: 2.75rem; }
   .ad {

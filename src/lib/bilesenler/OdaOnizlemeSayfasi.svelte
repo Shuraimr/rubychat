@@ -322,7 +322,7 @@
   .bilgiler li :global(svg) { flex: none; color: var(--yazi-2); }
   /* Keeps its place until the server has answered · Sunucu yanıtlayana dek yerini tutar */
   .bilgiler .bekler { visibility: hidden; }
-  .benzer > button { width: 100%; display: flex; align-items: center; gap: .75rem; min-height: 3.25rem; padding: .4375rem .625rem .4375rem .875rem; text-align: start; color: var(--yazi); transition: background-color var(--sure-hizli) var(--egri-cikis); }
+  .benzer > button { border-radius: .75rem; width: 100%; display: flex; align-items: center; gap: .75rem; min-height: 3.25rem; padding: .4375rem .625rem .4375rem .875rem; text-align: start; color: var(--yazi); transition: background-color var(--sure-hizli) var(--egri-cikis); }
   .benzer > button > :global(svg) { flex: none; color: var(--yazi-2); }
   @media (hover: hover) { .benzer > button:hover { background: var(--uzerine-2); } }
   .benzer > button:active { background: var(--basili-2); }

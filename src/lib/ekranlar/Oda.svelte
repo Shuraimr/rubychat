@@ -998,10 +998,9 @@
   .kart :global(.serit) { border-bottom: 0; border-top: 1px solid var(--kenar-ince); }
   .ust { min-height: 60px; display: flex; align-items: center; gap: 4px; padding: 6px 12px 6px 10px; }
   .geri { position: relative; }
-  /* A quiet arrow: the corners of the room card beside it, no filled disc, and the focus ring drawn inside so it does not crowd the card
-     Sessiz bir ok: yanındaki oda kartının köşeleri, dolu daire yok; odak halkası içeriden çizilir, kartı sıkıştırmaz */
+  /* A quiet arrow: the corners of the room card beside it, no filled disc
+     Sessiz bir ok: yanındaki oda kartının köşeleri, dolu daire yok */
   .ust > .kapa { flex: none; width: 2.25rem; min-width: 2.25rem; height: 2.25rem; min-height: 2.25rem; border-radius: .75rem; background: none; color: var(--yazi-2); }
-  .ust > .kapa:focus-visible { outline: 2px solid var(--vurgu); outline-offset: -2px; }
   .ust > .kapa:global([data-basili]) { box-shadow: none; color: var(--vurgu); }
   @media (hover: hover) { .ust > .kapa:hover { background: none; color: var(--yazi); } }
   /* The room's colours are drawn inside this button only: it is their stacking context and it clips them. · Oda renkleri yalnızca bu butonun içine çizilir: yığın bağlamı odur ve taşanı o kırpar. */
@@ -1060,7 +1059,7 @@
   /* Narrow phones: icon only, so the room name keeps its place (the label stays for screen readers). · Dar telefon: yalnız simge, oda adı yerini korur (etiket ekran okuyucuda kalır). */
   @media (max-width: 360px) { .kapsuller .katil-metin { display: none; } .kapsuller .katil-hap { padding: 0 10px; } }
   .katil-dugme:focus-visible { outline: none; }
-  .katil-dugme:focus-visible .katil-hap { outline: 2px solid var(--vurgu); outline-offset: 2px; }
+  .katil-dugme:focus-visible .katil-hap { outline: 2px solid currentColor; outline-offset: -4px; }
   .kapsuller { display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; pointer-events: none; }
   .kapsul {
     pointer-events: auto;

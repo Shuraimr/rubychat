@@ -1382,10 +1382,6 @@
     resize: none;
     overflow-y: auto;
   }
-  .aciklama:focus-visible {
-    outline: 2px solid var(--vurgu);
-    outline-offset: 1px;
-  }
   .gonder {
     min-width: 64px;
     height: 44px;

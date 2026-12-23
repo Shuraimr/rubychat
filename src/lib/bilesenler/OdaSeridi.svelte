@@ -200,7 +200,7 @@
 <!-- Mounted outside <nav class="serit"> so scrolling never clips the menu and sheets escape the strip's stacking context. -->
 <!-- <nav class="serit"> dışında bağlanır; kaydırma menüyü kırpmaz ve açılan sayfalar şeridin yığın bağlamına hapsolmaz. -->
 {#if yeniAcik}
-  <button class="yeni-perde" type="button" aria-label={t("dock.yeniKapat")} data-bas="yok" onclick={yeniKapat}></button>
+  <button class="yeni-perde" type="button" tabindex="-1" aria-label={t("dock.yeniKapat")} data-bas="yok" onclick={yeniKapat}></button>
 {/if}
 <div class="yeni-menu-kap" style:top="{yeniUst}px" style:--ust="{yeniUst}px">
   <YeniMenusu bind:this={yeniMenu} acik={yeniAcik} onkapat={yeniKapat} konum="sag" />
@@ -317,8 +317,6 @@
     border: 2px solid var(--yuzey-1);
     box-sizing: content-box;
   }
-
-  .ara-dugme:focus-visible, .yeni-dugme:focus-visible { outline-offset: -2px; }
 
   .bosluk { flex: 1; min-height: 4px; }
   .alt {

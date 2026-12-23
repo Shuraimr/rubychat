@@ -99,7 +99,6 @@
     font-size: calc(var(--liste-avatar, 3.25rem) * 0.42) !important;
   }
   @media (hover: hover) { .satir:hover { background: var(--uzerine-zemin); } }
-  .satir:focus-visible { outline-offset: -2px; }
   .satir:active { background: var(--yuzey-2); }
   /* Selected: only where the list and the room sit side by side. */
   /* Seçili: yalnızca liste ile oda yan yana dururken. */

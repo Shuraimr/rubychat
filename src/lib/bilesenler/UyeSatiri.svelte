@@ -109,6 +109,7 @@
   .e { flex: 1; min-height: 44px; font-weight: 600; font-size: .875rem; white-space: nowrap; }
   .cikar { background: var(--yuzey-3); color: var(--yazi); }
   .yasakla { background: var(--hata); color: var(--zemin); }
+  .on, .satir { border-radius: inherit; }
   .on { position: relative; display: flex; align-items: center; background: var(--yuzey-2); touch-action: pan-y; transition: transform var(--sure-orta) var(--egri-ac); }
   .on.suruk { transition: none; }
   .sag { flex: none; padding-right: 1rem; }

@@ -172,7 +172,7 @@
   }
 </script>
 
-<button class="perde" class:acik={yeniAcik} inert={!yeniAcik} aria-label={t("dock.yeniKapat")} data-bas="yok" onclick={yeniKapat}></button>
+<button class="perde" class:acik={yeniAcik} inert={!yeniAcik} aria-label={t("dock.yeniKapat")} data-bas="yok" tabindex="-1" onclick={yeniKapat}></button>
 
 <div class="kap" class:dik class:gizli inert={gizli} bind:clientHeight={kapYuk} data-alt-cubuk={gizli ? undefined : ""}>
   <YeniMenusu acik={yeniAcik} onkapat={yeniKapat} konum="orta" onsec={(s) => (sayfa = s)} />
@@ -259,6 +259,11 @@
   .sayac { font-size: 11px !important; }
   .aktif { color: var(--ton-ustu); }
   .yeni::before { display: none; }
+  /* The keyboard ring takes the shape seen, the pill or the filled button, not the bare column around it · Klavye halkası görünen biçimi alır: hapı ya da dolu düğmeyi; çevresindeki çıplak sütunu değil */
+  .oge:focus-visible { outline: none; }
+  .oge:focus-visible::after { content: ""; position: absolute; left: 50%; top: 14px; width: min(60px, 100%); height: 36px; border-radius: 12px; transform: translateX(-50%); outline: 2px solid var(--vurgu); outline-offset: -2px; pointer-events: none; }
+  .yeni:focus-visible::after { display: none; }
+  .yeni:focus-visible .fab { outline: 2px solid currentColor; outline-offset: -4px; }
   .fab { position: relative; overflow: hidden; width: 52px; height: 48px; border-radius: 16px; display: inline-flex; align-items: center; justify-content: center; background: var(--vurgu); color: var(--vurgu-ustu); }
   .fab::after { content: ""; position: absolute; inset: 0; background: currentColor; opacity: 0; transition: opacity var(--sure-orta) var(--egri-cikis); }
   .yeni:active .fab::after { opacity: .14; transition-duration: calc(60ms * var(--hareket)); }
@@ -283,6 +288,6 @@
   .dik .iz { inset: 6px 0; }
   .dik .gosterge { top: 0; width: 100%; height: 20%; align-items: center; }
   .dik .hap { width: 48px; }
-  .dik .oge::before { top: calc(50% - 18px); width: 48px; }
+  .dik .oge::before, .dik .oge:focus-visible::after { top: calc(50% - 18px); width: 48px; }
   .dik .fab { width: 48px; height: 44px; }
 </style>

@@ -94,7 +94,6 @@
     flex: 1; min-width: 0; min-height: var(--liste-satir-boy, 4.5rem); padding: var(--liste-satir-py, .5rem) .5rem var(--liste-satir-py, .5rem) calc(var(--liste-satir-px, 1rem) - 8px); display: flex; align-items: center; gap: var(--liste-satir-ara, .75rem); text-align: left;
     transition: background-color var(--sure-hizli) var(--egri-cikis);
   }
-  .govde:focus-visible { outline-offset: -2px; }
   .govde:disabled { cursor: default; }
   @media (hover: hover) { .acilabilir .govde:hover { background: var(--uzerine-zemin); } }
   .acilabilir .govde:active { background: var(--yuzey-2); }

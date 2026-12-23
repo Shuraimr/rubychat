@@ -30,5 +30,4 @@
 
 <style>
   .profil-avatar { flex: none; display: block; padding: 0; border-radius: 16px; cursor: zoom-in; }
-  .profil-avatar:focus-visible { outline: 2px solid var(--vurgu); outline-offset: 2px; }
 </style>

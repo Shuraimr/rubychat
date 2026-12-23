@@ -64,6 +64,27 @@ export default async function (t) {
     assert.ok(niteleyici.get("metin")?.has("buton"));
   });
 
+  // The keyboard ring stays inside its control: outside, it met the neighbour row and was cut by it (2026-12-24)
+  // Klavye halkası öğesinin içinde kalır: dışarıda komşu satıra çarpıp kesiliyordu (2026-12-24)
+  await t.test("klavye halkası öğesinden taşmaz", () => {
+    const hatalar = [];
+    const px = (d) => (/^-?[\d.]+(px)?$/.test(d) ? parseFloat(d) : null);
+    for (const ad of readdirSync(KOK, { recursive: true }).filter((a) => /\.(svelte|css)$/.test(a))) {
+      const kaynak = oku(ad);
+      const stil = ad.endsWith(".css") ? kaynak : (kaynak.match(/<style>([\s\S]*)<\/style>/)?.[1] ?? "");
+      for (const [, secici, govde] of stil.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]*:focus-visible[^{}]*)\{([^{}]*)\}/g)) {
+        const deger = (n) => govde.match(new RegExp(`(?:^|[;\\s])${n}:\\s*([^;]+)`))?.[1].trim();
+        const cizgi = deger("outline");
+        const ic = deger("outline-offset");
+        const en = px(cizgi?.split(" ")[0] ?? "2px") ?? 2;
+        // An own ring says where it stands, or the browser puts it outside · Kendi halkasını çizen yerini de söyler; yoksa tarayıcı dışarı koyar
+        if (cizgi && !/^(none|0)/.test(cizgi) && !ic) hatalar.push(`${ad}: ${secici.trim()} (outline-offset yok)`);
+        if (ic && px(ic) !== null && px(ic) + en > 0) hatalar.push(`${ad}: ${secici.trim()} (${ic})`);
+      }
+    }
+    assert.deepEqual(hatalar, []);
+  });
+
   await t.test("bileşen kuralları ortak düğme ve etiketleri yanlışlıkla değiştirmez", () => {
     const hatalar = [];
     for (const ad of readdirSync(KOK, { recursive: true }).filter((a) => a.endsWith(".svelte"))) {

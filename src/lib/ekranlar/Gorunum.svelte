@@ -357,7 +357,10 @@
   /* Neutral until chosen: a pale sample colour looked like a sixth gem · Seçilene kadar nötr: soluk örnek renk altıncı taş gibi duruyordu */
   .ozel { cursor: pointer; background: var(--yuzey-3); }
   .ozel input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; padding: 0; border: 0; }
-  .ozel:focus-within { outline-color: var(--vurgu); }
+  /* Chosen = the ring outside, keyboard = the ring inside · Seçili = dıştaki halka, klavye = içteki halka */
+  .tas:focus-visible { outline-color: currentColor; outline-offset: -5px; }
+  .ozel:has(input:focus-visible) { outline-color: var(--yazi); outline-offset: -5px; }
+  .ozel.secili:has(input:focus-visible) { outline-color: var(--vurgu-ustu); }
   .ozel .isaret { pointer-events: none; color: var(--yazi); }
   .ozel.secili .isaret { color: var(--vurgu-ustu); }
 

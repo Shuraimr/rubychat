@@ -48,7 +48,6 @@
   .okuyanlar.kendi { left: auto; right: calc(100% + .25rem); }
   @media (hover: hover) { .okuyanlar:hover { background: var(--uzerine); } }
   .okuyanlar:active { background: var(--basili); }
-  .okuyanlar:focus-visible { outline-offset: 0; }
   .yigin { display: flex; align-items: center; }
   .yigin > * { display: flex; border-radius: .375rem; box-shadow: 0 0 0 1.5px var(--sohbet-zemin, var(--zemin)); }
   .yigin > * + * { margin-left: -.3125rem; }
