@@ -1,28 +1,23 @@
-import { egri, hareketVar } from "../hareket";
-// Scroll a message row into the middle of the timeline and flash it using an opacity-only overlay so the user sees which message matched.
-// Bir mesaj satırını zaman çizelgesinin ortasına kaydır ve yalnızca opaklıkla sönen bir katmanla vurgula; kullanıcı eşleşen mesajı görsün.
+// Scroll a message row into the middle of the timeline and tint its bubble for a moment so the user sees which message matched.
+// Bir mesaj satırını zaman çizelgesinin ortasına kaydır ve balonunu bir an renklendir; kullanıcı eşleşen mesajı görsün.
 
 export function satiriBul(olayId: string): HTMLElement | null {
   return document.querySelector<HTMLElement>(`[data-olay-id="${CSS.escape(olayId)}"]`);
 }
 
-/** Fades an accent layer over the row (opacity-only). Without motion it stays tinted briefly then disappears. */
-/** Satırın üstünde bir vurgu katmanını yalnızca opaklıkla söndürür. Hareketsiz kipte kısa süre boyalı kalıp kaybolur. */
+/** The bubble itself takes the accent tone for a moment, then goes back (styles: temel.css, `data-vardi`). Nothing is laid over the text.
+ *  Balonun kendisi bir an vurgu tonunu alır, sonra eski rengine döner (stil: temel.css, `data-vardi`). Yazının üstüne bir şey binmez. */
 export function vurgula(el: HTMLElement) {
-  const katman = document.createElement("span");
-  katman.setAttribute("aria-hidden", "true");
-  katman.style.cssText =
-    "position:absolute;inset:0;border-radius:12px;background:color-mix(in srgb, var(--vurgu) 28%, transparent);pointer-events:none;z-index:0;";
-  el.appendChild(katman);
-  if (hareketVar()) {
-    katman.style.willChange = "opacity";
-    const a = katman.animate([{ opacity: 1 }, { opacity: 1, offset: 0.6 }, { opacity: 0 }], { duration: 1600, easing: egri("--egri-cikis") });
-    const sil = () => katman.remove();
-    a.onfinish = sil;
-    a.oncancel = sil;
-  } else {
-    setTimeout(() => katman.remove(), 1600);
-  }
+  const an = String(performance.now());
+  el.dataset.vardi = "geldi";
+  el.dataset.vardiAn = an;
+  // Landed on again meanwhile: the later one clears it · Bu arada yeniden varıldıysa: sonraki temizler
+  const sonra = (ms: number, yap: () => void) => setTimeout(() => el.dataset.vardiAn === an && yap(), ms);
+  sonra(1100, () => (el.dataset.vardi = "gidiyor"));
+  sonra(1700, () => {
+    delete el.dataset.vardi;
+    delete el.dataset.vardiAn;
+  });
 }
 
 // The index folds Turkish letters (ş→s, ı→i, ...), so "sik" finds "şık"; the highlight must match the same way or a found message

@@ -166,7 +166,7 @@
     color: var(--yazi-2);
   }
   .ray-oge.kompakt {
-    min-height: 46px;
+    min-height: 50px;
     gap: 2px;
   }
   .hap {
@@ -177,9 +177,6 @@
     align-items: center;
     justify-content: center;
   }
-  .kompakt .hap {
-    height: 28px;
-  }
   .zemin-hap {
     position: absolute;
     inset: 0;
@@ -188,10 +185,6 @@
     opacity: 0;
     transform: scaleX(.5);
     transition: transform var(--sure-orta) var(--egri-ac), opacity var(--sure-orta) var(--egri-cikis);
-  }
-  .kompakt .zemin-hap {
-    border-radius: 14px;
-    inset: 0 4px;
   }
   .aktif .zemin-hap {
     opacity: 1;

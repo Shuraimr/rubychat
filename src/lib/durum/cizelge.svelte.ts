@@ -130,6 +130,8 @@ export class Cizelge {
   #savurmaZ: ReturnType<typeof setTimeout> | undefined;
   #sonKaydirma = 0;
   #sonKonum = 0;
+  /** Position at the last scroll event: tells which way it went · Son kaydırma olayındaki konum: hangi yöne gidildiğini söyler */
+  #oncekiKonum = 0;
   /** Where we last put the view ourselves: its scroll event is not the person's · Görünümü en son kendimizin koyduğu yer: kaydırma olayı kişinin değil */
   #biz: number | null = null;
 
@@ -503,7 +505,11 @@ export class Cizelge {
       this.#savurmaZ = setTimeout(() => this.#durdu(), 110);
     }
     // Two thresholds, so the button does not flicker at the edge · İki eşik; düğme sınırda titremesin
-    this.#yapisik = this.sonda && this.#dipten() < (this.#yapisik ? 160 : 60);
+    // Going up lets go sooner: rows drawn meanwhile would throw someone who just left the bottom back to it.
+    // Yukarı giden daha erken bırakılır: o sırada çizilen satırlar, dipten yeni ayrılanı geri dibe atıyordu.
+    const yukari = kisi && kutu.scrollTop < this.#oncekiKonum;
+    this.#oncekiKonum = kutu.scrollTop;
+    this.#yapisik = this.sonda && this.#dipten() < (yukari ? 8 : this.#yapisik ? 160 : 60);
     this.#durumuYaz();
     this.#gerekli(kisi);
   };

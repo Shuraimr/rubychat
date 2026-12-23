@@ -549,6 +549,7 @@
   }
 
   /** Hide the shortcut hint strip whenever any composer popover or mention card is open. · Yazma alanı açılır kartı ya da bahsetme listesi açıkken kısayol ipucu şeridini gizle. */
+  const normal = $derived(gezinme.genis && tercihler.d.ctrlKisayol && klavye.kip === "normal");
   const ipucuAcik = $derived(!!seciliOge && tercihler.d.ctrlKisayol && tercihler.d.kisayolIpucuAcik && !bahisAcik && !emojiAcik && !ekAcik);
 </script>
 
@@ -598,7 +599,7 @@
       {/each}
     </div>
   {/if}
-  <div class="satir">
+  <div class="satir" class:normal>
     <!-- Material You: tonal "+" · text pill with the emoji key at the thumb's side · send, which grows in when there is text. All 52px, bottom aligned. -->
     <!-- Material You: tonlu "+" · başparmak tarafında emoji tuşlu metin hapı · yazı varken büyüyerek gelen gönder. Hepsi 52px, alta hizalı. -->
     <button class="yan" class:acik={ekAcik} type="button" aria-expanded={ekAcik} aria-label={t("oda.ekle")} onmousedown={(e) => e.preventDefault()} onclick={() => { titret("tik"); ekAc(); }}><Ikon ad="artik" boyut={26} /></button>
@@ -619,6 +620,15 @@
         aria-controls={bahisAcik ? "bahis-listesi" : undefined}
         aria-activedescendant={bahisAcik ? `bahis-secenek-${bahisSecili}` : undefined}
       ></textarea>
+      <!-- Vim's normal mode, said in place of "Mesaj yaz": you are not typing, these are the keys. Nothing lies over the messages.
+           Vim'in normal kipi, "Mesaj yaz"ın yerinde: yazmıyorsun, tuşlar bunlar. Mesajların üstüne hiçbir şey binmez. -->
+      {#if normal && !deger}
+        <span class="kip" aria-hidden="true">
+          <b>{t("klavye.kipNormal")}</b>
+          {#if klavye.sayac || klavye.bekleyen}<kbd>{klavye.sayac}{klavye.bekleyen ? `${klavye.bekleyen}…` : ""}</kbd>{/if}
+          <span>{t(klavye.seciliId ? "klavye.normalMesaj" : "klavye.normalBos")}</span>
+        </span>
+      {/if}
       <button class="uc" class:acik={emojiAcik} type="button" aria-pressed={emojiAcik} aria-label={t("emoji.baslik")} onmousedown={(e) => e.preventDefault()} onclick={() => { titret("tik"); panelAc(); }}><Ikon ad="emoji" boyut={26} /></button>
     </div>
     <span class="gonder-yer" class:acik={yazili}>
@@ -681,12 +691,18 @@
   .yan, .gonder { pointer-events: auto; flex: none; width: clamp(44px, 3.25em, 64px); height: clamp(44px, 3.25em, 64px); border-radius: 1.625em; display: inline-flex; align-items: center; justify-content: center; }
   .yan { background: var(--ton); color: var(--ton-ustu); }
   /* Opaque tonal surface, no border: the shape itself is the field. · Opak tonlu yüzey, kenarlık yok: biçimin kendisi alandır. */
-  .kutu { pointer-events: auto; flex: 1; min-width: 0; min-height: clamp(44px, 3.25em, 64px); display: flex; align-items: flex-end; border-radius: 1.625em; background: var(--yuzey-ust); }
+  .kutu { position: relative; pointer-events: auto; flex: 1; min-width: 0; min-height: clamp(44px, 3.25em, 64px); display: flex; align-items: flex-end; border-radius: 1.625em; background: var(--yuzey-ust); }
   textarea {
     flex: 1; min-width: 0; min-height: 44px; resize: none; background: none; border: 0; outline: none;
     scrollbar-width: none; padding: .875em 0 .875em clamp(14px, 1.25em, 24px); line-height: 1.5em; font-size: 1em; color: var(--yazi);
   }
   textarea::placeholder { color: var(--yazi-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .normal textarea { opacity: .7; }
+  .normal textarea::placeholder { color: transparent; }
+  .kip { position: absolute; left: clamp(14px, 1.25em, 24px); right: clamp(48px, 3.25em, 60px); top: 0; bottom: 0; display: flex; align-items: center; gap: .625em; pointer-events: none; font-size: .8125em; color: var(--yazi-2); white-space: nowrap; }
+  .kip b { flex: none; font-family: var(--mono-tipi); font-weight: 700; letter-spacing: .04em; color: var(--vurgu); }
+  .kip kbd { flex: none; font-family: var(--mono-tipi); font-weight: 700; color: var(--yazi); }
+  .kip span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .uc { flex: none; width: clamp(44px, 3em, 56px); height: clamp(44px, 3.25em, 64px); border-radius: 1.5em; display: inline-flex; align-items: center; justify-content: center; color: var(--yazi-2); }
   .uc.acik { color: var(--vurgu); }
   /* Send: container snaps width without per-frame layout reflow; only the button animates via transform + opacity. */

@@ -363,6 +363,7 @@
         return null;
       },
       olayIdleri: () => zaman.ogeler.flatMap((o) => (o.tur === "oda_olayi" ? [] : (o.olayId ?? []))),
+      ilkYeniId: () => zaman.ogeler.find((o) => o.id === cizelge.yeniKilit)?.olayId ?? null,
       aramaAcik: () => aramaAcik,
       sabitleyebilir: () => zaman.sabitleyebilir,
       ara: (metin?: string, vim = false) => {

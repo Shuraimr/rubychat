@@ -20,10 +20,10 @@
   import YeniMenusu from "./YeniMenusu.svelte";
   import Zil from "./Zil.svelte";
 
-  // What the strip holds besides the folder takes about 460px; every chat needs 46px of the rest.
-  // Şeridin klasör dışında taşıdıkları yaklaşık 460px tutar; kalandan her sohbet 46px ister.
+  // What the strip holds besides the folder takes about 490px; every chat needs 46px of the rest.
+  // Şeridin klasör dışında taşıdıkları yaklaşık 490px tutar; kalandan her sohbet 46px ister.
   let boy = $state(0);
-  const klasorAdet = $derived(Math.max(2, Math.min(6, Math.floor((boy - 460) / 46))));
+  const klasorAdet = $derived(Math.max(2, Math.min(6, Math.floor((boy - 490) / 46))));
   const harf = $derived((oturum.ben?.kullaniciId ?? "#").replace(/^@/, "").charAt(0).toUpperCase() || "#");
   /** The list area is what the user looks at · Kullanıcının baktığı yer liste alanı */
   const acik = $derived(duzen.cekmece || (!gezinme.acikOdaId && !gezinme.odaAyar) || gezinme.sekme === "ben");
@@ -186,8 +186,9 @@
         title={t("profil.baslik")}
         onclick={() => ac("ben")}
       >
-        <span class="hap avatar-hap">
-          <Avatar {harf} boyut={26} mxc={oturum.profil?.avatarMxc ?? null} />
+        <span class="hap">
+          <span class="zemin-hap"></span>
+          <span class="yuz"><Avatar {harf} boyut={26} mxc={oturum.profil?.avatarMxc ?? null} /></span>
           {#if sifreleme.noktaVar}<span class="nokta" role="img" aria-label={t("guvenlik.baslik")}></span>{/if}
         </span>
         <span class="etiket">{t("profil.baslik")}</span>
@@ -266,7 +267,7 @@
   .oge {
     flex: none;
     width: 100%;
-    min-height: 46px;
+    min-height: 50px;
     padding: 0 2px;
     display: flex;
     flex-direction: column;
@@ -278,15 +279,15 @@
   .hap {
     position: relative;
     width: 56px;
-    height: 28px;
+    height: 32px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
   }
   .zemin-hap {
     position: absolute;
-    inset: 0 4px;
-    border-radius: 14px;
+    inset: 0;
+    border-radius: 16px;
     background: var(--ton);
     opacity: 0;
     transform: scaleX(.5);
@@ -294,9 +295,8 @@
   }
   .aktif .zemin-hap { opacity: 1; transform: scaleX(1); }
   @media (hover: hover) { .oge:not(.aktif):hover .zemin-hap { opacity: 1; transform: scaleX(1); background: var(--yuzey-3); } }
-  .simge { position: relative; display: inline-flex; }
+  .simge, .yuz { position: relative; display: inline-flex; }
   .aktif .simge { color: var(--ton-ustu); }
-  .avatar-hap { height: 28px; }
   .etiket {
     font-size: .6875rem;
     line-height: 1.2;
@@ -319,7 +319,7 @@
     box-sizing: content-box;
   }
 
-  .oge:focus-visible, .ara-dugme:focus-visible, .yeni-dugme:focus-visible { outline-offset: -2px; }
+  .ara-dugme:focus-visible, .yeni-dugme:focus-visible { outline-offset: -2px; }
 
   .bosluk { flex: 1; min-height: 4px; }
   .alt {
@@ -328,7 +328,7 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 2px;
+    gap: 4px;
   }
 
   .yeni-perde {

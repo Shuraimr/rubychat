@@ -58,8 +58,9 @@
       <span class="etiket">{t("ray.gorunum")}</span>
     </button>
     <button class="oge" class:aktif={gezinme.sekme === "ben" && gezinme.benAlt !== "gorunum"} aria-current={gezinme.sekme === "ben" ? "page" : undefined} aria-label={t("profil.baslik")} onclick={() => gezinme.sekmeSec("ben")}>
-      <span class="hap avatar-hap">
-        <Avatar {harf} boyut={32} mxc={oturum.profil?.avatarMxc ?? null} />
+      <span class="hap">
+        <span class="zemin-hap"></span>
+        <span class="yuz"><Avatar {harf} boyut={26} mxc={oturum.profil?.avatarMxc ?? null} /></span>
         {#if sifreleme.noktaVar}<span class="nokta" role="img" aria-label={t("guvenlik.baslik")}></span>{/if}
       </span>
       <span class="etiket">{t("profil.baslik")}</span>
@@ -82,7 +83,7 @@
   @media (hover: hover) { .oge:not(.aktif):hover .zemin-hap { opacity: 1; transform: scaleX(1); background: var(--yuzey-3); } }
   .simge { position: relative; display: inline-flex; }
   .aktif .simge { color: var(--ton-ustu); }
-  .avatar-hap { height: 40px; }
+  .yuz { position: relative; display: inline-flex; }
   .nokta { position: absolute; top: 2px; right: 10px; width: 8px; height: 8px; border-radius: 4px; background: var(--vurgu); border: 2px solid var(--yuzey-2); box-sizing: content-box; }
   /* The size of the strip's labels: the longest one ("Notifications") just fits. · Şeridin etiketleriyle aynı boy: en uzunu ("Notifications") tam sığar. */
   .etiket { font-size: .6875rem; line-height: 1.33; max-width: 100%; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

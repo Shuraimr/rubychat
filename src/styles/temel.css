@@ -176,6 +176,13 @@ a { color: var(--vurgu); }
 /* Dalga hedefleri ve basma geri bildirimi lib/dokunma.ts'te; bu kurallar dalgayı kırpar ve box-shadow'u canlandırmadan basma katmanını uygular. */
 [data-dalga] { position: relative; overflow: hidden; }
 [data-basili] { box-shadow: inset 0 0 0 999px color-mix(in srgb, var(--yazi) 8%, transparent); }
+/* Rail and dock items: pressing and the keyboard ring follow the pill around the icon, never the bare rectangle of the button.
+   Ray ve dock öğeleri: basma tonu ve klavye halkası simgenin çevresindeki hapı izler, düğmenin çıplak dikdörtgenini değil. */
+button[data-basili]:has(> .hap > .zemin-hap) { box-shadow: none; }
+button[data-basili]:has(> .hap > .zemin-hap) > .hap > .zemin-hap { opacity: 1; transform: none; box-shadow: inset 0 0 0 99px color-mix(in srgb, var(--yazi) 8%, transparent); }
+button[data-basili]:not(.aktif):has(> .hap > .zemin-hap) > .hap > .zemin-hap { background: var(--yuzey-3); }
+button:focus-visible:has(> .hap > .zemin-hap) { outline: none; }
+button:focus-visible:has(> .hap > .zemin-hap) > .hap { outline: 2px solid var(--vurgu); outline-offset: 0; border-radius: 16px; }
 /* Calm tonal skeleton placeholder (no gradient sweep or idle loop); shown only after a 400ms wait. */
 /* Sakin tonlu iskelet yer tutucu (gradyan taraması ya da boşta döngü yok); yalnızca 400ms beklemeden sonra gösterilir. */
 .parilti { background: var(--yuzey-2); }
@@ -320,6 +327,11 @@ button.ay-satir:not(:disabled):active, .ay-satir.dugme:not(:disabled):active { b
 .acilir-bolum { padding: .5rem .875rem .25rem; font-size: .75rem; font-weight: 600; line-height: 1.3; color: var(--yazi-2); }
 .acilir-ayrac { height: 1px; margin: .375rem .875rem; background: var(--kenar); }
 
-/* Keyboard shortcuts: the selected message · Klavye kısayolları: seçili mesaj */
-.zaman .satir[data-imlec]::after { content: ""; position: absolute; left: 0; top: 2px; bottom: 2px; width: 3px; border-radius: 2px; background: var(--vurgu); pointer-events: none; }
-.zaman .satir[data-imlec] { background: color-mix(in srgb, var(--vurgu) 12%, transparent); border-radius: 12px; }
+/* The selected message (keyboard) and the one just jumped to: the bubble takes the accent tone, in its own shape with its tail. No band
+   across the row, no line at the edge. What has no bubble (stickers) gets a ring.
+   Seçili mesaj (klavye) ve az önce varılan mesaj: balon, kendi biçimi ve kuyruğuyla vurgu tonunu alır. Satır boyunca bant, kenarda çizgi
+   yok. Balonu olmayan (çıkartma) halka alır. */
+.zaman .satir:is([data-imlec], [data-vardi="geldi"]) .balon { --balon-bg: var(--ton); }
+.zaman .satir.kendi:is([data-imlec], [data-vardi="geldi"]) .balon { --balon-bg: color-mix(in srgb, var(--vurgu) 34%, var(--giden-bg, var(--giden-dolgu))); }
+.zaman .satir:is([data-imlec], [data-vardi="geldi"]) .cikartma-kap { outline: 2px solid var(--vurgu); outline-offset: 4px; border-radius: 16px; }
+.zaman .satir[data-vardi="gidiyor"] :is(.balon, .balon::after) { transition: background-color var(--sure-ekran) var(--egri-cikis); }

@@ -1,10 +1,10 @@
 <!--
-  Compact Vim mode indicator (NORMAL / ARA / KOMUT), count prefix, pending leader ("g…") and the ":" mini command line.
+  The ":" mini command line, and a small pill for a count or pending key ("5g…") while no chat is open. In a chat the composer itself shows the
+  mode (YazmaAlani.svelte): a pill floating over the messages covered who had read them (user, 2026-12-23).
   Mounted by klavyeBaslat() into document.body so it works across the whole app without touching App.svelte or YazmaAlani.svelte.
-  Hides its passive pill whenever KisayolIpucu is visible (KisayolIpucu merges the mode badge into its strip), so nothing ever overlaps.
-  Küçük Vim kip göstergesi (NORMAL / ARA / KOMUT), sayı öneki, bekleyen tuş ("g…") ve ":" küçük komut satırı.
+  ":" küçük komut satırı ve açık sohbet yokken sayı ya da bekleyen tuş ("5g…") için küçük bir hap. Sohbette kipi yazma alanının kendisi
+  gösterir (YazmaAlani.svelte): mesajların üstünde yüzen hap, onları kimin gördüğünü örtüyordu (kullanıcı, 2026-12-23).
   App.svelte veya YazmaAlani.svelte'e dokunmadan uygulama genelinde çalışsın diye klavyeBaslat() tarafından document.body'ye bağlanır.
-  KisayolIpucu görünürken pasif hapı gizler (KisayolIpucu kip rozetini kendi şeridine alır); hiçbir şey üst üste binmez.
 -->
 <script lang="ts">
   import { tick } from "svelte";
@@ -40,22 +40,17 @@
     void tick().then(() => komutAlan?.focus());
   });
 
-  /** Show the passive mode pill when shortcuts are on, no modal/popover/command-bar/hint-strip is visible, and we are in NORMAL or ARA mode.
-   *  Kısayollar açıkken, pencere/açılır kart/komut satırı/ipucu şeridi görünmüyorken ve NORMAL veya ARA kipindeyken pasif kip hapını göster. */
+  /** Only for keys typed so far, and only where no composer can show them · Yalnızca o ana dek basılan tuşlar için ve yalnızca gösterecek yazma alanı yokken */
   const hapGorunur = $derived(
     !!oturum.ben &&
       tercihler.d.ctrlKisayol &&
       !klavye.komutAcik &&
-      !klavye.ipucuGorunur &&
+      !klavye.oda &&
       !klavye.palet &&
       !klavye.yardim &&
       !klavye.katmanAcik &&
-      (klavye.kip === "ara" ||
-        (klavye.kip === "normal" && (!!klavye.oda || !!klavye.sayac || !!klavye.bekleyen))),
-  );
-
-  const kipEtiket = $derived(
-    klavye.kip === "ara" ? t("klavye.kipAra") : klavye.kip === "komut" ? t("klavye.kipKomut") : t("klavye.kipNormal"),
+      klavye.kip === "normal" &&
+      (!!klavye.sayac || !!klavye.bekleyen),
   );
 
   function komutTus(e: KeyboardEvent) {
@@ -174,14 +169,8 @@
   </div>
 {:else if hapGorunur}
   <div class="kip-hap" aria-hidden="true" in:gir out:cik>
-    <span class="rozet-kip" class:ara={klavye.kip === "ara"}>{kipEtiket}</span>
-    {#if klavye.aramaAcik && klavye.aramaToplam > 0}
-      <span class="meta">{klavye.aramaSira}/{klavye.aramaToplam}</span>
-    {/if}
-    {#if klavye.sayac || klavye.bekleyen}
-      <span class="bekleyen">{klavye.sayac}{klavye.bekleyen ? `${klavye.bekleyen}…` : ""}</span>
-    {/if}
-    <span class="yardim-ipucu"><kbd>?</kbd></span>
+    <span class="rozet-kip">{t("klavye.kipNormal")}</span>
+    <span class="bekleyen">{klavye.sayac}{klavye.bekleyen ? `${klavye.bekleyen}…` : ""}</span>
   </div>
 {/if}
 
@@ -222,21 +211,11 @@
     font-weight: 700;
     letter-spacing: .04em;
   }
-  .rozet-kip.ara {
-    background: color-mix(in srgb, var(--bekliyor) 22%, var(--yuzey-2));
-    color: var(--bekliyor);
-  }
   .rozet-kip.komut {
     background: var(--vurgu);
     color: var(--vurgu-ustu);
   }
 
-  .meta {
-    font-family: var(--mono-tipi);
-    font-size: .75rem;
-    font-variant-numeric: tabular-nums;
-    color: var(--yazi-2);
-  }
   .bekleyen {
     padding: .125rem .375rem;
     border-radius: .375rem;
@@ -246,12 +225,6 @@
     font-size: .75rem;
     font-weight: 700;
   }
-  .yardim-ipucu {
-    display: inline-flex;
-    align-items: center;
-    opacity: .75;
-  }
-  .yardim-ipucu kbd,
   .esc-ipucu {
     padding: .125rem .3125rem;
     border-radius: .3125rem;
