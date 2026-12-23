@@ -25,7 +25,10 @@ export const enOda = {
   "hata.adres_dolu": "This address is taken, try another one.",
 
   "olustur.uzun": "Creating is taking a while. It will show up in your list once the server is done.",
-  "olustur.dizinYok": "Could not create it. Your server may not allow listing in Explore; turn that option off and try again.",
+  "olustur.dizinYok": "Your server doesn't allow rooms to be listed in Explore.",
+  "olustur.listelemeden": "Create without listing",
+  "olustur.adresDolu": "The address #{adres} belongs to someone else. Pick another one to create the room.",
+  "olustur.adresKullan": "Use #{adres}",
 
   "davet.tanidik": "People you talk to",
   "davet.secilenler": "Selected",
@@ -138,6 +141,8 @@ export const enOda = {
   "olay.gecmis.davet": "Newcomers see messages from their invitation on",
   "olay.gecmis.katilim": "Newcomers see messages from when they joined",
   "olay.gecmis.diger": "Who sees the history has changed",
+  "ayar.odaRenkleri": "Room colours",
+  "ayar.odaRenkleriAlt": "The room button at the top takes the colours of the room picture",
   "ayar.gelenGiden": "Show comings and goings",
   "ayar.gelenGidenAlt": "People joining, leaving and being invited show as a small line in the chat",
   "oda.kaydedilmemis": "Unsaved changes: {n}",

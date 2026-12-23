@@ -159,7 +159,7 @@
 </div>
 
 <style>
-  .ekran { position: fixed; inset: 0; z-index: 22; display: flex; flex-direction: column; background: var(--zemin); touch-action: pan-y; }
+  .ekran { position: fixed; inset: 0; z-index: 27; display: flex; flex-direction: column; background: var(--zemin); touch-action: pan-y; }
   .icerik { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px calc(16px + var(--pay-sag)) calc(24px + env(safe-area-inset-bottom)) calc(16px + var(--pay-sol)); display: grid; grid-template-columns: minmax(0, 40rem); justify-content: center; grid-auto-rows: max-content; align-content: start; gap: 20px; }
   section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
   h2 { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 0 4px; font-family: var(--yazi-tipi); font-size: .875rem; font-weight: 600; color: var(--vurgu); }

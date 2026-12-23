@@ -869,7 +869,7 @@ export function komutCalistir(ham: string) {
   const arg = bosluk < 0 ? "" : temiz.slice(bosluk + 1).trim();
 
   if (ad === "q" || ad === "quit" || ad === "kapat") {
-    if (gezinme.benAlt) gezinme.benAltKapat();
+    if (gezinme.benAlt) gezinme.genis ? gezinme.sekmeSec("sohbetler") : gezinme.benAltKapat();
     else if (gezinme.acikOdaId) gezinme.odaKapat();
     return;
   }

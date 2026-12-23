@@ -6,7 +6,7 @@
 -->
 <script lang="ts">
   import { onDestroy, untrack } from "svelte";
-  import { odaOlustur } from "../api/komutlar";
+  import { adresUygun, odaOlustur } from "../api/komutlar";
   import type { Hata, Katilim, YeniOda } from "../api/tipler";
   import { alanlar } from "../durum/alanlar.svelte";
   import { gezinme } from "../durum/gezinme.svelte";
@@ -86,6 +86,35 @@
     return hepsi;
   });
 
+  /** A free address close to the taken one, offered beside the button · Dolu adrese yakın boş bir adres; düğmenin yanında önerilir */
+  let oneri = $state<string | null>(null);
+  /** The server refused to list the room: it can still be created unlisted · Sunucu odayı listelemeyi reddetti: listelenmeden yine oluşturulabilir */
+  let dizinRed = $state(false);
+  const adresDolu = $derived(bulunabilir && adresDurum === "dolu");
+  $effect(() => {
+    oneri = null;
+    if (!adresDolu) return;
+    const taban = adresYap(untrack(() => adres)).replace(/-\d+$/, "");
+    let guncel = true;
+    void (async () => {
+      for (let n = 2; n <= SON_EK + 1; n++) {
+        const aday = `${taban}-${n}`;
+        try {
+          if (await zamanAsimli(adresUygun(aday), 10_000)) {
+            if (guncel) oneri = aday;
+            return;
+          }
+        } catch {
+          return;
+        }
+        if (!guncel) return;
+      }
+    })();
+    return () => {
+      guncel = false;
+    };
+  });
+
   /** The address made from the name is taken: "kedi-2", "kedi-3"… before asking the person to think of one · Addan türetilen adres dolu: kişiye düşündürmeden önce "kedi-2", "kedi-3"… */
   function dolunca(): boolean {
     if (adresElle !== null || ek >= SON_EK) return false;
@@ -100,6 +129,7 @@
     adHata = !temizAd ? t("dock.adBos") : temizAd.length > MAKS_AD ? t("ayarlar.hataAdUzun", { n: MAKS_AD }) : null;
     konuHata = temizKonu.length > MAKS_KONU ? t("ayarlar.hataKonuUzun", { n: MAKS_KONU }) : null;
     islemHatasi = null;
+    dizinRed = false;
     if (adHata || konuHata) {
       formEl?.querySelector<HTMLElement>(adHata ? "[data-ad]" : "[data-konu]")?.focus();
       return;
@@ -146,7 +176,10 @@
         formEl?.querySelector<HTMLElement>(".adres input")?.focus();
       } else if (h.mesaj === "zaman_asimi") islemHatasi = t("olustur.uzun");
       // Some servers let only their admins list rooms, and refuse the whole room for it. · Bazı sunucular odaları listelemeyi yalnız yöneticilerine açar ve bu yüzden odanın tamamını geri çevirir.
-      else if (h.tur === "yetki" && istek.dizinde) islemHatasi = t("olustur.dizinYok");
+      else if (h.tur === "yetki" && istek.dizinde) {
+        islemHatasi = t("olustur.dizinYok");
+        dizinRed = true;
+      }
       else islemHatasi = hataCoz(e).metin;
     } finally {
       mesgul = false;
@@ -224,8 +257,16 @@
 
 <!-- Beside the button, not at the end of a scrolled form where nobody would see it. · Kaydırılmış formun sonunda görülmeyeceği için düğmenin yanında. -->
 {#snippet eylem()}
-  {#if islemHatasi}
+  {#if adresDolu}
+    <p class="alan-hata" role="alert"><Ikon ad="uyari" boyut={16} /><span>{t("olustur.adresDolu", { adres: adresYap(adres) })}</span></p>
+    {#if oneri}
+      <button type="button" class="oneri" disabled={mesgul} onclick={() => { adresElle = oneri; }}>{t("olustur.adresKullan", { adres: oneri })}</button>
+    {/if}
+  {:else if islemHatasi}
     <p class="alan-hata" role="alert"><Ikon ad="uyari" boyut={16} /><span>{islemHatasi}</span></p>
+    {#if dizinRed}
+      <button type="button" class="oneri" disabled={mesgul} onclick={() => { dizinde = false; void calistir(); }}>{t("olustur.listelemeden")}</button>
+    {/if}
   {/if}
   <button type="button" class="buton birincil" disabled={mesgul} onclick={() => void calistir()}>
     {#if mesgul}<span class="yuklenme"></span>{t("alanYonet.olusturuluyor")}{:else}{t("dock.olustur")}{/if}
@@ -245,5 +286,6 @@
   .bolum { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .bolum > h3 { font-family: var(--yazi-tipi); font-size: .8125rem; font-weight: 500; color: var(--yazi-2); }
   .gomulu { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 12px 16px 16px; }
+  .oneri { min-height: 44px; padding: 8px 16px; border-radius: 24px; background: var(--ton); color: var(--ton-ustu); font-size: .9375rem; font-weight: 500; overflow-wrap: anywhere; }
   footer { flex: none; display: grid; gap: 8px; padding: 8px 16px 16px; border-top: 1px solid var(--kenar-ince); }
 </style>

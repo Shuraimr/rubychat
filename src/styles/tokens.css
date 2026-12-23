@@ -227,6 +227,8 @@
    <html> üzerindeki `data-panel-saydam` ile ayarlar: kapali = dolu, hafif (varsayılan) = %88, belirgin = %74. Bulanıklık yok (telefonda pahalı). */
 :root {
   --panel-oran: 88%;
+  /* The bar over the messages is more solid: words shining through made the room's name hard to read. · Mesajların üstündeki çubuk daha dolu: alttan görünen sözler oda adını okunmaz yapıyordu. */
+  --tepe-oran: 96%;
   --panel-zemin: color-mix(in srgb, var(--yuzey-2) var(--panel-oran), transparent);
   --panel-zemin-3: color-mix(in srgb, var(--yuzey-3) var(--panel-oran), transparent);
   /* Cards that open over the messages and are READ (menus, emoji picker, forms beside their button) are solid: even 3 % of the text
@@ -239,5 +241,5 @@
   --kart-zemin: color-mix(in srgb, var(--yuzey-1) var(--menu-oran), transparent);
   --menu-zemin: color-mix(in srgb, var(--yuzey-ust) var(--menu-oran), transparent);
 }
-:root[data-panel-saydam="kapali"] { --panel-oran: 100%; }
-:root[data-panel-saydam="belirgin"] { --panel-oran: 74%; --menu-oran: 92%; }
+:root[data-panel-saydam="kapali"] { --panel-oran: 100%; --tepe-oran: 100%; }
+:root[data-panel-saydam="belirgin"] { --panel-oran: 74%; --tepe-oran: 86%; --menu-oran: 92%; }

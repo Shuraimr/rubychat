@@ -8,7 +8,7 @@ class Kabuk {
   aramaOdakta = $state(false);
 
   /** Set by the phone search layer; the dock calls it inside the tap · Telefon arama katmanı doldurur; dock dokunuşun içinde çağırır */
-  aramaAc: (() => void) | null = null;
+  aramaAc: ((metin?: string) => void) | null = null;
   /** Fractional main-page position (0 = Sohbetler, 1 = Alanlar, 2 = Profil), follows the finger · Kesirli ana sayfa konumu, parmağı izler */
   ilerleme = $state(0);
 

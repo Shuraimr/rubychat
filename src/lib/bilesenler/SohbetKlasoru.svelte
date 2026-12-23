@@ -34,7 +34,8 @@
     duzen.cekmeceKapat();
     // Leave Explore when picking a recent chat so the room column shows it right away.
     // Son odalardan birini seçince Keşfet'ten çık; oda sütunu hemen odayı göstersin.
-    gezinme.odaAc(id, gezinme.sekme !== "kesfet");
+    // The settings cover the room's half, so choosing a room leaves them too. · Ayarlar oda yarısını örter; oda seçmek onlardan da çıkarır.
+    gezinme.odaAc(id, gezinme.sekme !== "kesfet" && gezinme.sekme !== "ben");
   }
 
   // The buttons below slide to their new places instead of jumping. Only `transform` moves: the page is laid out once.

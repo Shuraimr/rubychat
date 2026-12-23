@@ -16,6 +16,8 @@ export interface TercihDeger {
   enterGonder: boolean;
   /** Lines for people coming and going inside the chat (odaOlaylari.ts) · Sohbetin içinde gelen giden satırları (odaOlaylari.ts) */
   gelenGiden: boolean;
+  /** The colours of the room's picture on its button in the chat header (OdaRengi.svelte) · Sohbetin üst çubuğundaki oda butonunda oda resminin renkleri (OdaRengi.svelte) */
+  odaRenkleri: boolean;
   baglantiOnizleme: OnizlemeKipi;
   sifreliOnizle: boolean;
   resimKalitesi: ResimKalitesi;
@@ -64,7 +66,7 @@ export interface TercihDeger {
 }
 
 const VARSAYILAN: TercihDeger = {
-  titresim: true, saat24: true, enterGonder: true, gelenGiden: true, baglantiOnizleme: "hepsi", sifreliOnizle: false, resimKalitesi: "standart",
+  titresim: true, saat24: true, enterGonder: true, gelenGiden: true, odaRenkleri: true, baglantiOnizleme: "hepsi", sifreliOnizle: false, resimKalitesi: "standart",
   bildirimAcik: true, bildirimOnizleme: true, bildirimTitresim: true, arkaPlan: true, acilistaBaslat: false,
   klipyAnahtar: "", kompakt: "otomatik", listeGizli: false, sohbetKlasoru: true, kisilerPaneli: false, ctrlKisayol: false, kisayolIpucuAcik: false,
   guncellemeOtomatik: true, guncellemeBeta: false, guncellemeAtlanan: null,
@@ -78,7 +80,7 @@ function oku(): TercihDeger {
   try {
     const ham = localStorage.getItem(ANAHTAR);
     const h = JSON.parse(ham ?? "{}") as Record<string, unknown>;
-    for (const k of ["titresim", "saat24", "enterGonder", "gelenGiden", "sifreliOnizle", "bildirimAcik", "bildirimOnizleme", "bildirimTitresim", "arkaPlan", "acilistaBaslat", "listeGizli", "sohbetKlasoru", "kisilerPaneli", "ctrlKisayol", "kisayolIpucuAcik", "guncellemeOtomatik", "guncellemeBeta", "raporGosterildi", "rubychatKartiKapali", "gizlilikUstveriSil", "gizlilikDosyaAdiGizle", "gizlilikGizliOkundu", "gizlilikYaziyorKapat", "gizlilikCevrimiciGizle"] as const) {
+    for (const k of ["titresim", "saat24", "enterGonder", "gelenGiden", "odaRenkleri", "sifreliOnizle", "bildirimAcik", "bildirimOnizleme", "bildirimTitresim", "arkaPlan", "acilistaBaslat", "listeGizli", "sohbetKlasoru", "kisilerPaneli", "ctrlKisayol", "kisayolIpucuAcik", "guncellemeOtomatik", "guncellemeBeta", "raporGosterildi", "rubychatKartiKapali", "gizlilikUstveriSil", "gizlilikDosyaAdiGizle", "gizlilikGizliOkundu", "gizlilikYaziyorKapat", "gizlilikCevrimiciGizle"] as const) {
       if (typeof h[k] === "boolean") g[k] = h[k] as boolean;
     }
     if (typeof h.turGoruldu === "boolean") {

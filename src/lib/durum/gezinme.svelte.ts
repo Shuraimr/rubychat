@@ -250,6 +250,9 @@ class Gezinme {
   }
 
   sekmeSec(s: Sekme) {
+    // Side by side the right half always shows a settings page, so opening the settings opens the first one.
+    // Yan yana düzende sağ yarı hep bir ayar sayfası gösterir; ayarları açmak ilk sayfayı açar.
+    if (this.genis && s === "ben") return this.benAltAc("profil");
     this.#gecmisle(() => {
       // Phones have no Explore tab: keep it on Spaces if requested. · Telefonda Keşfet sekmesi yok: istenirse Alanlar'da tut.
       const hedef: Sekme = !this.genis && s === "kesfet" ? "alanlar" : s;
@@ -357,12 +360,15 @@ class Gezinme {
 
   benAltAc(ad: BenAlt) {
     this.#gecmisle(() => {
+      this.odaAyarKapat();
       this.#sekmeyeGec("ben");
       if (this.#benAltKatmani) this.katmanBirak(this.#benAltKatmani);
       this.benAlt = ad;
       this.#benAltKatmani = this.katmanAc(() => {
         this.#benAltKatmani = 0;
         this.benAlt = null;
+        // Side by side there is no list-only step: back / Escape leaves the settings. · Yan yana düzende yalnız liste adımı yok: geri / Escape ayarlardan çıkar.
+        if (this.genis) this.sekme = "sohbetler";
       });
     });
   }

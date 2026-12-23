@@ -12,7 +12,7 @@ use matrix_sdk::{
         api::client::media::get_content_thumbnail::v3::Method, events::room::MediaSource, OwnedMxcUri,
     },
 };
-use tauri::{http::{Request, Response}, AppHandle, Manager};
+use tauri::{http::{HeaderValue, Request, Response}, AppHandle, Manager};
 use std::sync::{Arc, Mutex};
 
 use crate::durum::AppState;
@@ -215,6 +215,10 @@ pub fn temizle() {
     *SON_DOSYA.lock().unwrap_or_else(|e| e.into_inner()) = None;
 }
 
+fn kendi_kokenimiz(k: &str) -> bool {
+    matches!(k, "tauri://localhost" | "http://tauri.localhost" | "https://tauri.localhost")
+}
+
 pub async fn sun(app: &AppHandle, istek: Request<Vec<u8>>) -> Response<Vec<u8>> {
     let parcalar: Vec<&str> = istek.uri().path().trim_matches('/').split('/').collect();
     if let ["m", id] = parcalar[..] {
@@ -242,8 +246,20 @@ pub async fn sun(app: &AppHandle, istek: Request<Vec<u8>>) -> Response<Vec<u8>> 
         source: MediaSource::Plain(OwnedMxcUri::from(format!("mxc://{sunucu}/{medya_id}"))),
         format: MediaFormat::Thumbnail(MediaThumbnailSettings::with_method(if olcekle { Method::Scale } else { Method::Crop }, boyut.into(), boyut.into())),
     };
+    // The room backdrop reads the thumbnail's colours from a canvas, which needs this permission. It goes to our own page only: the call
+    // screen and video players are other origins and must not read pictures.
+    // Oda zemini küçük resmin renklerini tuvalden okur; bunun için bu izin gerekir. Yalnızca kendi sayfamıza verilir: arama ekranı ve
+    // video oynatıcılar başka kökendir, resimleri okuyamamalı.
+    let koken = istek.headers().get("origin").filter(|k| k.to_str().is_ok_and(kendi_kokenimiz)).cloned();
     match client.media().get_media_content(&params, true).await {
-        Ok(bayt) => yanit(200, tur_bul(&bayt), bayt),
+        Ok(bayt) => {
+            let mut y = yanit(200, tur_bul(&bayt), bayt);
+            y.headers_mut().insert("Vary", HeaderValue::from_static("Origin"));
+            if let Some(k) = koken {
+                y.headers_mut().insert("Access-Control-Allow-Origin", k);
+            }
+            y
+        }
         Err(_) => yanit(404, "text/plain", vec![]),
     }
 }

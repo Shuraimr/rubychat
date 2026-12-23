@@ -20,6 +20,7 @@ import { vurgula } from "../arama-mesaj/vurgula";
 import { hareketVar, sureMs } from "../hareket";
 import { masaustuUygulama } from "../pano";
 import { Gunler } from "./gunler";
+import { gezinme } from "./gezinme.svelte";
 import { odalar } from "./odalar.svelte";
 import { zaman } from "./zaman.svelte";
 import { ayniMi, dilim, sonuncu } from "./zamanListe";
@@ -45,7 +46,8 @@ export const gercekMi = (o: ZamanOgesi) => GERCEK.has(o.tur);
 
 /** Is the person looking at the app? On the desktop a window behind others is still "visible": the focus decides (as in bildirim.rs).
  *  Kişi uygulamaya bakıyor mu? Masaüstünde arkadaki pencere de "görünür"dür: odak belirler (bildirim.rs'teki gibi). */
-const bakiliyor = () => !document.hidden && (!masaustuUygulama || document.hasFocus());
+// Settings cover the room in a wide window: what arrives meanwhile has not been seen. · Geniş pencerede ayarlar odayı örter: o sırada gelen görülmüş sayılmaz.
+const bakiliyor = () => !(gezinme.genis && gezinme.sekme === "ben") && !document.hidden && (!masaustuUygulama || document.hasFocus());
 
 const sikistir = (n: number, en: number, ust: number) => Math.min(ust, Math.max(en, n));
 
@@ -173,6 +175,10 @@ export class Cizelge {
       }
       const z = setTimeout(() => (this.#boslukla = true), 700);
       return () => clearTimeout(z);
+    });
+    // Back from the settings that covered the room · Odayı örten ayarlardan dönüldü
+    $effect(() => {
+      if (gezinme.sekme !== "ben") untrack(() => this.#okunduPlanla());
     });
     $effect(() => {
       const kutu = this.kutu;

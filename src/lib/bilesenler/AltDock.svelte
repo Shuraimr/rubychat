@@ -17,7 +17,7 @@
   import { hareketVar } from "../hareket";
   import { ec } from "../arama-ec/ec.svelte";
   import EcCubuk from "../arama-ec/EcCubuk.svelte";
-  import { titret, uzunBasma } from "../dokunma";
+  import { titret } from "../dokunma";
   import { arama } from "../durum/arama.svelte";
   import { gezinme, type Sekme } from "../durum/gezinme.svelte";
   import { hizli, hizliGecis } from "../durum/hizliGecis.svelte";
@@ -28,7 +28,6 @@
   import { t } from "../i18n";
   import AramaCubugu from "./AramaCubugu.svelte";
   import Avatar from "./Avatar.svelte";
-  import BaglamMenusu, { type MenuEylemi } from "./BaglamMenusu.svelte";
   import Ikon from "./Ikon.svelte";
   import YeniMenusu, { type YeniSayfa } from "./YeniMenusu.svelte";
   import YeniSayfalar from "./YeniSayfalar.svelte";
@@ -171,19 +170,6 @@
       },
     };
   }
-
-  // ---- Long press · Uzun basma ----
-  let menu = $state<{ x: number; y: number; eylemler: MenuEylemi[] } | null>(null);
-  function profilHizli(x: number, y: number) {
-    menu = {
-      x, y,
-      eylemler: [
-        { ikon: "palet", etiket: t("gorunum.baslik"), calistir: () => gezinme.benAltAc("gorunum") },
-        { ikon: "kalkan", etiket: t("guvenlik.baslik"), calistir: () => gezinme.benAltAc("guvenlik") },
-        { ikon: "zil", etiket: t("ayar.bildirimler"), calistir: () => gezinme.benAltAc("bildirimler") },
-      ],
-    };
-  }
 </script>
 
 <button class="perde" class:acik={yeniAcik} inert={!yeniAcik} aria-label={t("dock.yeniKapat")} data-bas="yok" onclick={yeniKapat}></button>
@@ -214,7 +200,7 @@
         <span class="simge"><Ikon ad="ara" boyut={24} /></span>
       </button>
 
-      <button class="oge" class:aktif={yakin === "ben"} aria-current={gezinme.sekme === "ben" ? "page" : undefined} aria-label={t("profil.baslik")} data-bas="yok" onclick={() => dokun("ben")} use:uzunBasma={{ ac: profilHizli }}>
+      <button class="oge" class:aktif={yakin === "ben"} aria-current={gezinme.sekme === "ben" ? "page" : undefined} aria-label={t("profil.baslik")} data-bas="yok" onclick={() => dokun("ben")} use:hizliGecis={"profil"}>
         <span class="simge"><span class="yuz"><Avatar {harf} boyut={26} mxc={oturum.profil?.avatarMxc ?? null} yaricap={10} /></span>
           {#if sifreleme.noktaVar}<span class="nokta" role="img" aria-label={t("guvenlik.baslik")}></span>{/if}
         </span>
@@ -223,7 +209,6 @@
   </div>
 </div>
 
-{#if menu}<BaglamMenusu x={menu.x} y={menu.y} eylemler={menu.eylemler} onkapat={() => (menu = null)} />{/if}
 <YeniSayfalar {sayfa} onkapat={() => (sayfa = null)} />
 
 <style>

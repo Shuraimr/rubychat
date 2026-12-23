@@ -21,6 +21,15 @@ export function sonAramaEkle(s: string): string[] {
   }
   return yeni;
 }
+export function sonAramaSil(s: string): string[] {
+  const yeni = sonAramalariOku().filter((x) => x !== s);
+  try {
+    localStorage.setItem(ANAHTAR, JSON.stringify(yeni));
+  } catch {
+    /* not persisted · saklanamadı */
+  }
+  return yeni;
+}
 export function sonAramalariTemizle(): string[] {
   try {
     localStorage.removeItem(ANAHTAR);

@@ -75,7 +75,10 @@
   import { Cizelge, gercekMi } from "../durum/cizelge.svelte";
   import { t, type Anahtar } from "../i18n";
   import { gunEtiketi } from "../zaman-bicim";
+  import { tercihler } from "../durum/tercihler.svelte";
+  import OdaRengi from "../bilesenler/OdaRengi.svelte";
   import SohbetZemini from "../bilesenler/SohbetZemini.svelte";
+  import { harfRenkleri, resimRenkleri, type RenkCifti } from "../odaRenk";
 
   let { odaId }: { odaId: string } = $props();
 
@@ -217,6 +220,23 @@
   let aktifOlay = $state<string | null>(null);
   let aramaSorgu = $state("");
   const gorunum = $derived(sohbetGorunumu.al(odaId));
+  // Colours of the room's picture, for the room's own button in the header only; the messages keep a plain ground.
+  // Oda resminin renkleri, yalnızca üst çubuktaki oda butonu için; mesajların zemini sade kalır.
+  let resimdenRenk = $state<{ mxc: string; renk: RenkCifti | null } | null>(null);
+  const renkMxc = $derived(tercihler.d.odaRenkleri ? (bilgi?.avatarMxc ?? null) : null);
+  $effect(() => {
+    const mxc = renkMxc;
+    if (!mxc) return;
+    let gecerli = true;
+    void resimRenkleri(mxc).then((renk) => gecerli && (resimdenRenk = { mxc, renk }));
+    return () => (gecerli = false);
+  });
+  const odaRenkleri = $derived.by<RenkCifti | null>(() => {
+    if (!bilgi || !tercihler.d.odaRenkleri) return null;
+    if (!renkMxc) return harfRenkleri(bilgi.karsiKullanici ?? bilgi.id);
+    // Until the picture is read nothing is shown, so the colour never jumps. · Resim okunana dek bir şey gösterilmez; renk hiç zıplamaz.
+    return resimdenRenk?.mxc === renkMxc ? resimdenRenk.renk : null;
+  });
 
   // ---- Context menu: only actions that really work · Bağlam menüsü: yalnızca gerçekten çalışan eylemler ----
   let menu = $state<{ x: number; y: number; oge: ZamanOgesi } | null>(null);
@@ -543,7 +563,7 @@
   }
 </script>
 
-<div class="oda" data-oda-zemin={gorunum.zemin} class:itildi={bilgiAcik || uyelerAcik} style="{gorunumStili(gorunum)};--tepe-yer:{cizelge.tepe}px;--yazma-yer:{aramaAcik ? 0 : cizelge.alt}px">
+<div class="oda" data-oda-zemin={gorunum.zemin} class:itildi={bilgiAcik || uyelerAcik} style="{gorunumStili(gorunum)}--tepe-yer:{cizelge.tepe}px;--yazma-yer:{aramaAcik ? 0 : cizelge.alt}px">
 <svelte:boundary onerror={(e) => console.error("oda çizimi başarısız", e)}>
   <div class="oda-govde">
   <!-- Floating header: wide screens = single two-storey polished card (C); phone = three separated capsules over messages (B). -->
@@ -564,6 +584,7 @@
           <!-- Tap = room info, long press = customize sheet (both tactile) · Dokun = oda bilgisi, uzun bas = özelleştir sayfası (ikisi de dokunsal) -->
           {#if bilgi}
             <button class="kimlik" aria-label={t("oda.bilgiAc")} onclick={() => (bilgiAcik = true)} use:uzunBasma={{ ac: () => (ozellestirAcik = true) }}>
+              {#if odaRenkleri}<OdaRengi renkler={odaRenkleri} />{/if}
               <Avatar harf={bilgi.avatarHarf} mxc={bilgi.avatarMxc} boyut={40} anahtar={bilgi.karsiKullanici ?? bilgi.id} />
               <span class="adlar">
                 <span class="ad-satir"><span class="ad">{bilgi.ad}</span>{#if bilgi.sifreli}<span class="kilit" role="img" aria-label={t("oda.sifreli")}><Ikon ad="kilit" boyut={14} /></span>{/if}</span>
@@ -621,6 +642,7 @@
         {#if bilgi}
           {#if dmMi}
             <button class="kapsul kapsul-kimlik" aria-label={t("oda.bilgiAc")} onclick={() => (bilgiAcik = true)} use:uzunBasma={{ ac: () => (ozellestirAcik = true) }}>
+              {#if odaRenkleri}<OdaRengi renkler={odaRenkleri} />{/if}
               <Avatar harf={bilgi.avatarHarf} mxc={bilgi.avatarMxc} boyut={32} anahtar={bilgi.karsiKullanici ?? bilgi.id} />
               <span class="adlar">
                 <span class="ad-satir"><span class="ad">{bilgi.ad}</span>{#if bilgi.sifreli}<span class="kilit" role="img" aria-label={t("oda.sifreli")}><Ikon ad="kilit" boyut={13} /></span>{/if}</span>
@@ -632,26 +654,23 @@
                  Grup oda kapsülü: solda oda kimliği, sağda en çok 3 küçük avatar + sayı gösteren üyeler düğmesi. -->
             <div class="kapsul kapsul-oda">
               <button type="button" class="kapsul-kimlik-ic" aria-label={t("oda.bilgiAc")} onclick={() => (bilgiAcik = true)} use:uzunBasma={{ ac: () => (ozellestirAcik = true) }}>
+                {#if odaRenkleri}<OdaRengi renkler={odaRenkleri} />{/if}
                 <Avatar harf={bilgi.avatarHarf} mxc={bilgi.avatarMxc} boyut={32} anahtar={bilgi.karsiKullanici ?? bilgi.id} />
                 <span class="adlar">
                   <span class="ad-satir"><span class="ad">{bilgi.ad}</span>{#if bilgi.sifreli}<span class="kilit" role="img" aria-label={t("oda.sifreli")}><Ikon ad="kilit" boyut={13} /></span>{/if}</span>
                   {#if zaman.yazanlar.length > 0}
                     <span class="alt"><span class="alt-yaziyor" role="status">{yazanMetni}</span></span>
-                  {:else if cevrimiciSayi > 0}
-                    <span class="alt"><span class="cevrimici"><i class="cevrimici-nokta" aria-hidden="true"></i>{t("baslik.cevrimici", { n: cevrimiciSayi })}</span></span>
+                  {:else}
+                    {@render altSatir()}
                   {/if}
                 </span>
               </button>
-              <span class="kapsul-ayrac" aria-hidden="true"></span>
-              <button
-                type="button"
-                class="kapsul-uyeler"
-                aria-label={t("oda.uyelerAc", { n: bilgi.uyeSayisi })}
-                onclick={() => (uyelerAcik = true)}
-              >
-                {@render yuzler(18)}
-                <span class="kapsul-uye-sayi">{bilgi.uyeSayisi}</span>
-              </button>
+              <!-- Alone in the room a lone figure with "1" said nothing; inviting is what is left to do. · Odada tek başınayken "1" yazan tek figür bir şey söylemiyordu; yapılacak iş davettir. -->
+              {#if bilgi.uyeSayisi > 1}
+                <button type="button" class="kapsul-uyeler" aria-label={t("oda.uyelerAc", { n: bilgi.uyeSayisi })} onclick={() => (uyelerAcik = true)}>{@render yuzler(24)}</button>
+              {:else if zaman.davetEdebilir}
+                <button type="button" class="kapsul-uyeler" aria-label={t("uyeler.davetEt")} onclick={() => (davetAcik = true)}><Ikon ad="kisiEkle" boyut={20} /></button>
+              {/if}
             </div>
           {/if}
         {:else}
@@ -934,7 +953,7 @@
      translucent `--panel-zemin` so messages scroll smoothly underneath. Phone keeps its three separated floating capsules. */
   /* Masaüstü / tablet başlığı: üst kenara yapışık düz çubuk (kenar boşluğu, yuvarlatma, gölge yok), altta 1px ince çizgi,
      mesajlar altından aksın diye `--panel-zemin`. Telefon üç ayrık yüzen kapsülünü korur. */
-  .tepe { position: absolute; z-index: 3; top: 0; left: 0; right: 0; padding: 0; pointer-events: none; }
+  .tepe { --panel-zemin: color-mix(in srgb, var(--yuzey-2) var(--tepe-oran), transparent); position: absolute; z-index: 3; top: 0; left: 0; right: 0; padding: 0; pointer-events: none; }
   .tepe.telefon { padding: calc(8px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 0 calc(12px + env(safe-area-inset-left)); }
   .kart {
     pointer-events: auto;
@@ -950,6 +969,8 @@
   .kart :global(.serit) { border-bottom: 0; border-top: 1px solid var(--kenar-ince); }
   .ust { min-height: 60px; display: flex; align-items: center; gap: 4px; padding: 6px 12px 6px 10px; }
   .geri { position: relative; }
+  /* The room's colours are drawn inside this button only: it is their stacking context and it clips them. · Oda renkleri yalnızca bu butonun içine çizilir: yığın bağlamı odur ve taşanı o kırpar. */
+  .kimlik, .kapsul-kimlik, .kapsul-kimlik-ic { position: relative; isolation: isolate; overflow: hidden; }
   .kimlik { flex: 1; min-width: 0; min-height: 44px; padding: 4px 10px 4px 6px; display: flex; align-items: center; gap: .625rem; text-align: left; border-radius: 14px; transition: background-color var(--sure-hizli) var(--egri-cikis); }
   @media (hover: hover) {
     .kimlik:hover { background: color-mix(in srgb, var(--yazi) 7%, transparent); }
@@ -1011,10 +1032,10 @@
     background: var(--panel-zemin);
     border: 1px solid var(--kenar-ince);
     border-radius: 24px;
-    height: 46px;
-    min-height: 46px;
+    height: 48px;
+    min-height: 48px;
   }
-  .kapsul.geri { width: 46px; min-width: 46px; }
+  .kapsul.geri { width: 48px; min-width: 48px; }
   .kapsul.geri { position: relative; }
   .geri-nokta { position: absolute; top: 9px; right: 8px; width: 10px; height: 10px; border-radius: 50%; background: var(--vurgu); box-shadow: 0 0 0 2px var(--yuzey-2); }
   /* The room capsule takes all the room between back and the call (design 10): a short name no longer leaves a hole on the right,
@@ -1056,7 +1077,6 @@
     transition: background-color var(--sure-hizli) var(--egri-cikis);
   }
   .kapsul-kimlik-ic:active { background: var(--panel-zemin-3); }
-  .kapsul-ayrac { flex: none; width: 1px; height: 22px; background: var(--kenar-ince); }
   /* When the name does not fit, faces give way first (down to one), then the name shortens: the name is what tells the rooms apart.
      Faces that do not fit wrap onto a second line that is cut off.
      Ad sığmazsa önce yüzler yer açar (bire kadar), sonra ad kısalır: odaları ayıran şey addır. Sığmayan yüzler kesilen ikinci satıra iner. */
@@ -1077,16 +1097,15 @@
     transition: background-color var(--sure-hizli) var(--egri-cikis);
   }
   .kapsul-uyeler:active { background: var(--panel-zemin-3); --yuz-kenar: var(--yuzey-3); }
-  .kapsul-uyeler .yuz-yigini { flex: 0 1 auto; flex-wrap: wrap; justify-content: flex-end; height: 21px; overflow: hidden; }
-  .kapsul-uyeler .yuz-oge { border-radius: 6px; border-width: 1.5px; }
+  .kapsul-uyeler .yuz-yigini { flex: 0 1 auto; flex-wrap: wrap; justify-content: flex-end; height: 27px; overflow: hidden; }
+  .kapsul-uyeler .yuz-oge { border-radius: 8px; border-width: 1.5px; }
   .kapsul-uyeler .yuz-oge + .yuz-oge { margin-left: -6px; }
   .kapsul-uyeler :global(.avatar) {
-    width: min(1.125rem, 18px) !important;
-    height: min(1.125rem, 18px) !important;
-    border-radius: 5px !important;
-    font-size: 9px !important;
+    width: 24px !important;
+    height: 24px !important;
+    border-radius: 7px !important;
+    font-size: 11px !important;
   }
-  .kapsul-uye-sayi { font-size: min(.8125rem, 14px); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
   @media (max-width: 360px) {
     .tepe.telefon { padding-left: calc(8px + env(safe-area-inset-left)); padding-right: calc(8px + env(safe-area-inset-right)); }
     .kapsuller { gap: 6px; }

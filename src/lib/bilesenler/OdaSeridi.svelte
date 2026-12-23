@@ -26,7 +26,7 @@
   const klasorAdet = $derived(Math.max(2, Math.min(6, Math.floor((boy - 460) / 46))));
   const harf = $derived((oturum.ben?.kullaniciId ?? "#").replace(/^@/, "").charAt(0).toUpperCase() || "#");
   /** The list area is what the user looks at · Kullanıcının baktığı yer liste alanı */
-  const acik = $derived(duzen.cekmece || (!gezinme.acikOdaId && !gezinme.odaAyar));
+  const acik = $derived(duzen.cekmece || (!gezinme.acikOdaId && !gezinme.odaAyar) || gezinme.sekme === "ben");
 
   let seritEl: HTMLElement | undefined = $state();
   let yeniDugme: HTMLButtonElement | undefined = $state();
@@ -75,14 +75,7 @@
   }
 
   function gorunumAc() {
-    // Tapping Appearance again while it is open in the drawer closes the drawer.
-    // Çekmecede Görünüm zaten açıkken tekrar basmak çekmeceyi kapatır.
-    if (duzen.cekmece && gezinme.benAlt === "gorunum") {
-      duzen.cekmeceKapat();
-      return;
-    }
     gezinme.benAltAc("gorunum");
-    duzen.cekmeceAc();
   }
 </script>
 
@@ -215,7 +208,7 @@
 <style>
   .serit {
     position: relative;
-    z-index: 6;
+    z-index: 25;
     width: var(--serit-en, 76px);
     flex: none;
     min-height: 0;
@@ -341,7 +334,7 @@
   .yeni-perde {
     position: fixed;
     inset: 0;
-    z-index: 6;
+    z-index: 25;
     background: transparent;
   }
   .yeni-menu-kap {
@@ -349,7 +342,7 @@
     left: 0;
     width: var(--serit-en, 76px);
     height: 0;
-    z-index: 7;
+    z-index: 26;
     pointer-events: none;
   }
 </style>

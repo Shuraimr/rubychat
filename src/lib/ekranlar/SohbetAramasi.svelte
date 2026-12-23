@@ -21,7 +21,7 @@
   import { gezinme } from "../durum/gezinme.svelte";
   import { kabuk } from "../durum/kabuk.svelte";
   import { odalar } from "../durum/odalar.svelte";
-  import { sonAramaEkle, sonAramalariOku, sonAramalariTemizle, sorguAyir } from "../durum/sonAramalar";
+  import { sonAramaEkle, sonAramalariOku, sonAramaSil, sonAramalariTemizle, sorguAyir } from "../durum/sonAramalar";
   import { t, type Anahtar } from "../i18n";
 
   let { dock = false, onsec }: { dock?: boolean; onsec?: (sayfa: YeniSayfa) => void } = $props();
@@ -141,8 +141,9 @@
   /** The dock's "Ara": open and focus in the same tap (Android shows the keyboard only then). · Dock'taki "Ara": aynı dokunuşta aç ve odakla (Android klavyeyi yalnızca o zaman gösterir). */
   $effect(() => {
     if (!dock) return;
-    kabuk.aramaAc = () => {
+    kabuk.aramaAc = (metin) => {
       flushSync(aramaAc);
+      if (metin) ham = metin;
       alan?.focus();
     };
     return () => (kabuk.aramaAc = null);
@@ -196,7 +197,10 @@
           <div class="bolum-baslik"><span>{t("sohbetler.sonAramalar")}</span><button onclick={() => (sonlar = sonAramalariTemizle())}>{t("sohbetler.sonAramaTemizle")}</button></div>
           <div class="ay-kart kenarli">
             {#each sonlar as s (s)}
-              <button class="son" data-dalga onclick={() => sonSec(s)}><Ikon ad="saat" boyut={20} /><span>{s}</span></button>
+              <div class="son-satir">
+                <button class="son" data-dalga onclick={() => sonSec(s)}><Ikon ad="saat" boyut={20} /><span>{s}</span></button>
+                <button class="simge-dugme" aria-label={t("sohbetler.sonAramaSil", { s })} onclick={() => (sonlar = sonAramaSil(s))}><Ikon ad="kapat" boyut={18} /></button>
+              </div>
             {/each}
           </div>
         {:else}
@@ -281,7 +285,9 @@
   .k-ad { max-width: 100%; font-size: .75rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .kenarli { margin: 0 .75rem; }
   .ipucu { padding: .75rem 1rem; font-size: .875rem; line-height: 1.5; color: var(--yazi-2); }
-  .son { position: relative; overflow: hidden; width: 100%; min-height: 3.5rem; padding: 0 1rem; display: flex; align-items: center; gap: 1rem; text-align: left; color: var(--yazi); }
+  .son-satir { display: flex; align-items: center; padding-right: .375rem; }
+  .son-satir .simge-dugme { flex: none; color: var(--yazi-2); }
+  .son { position: relative; overflow: hidden; flex: 1; min-width: 0; min-height: 3.5rem; padding: 0 1rem; display: flex; align-items: center; gap: 1rem; text-align: left; color: var(--yazi); }
   .son span { min-width: 0; overflow-wrap: anywhere; }
   .son :global(svg) { color: var(--yazi-2); }
 

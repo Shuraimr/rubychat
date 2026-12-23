@@ -129,7 +129,7 @@
 
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 <div class="perde" class:saydam={acilirMi} bind:this={perdeEl} style:visibility={gizli ? "hidden" : undefined} onclick={kapat} in:perdeGiris|global out:perdeCikis|global></div>
-<div class="kap" class:dialog={gezinme.genis && !acilirMi}>
+<div data-ust-katman class="kap" class:dialog={gezinme.genis && !acilirMi}>
   <div
     class="sayfa"
     class:acilir-kart={acilirMi}
