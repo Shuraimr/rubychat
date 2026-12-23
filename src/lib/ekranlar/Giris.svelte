@@ -96,11 +96,14 @@
       <button class="buton metin" type="button" onclick={() => (oturum.hata = null)}>{t("giris.geriDon")}</button>
     </section>
   {:else}
-    <form class="kart" onsubmit={gonder}>
-      <div class="maskot-yer"><Maskot poz={kimlikHatasi ? "hata" : "selam"} boyut={180} hale /></div>
-      <h1>{t("giris.hosgeldin")}</h1>
-      <p class="alt">{t("giris.hosgeldinAlt")}</p>
+    <form class="kart karsilama" onsubmit={gonder}>
+      <div class="sira">
+        <div class="maskot-yer"><Maskot poz={kimlikHatasi ? "hata" : "selam"} boyut={160} hale /></div>
+        <h1>{t("giris.hosgeldin")}</h1>
+        <p class="alt">{t("giris.hosgeldinAlt")}</p>
+      </div>
 
+      <div class="sira">
       <label class="yuzen" class:hatali={!!alanHatasi}>
         <input bind:value={kullanici} type="text" placeholder=" " autocapitalize="off" autocomplete="username" spellcheck="false" />
         <span class="etiket">{t("giris.kullanici")}</span>
@@ -128,17 +131,25 @@
       <button class="buton tonlu-yuzey buyuk" type="button" disabled={oturum.mesgul || !sunucu.trim()} onclick={() => (telefonla = true)}><Ikon ad="telefonCihaz" boyut={20} />{t("telefonla.dugme")}</button>
       {#if donulecek !== null}<button class="buton cizgili buyuk" type="button" disabled={oturum.mesgul} onclick={() => void oturum.hesapDegistir(donulecek).catch(() => bildirim.goster(t("hata.diger"), 4000, { tur: "hata" }))}>{t("hesaplar.geriDon")}</button>{/if}
       <button class="kayit" type="button" disabled={oturum.mesgul} onclick={() => (kayit = true)}>{t("giris.kayitSatir")}</button>
+      </div>
     </form>
   {/if}
 </main>
 
 <style>
-  .sayfa { height: 100%; overflow-y: auto; display: flex; justify-content: center; align-items: flex-start; padding: 16px 24px 32px; padding-top: max(16px, env(safe-area-inset-top)); }
+  .sayfa { height: 100%; overflow-y: auto; display: flex; justify-content: center; align-items: flex-start; padding: max(16px, env(safe-area-inset-top)) calc(24px + var(--pay-sag)) 32px calc(24px + var(--pay-sol)); }
   .kart { width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 14px; }
   /* Wide window: centred; auto margins never cut the top off in a short one. · Geniş pencere: ortalı; kısa pencerede üst kesilmez. */
   @media (min-width: 700px) { .kart { margin-block: auto; } }
+  .sira { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+  /* Landscape phone: the greeting stands beside the form; above it, it pushed every field off the screen.
+     Yatay telefon: karşılama formun yanında durur; üstündeyken bütün alanları ekranın dışına itiyordu. */
+  :global([data-sekil="yatay"]) .karsilama { max-width: 48rem; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 32px; align-items: center; }
+  :global([data-sekil="yatay"]) .karsilama .sira:first-child { gap: 8px; text-align: center; align-self: start; position: sticky; top: 0; }
+  :global([data-sekil="yatay"]) .sayfa { padding-bottom: 16px; }
   .kart.merkez { align-items: center; text-align: center; padding-top: 48px; }
-  .maskot-yer { display: flex; justify-content: center; padding: 8px 0 4px; }
+  /* The halo reaches 12% beyond the mascot's box. · Hale, maskotun kutusunu %12 aşar. */
+  .maskot-yer { display: flex; justify-content: center; padding: 20px 0 16px; }
   h1 { font-size: 1.5rem; line-height: 1.25; font-weight: 600; }
   .alt { font-size: .9375rem; color: var(--yazi-2); }
   /* Floating label: the label sits inside the box and floats up when the field has text or focus (placeholder=" " trick). */

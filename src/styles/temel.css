@@ -292,6 +292,19 @@ button.ay-satir:not(:disabled):active, .ay-satir.dugme:not(:disabled):active { b
   }
 }
 
+/* Landscape phone: no frames around the groups (they cost height and width), a readable centred column, and pages that opt into .ay-iki
+   get their two columns much earlier: one long list would need three screens of scrolling.
+   Yatay telefon: grupların çevresinde çerçeve yok (yükseklik ve genişlik yer), okunur ortalı sütun; .ay-iki kullanan sayfalar iki sütuna çok
+   daha erken geçer: tek uzun liste üç ekran kaydırma isterdi. */
+:root[data-sekil="yatay"] .ay-icerik {
+  gap: 1rem;
+  padding: .25rem max(calc(1rem + var(--pay-sag)), calc((100% - 45rem) / 2)) calc(1.5rem + env(safe-area-inset-bottom)) max(calc(1rem + var(--pay-sol)), calc((100% - 45rem) / 2));
+}
+:root[data-sekil="yatay"] .ay-icerik > .ay-bolum { padding: 0; border: 0; background: none; }
+@container (min-width: 32rem) {
+  :root[data-sekil="yatay"] .ay-icerik.ay-iki { grid-template-columns: repeat(2, minmax(0, 1fr)); padding-left: calc(1rem + var(--pay-sol)); padding-right: calc(1rem + var(--pay-sag)); }
+}
+
 /* Popover card (attach menu, emoji picker, "Yeni"): stays in the page, so opening is only opacity + transform and can be reversed half-way.
    No permanent will-change: closed cards must not pin idle GPU layers.
    Açılır kart (ek menüsü, emoji seçici, "Yeni"): sayfada hazır durur; açılmak yalnızca opaklık + dönüşümdür ve yarıda geri alınabilir.

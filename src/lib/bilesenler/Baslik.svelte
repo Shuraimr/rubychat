@@ -21,10 +21,13 @@
 <style>
   .baslik {
     flex: none; display: flex; align-items: center; gap: 4px; min-height: 4.25rem; box-sizing: content-box;
-    padding: env(safe-area-inset-top) .75rem 0 1rem; border-bottom: 1px solid transparent;
+    padding: env(safe-area-inset-top) calc(.75rem + var(--pay-sag)) 0 calc(1rem + var(--pay-sol)); border-bottom: 1px solid transparent;
   }
   .baslik.kenar { border-bottom-color: var(--kenar-ince); }
   .geri { margin-left: -.5rem; }
+  /* Landscape phone: height is what is short · Yatay telefon: kıt olan yükseklik */
+  :global([data-sekil="yatay"]) .baslik { min-height: 3.25rem; }
+  :global([data-sekil="yatay"]) h1:not(.alt) { font-size: 1.375rem; }
   h1 { flex: 1; min-width: 0; font-size: 1.625rem; line-height: 1.2; font-weight: 700; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* With large text on a small phone it shrinks with the page before it is cut. · Küçük telefonda büyük yazıyla, kesilmeden önce sayfayla birlikte küçülür. */
   h1.alt { font-size: min(1.25rem, 7cqi); line-height: 1.3; font-weight: 600; letter-spacing: 0; }

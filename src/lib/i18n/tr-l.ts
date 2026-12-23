@@ -55,7 +55,7 @@ export const trL = {
   "kurulumRaporu.tepsiUyari": "Sistem tepsisi bulunamadı",
   "kurulumRaporu.tepsiUyariAlt": "GNOME'da AppIndicator eklentisi gerekir; pencereyi kapatınca uygulama görünmez çalışır",
   "kurulumRaporu.tepsiYardim": "GNOME masaüstünde sistem tepsisi simgeleri varsayılan olarak kapalıdır. GNOME Extensions üzerinden \"AppIndicator and KStatusNotifierItem Support\" eklentisini kurup etkinleştirdiğinde tepsi simgesi görünür. Eklenti olmadan da rubychat arka planda çalışmayı sürdürür; uygulama simgesinden yeniden açabilirsin.",
-  "kurulumRaporu.anahtar_deposu": "Gizli anahtar deposu (Secret Service)",
+  "kurulumRaporu.anahtar_deposu": "Gizli anahtar deposu",
   "kurulumRaporu.anahtar_deposuEksik": "Oturum bilgileri saklanamaz",
   "kurulumRaporu.pipewire": "Kamera ve mikrofon (PipeWire)",
   "kurulumRaporu.pipewireUyari": "PipeWire bulunamadı; ses ve ekran paylaşımı çalışmayabilir",

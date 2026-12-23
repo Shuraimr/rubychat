@@ -269,7 +269,7 @@
 
 <div class="ekran" in:kayGir|global out:kayCik|global use:geriKaydir={{ etkin: () => gezinme.katmanUstteMi(katman), geri: () => gezinme.katmanKapat(katman) }}>
   <Baslik baslik={t("bilgi.baslik")} geri={() => gezinme.katmanKapat(katman)} {kenar} />
-  <div class="ay-icerik" onscroll={(e) => (kenar = e.currentTarget.scrollTop > 0)}>
+  <div class="ay-icerik bilgi" onscroll={(e) => (kenar = e.currentTarget.scrollTop > 0)}>
     {#if b}
       <div class="kimlik">
         <div class="avatar-kutu">
@@ -527,6 +527,17 @@
   .eylem > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   @media (hover: hover) { .eylem:hover { background: var(--yuzey-3); } }
   .eylem:active { background: var(--yuzey-3); }
+  /* Landscape phone: who it is on the left, what can be set on the right; stacked, the picture and the name alone filled the screen.
+     Yatay telefon: solda kim olduğu, sağda ayarlanabilenler; alt alta iken yalnızca resim ve ad ekranı dolduruyordu. */
+  @container (min-width: 38rem) {
+    :global([data-sekil="yatay"]) .bilgi { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); column-gap: 1.25rem; padding-left: calc(1rem + var(--pay-sol)); padding-right: calc(1rem + var(--pay-sag)); }
+    :global([data-sekil="yatay"]) .bilgi > .kimlik, :global([data-sekil="yatay"]) .bilgi > .eylemler { grid-column: 1; }
+    :global([data-sekil="yatay"]) .bilgi > .ay-bolum { grid-column: 2; }
+    :global([data-sekil="yatay"]) .bilgi > .kimlik { grid-row: 1; }
+    :global([data-sekil="yatay"]) .bilgi > .eylemler { grid-row: 2; }
+    :global([data-sekil="yatay"]) .bilgi > .kimlik ~ .ay-bolum { grid-row: 1 / span 3; }
+    :global([data-sekil="yatay"]) .bilgi > .ay-bolum ~ .ay-bolum { grid-row: 4; }
+  }
   .isk-avatar { width: 96px; height: 96px; border-radius: 26px; }
   .isk-baslik { width: 10rem; height: 1.5rem; border-radius: .75rem; }
   .isk-cip { width: 11rem; height: 2rem; border-radius: 1rem; }

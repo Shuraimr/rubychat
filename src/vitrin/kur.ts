@@ -23,17 +23,17 @@ import type { YerelDurum } from "../lib/arama-ec/tipler";
 import { SIRADAN_ODA, vitrinVerisiOlustur } from "./veri";
 import { ekMesajOlayBilgisi, ekMesajVeriHazirla } from "./ek-mesaj";
 import { ekMedyaVeriHazirla } from "./ek-medya";
-import { gecmisDilimi, gecmisKomut, gecmisKonsolu, gecmisKur, engelliler } from "./ek-gecmis";
+import { gecmisDilimi, gecmisKomut, gecmisKonsolu, gecmisKur, engelliler, odaAcik } from "./ek-gecmis";
 import { ekGizlilikKomut } from "./ek-gizlilik";
 import { ekKesfetOdaBul, ekKesfetSorgula, ekKesfetVeriHazirla } from "./ek-kesfet";
 import { ekOda2VeriHazirla, ekOda2YazanlariYayinla } from "./ek-oda2";
 import { ekListeCanliBaslat, ekListeOdaSirala, ekListeVeriHazirla } from "./ek-liste";
 import { vitrinAyarlarHataDenetle } from "./ek-ayarlar";
 import { odaKomut, odaSistemiKur } from "./ek-odalar";
-import { bildirimYolla, vitrinGuncelleme } from "./ek-bildirim";
+import { bildirimYolla, vitrinGuncelleme, vitrinKurulum } from "./ek-bildirim";
 
 /** `&surum=0.2.0-beta.1` shows the app as that version. · `&surum=0.2.0-beta.1` uygulamayı o sürümmüş gibi gösterir. */
-const SURUM = new URLSearchParams(location.search).get("surum") ?? "0.1.1";
+const SURUM = new URLSearchParams(location.search).get("surum") ?? "0.2.0";
 
 const SIFRELEME_HAZIR: SifrelemeDurumu = {
   caprazImza: "hazir",
@@ -284,6 +284,7 @@ function zamanYuk(odaId: string): ZamanGuncelleme {
 
 function zamanYayinla(odaId: string) {
   queueMicrotask(() => {
+    if (!odaAcik(odaId)) return;
     void emit("zaman-guncellendi", zamanYuk(odaId));
     const yazan = veri.yazanlar[odaId] ?? [];
     if (yazan.length > 0) void emit("yaziyor-guncellendi", { odaId, kisiler: yazan });
@@ -649,7 +650,6 @@ function isleyici(komut: string, payload?: InvokeArgs): unknown {
       };
       return { ...bilgi };
     }
-    case "odayi_kapat":
     case "yaziyor_bildir":
     case "mesaj_yeniden_dene":
     case "anket_olustur":
@@ -1049,8 +1049,10 @@ function isleyici(komut: string, payload?: InvokeArgs): unknown {
       return vitrinAramaKipi !== null;
     case "pano_yaz":
     case "guncelleme_izin_var":
-    case "guncelleme_kur":
       return false;
+    case "guncelleme_portaldan":
+    case "guncelleme_kur":
+      return vitrinKurulum(komut === "guncelleme_portaldan", (y) => void emit("guncelleme-ilerleme", { indirilen: y, toplam: 100 }));
     case "yerel_arama_kare": {
       if (!vitrinAramaKipi) return new ArrayBuffer(0);
       const sonra = typeof arg.sonra === "number" ? arg.sonra : 0;
@@ -1128,7 +1130,7 @@ function isleyici(komut: string, payload?: InvokeArgs): unknown {
     case "guncelleme_denetle":
       return vitrinGuncelleme(SURUM);
     case "guncelleme_indir":
-      return "";
+      return `/home/elif/İndirilenler/${arg.ad}`;
     case "kurulum_raporu":
       return [];
 

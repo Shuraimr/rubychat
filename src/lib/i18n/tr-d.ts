@@ -15,6 +15,7 @@ export const trD = {
   "ayar.arkaPlanAltMasaustu": "Pencereyi kapatınca rubychat arka planda kalır: mesajlar eşitlenir, bildirimler gelir.",
   "ayar.acilistaBaslat": "Oturum açılınca başlat",
   "ayar.acilistaBaslatAlt": "Bilgisayarı açınca pencere açmadan arka planda başlar.",
+  "ayar.arkaPlanNotWindows": "Tamamen kapatmak için Ctrl+Q, saatin yanındaki simgenin menüsü ya da aşağıdaki düğme.",
   "ayar.arkaPlanNotMasaustu": "Tamamen kapatmak için Ctrl+Q ya da aşağıdaki düğme. GNOME'da arka plan uygulamaları listesinden de kapatabilirsin.",
   "ayar.uygulamadanCik": "rubychat'ten çık",
   "ayar.pil": "Pil kısıtlamasını kaldır",

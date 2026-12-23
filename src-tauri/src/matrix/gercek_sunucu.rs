@@ -10,7 +10,10 @@ use std::{
     collections::HashMap,
     future::Future,
     net::SocketAddr,
-    sync::{Arc, Mutex},
+    sync::{
+        atomic::{AtomicU64, Ordering},
+        Arc, Mutex,
+    },
     time::{Duration, Instant},
 };
 
@@ -72,6 +75,12 @@ const SUNUCU_ADI: &str = "deneme.yerel";
 const RESIM: &str = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
 
 // ---- Helpers · Yardımcılar ----
+
+/// Numbers the openings of rooms, as the UI does · Oda açılışlarını arayüzün yaptığı gibi numaralar
+fn acilis() -> u64 {
+    static SIRA: AtomicU64 = AtomicU64::new(1);
+    SIRA.fetch_add(1, Ordering::SeqCst)
+}
 
 fn durum(app: &AppHandle) -> State<'_, AppState> {
     app.state()
@@ -627,7 +636,7 @@ async fn ozel_sohbet(app: &AppHandle, ekran: &Ekran, d: &mut Defter, ayse: &Kisi
     d.bak("ikinci kez aynı sohbet açılıyor", matches!(uyeler::dm_ac(durum(app), ayse.id().to_string()).await, Ok(o) if o == dm));
     let p = kesif::kullanici_profili(durum(app), ayse.id().to_string()).await;
     d.bak("profil var olan sohbeti biliyor", p.is_ok_and(|p| p.dm_oda.as_deref() == Some(dm.as_str())));
-    let b = komutlar::odayi_ac(app.clone(), durum(app), dm.clone()).await;
+    let b = komutlar::odayi_ac(app.clone(), durum(app), dm.clone(), acilis()).await;
     d.bak("kişiyle, şifreli açıldı", b.is_ok_and(|b| b.dm && b.sifreli && b.karsi_kullanici.as_deref() == Some(ayse.id().as_str())));
     d.al("şifreli mesaj yolladım", yaz(app, &dm, "selam ayse").await);
     d.bak("gönderildi görünüyor", olana_dek(|| async { ekran.sonuncu(&dm, "selam ayse") }).await);
@@ -639,7 +648,7 @@ async fn ozel_sohbet(app: &AppHandle, ekran: &Ekran, d: &mut Defter, ayse: &Kisi
 
 async fn mesaj_isleri(app: &AppHandle, ekran: &Ekran, d: &mut Defter, o: &Odalar, ayse: &Kisi, mehmet: &Kisi) {
     let oda = o.gizli.clone();
-    d.al("şifreli oda açıldı", komutlar::odayi_ac(app.clone(), durum(app), oda.clone()).await);
+    d.al("şifreli oda açıldı", komutlar::odayi_ac(app.clone(), durum(app), oda.clone(), acilis()).await);
     d.al("yazdım", yaz(app, &oda, "ilk").await);
     d.bak("gitti", olana_dek(|| async { ekran.sonuncu(&oda, "ilk") }).await);
     let ilk = ekran.olay(&oda, |o| o["metin"] == "ilk");
@@ -759,17 +768,39 @@ async fn mesaj_isleri(app: &AppHandle, ekran: &Ekran, d: &mut Defter, o: &Odalar
     d.bak("bildirim sayfası da aynı modu söylüyor", mod_ne.is_ok_and(|m| m.kip == "tum" && !m.varsayilan));
     tokio::time::sleep(Duration::from_secs(1)).await;
     d.bak("yankılar gelince de listede sesli", olana_dek(|| listede(app, &oda, |o| !o.sessiz)).await);
-    d.al("oda kapandı", komutlar::odayi_kapat(durum(app), oda.clone()).await);
+    d.al("oda kapandı", komutlar::odayi_kapat(durum(app), oda.clone(), acilis()).await);
     d.al("okunmadı yapıldı", komutlar::okunmadi_isaretle(durum(app), oda.clone()).await);
     d.bak("listede işaretli", olana_dek(|| listede(app, &oda, |o| o.isaretli)).await);
     d.al("okundu işaretlendi", komutlar::okundu_isaretle(durum(app), oda.clone()).await);
     d.bak("işareti kalktı", olana_dek(|| listede(app, &oda, |o| !o.isaretli && o.okunmamis == 0)).await);
 }
 
+/// Opening and closing a room are two commands, and they do not always arrive in the order they were sent. Whatever is late must not touch the
+/// newer visit: rooms used to stay on their placeholders, without a message.
+/// Odayı açmak ve kapatmak iki ayrı komuttur ve hep yollandıkları sırayla ulaşmazlar. Geç kalan, yeni ziyarete dokunmamalı: odalar mesajsız, yer
+/// tutucularda kalıyordu.
+async fn gec_kalan_komutlar(app: &AppHandle, ekran: &Ekran, d: &mut Defter, ayse: &Kisi) {
+    let oda = ayse.oda_kur("Aç kapa", JoinRule::Public, false).await;
+    let id = oda.room_id().to_string();
+    d.al("odaya katıldım", alanlar::alana_katil(durum(app), id.clone(), vec![SUNUCU_ADI.into()]).await);
+    let (once, simdi, sonra) = (acilis(), acilis(), acilis());
+    d.al("oda açıldı", komutlar::odayi_ac(app.clone(), durum(app), id.clone(), simdi).await);
+    d.al("önceki ziyaretin kapat komutu geç geldi", komutlar::odayi_kapat(durum(app), id.clone(), once).await);
+    yolla(&oda, 1).await;
+    d.bak("oda açık kaldı, yeni mesaj göründü", olana_dek(|| async { ekran.sayilar(&id).last() == Some(&1) }).await);
+    d.al("oda yeniden açıldı", komutlar::odayi_ac(app.clone(), durum(app), id.clone(), sonra).await);
+    d.al("önceki aç komutu geç geldi", komutlar::odayi_ac(app.clone(), durum(app), id.clone(), simdi).await);
+    d.al("onun kapat komutu da", komutlar::odayi_kapat(durum(app), id.clone(), simdi).await);
+    yolla(&oda, 2).await;
+    d.bak("oda yine açık, yeni mesaj göründü", olana_dek(|| async { ekran.sayilar(&id).last() == Some(&2) }).await);
+    d.al("kendi kapat komutu", komutlar::odayi_kapat(durum(app), id.clone(), sonra).await);
+    d.bak("oda kapandı", komutlar::geri_sayfala(durum(app), id.clone(), 10).await.is_err());
+}
+
 async fn tasinan_oda(app: &AppHandle, ekran: &Ekran, d: &mut Defter, ayse: &Kisi) {
     let eski = ayse.oda_kur("Taşınan", JoinRule::Public, false).await.room_id().to_string();
     d.al("odaya katıldım", alanlar::alana_katil(durum(app), eski.clone(), vec![SUNUCU_ADI.into()]).await);
-    d.al("oda açıldı", komutlar::odayi_ac(app.clone(), durum(app), eski.clone()).await);
+    d.al("oda açıldı", komutlar::odayi_ac(app.clone(), durum(app), eski.clone(), acilis()).await);
     let tasi = ayse.c.send(upgrade_room::v3::Request::new(kimlik(&eski), RoomVersionId::V12)).await;
     let Ok(yeni) = tasi.map(|y| y.replacement_room.to_string()) else { return d.bak("Ayşe odayı taşıyamadı", false) };
     d.bak("eski oda yenisini gösteriyor", olana_dek(|| async { ekran.oku(&eski, |l| l.yeni_oda.as_deref() == Some(yeni.as_str())) }).await);
@@ -799,7 +830,7 @@ async fn mesaj_yukleme(app: &AppHandle, ekran: &Ekran, d: &mut Defter, mehmet: &
     }
     d.al("300 mesajlık odaya katıldım", alanlar::alana_katil(durum(app), id.clone(), vec![SUNUCU_ADI.into()]).await);
     let bas = Instant::now();
-    d.al("oda açıldı", komutlar::odayi_ac(app.clone(), durum(app), id.clone()).await);
+    d.al("oda açıldı", komutlar::odayi_ac(app.clone(), durum(app), id.clone(), acilis()).await);
     d.bak("en yeni mesaj göründü", olana_dek(|| async { ekran.sayilar(&id).last() == Some(&300) }).await);
     println!("        {} ms sonra: {}", bas.elapsed().as_millis(), ozet(&ekran.sayilar(&id)));
 
@@ -850,12 +881,12 @@ async fn mesaj_yukleme(app: &AppHandle, ekran: &Ekran, d: &mut Defter, mehmet: &
     d.bak(&format!("bütün geçmiş eksiksiz: {}", ozet(&s)), s == (1..=302).collect::<Vec<_>>());
 
     // Many messages while the room is closed: the sync leaves a gap · Oda kapalıyken çok mesaj: eşitleme boşluk bırakır
-    d.al("oda kapandı", komutlar::odayi_kapat(durum(app), id.clone()).await);
+    d.al("oda kapandı", komutlar::odayi_kapat(durum(app), id.clone(), acilis()).await);
     for n in 303..=362 {
         yolla(&oda, n).await;
     }
     d.bak("kapalı odaya gelenler okunmamış", olana_dek(|| listede(app, &id, |o| o.okunmamis > 0 && o.son_mesaj.as_deref().is_some_and(|m| m.contains("m362")))).await);
-    d.al("oda yeniden açıldı", komutlar::odayi_ac(app.clone(), durum(app), id.clone()).await);
+    d.al("oda yeniden açıldı", komutlar::odayi_ac(app.clone(), durum(app), id.clone(), acilis()).await);
     d.bak("yeniler göründü", olana_dek(|| async { ekran.sayilar(&id).last() == Some(&362) }).await);
     d.al("okundu işaretlendi", komutlar::okundu_isaretle(durum(app), id.clone()).await);
     d.bak("okunmamış sayısı sıfırlandı", olana_dek(|| listede(app, &id, |o| o.okunmamis == 0)).await);
@@ -911,7 +942,7 @@ async fn kopma(app: &AppHandle, ekran: &Ekran, d: &mut Defter, kablo: &mut Kablo
     d.bak("sohbetler duruyor", olana_dek(|| listede(app, &id, |o| o.ad == "Uzun oda")).await);
     println!("        liste {} ms sonra", bas.elapsed().as_millis());
     let bas = Instant::now();
-    d.al("oda bağlantısız açıldı", komutlar::odayi_ac(app.clone(), durum(app), id.clone()).await);
+    d.al("oda bağlantısız açıldı", komutlar::odayi_ac(app.clone(), durum(app), id.clone(), acilis()).await);
     d.bak("mesajlar cihazdan geldi", olana_dek(|| async { ekran.sayilar(&id).last() == Some(&402) }).await);
     println!("        {} ms sonra: {}", bas.elapsed().as_millis(), ozet(&ekran.sayilar(&id)));
     d.bak("yazdığım hâlâ bekliyor", bekliyor("kapanmadan önce").await);
@@ -972,7 +1003,7 @@ async fn yeni_cihaz(app: &AppHandle, ekran: &Ekran, d: &mut Defter, o: &Odalar, 
     ekran.0.lock().unwrap().clear();
     d.al("yeniden girildi", komutlar::giris(app.clone(), durum(app), giris(SIFRE)).await);
     d.bak("odalar geldi", olana_dek(|| listede(app, &o.gizli, |_| true)).await);
-    d.al("şifreli oda açıldı", komutlar::odayi_ac(app.clone(), durum(app), o.gizli.clone()).await);
+    d.al("şifreli oda açıldı", komutlar::odayi_ac(app.clone(), durum(app), o.gizli.clone(), acilis()).await);
     d.bak("eski mesajlar kilitli", ekran.satir(&o.gizli, |o| o["tur"] == "sifre_cozulemedi", |_| true).await);
     let yanlis = komutlar::kurtarma_kurtar(app.clone(), durum(app), "EsTc yanl isan ahta r".into()).await;
     d.bak("yanlış anahtar kabul edilmiyor", yanlis.is_err());
@@ -1030,7 +1061,7 @@ async fn emojiyle_dogrulama(app: &AppHandle, ekran: &Ekran, d: &mut Defter, sunu
     ekran.0.lock().unwrap().clear();
     d.al("bir daha girildi", komutlar::giris(app.clone(), durum(app), giris(SIFRE)).await);
     d.bak("odalar geldi", olana_dek(|| listede(app, &o.gizli, |_| true)).await);
-    d.al("şifreli oda açıldı", komutlar::odayi_ac(app.clone(), durum(app), o.gizli.clone()).await);
+    d.al("şifreli oda açıldı", komutlar::odayi_ac(app.clone(), durum(app), o.gizli.clone(), acilis()).await);
     d.bak("eski mesajlar kilitli", ekran.satir(&o.gizli, |o| o["tur"] == "sifre_cozulemedi", |_| true).await);
     *gelen.lock().unwrap() = None;
     d.al("öteki cihazdan onay istedim", komutlar::dogrulama_baslat(app.clone(), durum(app)).await);
@@ -1091,6 +1122,7 @@ async fn hepsi(app: &AppHandle, ekran: &Ekran, sunucu: &str, d: &mut Defter) {
     mesaj_isleri(app, ekran, d, &o, &ayse, &mehmet).await;
     let uzun = mesaj_yukleme(app, ekran, d, &mehmet).await;
     kopma(app, ekran, d, &mut kablo, &uzun).await;
+    gec_kalan_komutlar(app, ekran, d, &ayse).await;
     tasinan_oda(app, ekran, d, &ayse).await;
     engel_ve_taslak(app, d, &o, &ben, &mehmet).await;
     hesaplar(app, d, &o, &giris).await;

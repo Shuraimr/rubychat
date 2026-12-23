@@ -119,7 +119,7 @@
 
     <section class="ay-bolum">
       <h2>{t("gorunum.vurgu")}</h2>
-      <div class="ay-kart govde">
+      <div class="ay-kart govde tas-kart">
         <div class="taslar" role="radiogroup" aria-label={t("gorunum.vurgu")}>
           {#each taslar as tas (tas.id)}
             <button type="button" class="tas" role="radio" aria-checked={ayarlar.vurgu === tas.id} aria-label={tas.ad} style:background="var(--tas-{tas.id})" onclick={() => ayarlar.gorunumYaz("vurgu", tas.id)}>
@@ -317,7 +317,8 @@
   /* Six in a row, or three and three where six do not fit (narrow phone, large text): never five and one.
      Altısı bir sırada; sığmadığı yerde (dar telefon, büyük yazı) üç ve üç: hiçbir zaman beş ve bir değil. */
   .taslar { display: grid; grid-template-columns: repeat(6, minmax(2.75rem, 1fr)); gap: .625rem .375rem; justify-items: center; }
-  @container (max-width: 22.4rem) { .taslar { grid-template-columns: repeat(3, minmax(2.75rem, 1fr)); } }
+  .tas-kart { container: taslar / inline-size; }
+  @container taslar (max-width: 18.3rem) { .taslar { grid-template-columns: repeat(3, minmax(2.75rem, 1fr)); } }
   /* 44px touch-safe round accent swatches · 44px dokunma güvenli yuvarlak vurgu örnekleri */
   .tas { position: relative; width: 2.75rem; height: 2.75rem; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: var(--zemin); outline: 2px solid transparent; outline-offset: 3px; transition: transform var(--sure-hizli) var(--egri-cikis); }
   .tas[aria-checked="true"], .tas.secili { outline-color: var(--yazi); }

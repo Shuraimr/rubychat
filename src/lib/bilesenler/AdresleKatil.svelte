@@ -20,9 +20,12 @@
   let deger = $state("");
   let hata = $state<string | null>(null);
   let bakiliyor = $state(false);
-  // Closed while it was looking: nothing opens afterwards. · Bakarken kapatılmış: sonradan hiçbir şey açılmaz.
+  // Closed while it was looking: nothing opens afterwards. Not asked of `bakiliyor`: during a teardown Svelte still gives the value from before
+  // the update that closed this. · Bakarken kapatılmış: sonradan hiçbir şey açılmaz. `bakiliyor`a sorulmaz: kaldırma sırasında Svelte hâlâ, burayı
+  // kapatan güncellemeden önceki değeri verir.
+  let suruyor = false;
   onDestroy(() => {
-    if (bakiliyor) matrisBaglanti.kapat();
+    if (suruyor) matrisBaglanti.kapat();
   });
 
   async function goster(e: SubmitEvent) {
@@ -43,9 +46,9 @@
       return icerideAc(iceride.id, iceride.ad, iceride.alan, baglanti?.olay);
     }
     hata = null;
-    bakiliyor = true;
+    bakiliyor = suruyor = true;
     const yanit = await matrisBaglanti.ara(hedef.kimlik, hedef.via, baglanti?.olay);
-    bakiliyor = false;
+    bakiliyor = suruyor = false;
     if (!yanit) return;
     if ("hata" in yanit) return void (hata = yanit.hata);
     onkapat();

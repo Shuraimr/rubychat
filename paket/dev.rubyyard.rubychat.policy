@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN" "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<!-- What the system's password window says when rubychat installs its own update (paket/kur.sh). · rubychat kendi güncellemesini kurarken sistemin parola penceresinin söylediği (paket/kur.sh). -->
+<policyconfig>
+  <vendor>rubyyard</vendor>
+  <vendor_url>https://github.com/Shuraimr/rubychat</vendor_url>
+  <icon_name>dev.rubyyard.rubychat</icon_name>
+  <action id="dev.rubyyard.rubychat.kur">
+    <description>Install a rubychat update</description>
+    <description xml:lang="tr">rubychat güncellemesini kur</description>
+    <message>Enter your password to install the rubychat update</message>
+    <message xml:lang="tr">rubychat güncellemesini kurmak için parolanı gir</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/rubychat/kur</annotate>
+  </action>
+</policyconfig>

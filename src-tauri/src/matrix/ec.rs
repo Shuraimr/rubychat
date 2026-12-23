@@ -53,6 +53,7 @@ const GOMULU_KLASOR: &str = "element-call";
 pub const EC_YEDEK_URL: &str = "https://call.element.io/";
 /// matrix-sdk 0.19.1 knows EC widget capabilities up to this EC generation; newer ECs may ask for MSC4533 permissions we cannot grant.
 /// matrix-sdk 0.19.1 EC yetkilerini bu EC kuşağına kadar bilir; daha yeni EC'ler verebileceğimizden fazlasını (MSC4533) isteyebilir.
+#[cfg_attr(windows, allow(dead_code))]
 pub const EC_SURUM: &str = "0.28.2";
 
 /// Event names the UI listens to. · Arayüzün dinlediği olay adları.

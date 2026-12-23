@@ -201,8 +201,7 @@
     display: flex;
     align-items: stretch;
     justify-content: center;
-    padding-top: env(safe-area-inset-top);
-    padding-bottom: env(safe-area-inset-bottom);
+    padding: env(safe-area-inset-top) var(--pay-sag) env(safe-area-inset-bottom) var(--pay-sol);
   }
   /* Only where the tour stands in a card of its own: on a phone the list showed through its text · Yalnızca tur kendi kartında dururken: telefonda liste yazının arkasından görünüyordu */
   @media (min-width: 801px) and (min-height: 561px) {

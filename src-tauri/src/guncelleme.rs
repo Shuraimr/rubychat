@@ -1,8 +1,12 @@
-//! In-app update check, verified download, and Android installer bridge (GitHub Releases).
-//! Uygulama içi güncelleme denetimi, doğrulanmış indirme ve Android kurulum köprüsü (GitHub Releases).
+//! In-app updates from GitHub Releases: the check, the verified download of the file this copy was installed from (paket.rs), and its
+//! installation. Nobody has to type a command: Android and Windows have their installers, the AppImage replaces itself, .deb and .rpm go
+//! through the system's password window (paket/kur.sh), the Flatpak through Flatpak's portal (guncelleme_flatpak.rs).
+//! GitHub Releases'tan uygulama içi güncelleme: denetim, bu kopyanın kurulduğu türden dosyanın doğrulanmış indirmesi (paket.rs) ve kurulumu.
+//! Kimse komut yazmak zorunda değil: Android ile Windows'un yükleyicisi var, AppImage kendini değiştirir, .deb ve .rpm sistemin parola
+//! penceresinden (paket/kur.sh), Flatpak kendi portalından (guncelleme_flatpak.rs) geçer.
 //!
-//! No new crates: HTTP uses `matrix_sdk::reqwest`, and SHA-256 uses GLib on Linux / `MessageDigest` on Android.
-//! Yeni crate yok: HTTP için `matrix_sdk::reqwest`, SHA-256 için Linux'ta GLib, Android'de `MessageDigest` kullanılır.
+//! HTTP uses `matrix_sdk::reqwest`; SHA-256 uses GLib on Linux, `MessageDigest` on Android and `sha2` on Windows.
+//! HTTP için `matrix_sdk::reqwest`; SHA-256 için Linux'ta GLib, Android'de `MessageDigest`, Windows'ta `sha2` kullanılır.
 
 use std::{
     cmp::Ordering,
@@ -10,7 +14,7 @@ use std::{
     path::PathBuf,
     sync::{
         atomic::{AtomicBool, Ordering as AtomicOrdering},
-        OnceLock,
+        Mutex, OnceLock,
     },
     time::{Duration, Instant},
 };
@@ -21,13 +25,14 @@ use tauri::{AppHandle, Emitter, Manager};
 use crate::{
     dil::sec,
     hata::{Hata, Sonuc},
+    paket::{self, Paket},
 };
 
 /// Real version of the app, with its prerelease part ("0.2.0-beta.1"). tauri.conf.json, Cargo.toml and package.json carry the same number
 /// without that part: Android takes versionCode from it and refuses a lower one. surum.yml checks that they agree.
 /// Uygulamanın gerçek sürümü, ön sürüm parçasıyla ("0.2.0-beta.1"). tauri.conf.json, Cargo.toml ve package.json aynı numarayı o parça
 /// olmadan taşır: Android versionCode'u oradan alır ve düşüğünü kurmaz. Uyuştuklarını surum.yml denetler.
-pub const SURUM: &str = "0.1.1";
+pub const SURUM: &str = "0.2.0";
 
 const SURUMLER_URL: &str = "https://api.github.com/repos/Shuraimr/rubychat/releases?per_page=15";
 const INDIRME_ONEKI: &str = "https://github.com/Shuraimr/rubychat/releases/download/";
@@ -53,8 +58,8 @@ pub struct YayimlananSurum {
     pub notlar: String,
     pub tarih: String,
     pub sayfa: String,
-    pub apk: Option<Varlik>,
-    pub flatpak: Option<Varlik>,
+    /// The file for this kind of installation; a release may lack it. · Bu kurulum türünün dosyası; sürümde bulunmayabilir.
+    pub dosya: Option<Varlik>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -64,6 +69,10 @@ pub struct GuncellemeBilgisi {
     pub yeni: Option<YayimlananSurum>,
     /// The running version itself, for its notes · Çalışan sürümün kendisi, notları için
     pub kurulu: Option<YayimlananSurum>,
+    /// `Paket::ad` of this copy · Bu kopyanın `Paket::ad`ı
+    pub paket: &'static str,
+    /// `Paket::kurma_komutu`: only for when the app cannot do it itself. · `Paket::kurma_komutu`: yalnızca uygulama kendisi yapamazsa.
+    pub komut: Option<&'static str>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -245,7 +254,7 @@ fn indirme_dogrula(url: &str, ad: &str) -> Sonuc<()> {
     let ad_gecerli = !ad.is_empty()
         && !ad.contains("..")
         && ad.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-'))
-        && (ad.ends_with(".apk") || ad.ends_with(".flatpak"));
+        && [".apk", ".flatpak", ".AppImage", ".deb", ".rpm", "-setup.exe"].iter().any(|son| ad.ends_with(son));
     if !ad_gecerli {
         return Err(Hata::Diger(sec("geçersiz dosya adı", "invalid file name").into()));
     }
@@ -260,27 +269,22 @@ pub fn uygulama_surumu() -> &'static str {
 }
 
 /// What the interface shows of a release · Bir sürümden arayüzde gösterilenler
-fn yayimlanan(r: GithubSurum) -> YayimlananSurum {
+fn yayimlanan(r: GithubSurum, tur: Paket) -> YayimlananSurum {
     let notlar = r.body.unwrap_or_default();
     let etiket = r.tag_name.trim();
     let surum = etiket.strip_prefix('v').or_else(|| etiket.strip_prefix('V')).unwrap_or(etiket).to_owned();
-    let apk = r
-        .assets
-        .iter()
-        .find(|v| v.name.ends_with(".apk") && !v.name.contains(".idsig"))
-        .map(|v| varlik_yap(v, &notlar, "APK"));
-    let flatpak = r.assets.iter().find(|v| v.name.ends_with("-x86_64.flatpak")).map(|v| varlik_yap(v, &notlar, "Flatpak"));
-    YayimlananSurum { surum, etiket: r.tag_name, notlar, tarih: r.published_at.unwrap_or_default(), sayfa: r.html_url, apk, flatpak }
+    let dosya = tur.dosya_sonu().and_then(|son| r.assets.iter().find(|v| v.name.ends_with(son))).map(|v| varlik_yap(v, &notlar, tur.ad()));
+    YayimlananSurum { surum, etiket: r.tag_name, notlar, tarih: r.published_at.unwrap_or_default(), sayfa: r.html_url, dosya }
 }
 
 /// (the newest release after `mevcut`, the release of `mevcut` itself) · (`mevcut`tan sonraki en yeni sürüm, `mevcut`un kendi sürümü)
-fn ayikla(liste: Vec<GithubSurum>, mevcut: &Surum, beta: bool) -> (Option<YayimlananSurum>, Option<YayimlananSurum>) {
+fn ayikla(liste: Vec<GithubSurum>, mevcut: &Surum, beta: bool, tur: Paket) -> (Option<YayimlananSurum>, Option<YayimlananSurum>) {
     let mut en_yeni: Option<(Surum, GithubSurum)> = None;
     let mut kurulu = None;
     for kayit in liste.into_iter().filter(|k| !k.draft) {
         let Some(s) = Surum::ayristir(&kayit.tag_name) else { continue };
         if s == *mevcut {
-            kurulu = Some(yayimlanan(kayit));
+            kurulu = Some(yayimlanan(kayit, tur));
             continue;
         }
         let sunulur = beta || !(kayit.prerelease || s.on_surum.is_some());
@@ -288,13 +292,13 @@ fn ayikla(liste: Vec<GithubSurum>, mevcut: &Surum, beta: bool) -> (Option<Yayiml
             en_yeni = Some((s, kayit));
         }
     }
-    (en_yeni.map(|(_, k)| yayimlanan(k)), kurulu)
+    (en_yeni.map(|(_, k)| yayimlanan(k, tur)), kurulu)
 }
 
 /// Checks GitHub Releases for a version newer than `SURUM`.
 /// `SURUM`'dan daha yeni bir sürüm için GitHub Releases'ı denetler.
 #[tauri::command]
-pub async fn guncelleme_denetle(beta: bool) -> Sonuc<GuncellemeBilgisi> {
+pub async fn guncelleme_denetle(app: AppHandle, beta: bool) -> Sonuc<GuncellemeBilgisi> {
     let istemci = matrix_sdk::reqwest::Client::builder()
         .user_agent("rubychat")
         .timeout(Duration::from_secs(15))
@@ -316,12 +320,19 @@ pub async fn guncelleme_denetle(beta: bool) -> Sonuc<GuncellemeBilgisi> {
     let liste: Vec<GithubSurum> = serde_json::from_slice(&bayt).map_err(|e| Hata::Ag(e.to_string()))?;
 
     let mevcut = Surum::ayristir(SURUM).ok_or_else(|| Hata::Diger(sec("mevcut sürüm ayrıştırılamadı", "the current version could not be read").into()))?;
-    let (yeni, kurulu) = ayikla(liste, &mevcut, beta);
-    Ok(GuncellemeBilgisi { mevcut: SURUM.to_owned(), yeni, kurulu })
+    let tur = paket::tur();
+    let (yeni, kurulu) = ayikla(liste, &mevcut, beta, tur);
+    if yeni.is_none() {
+        // The file of the update we are running now, up to 130 MB · Şu an çalışan güncellemenin dosyası, 130 MB'a dek
+        if let Ok(k) = app.path().app_cache_dir() {
+            let _ = std::fs::remove_dir_all(k.join("guncelleme"));
+        }
+    }
+    let on_surum = yeni.as_ref().is_some_and(|s| s.surum.contains('-'));
+    Ok(GuncellemeBilgisi { mevcut: SURUM.to_owned(), yeni, kurulu, paket: tur.ad(), komut: tur.kurma_komutu(on_surum) })
 }
 
-/// Platform SHA-256 calculation without adding a digest crate: GLib on Linux, Android `MessageDigest` over JNI.
-/// Özet crate'i eklemeden platforma özgü SHA-256 hesabı: Linux'ta GLib, Android'de JNI üzerinden `MessageDigest`.
+/// SHA-256 with what each platform already has · Her platformda zaten olanla SHA-256
 fn dosya_sha256(yol: &std::path::Path) -> Sonuc<String> {
     if cfg!(target_os = "android") {
         let s = yol.to_string_lossy();
@@ -348,20 +359,32 @@ fn dosya_sha256(yol: &std::path::Path) -> Sonuc<String> {
             .map(|s| s.to_string().to_ascii_lowercase())
             .ok_or_else(|| Hata::Diger(sec("SHA-256 hesaplanamadı", "SHA-256 could not be computed").into()))
     }
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(windows)]
+    {
+        use sha2::{Digest, Sha256};
+        let mut ozet = Sha256::new();
+        std::io::copy(&mut std::fs::File::open(yol)?, &mut ozet)?;
+        Ok(ozet.finalize().iter().map(|b| format!("{b:02x}")).collect())
+    }
+    #[cfg(not(any(target_os = "linux", windows)))]
     {
         let _ = yol;
         Err(Hata::Diger(sec("bu platformda özet doğrulama desteklenmiyor", "checksum verification is not supported on this platform").into()))
     }
 }
 
+/// The app's own cache. Only a beta Flatpak is installed by hand, so it goes where the person can find it (and where `flatpak` may read it).
+/// Uygulamanın kendi önbelleği. Yalnızca beta Flatpak elle kurulur; o yüzden kişinin bulabileceği (ve `flatpak`in okuyabileceği) yere iner.
 fn hedef_klasor(app: &AppHandle) -> Sonuc<PathBuf> {
-    if cfg!(target_os = "android") {
-        Ok(app.path().app_cache_dir()?.join("guncelleme"))
-    } else {
+    if paket::tur() == Paket::Flatpak {
         Ok(app.path().download_dir()?)
+    } else {
+        Ok(app.path().app_cache_dir()?.join("guncelleme"))
     }
 }
+
+/// The last file we verified, and its checksum: nothing else is ever installed. · Doğruladığımız son dosya ve özeti: başka hiçbir şey kurulmaz.
+static DOGRULANAN: Mutex<Option<(PathBuf, String)>> = Mutex::new(None);
 
 /// Streams a release asset to a `.part` file, emits progress, verifies SHA-256, and atomically renames it into place.
 /// Sürüm varlığını `.part` dosyasına akışla indirir, ilerleme yayınlar, SHA-256'yı doğrular ve yerine yeniden adlandırır.
@@ -517,7 +540,49 @@ pub async fn guncelleme_indir(app: AppHandle, url: String, ad: String, sha256: O
         return Err(e.into());
     }
 
-    Ok(hedef.to_string_lossy().into_owned())
+    let yol = hedef.to_string_lossy().into_owned();
+    *DOGRULANAN.lock().unwrap_or_else(|e| e.into_inner()) = Some((hedef, beklenen));
+    Ok(yol)
+}
+
+/// How an installation ended, for the UI (`KurmaSonucu` in tipler.ts) · Kurulumun nasıl bittiği, arayüz için (tipler.ts'te `KurmaSonucu`)
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+pub enum KurmaSonucu {
+    Tamam,
+    /// The person closed the system's question. · Kişi sistemin sorusunu kapattı.
+    Vazgecildi,
+    /// This system has no way to ask: show `GuncellemeBilgisi::komut`. · Bu sistemin soracak yolu yok: `GuncellemeBilgisi::komut` gösterilir.
+    Komutla,
+}
+
+/// Flatpak: installs the new version from the package's own address; `guncelleme_kur` then only has to open it.
+/// Flatpak: yeni sürümü paketin kendi adresinden kurar; `guncelleme_kur`a yalnızca onu açmak kalır.
+#[tauri::command]
+pub async fn guncelleme_portaldan(app: AppHandle) -> Sonuc<KurmaSonucu> {
+    #[cfg(target_os = "linux")]
+    {
+        use crate::guncelleme_flatpak::{guncelle, Engel};
+        IPTAL.store(false, AtomicOrdering::SeqCst);
+        let bildir = move |yuzde: u32| {
+            let _ = app.emit(OLAY_ILERLEME, IndirmeIlerleme { indirilen: yuzde.into(), toplam: 100 });
+        };
+        match tokio::task::spawn_blocking(move || guncelle(&IPTAL, bildir)).await.map_err(|e| Hata::Diger(e.to_string()))? {
+            Ok(()) => Ok(KurmaSonucu::Tamam),
+            Err(Engel::Iptal) => Err(Hata::Diger("iptal".into())),
+            Err(Engel::Olmaz(n)) => {
+                tracing::warn!("Flatpak kendini güncelleyemiyor: {n}");
+                Ok(KurmaSonucu::Komutla)
+            }
+            Err(Engel::Hata(n)) => Err(Hata::Diger(n)),
+        }
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        let _ = app;
+        Ok(KurmaSonucu::Komutla)
+    }
 }
 
 /// Signals an in-flight download to stop and delete its `.part` file.
@@ -549,25 +614,141 @@ pub fn guncelleme_izin_ac() -> Sonuc<()> {
     }
 }
 
-/// Launches the Android package installer for a verified APK inside our update cache directory.
-/// Güncelleme önbellek klasöründeki doğrulanmış APK için Android paket yükleyicisini başlatır.
+/// Installs what `guncelleme_indir` has just verified: through Android's installer, the Windows one, the system's password window, or by
+/// taking the old AppImage's place. Everywhere but on Android the app then closes and the new version opens.
+/// `guncelleme_indir`in az önce doğruladığını kurar: Android'in yükleyicisiyle, Windows kurucusuyla, sistemin parola penceresiyle ya da eski
+/// AppImage'ın yerini alarak. Android dışında her yerde uygulama sonra kapanır ve yeni sürüm açılır.
 #[tauri::command]
-pub fn guncelleme_kur(app: AppHandle, yol: String) -> Sonuc<bool> {
-    if cfg!(target_os = "android") {
-        let kok = std::fs::canonicalize(app.path().app_cache_dir()?.join("guncelleme"))
-            .map_err(|_| Hata::Diger(sec("güncelleme klasörü bulunamadı", "the update folder was not found").into()))?;
-        let dosya = std::fs::canonicalize(&yol)
-            .map_err(|_| Hata::Diger(sec("güncelleme dosyası bulunamadı", "the update file was not found").into()))?;
-        // Refuse anything outside our own update cache folder so a caller cannot feed arbitrary paths to FileProvider.
-        // Çağıranın FileProvider'a rastgele yol verememesi için kendi güncelleme önbellek klasörümüz dışındakileri reddet.
-        if !dosya.starts_with(&kok) || dosya.extension().and_then(|e| e.to_str()) != Some("apk") {
-            return Err(Hata::Diger(sec("geçersiz güncelleme yolu", "invalid update path").into()));
-        }
-        crate::android_jni::guncelleme_kur(&dosya.to_string_lossy()).map_err(Hata::Diger)
-    } else {
-        let _ = (app, yol);
-        Err(Hata::Diger("flatpak: komutla kurulur".into()))
+pub async fn guncelleme_kur(app: AppHandle, yol: String) -> Sonuc<KurmaSonucu> {
+    let tur = paket::tur();
+    #[cfg(target_os = "linux")]
+    if tur == Paket::Flatpak {
+        // Installed already, by the portal · Portal zaten kurdu
+        crate::guncelleme_flatpak::yeni_kopyayi_ac().map_err(|e| Hata::Diger(e.to_string()))?;
+        crate::arka_plan::uygulamadan_cik(app);
+        return Ok(KurmaSonucu::Tamam);
     }
+    // Refuse anything else: a caller must not get arbitrary files installed or run. · Başka her şeyi reddet: çağıran rastgele dosya kurduramamalı ya da çalıştıramamalı.
+    let dogrulanan = DOGRULANAN.lock().unwrap_or_else(|e| e.into_inner()).clone();
+    let Some((dosya, ozet)) = dogrulanan.filter(|(d, _)| d.to_string_lossy() == yol) else {
+        return Err(Hata::Diger(sec("geçersiz güncelleme yolu", "invalid update path").into()));
+    };
+    if tur == Paket::Apk {
+        return crate::android_jni::guncelleme_kur(&dosya.to_string_lossy()).map(|_| KurmaSonucu::Tamam).map_err(Hata::Diger);
+    }
+    #[cfg(target_os = "linux")]
+    {
+        let yeni = if tur == Paket::AppImage {
+            tokio::task::spawn_blocking(move || appimage_degistir(&dosya)).await.map_err(|e| Hata::Depolama(e.to_string()))??
+        } else {
+            // Asked now: once the file is replaced, the system calls it "(deleted)". · Şimdi sorulur: dosya değişince sistem ona "(deleted)" der.
+            let program = std::env::current_exe()?;
+            let sonuc = tokio::task::spawn_blocking(move || sistem_paketi_kur(&dosya, &ozet)).await.map_err(|e| Hata::Depolama(e.to_string()))??;
+            if sonuc != KurmaSonucu::Tamam {
+                return Ok(sonuc);
+            }
+            program
+        };
+        kapaninca_ac(&yeni)?;
+        crate::arka_plan::uygulamadan_cik(app);
+    }
+    #[cfg(windows)]
+    {
+        // The installer stops a copy that still runs, so the databases are closed before it starts. · Kurucu hâlâ çalışan kopyayı durdurur; bu yüzden veritabanları o başlamadan kapatılır.
+        let client = app.state::<crate::durum::AppState>().oturum.read().await.as_ref().map(|o| o.client.clone());
+        if let Some(c) = client {
+            crate::matrix::oturum::dosyalari_birak(&c).await;
+        }
+        // /P: progress only, no questions · /R: open rubychat afterwards · /UPDATE: keep the shortcuts as they are.
+        // /P: yalnızca ilerleme, soru yok · /R: sonra rubychat'i aç · /UPDATE: kısayollara dokunma.
+        std::process::Command::new(&dosya).args(["/P", "/R", "/UPDATE"]).spawn()?;
+        crate::arka_plan::uygulamadan_cik(app);
+    }
+    #[cfg(windows)]
+    let _ = ozet;
+    #[cfg(not(any(target_os = "linux", windows)))]
+    let _ = (app, ozet);
+    Ok(KurmaSonucu::Tamam)
+}
+
+/// .deb and .rpm: the system asks for the password in its own window, then paket/kur.sh installs as root. We never see the password.
+/// .deb ve .rpm: sistem parolayı kendi penceresinde sorar, sonra paket/kur.sh root olarak kurar. Parolayı biz hiç görmeyiz.
+#[cfg(target_os = "linux")]
+fn sistem_paketi_kur(dosya: &std::path::Path, ozet: &str) -> Sonuc<KurmaSonucu> {
+    let cikti = std::process::Command::new("pkexec")
+        .args(["--disable-internal-agent", "/usr/lib/rubychat/kur"])
+        .arg(dosya)
+        .arg(ozet)
+        .stdin(std::process::Stdio::null())
+        .output();
+    let cikti = match cikti {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(KurmaSonucu::Komutla),
+        c => c?,
+    };
+    match pkexec_sonucu(cikti.status.code()) {
+        Some(KurmaSonucu::Tamam) => {
+            let _ = std::fs::remove_file(dosya);
+            Ok(KurmaSonucu::Tamam)
+        }
+        Some(s) => Ok(s),
+        None => {
+            let metin = String::from_utf8_lossy(&cikti.stderr);
+            tracing::warn!("paket kurulamadı ({}): {metin}", cikti.status);
+            let son = metin.lines().rev().map(str::trim).find(|s| !s.is_empty()).unwrap_or_default();
+            Err(Hata::Diger(format!("{}: {son}", sec("paket yöneticisi kuramadı", "the package manager could not install it"))))
+        }
+    }
+}
+
+/// pkexec's own answers: 126 = the window was closed, 127 = nobody could ask. None = the installation itself failed.
+/// pkexec'in kendi yanıtları: 126 = pencere kapatıldı, 127 = soracak kimse yok. None = kurulumun kendisi başarısız.
+#[cfg(target_os = "linux")]
+fn pkexec_sonucu(kod: Option<i32>) -> Option<KurmaSonucu> {
+    match kod {
+        Some(0) => Some(KurmaSonucu::Tamam),
+        Some(126) => Some(KurmaSonucu::Vazgecildi),
+        Some(127) => Some(KurmaSonucu::Komutla),
+        _ => None,
+    }
+}
+
+/// The new file takes the old one's name, so shortcuts and the autostart entry stay right. Returns that path.
+/// Yeni dosya eskisinin adını alır; kısayollar ve otomatik başlatma kaydı doğru kalır. O yolu döndürür.
+#[cfg(target_os = "linux")]
+fn appimage_degistir(yeni: &std::path::Path) -> Sonuc<PathBuf> {
+    use std::os::unix::fs::PermissionsExt;
+    let eski = paket::appimage_yolu().ok_or_else(|| Hata::Diger("AppImage yolu yok".into()))?;
+    let eski = std::fs::canonicalize(eski)?;
+    let ad = eski.file_name().unwrap_or_default().to_string_lossy().into_owned();
+    // Beside the old one first: a rename inside one folder cannot stop halfway. · Önce eskisinin yanına: aynı klasör içinde yeniden adlandırma yarıda kalamaz.
+    let ara = eski.with_file_name(format!(".{ad}.yeni"));
+    let sonuc = std::fs::copy(yeni, &ara)
+        .and_then(|_| std::fs::set_permissions(&ara, std::fs::Permissions::from_mode(0o755)))
+        .and_then(|()| std::fs::rename(&ara, &eski));
+    if let Err(e) = sonuc {
+        let _ = std::fs::remove_file(&ara);
+        let klasor = eski.parent().unwrap_or(&eski).display();
+        return Err(Hata::Depolama(format!("{} ({klasor}): {e}", sec("AppImage'ın bulunduğu klasöre yazılamadı", "could not write to the AppImage's folder"))));
+    }
+    let _ = std::fs::remove_file(yeni);
+    Ok(eski)
+}
+
+/// Opens the program once this process is gone: until then the running copy would answer for it.
+/// Programı bu süreç bitince açar: o zamana dek onun yerine çalışan kopya yanıt verirdi.
+#[cfg(target_os = "linux")]
+fn kapaninca_ac(program: &std::path::Path) -> std::io::Result<()> {
+    use std::{os::unix::process::CommandExt, process::Stdio};
+    let mut k = std::process::Command::new("/bin/sh");
+    k.args(["-c", r#"while kill -0 "$1" 2>/dev/null; do sleep 0.2; done; exec "$2""#, "sh"])
+        .arg(std::process::id().to_string())
+        .arg(program)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .process_group(0);
+    paket::disari_ortami(&mut k);
+    k.spawn().map(|_| ())
 }
 
 #[cfg(test)]
@@ -603,7 +784,7 @@ mod testler {
                     serde_json::from_value(json).unwrap()
                 })
                 .collect();
-            let (yeni, kurulu) = ayikla(liste, &Surum::ayristir(mevcut).unwrap(), beta);
+            let (yeni, kurulu) = ayikla(liste, &Surum::ayristir(mevcut).unwrap(), beta, Paket::Deb);
             (yeni.map(|s| s.surum), kurulu.map(|s| s.surum))
         };
         let b = |s: &str| Some(s.to_owned());
@@ -615,6 +796,36 @@ mod testler {
             assert_eq!(ayir(&["v0.1.0", "v0.1.0-beta.17"], "0.1.0-beta.17", beta), (b("0.1.0"), b("0.1.0-beta.17")), "beta'dan çıkış");
             assert_eq!(ayir(&["v0.1.0", "v0.1.0-beta.17"], "0.1.0", beta), (None, b("0.1.0")), "beta'ya geri dönülmez");
         }
+    }
+
+    #[test]
+    fn her_kurulum_kendi_dosyasini_gorur() {
+        let ozet = "a".repeat(64);
+        let adlar = ["rubychat-0.2.0.apk", "rubychat-0.2.0-x86_64.flatpak", "rubychat-0.2.0-x86_64.AppImage", "rubychat-0.2.0-amd64.deb", "rubychat-0.2.0-x86_64.rpm", "rubychat-0.2.0-x64-setup.exe"];
+        let dosyalar: Vec<_> = adlar
+            .iter()
+            .map(|a| serde_json::json!({ "name": a, "browser_download_url": format!("{INDIRME_ONEKI}v0.2.0/{a}"), "size": 1, "digest": format!("sha256:{ozet}") }))
+            .collect();
+        let bul = |tur: Paket| {
+            let r = serde_json::json!({ "tag_name": "v0.2.0", "draft": false, "prerelease": false, "body": "", "published_at": null, "html_url": "", "assets": dosyalar });
+            let (yeni, _) = ayikla(vec![serde_json::from_value(r).unwrap()], &Surum::ayristir("0.1.1").unwrap(), false, tur);
+            yeni.unwrap().dosya
+        };
+        for (tur, ad) in [Paket::Apk, Paket::Flatpak, Paket::AppImage, Paket::Deb, Paket::Rpm, Paket::Kurucu].into_iter().zip(adlar) {
+            let v = bul(tur).unwrap();
+            assert_eq!((v.ad.as_str(), v.sha256.as_deref()), (ad, Some(ozet.as_str())));
+            assert!(indirme_dogrula(&v.url, &v.ad).is_ok(), "{ad}");
+        }
+        assert!(bul(Paket::Diger).is_none());
+    }
+
+    #[test]
+    #[cfg(target_os = "linux")]
+    fn parola_penceresinin_yanitlari() {
+        assert_eq!(pkexec_sonucu(Some(126)), Some(KurmaSonucu::Vazgecildi));
+        assert_eq!(pkexec_sonucu(Some(127)), Some(KurmaSonucu::Komutla));
+        assert_eq!(pkexec_sonucu(Some(65)), None, "özet tutmadı");
+        assert_eq!(serde_json::to_string(&KurmaSonucu::Vazgecildi).unwrap(), "\"vazgecildi\"");
     }
 
     #[test]

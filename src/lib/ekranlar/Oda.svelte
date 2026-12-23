@@ -102,7 +102,8 @@
 
   // Open first, so the very first frame draws this room and not the one that was open before (the parent re-creates this component per room
   // with {#key}). · Önce aç; ilk kare önceden açık olan odayı değil bunu çizsin (üst bileşen {#key} ile her odada yeniden kurar).
-  void zaman.ac(buOda);
+  const bilet = zaman.biletAl();
+  void zaman.ac(buOda, bilet);
   /** Which rows are drawn, where the view stays, when more is loaded · Hangi satırlar çizilir, görünüm nerede durur, ne zaman daha fazlası yüklenir */
   const cizelge = new Cizelge();
 
@@ -139,23 +140,30 @@
     return () => clearTimeout(z);
   });
 
-  // If the room has not answered in 15 s, show the error state instead of waiting forever (a hung command used to leave an empty dark screen).
-  // Oda 15 sn içinde cevap vermediyse sonsuza dek beklemek yerine hata durumunu göster (takılan bir komut boş, karanlık bir ekran bırakıyordu).
+  // Nothing to show may never last: no answer in 10 s → the room is opened once more by itself; still nothing after 20 s → say so, with a way
+  // to try again. Whatever the cause, the placeholders do not stay for good.
+  // Gösterilecek bir şeyin olmaması asla sürmemeli: 10 sn yanıt yoksa oda bir kez kendiliğinden yeniden açılır; 20 sn sonra hâlâ yoksa bunu söyle
+  // ve yeniden deneme yolu ver. Sebebi ne olursa olsun yer tutucular temelli kalmaz.
   let zamanAsimi = $state(false);
   $effect(() => {
-    if (!zaman.yukleniyor || bilgi) {
-      zamanAsimi = false;
-      return;
-    }
-    const z = setTimeout(() => (zamanAsimi = true), 15_000);
-    return () => clearTimeout(z);
+    if (!ilkSayfaYolda || zamanAsimi) return;
+    const bir = setTimeout(() => zaman.yanitVerdi || void zaman.yeniden(buOda, bilet), 10_000);
+    const iki = setTimeout(() => (zamanAsimi = true), 20_000);
+    return () => {
+      clearTimeout(bir);
+      clearTimeout(iki);
+    };
+  });
+  // It came after all · Sonunda geldi
+  $effect(() => {
+    if (!ilkSayfaYolda) zamanAsimi = false;
   });
   function yenidenAc() {
     zamanAsimi = false;
-    void zaman.kapat().then(() => zaman.ac(odaId));
+    void zaman.yeniden(buOda, bilet);
   }
 
-  onDestroy(() => void zaman.kapat(odaId));
+  onDestroy(() => void zaman.kapat(bilet));
 
   async function gonder(metin: string, html: string | null, yanitOlayId: string | null, bahsedilenler: string[] = [], odaBahset = false) {
     // What I send goes to the end of the room: that is where the view goes too (cizelge.svelte.ts), also from an old place.
@@ -597,8 +605,6 @@
       </div>
     {:else}
       <header class="kapsuller">
-        <!-- Landscape phone keeps the list beside the room, so no back button. · Yatay telefonda liste odanın yanında durur; geri düğmesi gerekmez. -->
-        {#if !gezinme.yatay}
         <button
           class="simge-dugme geri kapsul"
           data-zil-hedef="geri"
@@ -611,7 +617,6 @@
                Sayı değil nokta: "geri"nin yanındaki sayı bu odanın okunmamışı gibi okunuyordu (tasarım 10). Etiket kaç tane olduğunu yine söyler. -->
           {#if digerOkunmamis > 0}<span class="geri-nokta" aria-hidden="true"></span>{/if}
         </button>
-        {/if}
 
         {#if bilgi}
           {#if dmMi}
@@ -1110,16 +1115,26 @@
      overflow-anchor bilerek kapalıdır: WebKitGTK desteklemez, bu yüzden tüm platformlarda tek açık offsetTop çapamızı kullanırız. */
   .zaman { overflow-anchor: none; touch-action: pan-y; position: relative; z-index: 1; flex: 1; min-height: 0; overflow-y: auto; font-size: calc(1rem * var(--sohbet-olcek, 1)); padding: 0 var(--sohbet-yatay-dolgu, .75rem) calc(var(--yazma-yer) + 4px); scroll-padding-top: calc(var(--tepe-yer) + 8px); scroll-padding-bottom: calc(var(--yazma-yer) + 8px); overscroll-behavior: contain; }
   :global([data-yogunluk="kompakt"]) .ust { min-height: 54px; padding: 5px 10px 5px 8px; }
-  /* Landscape phone (height <= 500px): header 48px, message column at most 680px and centred (design section 15). */
-  /* Yatay telefon (yükseklik <= 500px): başlık 48px, mesaj sütunu en fazla 680px ve ortalı (tasarım bölüm 15). */
   /* The header's space is in here, not on the scrolling box: a sticky date would start below the box's own padding, in the middle of the messages. */
   /* Başlığın payı kayan kutuda değil burada: yapışkan tarih, kutunun kendi dolgusunun altından, mesajların ortasından başlardı. */
   .sutun { width: 100%; padding-top: calc(var(--tepe-yer) + 4px); }
-  @media (max-height: 500px) {
-    .tepe.telefon { padding-top: 4px; }
-    .ust { min-height: 48px; padding: 1px 8px; }
-    .sutun { max-width: 680px; margin: 0 auto; }
+  /* Landscape phone: header, messages and composer share one centred column (--yatay-sutun, tokens.css). The camera cut-out and the
+     buttons of the phone sit in the side margins; both sides keep the wider of the two, so the column stays in the middle whichever way
+     the phone is turned. The pinned message stands beside the room capsule: a second row would cost a quarter of the messages.
+     Yatay telefon: başlık, mesajlar ve yazma alanı ortadaki tek sütunu paylaşır (--yatay-sutun, tokens.css). Kamera deliği ile telefonun
+     tuşları yan boşluklardadır; iki yan da ikisinden genişini bırakır, telefon hangi yana çevrilirse çevrilsin sütun ortada kalır.
+     Sabitlenen mesaj oda kapsülünün yanında durur: ikinci bir satır mesajların dörtte birini yerdi. */
+  :global([data-sekil="yatay"]) .sutun { max-width: var(--yatay-sutun); margin: 0 auto; }
+  :global([data-sekil="yatay"]) .zaman { padding-left: max(.75rem, env(safe-area-inset-left), env(safe-area-inset-right)); padding-right: max(.75rem, env(safe-area-inset-left), env(safe-area-inset-right)); }
+  :global([data-sekil="yatay"]) .tepe.telefon {
+    --yan: max(12px, env(safe-area-inset-left), env(safe-area-inset-right), calc((100% - var(--yatay-sutun)) / 2));
+    display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px 8px;
+    padding: calc(6px + env(safe-area-inset-top)) var(--yan) 0;
   }
+  :global([data-sekil="yatay"]) .kapsuller { flex: 1 1 18rem; width: auto; }
+  :global([data-sekil="yatay"]) .telefon-sabit { flex: 1 1 14rem; min-width: 0; margin-top: 0; border-radius: 24px; }
+  :global([data-sekil="yatay"]) .telefon-esitle { flex: 0 0 100%; margin-top: 0; }
+  :global([data-sekil="yatay"]) .telefon-esitle:empty { display: none; }
   .orta { text-align: center; font-size: .8125em; color: var(--yazi-2); padding: .75em; }
   .basi { display: grid; justify-items: center; gap: .375em; padding: 1.5em 1.5em .5em; text-align: center; font-size: .875em; color: var(--yazi-2); }
   .davet-dugme { justify-self: center; margin: .5em auto 0; }

@@ -22,6 +22,7 @@
     yerlesim = "otomatik",
     capa,
     minYukseklik,
+    enli = false,
     ustEylem,
     children,
     altlik,
@@ -36,6 +37,8 @@
     capa?: DOMRect | null;
     /** Optional min-height for the content body so sheets with async data keep a steady height during the opening slide · Eşzamansız içerikli sayfalarda açılış kayması sırasında yükseklik zıplamasını önleyen isteğe bağlı en küçük gövde yüksekliği */
     minYukseklik?: string;
+    /** Content that fills columns (a gallery) may use most of a landscape phone; forms stay narrow · Sütun dolduran içerik (galeri) yatay telefonun çoğunu kullanabilir; formlar dar kalır */
+    enli?: boolean;
     /** Optional action rendered in the header beside the close button · Başlıkta kapatma düğmesinin yanında isteğe bağlı eylem */
     ustEylem?: Snippet;
     children: Snippet;
@@ -93,6 +96,7 @@
   <div
     class="sayfa"
     class:acilir-kart={acilirMi}
+    class:enli
     role="dialog"
     aria-modal="true"
     aria-label={baslik}
@@ -166,7 +170,9 @@
     transition: none;
   }
   /* Landscape phone: a sheet this wide would be too long a line, so it is capped and centred. · Yatay telefon: bu kadar geniş sayfa çok uzun satır olurdu; sınırlanır ve ortalanır. */
-  @media (max-height: 500px) { .sayfa { width: min(560px, 100%); } }
+  :global([data-sekil="yatay"]) .sayfa { width: min(35rem, 100% - env(safe-area-inset-left) - env(safe-area-inset-right) - 24px); --en-cok: calc(var(--gorunen-yukseklik, 100vh) - 12px - env(safe-area-inset-top)); }
+  :global([data-sekil="yatay"]) .sayfa.enli { width: min(50rem, 100% - env(safe-area-inset-left) - env(safe-area-inset-right) - 24px); }
+  :global([data-sekil="yatay"]) header { min-height: 48px; }
   .tutamak-alani { flex: none; touch-action: none; }
   .tutamak { display: block; width: 32px; height: 4px; border-radius: 2px; background: var(--kenar); margin: 8px auto 0; }
   header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 8px 4px 20px; min-height: 56px; }

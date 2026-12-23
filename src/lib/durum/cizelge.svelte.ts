@@ -18,7 +18,7 @@ import { onDestroy, untrack, tick } from "svelte";
 import type { ZamanOgesi } from "../api/tipler";
 import { vurgula } from "../arama-mesaj/vurgula";
 import { hareketVar, sureMs } from "../hareket";
-import { masaustuLinux } from "../pano";
+import { masaustuUygulama } from "../pano";
 import { Gunler } from "./gunler";
 import { odalar } from "./odalar.svelte";
 import { zaman } from "./zaman.svelte";
@@ -45,7 +45,7 @@ export const gercekMi = (o: ZamanOgesi) => GERCEK.has(o.tur);
 
 /** Is the person looking at the app? On the desktop a window behind others is still "visible": the focus decides (as in bildirim.rs).
  *  Kişi uygulamaya bakıyor mu? Masaüstünde arkadaki pencere de "görünür"dür: odak belirler (bildirim.rs'teki gibi). */
-const bakiliyor = () => !document.hidden && (!masaustuLinux || document.hasFocus());
+const bakiliyor = () => !document.hidden && (!masaustuUygulama || document.hasFocus());
 
 const sikistir = (n: number, en: number, ust: number) => Math.min(ust, Math.max(en, n));
 

@@ -428,16 +428,16 @@ pub async fn oda_sabitle(app: AppHandle, durum: State<'_, AppState>, oda_id: Str
 }
 
 #[tauri::command]
-pub async fn odayi_ac(app: AppHandle, durum: State<'_, AppState>, oda_id: String) -> Sonuc<OdaBilgisi> {
+pub async fn odayi_ac(app: AppHandle, durum: State<'_, AppState>, oda_id: String, acilis: u64) -> Sonuc<OdaBilgisi> {
     let client = durum.client().await?;
     // Its system notification is no longer needed once the room is open. · Oda açılınca sistem bildirimine artık gerek yok.
     bildirim::oda_acildi(&oda_id);
-    zaman::ac(app, &durum, &client, &oda_id).await
+    zaman::ac(app, &durum, &client, &oda_id, acilis).await
 }
 
 #[tauri::command]
-pub async fn odayi_kapat(durum: State<'_, AppState>, oda_id: String) -> Sonuc<()> {
-    zaman::kapat(&durum, &oda_id).await
+pub async fn odayi_kapat(durum: State<'_, AppState>, oda_id: String, acilis: u64) -> Sonuc<()> {
+    zaman::kapat(&durum, &oda_id, acilis).await
 }
 
 #[tauri::command]
@@ -630,12 +630,10 @@ pub async fn medya_kaydet(app: AppHandle, durum: State<'_, AppState>, kaynak_id:
 
 // ---- Notifications · Bildirimler ----
 
-/// "verildi" | "verilmedi" | "desteklenmiyor" (desktop: no system notifications yet)
+/// "verildi" | "verilmedi" | "desteklenmiyor"
 #[tauri::command]
 pub fn bildirim_izni_durumu() -> &'static str {
-    if cfg!(target_os = "linux") {
-        "verildi"
-    } else if !cfg!(target_os = "android") {
+    if cfg!(not(any(target_os = "android", target_os = "linux", windows))) {
         "desteklenmiyor"
     } else if bildirim::izin_var() {
         "verildi"
@@ -649,7 +647,8 @@ pub fn bildirim_izni_durumu() -> &'static str {
 #[tauri::command]
 pub async fn bildirim_izni_iste() -> &'static str {
     if !cfg!(target_os = "android") {
-        "desteklenmiyor"
+        // Only the user can switch them back on, in the system's settings. · Yeniden yalnızca kullanıcı açabilir, sistem ayarlarından.
+        bildirim_izni_durumu()
     } else if bildirim::izin_iste().await {
         "verildi"
     } else {
@@ -664,6 +663,29 @@ pub fn bildirim_ayarlarini_ac() {
     if cfg!(target_os = "android") {
         crate::android_jni::bildirim_ayarlarini_ac();
     }
+    #[cfg(windows)]
+    let _ = tauri_plugin_opener::open_url("ms-settings:notifications", None::<&str>);
+}
+
+/// Opens an address in the system's browser. Only the kinds a message may contain: nothing that starts a program.
+/// Adresi sistemin tarayıcısında açar. Yalnızca bir mesajda bulunabilecek türler: program başlatan hiçbir şey değil.
+#[tauri::command]
+pub async fn disarida_ac(url: String) -> Sonuc<()> {
+    let adres = url::Url::parse(&url).map_err(|e| Hata::Diger(e.to_string()))?;
+    if !matches!(adres.scheme(), "http" | "https" | "mailto" | "tel") {
+        return Err(Hata::Diger(format!("açılamayan adres türü: {}", adres.scheme())));
+    }
+    #[cfg(target_os = "linux")]
+    if crate::paket::tur() == crate::paket::Paket::AppImage {
+        let mut k = std::process::Command::new("xdg-open");
+        k.arg(adres.as_str());
+        crate::paket::disari_ortami(&mut k);
+        // Reaped on its own thread: some browsers keep xdg-open waiting until they close. · Kendi iş parçacığında beklenir: bazı tarayıcılar kapanana dek xdg-open'ı bekletir.
+        let mut surec = k.spawn()?;
+        std::thread::spawn(move || surec.wait());
+        return Ok(());
+    }
+    tauri_plugin_opener::open_url(adres.as_str(), None::<&str>).map_err(|e| Hata::Diger(e.to_string()))
 }
 
 /// The room a tapped notification wants opened at cold start (consumed once). The UI calls it once at startup.
@@ -677,9 +699,9 @@ pub fn bildirim_bekleyen_oda() -> Option<String> {
 /// Masaüstü uygulamasına soğuk açılışta verilen Matrix bağlantıları (bir kez tüketilir). Öteki platformlarda boş döner.
 #[tauri::command]
 pub fn bekleyen_baglantilari_al() -> Vec<String> {
-    #[cfg(target_os = "linux")]
-    return crate::masaustu_linux::bekleyen_baglantilari_al();
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(any(target_os = "linux", windows))]
+    return crate::masaustu::bekleyen_baglantilari_al();
+    #[cfg(not(any(target_os = "linux", windows)))]
     Vec::new()
 }
 

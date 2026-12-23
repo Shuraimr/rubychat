@@ -1,18 +1,18 @@
 <!--
   Root: decides between loading, login and the main shell. The shell is chosen by the SHAPE of the screen (design section 15):
    - tablet  (width >= 768 and height > 500): 76px labelled rail | 360px list (380px from 1180px) | room, side by side
-   - landscape phone (height <= 500, even if 844px wide): 72px labelled rail | ~300px list | room, side by side (swipe-right / back still closes the room)
-   - portrait phone: three swipeable main pages + floating bottom dock (hidden inside a room)
+   - phone: main pages + floating dock, a room covers everything. Portrait and landscape (height <= 500, below 1024px wide) are ONE tree:
+     only the dock's side, column counts and margins differ (CSS reads <html data-sekil>), so turning the phone rebuilds nothing
   Kök: yükleniyor, giriş ve ana kabuk arasında karar verir. Kabuk ekranın ŞEKLİNE göre seçilir (tasarım bölüm 15):
    - tablet (genişlik >= 768 ve yükseklik > 500): 76px etiketli ray | 360px liste (1180px'ten sonra 380px) | oda, yan yana
-   - yatay telefon (yükseklik <= 500, 844px geniş olsa bile): 72px etiketli ray | ~300px liste | oda, yan yana (sağa kaydırma / geri tuşu odayı kapatır)
-   - dikey telefon: kaydırılabilir üç ana sayfa + yüzen alt dock (odada gizli)
+   - telefon: ana sayfalar + yüzen dock, oda her şeyi kaplar. Dikey ve yatay (yükseklik <= 500, 1024px'ten dar) TEK ağaçtır: yalnızca dock'un
+     yeri, sütun sayısı ve boşluklar değişir (CSS <html data-sekil>'i okur), böylece telefonu çevirmek hiçbir şeyi yeniden kurmaz
 -->
 <script lang="ts">
   import { onMount, untrack } from "svelte";
   import { gizlilikAyarla, uygulamadanCik } from "./lib/api/komutlar";
   import type { BulunanOda } from "./lib/api/tipler";
-  import { masaustuLinux } from "./lib/pano";
+  import { masaustuUygulama, masaustuWindows } from "./lib/pano";
   import { altYeriOlc } from "./lib/alt-yer";
   import { kayCik, kayGir } from "./lib/gecis";
   import { klavyeyiIzle } from "./lib/klavye";
@@ -85,7 +85,7 @@
   const ANA: Sekme[] = ["sohbetler", "alanlar", "ben"];
   let ekran: HTMLDivElement | undefined = $state();
   let dockYuk = $state(0);
-  const dockGorunur = $derived(gezinme.sekil === "telefon" && !gezinme.acikOdaId && !gezinme.benAlt && !gezinme.odaAyar && !kabuk.aramaOdakta);
+  const dockGorunur = $derived(!gezinme.genis && !gezinme.acikOdaId && !gezinme.benAlt && !gezinme.odaAyar && !kabuk.aramaOdakta);
   // Selected directory room preview shown in the desktop room column while on the Explore tab.
   // Keşfet sekmesindeyken masaüstü oda sütununda gösterilen seçili dizin odası önizlemesi.
   let kesfetSecili = $state<{ oda: BulunanOda; sunucu: string } | null>(null);
@@ -128,7 +128,6 @@
     const kompakt = duzen.kompakt;
     const cekmece = cekmeceAcik;
     const dolu = doluListe;
-    const sekil = gezinme.sekil;
     const tut = kompaktGecisTut;
 
     untrack(() => {
@@ -145,13 +144,11 @@
         gezinme.benAltKapat();
       }
 
-      // Wide desktop → phone / landscape phone: register the open room's back layer and align the portrait dock indicator.
-      // Geniş masaüstü → telefon / yatay telefon: açık odanın geri katmanını kaydet ve dikey dock göstergesini hizala.
+      // Wide desktop → phone: register the open room's back layer and align the dock indicator.
+      // Geniş masaüstü → telefon: açık odanın geri katmanını kaydet ve dock göstergesini hizala.
       if (oncekiGenis && !genis) {
-        if (sekil === "telefon") {
-          const i = ANA.indexOf(gezinme.sekme);
-          if (i >= 0) kabuk.ilerleme = i;
-        }
+        const i = ANA.indexOf(gezinme.sekme);
+        if (i >= 0) kabuk.ilerleme = i;
         if (gezinme.acikOdaId) {
           const odaId = gezinme.acikOdaId;
           const acikAyar = gezinme.odaAyar;
@@ -197,11 +194,17 @@
     const birak = [altYeriOlc(), klavyeyiIzle(), dokunmaBaslat(), capaBaslat(), klavyeBaslat(), matrisBaglantiBaslat(), fareGezinmeBaslat()];
     // Desktop: Ctrl+Q quits for real, since the close button only hides the window while it runs in the background.
     // Masaüstü: Ctrl+Q gerçekten çıkar; arka planda çalışırken kapatma düğmesi pencereyi yalnızca gizler.
-    if (masaustuLinux) {
+    if (masaustuUygulama) {
       const cik = (e: KeyboardEvent) => {
-        if (e.ctrlKey && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "q") {
+        const tek = e.ctrlKey && !e.altKey && !e.shiftKey;
+        const tus = e.key.toLowerCase();
+        if (tek && tus === "q") {
           e.preventDefault();
           void uygulamadanCik().catch(() => {});
+        } else if (masaustuWindows && ((tek && ["r", "p", "u", "g", "j"].includes(tus)) || ["F3", "F5", "F7"].includes(e.key))) {
+          // WebView2 brings the browser's own keys along: reload, print, find next. They mean nothing in an app.
+          // WebView2 tarayıcının kendi tuşlarını da getirir: yenile, yazdır, sonrakini bul. Uygulamada bir anlamları yok.
+          e.preventDefault();
         }
       };
       window.addEventListener("keydown", cik);
@@ -386,8 +389,9 @@
   <Giris />
 {:else}
   <div class="uygulama">
-    <!-- While the phone dock is on screen the call bar is its upper storey, not a second bar. · Telefon dock'u görünürken arama çubuğu onun üst katıdır, ikinci bir çubuk değil. -->
-    {#if !dockGorunur}<AramaCubugu /><EcCubuk />{/if}
+    <!-- While the phone dock lies at the bottom the call bar is its upper storey, not a second bar; the upright dock of a landscape phone is too narrow for it. -->
+    <!-- Telefon dock'u altta yatarken arama çubuğu onun üst katıdır, ikinci bir çubuk değil; yatay telefonun dik dock'u bunun için fazla dar. -->
+    {#if !dockGorunur || gezinme.yatay}<AramaCubugu /><EcCubuk />{/if}
     <EcKatilSeridi />
     {#if gezinme.genis}
       <div class="kabuk">
@@ -465,40 +469,13 @@
           {#if arama.gorunur && arama.ekranAcik}<Tembel ad="arama" />{/if}
         </section>
       </div>
-    {:else if gezinme.yatay}
-      <!-- Landscape phone: labelled compact rail + ~300px list + room side by side; opening a room never hides the list, and swipe-right / back still closes it. -->
-      <!-- Yatay telefon: etiketli kompakt ray + ~300px liste + oda yan yana; oda açılınca liste gizlenmez, sağa kaydırma ve geri tuşu odayı kapatır. -->
-      <div class="telefon yatay">
-        <Ray kompakt />
-        <section class="liste-sutunu yatay-liste">
-          {#if gezinme.sekme === "sohbetler"}
-            <Sohbetler />
-          {:else if gezinme.sekme === "alanlar"}
-            <Alanlar />
-          {:else if gezinme.sekme === "kesfet"}
-            <OdaKesfet gomulu />
-          {:else}
-            <Tembel ad="ben">{#snippet iskelet()}<AyarIskeleti kartlar={[4, 4, 3]} />{/snippet}</Tembel>
-          {/if}
-        </section>
-        <section class="oda-sutunu yatay-oda">
-          <div class="bos" aria-hidden={!!gezinme.acikOdaId || undefined} inert={!!gezinme.acikOdaId}><BosDurum maskot="selam" boyut={84} baslik={t("oda.sec")} /></div>
-          {#if gezinme.acikOdaId}
-            <div class="yatay-oda-katman" in:kayGir out:kayCik use:geriKaydir={{ etkin: () => gezinme.ustKatmanMi("oda"), geri: () => gezinme.odaKapat() }}>
-              {#key gezinme.acikOdaId}<Oda odaId={gezinme.acikOdaId} />{/key}
-            </div>
-          {/if}
-          {#if gezinme.odaAyar}
-            {#key gezinme.odaAyar.odaId}<Tembel ad="odaAyarlari" hedef={gezinme.odaAyar}>{#snippet iskelet()}<AyarIskeleti />{/snippet}</Tembel>{/key}
-          {/if}
-        </section>
-      </div>
-      {#if arama.gorunur && arama.ekranAcik}<Tembel ad="arama" />{/if}
     {:else}
-      <!-- Portrait phone: the list stays underneath (moves 25% left); the room slides in over it from the right and a swipe to the right closes it. -->
-      <!-- Dikey telefon: liste altta kalır (%25 sola kayar); oda üstüne sağdan girer, sağa kaydırınca kapanır. -->
+      <!-- Phone: the list stays underneath (moves 25% left); the room slides in over it from the right and a swipe to the right closes it.
+           Upright and on its side it is this one tree, so turning the phone rebuilds nothing (gezinme.svelte.ts, Sekil). -->
+      <!-- Telefon: liste altta kalır (%25 sola kayar); oda üstüne sağdan girer, sağa kaydırınca kapanır.
+           Dik de yan da bu tek ağaçtır; telefonu çevirmek hiçbir şeyi yeniden kurmaz (gezinme.svelte.ts, Sekil). -->
       <div class="telefon">
-        <div class="ekran dikey" class:itildi={!!gezinme.acikOdaId || !!gezinme.odaAyar} style:--dock-yer={dockYuk > 0 ? `${dockYuk + 12}px` : undefined} bind:this={ekran} inert={!!gezinme.acikOdaId || !!gezinme.odaAyar}>
+        <div class="ekran" class:dikey={!gezinme.yatay} class:yatay={gezinme.yatay} class:itildi={!!gezinme.acikOdaId || !!gezinme.odaAyar} style:--dock-yer={dockYuk > 0 && !gezinme.yatay ? `${dockYuk + 12}px` : undefined} bind:this={ekran} inert={!!gezinme.acikOdaId || !!gezinme.odaAyar}>
           <!-- Portrait phone: when folder swiping is on (default), horizontal swipe belongs to folders and the dock switches main pages; when off, swiping switches main pages. -->
           <!-- Dikey telefon: klasör kaydırması açıkken (varsayılan) yatay kaydırma klasörlerindir ve ana sayfalar dock'tan geçilir; kapalıyken kaydırma ana sayfaları değiştirir. -->
           <Sayfalayici sayfalar={ANA} secili={gezinme.sekme} sec={(id) => { gezinme.sekmeSec(id as Sekme); kabuk.altGizli = false; titret(6); }} ilerle={(f) => (kabuk.ilerleme = f)} kilitli={sohbetChipleri.klasorKaydir || !!gezinme.benAlt || !!gezinme.odaAyar || kabuk.aramaOdakta || (gezinme.sekme === "alanlar" && alanlar.yigin.length > 0)}>
@@ -578,11 +555,6 @@
   .oda-sutunu.yok { display: none; }
   .oda-sutunu { position: relative; flex: 1; min-width: 0; min-height: 0; overflow: hidden; display: flex; flex-direction: column; background: var(--zemin); }
   .telefon { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
-  /* Landscape phone: rail on the left, ~300px list and room side by side. · Yatay telefon: solda ray, ~300px liste ve oda yan yana. */
-  .telefon.yatay { flex-direction: row; }
-  .liste-sutunu.yatay-liste { width: min(300px, 42vw); }
-  .yatay-oda { overflow: hidden; padding-right: env(safe-area-inset-right); }
-  .yatay-oda-katman { touch-action: pan-y; position: absolute; inset: 0; padding-right: env(safe-area-inset-right); background: var(--zemin); display: flex; flex-direction: column; }
   /* No z-index on purpose: a stacking context here would trap the context menu's highlighted message under its own scrim. */
   /* Bilerek z-index yok: burada bir yığın bağlamı, bağlam menüsünün vurgulu mesajını kendi perdesinin altında hapseder. */
   .oda-katman { touch-action: pan-y; box-shadow: -8px 0 24px rgb(0 0 0 / .25); position: absolute; inset: 0; background: var(--zemin); display: flex; flex-direction: column; }
@@ -590,5 +562,8 @@
   .ekran[inert] :global(*) { animation-play-state: paused !important; }
   .ekran.itildi { transform: translate3d(-25%, 0, 0); }
   .ekran.dikey { --dock-yer: calc(96px + env(safe-area-inset-bottom)); }
+  /* Landscape phone: the dock stands on the left edge, so the pages keep that side free instead of the bottom. px like the dock itself.
+     Yatay telefon: dock sol kenarda dikilir; sayfalar alttan değil o yandan yer bırakır. Dock'un kendisi gibi px. */
+  .ekran.yatay { --dock-yer: calc(12px + env(safe-area-inset-bottom)); padding: 0 env(safe-area-inset-right) 0 calc(80px + env(safe-area-inset-left)); --pay-sol: 0px; --pay-sag: 0px; }
   .bos { flex: 1; display: flex; align-items: center; justify-content: center; }
 </style>

@@ -6020,7 +6020,7 @@ checksum = "342e1478a6e1c839e7405033eabfdc954d4d5dabd39f34e83420a43a95acfb04"
 
 [[package]]
 name = "rubychat"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -6044,11 +6044,13 @@ dependencies = [
  "matrix-sdk-ui",
  "mime",
  "ndk-context",
+ "png",
  "rand 0.9.5",
  "rustls",
  "rustls-platform-verifier",
  "serde",
  "serde_json",
+ "sha2 0.10.9",
  "tantivy",
  "tauri",
  "tauri-build",
@@ -6060,6 +6062,7 @@ dependencies = [
  "tracing-subscriber",
  "url",
  "webkit2gtk",
+ "windows",
 ]
 
 [[package]]

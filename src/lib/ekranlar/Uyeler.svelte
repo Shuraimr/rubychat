@@ -200,7 +200,7 @@
 
 <style>
   .ekran { container-type: inline-size; touch-action: pan-y; position: absolute; inset: 0; z-index: 20; display: flex; flex-direction: column; background: var(--zemin); }
-  .hapler { flex: none; display: flex; gap: 8px; padding: 4px 1rem 12px; overflow-x: auto; scrollbar-width: none; }
+  .hapler { flex: none; display: flex; gap: 8px; padding: 4px max(calc(1rem + var(--pay-sag)), calc((100% - 45rem) / 2)) 12px max(calc(1rem + var(--pay-sol)), calc((100% - 45rem) / 2)); overflow-x: auto; scrollbar-width: none; }
   .hapler::-webkit-scrollbar { display: none; }
   @container (min-width: 760px) {
     .hapler { padding-inline: max(1.5rem, calc((100% - 45rem) / 2)); }

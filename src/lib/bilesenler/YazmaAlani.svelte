@@ -675,6 +675,9 @@
   .cevrimdisi { display: flex; align-items: center; gap: 6px; min-height: 1.75em; padding: .25em 1rem 0; font-size: .75em; font-weight: 500; color: var(--bekliyor); }
   .satir { display: flex; align-items: flex-end; gap: .5em; padding: .5em .75rem; }
   :global([data-yogunluk="kompakt"]) .satir { padding: .375em .5rem; }
+  /* Landscape phone: the same centred column as the messages, and less air around the pill · Yatay telefon: mesajlarla aynı ortalı sütun, hapın çevresinde daha az boşluk */
+  :global([data-sekil="yatay"]) .yazma { --yan: max(12px, env(safe-area-inset-left), env(safe-area-inset-right), calc((100% - var(--yatay-sutun)) / 2)); padding-left: var(--yan); padding-right: var(--yan); }
+  :global([data-sekil="yatay"]) .satir { padding: .25em 0 .375em; }
   .yan, .gonder { pointer-events: auto; flex: none; width: clamp(44px, 3.25em, 64px); height: clamp(44px, 3.25em, 64px); border-radius: 1.625em; display: inline-flex; align-items: center; justify-content: center; }
   .yan { background: var(--ton); color: var(--ton-ustu); }
   /* Opaque tonal surface, no border: the shape itself is the field. · Opak tonlu yüzey, kenarlık yok: biçimin kendisi alandır. */
@@ -708,6 +711,12 @@
   .bahis-satir.secili .bahis-alt, .bahis-satir:active .bahis-alt { color: inherit; opacity: .82; }
   .ek { left: .75rem; width: max-content; min-width: 14rem; max-width: calc(100% - 1.5rem); max-height: var(--kart-yer); overflow-y: auto; padding: 6px; display: grid; grid-template-columns: minmax(0, 1fr); transform-origin: 1.6rem 100%; }
   .emoji { right: .75rem; width: min(26rem, calc(100% - 1.5rem)); height: min(22rem, var(--kart-yer)); border-radius: 1.75rem; display: flex; flex-direction: column; overflow: hidden; transform-origin: calc(100% - 2rem) 100%; }
+  /* Landscape phone: the cards stand over their buttons in the centred column; the "+" menu takes two columns, one would have to scroll.
+     Yatay telefon: kartlar ortalı sütunda, düğmelerinin üstünde durur; "+" menüsü iki sütundur, tek sütun kaydırma isterdi. */
+  :global([data-sekil="yatay"]) .ek, :global([data-sekil="yatay"]) .bahis { left: var(--yan); }
+  :global([data-sekil="yatay"]) .emoji { right: var(--yan); }
+  :global([data-sekil="yatay"]) .ek { grid-template-columns: repeat(2, minmax(12rem, 1fr)); max-width: calc(100% - 2 * var(--yan)); }
+  :global([data-sekil="yatay"]) .ek > :is(.acilir-bolum, .acilir-ayrac) { grid-column: 1 / -1; }
   /* Outside tap closes; messages stay readable, nothing dims. · Dışa dokunma kapatır; mesajlar okunur kalır, hiçbir şey kararmaz. */
   .disari { position: fixed; inset: 0; z-index: -1; }
   .yan :global(svg) { transition: transform var(--sure-orta) var(--egri-ac); }

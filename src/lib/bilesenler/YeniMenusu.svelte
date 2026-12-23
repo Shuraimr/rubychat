@@ -50,8 +50,8 @@
   let sahneEl: HTMLDivElement | undefined = $state();
   let capa = $state<{ sol: number; alt: number; menuEn: number; maxYukseklik: number } | null>(null);
 
-  // Morph inline only on wide desktop (including compact strip); portrait and landscape phones keep bottom sheets.
-  // Yalnızca geniş masaüstünde (kompakt şerit dahil) yerinde forma dönüş; dikey ve yatay telefonda alt sayfalar kalır.
+  // Morph inline only on wide desktop (including compact strip); phones keep bottom sheets.
+  // Yalnızca geniş masaüstünde (kompakt şerit dahil) yerinde forma dönüş; telefonda alt sayfalar kalır.
   const gomuluMod = $derived(gezinme.genis && konum !== "orta");
   const formda = $derived(gomuluMod && asama !== "menu");
   // Portal the list-bar card to document.body on wide desktop so the 400px form is never clipped by the list column or buried under the room column.
@@ -263,9 +263,8 @@
 
   function ac(id: YeniSayfa) {
     onkapat();
-    // On wide desktop and landscape phone Explore is a dedicated rail tab; portrait phone opens the modal sheet.
-    // Geniş masaüstü ve yatay telefonda Keşfet ayrı bir ray sekmesidir; dikey telefonda pencere açılır.
-    if (id === "kesfet" && gezinme.sekil !== "telefon") {
+    // On wide desktop Explore is a dedicated rail tab; phones open it as a page. · Geniş masaüstünde Keşfet ayrı bir ray sekmesidir; telefonda sayfa olarak açılır.
+    if (id === "kesfet" && gezinme.genis) {
       gezinme.sekmeSec("kesfet");
       return;
     }
@@ -288,6 +287,7 @@
   use:portal={portalli}
   class="yeni-menu acilir"
   class:orta={konum === "orta"}
+  class:yanda={konum === "orta" && gezinme.yatay}
   class:sol={konum === "sol" && !portalli}
   class:portalli
   class:sag={konum === "sag"}
@@ -389,8 +389,25 @@
     max-height: calc(var(--gorunen-yukseklik, 100vh) - 140px);
     transform-origin: 50% 100%;
   }
-  /* List bottom bar (landscape phone): left edge aligns with the list column, sits above the "+" button. */
-  /* Liste altı (yatay telefon): sol kenar liste sütunuyla hizalı, "+" düğmesinin üstünde açılır. */
+  /* Upright dock of a landscape phone: steps out beside the "+", with "create" and "join" next to each other because height is short.
+     Centred with `translate`, so `transform` stays free for the opening motion.
+     Yatay telefonun dik dock'u: "+"nın yanından çıkar; yükseklik kıt olduğu için "oluştur" ile "katıl" yan yanadır. `translate` ile
+     ortalanır, `transform` açılış hareketine kalır. */
+  .yeni-menu.yanda {
+    left: calc(100% + 8px);
+    bottom: auto;
+    top: 50%;
+    translate: 0 -50%;
+    width: min(27rem, calc(100vw - 110px - env(safe-area-inset-left) - env(safe-area-inset-right)));
+    margin-left: 0;
+    max-height: calc(var(--gorunen-yukseklik, 100vh) - 24px);
+    transform-origin: 0 50%;
+  }
+  .yeni-menu.yanda:not(.acik) { transform: translate3d(-10px, 0, 0) scale(.95); }
+  .yanda .menu-govde { display: grid; grid-auto-flow: column; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(4, auto); }
+  .yanda .acilir-ayrac { display: none; }
+  /* List bottom bar: left edge aligns with the list column, sits above the "+" button. */
+  /* Liste altı: sol kenar liste sütunuyla hizalı, "+" düğmesinin üstünde açılır. */
   .yeni-menu.sol {
     left: .75rem;
     right: .75rem;

@@ -133,7 +133,10 @@
     };
   }
   let cipDuzenle = $state(false);
-  const telefon = $derived(gezinme.sekil === "telefon");
+  const telefon = $derived(!gezinme.genis);
+
+  /** The title row slides away while reading down; in landscape there is no such row · Aşağı okurken başlık satırı kayıp gider; yatayda öyle bir satır yok */
+  const katGizli = $derived(telefon && !gezinme.yatay && kabuk.altGizli);
 
   // Skeleton only after 400 ms of waiting. · İskelet yalnızca 400 ms beklenince.
   let iskeletZamani = $state(false);
@@ -154,8 +157,8 @@
   /** True while the finger drags between folders: the tab strip then follows the finger 1:1 · Parmak klasörler arasında sürüklerken true: sekme şeridi o sırada parmağı birebir izler */
   let klasorKaydiriliyor = $state(false);
 
-  // Spaces are tabs only on phones: the rail already reaches "Alanlar" on the wider shapes (no repeated destinations).
-  // Alanlar yalnızca telefonda sekmedir: geniş şekillerde ray "Alanlar"a zaten ulaştırır (hedefler tekrarlanmaz).
+  // Spaces are tabs only on phones: the rail already reaches "Alanlar" on wide screens (no repeated destinations).
+  // Alanlar yalnızca telefonda sekmedir: geniş ekranda ray "Alanlar"a zaten ulaştırır (hedefler tekrarlanmaz).
   const sekmeler = $derived.by<Sekme[]>(() => {
     const sonuc: Sekme[] = [];
     for (const id of sohbetChipleri.gorunur) {
@@ -221,16 +224,17 @@
   {:else}
     <!-- Two storeys: the title row slides away while reading down (with the dock), the folder tray stays. Lists scroll under both. -->
     <!-- İki kat: başlık satırı aşağı okurken (dock ile birlikte) kayıp gider, klasör tepsisi kalır. Listeler ikisinin altına kayar. -->
-    <div class="tepe" class:yuzen={telefon} class:kompakt={telefon && kabuk.altGizli} style:--ust-kay="{ustYuk}px" bind:clientHeight={tepeYuk}>
+    <!-- Landscape phone: one storey. The folders and the bell share a row, the big title goes (the dock says where you are). -->
+    <!-- Yatay telefon: tek kat. Klasörler ile zil aynı satırdadır, büyük başlık kalkar (nerede olduğunu dock söyler). -->
+    <div class="tepe" class:yuzen={telefon} class:tek-kat={gezinme.yatay} class:kompakt={katGizli} style:--ust-kay="{ustYuk}px" bind:clientHeight={tepeYuk}>
       <div class="ust-sar" bind:clientHeight={ustYuk}>
-        <header class="ust" inert={telefon && kabuk.altGizli}>
+        <header class="ust" inert={katGizli}>
           <span class="basliklar">
             <h1>{t("sohbetler.baslik")}</h1>
             {#if odalar.ilkListeGeldi}<span class="ozet" class:var={odalar.okunmamisOda > 0}>{odalar.okunmamisOda > 0 ? t("sohbetler.ozetOkunmamis", { o: odalar.okunmamisOda, n: odalar.suz("tumu").length }) : t("sohbetler.ozet", { n: odalar.suz("tumu").length })}</span>{/if}
           </span>
           <span class="ust-eylemler">
-            <!-- Bell stays here only on portrait phones; wider layouts and landscape phones keep it in the rail/strip. -->
-            <!-- Zil burada yalnızca dikey telefonda durur; geniş düzenlerde ve yatay telefonda rayda/şerittedir. -->
+            <!-- Bell stays here only on phones; wide layouts keep it in the rail/strip. · Zil burada yalnızca telefonda durur; geniş düzenlerde rayda/şerittedir. -->
             {#if telefon}<Zil />{/if}
           </span>
         </header>
@@ -300,7 +304,8 @@
                   </div>
                 {/if}
               {:else if satirlar.length === 0}
-                {#if odalar.liste.length === 0}
+                <!-- An invite is not a chat yet: a newcomer who only has one is still welcomed. · Davet henüz sohbet değildir: yalnızca daveti olan yeni gelen de karşılanır. -->
+                {#if odalar.liste.length === odalar.davetler.length}
                   <BosDurum maskot="selam" baslik={t("sohbetler.bos")} metin={t("sohbetler.bosAlt")} eylem={t("sohbetler.yeniSohbet")} onEylem={() => (yeniSayfa = "kisi")} />
                 {:else}
                   <BosDurum maskot="arama" boyut={96} baslik={t("sohbetler.sonucYok")} />
@@ -310,7 +315,7 @@
                   <SohbetSatiri {oda} secili={!telefon && gezinme.acikOdaId === oda.id} taslak={odalar.taslaklar[oda.id] ?? ""} sec={odaSec} uzun={odaMenusu} />
                 {/each}
               {/if}
-              <!-- Room for the bottom bar (dock on portrait phone, search pill + "+" on wide desktop & landscape phone) · Alt çubuk için yer (dikey telefonda dock, geniş masaüstü ve yatay telefonda arama hapı + "+") -->
+              <!-- Room for the bottom bar (dock on phones, search pill + "+" on wide desktop) · Alt çubuk için yer (telefonda dock, geniş masaüstünde arama hapı + "+") -->
               {#if telefon || !duzen.kompakt}<div class="alt-bosluk"></div>{/if}
             </div>
           {/if}
@@ -437,7 +442,17 @@
   .esitleme-sar { pointer-events: auto; }
   .esitleme-sar :global(.serit) { margin-top: 6px; border-radius: 16px; border: 1px solid color-mix(in srgb, var(--kenar) 55%, transparent); box-shadow: var(--kat-1); }
 
-  .sayfa { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  /* Landscape phone: folders | bell on one row, and the sync strip under them. · Yatay telefon: klasörler | zil tek satırda, eşitleme şeridi altlarında. */
+  .tepe.yuzen.tek-kat { display: flex; flex-wrap: wrap; align-items: center; padding: calc(env(safe-area-inset-top) + 6px) 12px 4px 0; column-gap: 4px; }
+  .tepe.yuzen.tek-kat::before { background: linear-gradient(var(--zemin) 62%, color-mix(in srgb, var(--zemin) 82%, transparent) 80%, transparent); }
+  .tek-kat .ust-sar { order: 1; flex: none; }
+  .tepe.yuzen.tek-kat .ust-sar { padding-bottom: 0; }
+  .tepe.yuzen.tek-kat .ust { min-height: 0; padding: 0; }
+  .tek-kat .basliklar { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .tek-kat .klasor-bolgesi { flex: 1; min-width: 0; }
+  .tek-kat .esitleme-sar { order: 2; flex: 0 0 100%; }
+
+  .sayfa { flex: 1; min-height: 0; display: flex; flex-direction: column; container-type: inline-size; }
   .sayfa.alan { padding-top: var(--tepe-yer); }
   .izin-karti { margin: 0 .75rem .5rem; padding: .75rem .5rem .75rem 1rem; display: flex; align-items: center; gap: .75rem; background: var(--yuzey-2); border-radius: 1.5rem; }
   .izin-simge { flex: none; width: 2.5rem; height: 2.5rem; border-radius: 50%; display: grid; place-items: center; background: var(--ton); color: var(--ton-ustu); }
@@ -445,6 +460,14 @@
   .izin-metin small { color: var(--yazi-2); font-size: .8125rem; }
   .izin-ac { flex: none; min-width: 3.5rem; min-height: 2.75rem; padding: 0 1rem; border-radius: 1.375rem; background: var(--vurgu); color: var(--vurgu-ustu); font-weight: 600; }
   .liste { contain: layout style; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-top: var(--tepe-yer); scroll-padding: var(--tepe-yer) 0 var(--dock-yer, 96px); }
+  /* Landscape phone: two columns, read like a page (newest top left, next to it the second). Cards and states span both. In rem, so
+     that with large text one readable column stays one.
+     Yatay telefon: iki sütun, sayfa gibi okunur (en yeni sol üstte, yanında ikinci). Kartlar ve durumlar ikisini de kaplar. rem ile;
+     büyük yazıda okunur tek sütun tek kalsın. */
+  @container (min-width: 32rem) {
+    :global([data-sekil="yatay"]) .liste { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; column-gap: 4px; padding-right: 4px; }
+    :global([data-sekil="yatay"]) .liste > :global(:not([data-oda-id])) { grid-column: 1 / -1; }
+  }
   :global([data-yogunluk="kompakt"]) .ust { height: 3.75rem; padding: 0 .625rem 0 .75rem; }
   :global([data-yogunluk="kompakt"]) .tepe.yuzen .ust { height: auto; min-height: 3.25rem; padding: 0 0 0 .375rem; }
   :global([data-yogunluk="kompakt"]) .tepsi { margin: 0 10px 6px; }

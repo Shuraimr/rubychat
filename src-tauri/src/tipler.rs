@@ -1068,6 +1068,8 @@ pub struct GizlilikAyarlari {
 
 /// UI → Rust: smart video transcode or lossless metadata-stripping remux (Android Media3 / Linux GStreamer).
 /// Arayüzden Rust'a: akıllı video sıkıştırma ya da kayıpsız üstveri silen remux (Android Media3 / Linux GStreamer).
+/// Windows has no encoder and only reads what the removal needs. · Windows'ta kodlayıcı yok; yalnızca silme için gerekeni okur.
+#[cfg_attr(windows, allow(dead_code))]
 #[derive(serde::Deserialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct AkilliVideoIstegi {

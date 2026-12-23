@@ -52,7 +52,7 @@
   }: {
     onkapat?: () => void;
     ilkTur?: "" | "oda" | "alan";
-    /** Column page mode without AltSayfa (desktop, compact, landscape phone) · AltSayfa olmadan sütun sayfası kipi (masaüstü, kompakt, yatay telefon) */
+    /** Column page mode without AltSayfa (desktop, compact) · AltSayfa olmadan sütun sayfası kipi (masaüstü, kompakt) */
     gomulu?: boolean;
     /** Currently previewed room id to highlight in the list · Listede vurgulanacak önizlenen oda kimliği */
     seciliId?: string | null;
@@ -694,7 +694,7 @@
     </div>
   </div>
 {:else}
-  <AltSayfa baslik={t("kesfet.baslik")} onkapat={() => onkapat?.()}>
+  <AltSayfa baslik={t("kesfet.baslik")} enli onkapat={() => onkapat?.()}>
     <div class="kesfet" bind:this={kesfetKokEl}>
       <div class="ust-satir">
         <div class="ust-ara">{@render aramaKutusu(t("kesfet.araYer"))}</div>
@@ -1023,6 +1023,11 @@
     min-height: 44px;
     border-radius: 14px;
   }
+
+  /* Landscape phone: the button beside the text, so the rooms below are in sight · Yatay telefon: düğme yazının yanında, alttaki odalar görünür */
+  :global([data-sekil="yatay"]) .rc-kart { grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; row-gap: 4px; padding-bottom: 14px; }
+  :global([data-sekil="yatay"]) .rc-ust { grid-column: 1 / -1; }
+  :global([data-sekil="yatay"]) .rc-eylem { width: auto; align-self: center; }
 
   /* Horizontal card strips (phone) · Yatay kart şeritleri (telefon) */
   .kart-serit {

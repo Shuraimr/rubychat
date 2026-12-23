@@ -1,19 +1,29 @@
 //! Linux desktop glue over D-Bus, with the GIO bindings WebKitGTK already brings (no new dependency):
 //!  - one running copy: two processes on the same crypto store would corrupt each other's keys; a second start shows the first window.
-//!  - system notifications through the desktop portal, which needs no extra permission inside Flatpak.
+//!  - system notifications: the Flatpak through the desktop portal (no extra permission), every other package straight to the
+//!    notification service: the portal cannot tell which app an unsandboxed program is.
 //! Linux masaüstü bağları, D-Bus üzerinden, WebKitGTK'nin zaten getirdiği GIO ile (yeni bağımlılık yok):
 //!  - tek çalışan kopya: aynı şifreleme deposundaki iki süreç birbirinin anahtarlarını bozardı; ikinci açılış ilk pencereyi gösterir.
-//!  - masaüstü portalıyla sistem bildirimi; Flatpak içinde ek izin istemez.
+//!  - sistem bildirimleri: Flatpak masaüstü portalıyla (ek izin istemez), öteki paketler doğrudan bildirim servisine: portal,
+//!    korumalı alanda olmayan programın hangi uygulama olduğunu bilemez.
+
+use std::{
+    collections::BTreeMap,
+    sync::Mutex,
+    time::{Duration, Instant},
+};
 
 use gtk::gdk_pixbuf::Pixbuf;
-use tauri::{AppHandle, Emitter, Manager};
+use tauri::AppHandle;
 use tracing::warn;
 use webkit2gtk::{
     gio::{self, BusType, Cancellable, DBusCallFlags, DBusConnection, DBusNodeInfo, DBusSignalFlags, MemoryInputStream},
     glib::{self, Bytes, ToVariant, Variant, VariantDict},
 };
 
-const KIMLIK: &str = "dev.rubyyard.rubychat";
+pub use crate::masaustu_ortak::*;
+use crate::paket;
+
 const PENCERE_ARAYUZ: &str = "dev.rubyyard.rubychat.Pencere";
 const FDO_UYGULAMA: &str = "org.freedesktop.Application";
 /// Bus name; a second profile is a copy of its own. · Veri yolu adı; ikinci profil kendi başına bir kopyadır.
@@ -24,6 +34,14 @@ const YOL: &str = "/dev/rubyyard/rubychat";
 const PORTAL: &str = "org.freedesktop.portal.Desktop";
 const PORTAL_YOL: &str = "/org/freedesktop/portal/desktop";
 const PORTAL_BILDIRIM: &str = "org.freedesktop.portal.Notification";
+/// The notification service itself · Bildirim servisinin kendisi
+const SERVIS: &str = "org.freedesktop.Notifications";
+const SERVIS_YOL: &str = "/org/freedesktop/Notifications";
+
+/// Given to the copy that an update opens: the old one is still closing, so wait for it instead of handing over to it.
+/// Güncellemenin açtığı kopyaya verilir: eskisi hâlâ kapanıyordur; işi ona devretme, gitmesini bekle.
+pub const YENIDEN: &str = "--yeniden";
+const YENIDEN_BEKLE: Duration = Duration::from_secs(20);
 
 const PENCERE_XML: &str = r#"
 <node>
@@ -51,37 +69,6 @@ pub(crate) fn veriyolu() -> Result<DBusConnection, glib::Error> {
     gio::bus_get_sync(BusType::Session, Cancellable::NONE)
 }
 
-/// Matrix links received before the webview started listening (`None` once the UI drained them).
-/// Webview dinlemeye başlamadan gelen Matrix bağlantıları (arayüz tüketince `None` olur).
-static BEKLEYEN_BAGLANTILAR: std::sync::Mutex<Option<Vec<String>>> = std::sync::Mutex::new(Some(Vec::new()));
-
-fn baglanti_mi(s: &str) -> bool {
-    let k = s.trim();
-    k.get(..7).is_some_and(|p| p.eq_ignore_ascii_case("matrix:"))
-        || k.get(..18).is_some_and(|p| p.eq_ignore_ascii_case("https://matrix.to/"))
-        || k.get(..17).is_some_and(|p| p.eq_ignore_ascii_case("http://matrix.to/"))
-}
-
-fn argv_baglantilari() -> Vec<String> {
-    std::env::args().skip(1).filter(|a| baglanti_mi(a)).collect()
-}
-
-fn baglanti_yay(app: &AppHandle, uri: String) {
-    let mut kilit = BEKLEYEN_BAGLANTILAR.lock().unwrap_or_else(|e| e.into_inner());
-    if let Some(bekleyen) = kilit.as_mut() {
-        bekleyen.push(uri);
-        return;
-    }
-    drop(kilit);
-    let _ = app.emit("rubychat-baglanti", uri);
-}
-
-/// Marks the web UI ready for incoming links and returns any cold-start argv / early D-Bus links once.
-/// Web arayüzünü gelen bağlantılara hazır sayar ve soğuk açılış argv / erken D-Bus bağlantılarını bir kez döndürür.
-pub fn bekleyen_baglantilari_al() -> Vec<String> {
-    BEKLEYEN_BAGLANTILAR.lock().unwrap_or_else(|e| e.into_inner()).take().unwrap_or_default()
-}
-
 /// Call first. `false` = another copy is running and was asked to show itself (or open the argv links): exit.
 /// Önce çağır. `false` = başka kopya çalışıyor ve kendini göstermesi (ya da argv bağlantılarını açması) istendi: çık.
 pub fn ilk_kopya_mi() -> bool {
@@ -89,27 +76,33 @@ pub fn ilk_kopya_mi() -> bool {
     glib::set_prgname(Some(KIMLIK));
     let uris = argv_baglantilari();
     let Ok(yol) = veriyolu() else {
-        if !uris.is_empty() {
-            if let Some(bekleyen) = BEKLEYEN_BAGLANTILAR.lock().unwrap_or_else(|e| e.into_inner()).as_mut() {
-                bekleyen.extend(uris);
-            }
-        }
+        baglantilari_beklet(uris);
         return true;
     };
     // 4 = do not wait in the queue; the answer 3 = somebody else owns the name. · 4 = sırada bekleme; 3 yanıtı = ad başkasında.
     let istek = (ad(), 4u32).to_variant();
-    let yanit = yol.call_sync(
-        Some("org.freedesktop.DBus"),
-        "/org/freedesktop/DBus",
-        "org.freedesktop.DBus",
-        "RequestName",
-        Some(&istek),
-        None,
-        DBusCallFlags::NONE,
-        3000,
-        Cancellable::NONE,
-    );
-    let sahip_baska = matches!(yanit, Ok(v) if v.child_value(0).get::<u32>() == Some(3));
+    let ad_iste = || {
+        let yanit = yol.call_sync(
+            Some("org.freedesktop.DBus"),
+            "/org/freedesktop/DBus",
+            "org.freedesktop.DBus",
+            "RequestName",
+            Some(&istek),
+            None,
+            DBusCallFlags::NONE,
+            3000,
+            Cancellable::NONE,
+        );
+        matches!(yanit, Ok(v) if v.child_value(0).get::<u32>() == Some(3))
+    };
+    let mut sahip_baska = ad_iste();
+    if sahip_baska && std::env::args().any(|a| a == YENIDEN) {
+        let son = Instant::now() + YENIDEN_BEKLE;
+        while sahip_baska && Instant::now() < son {
+            std::thread::sleep(Duration::from_millis(200));
+            sahip_baska = ad_iste();
+        }
+    }
     if sahip_baska {
         // Direct method call to our well-known name instead of a broadcast signal: Flatpak's xdg-dbus-proxy drops peer signals
         // from another unique name, while calls to our own app-id name are always allowed.
@@ -145,49 +138,10 @@ pub fn ilk_kopya_mi() -> bool {
         }
         return false;
     }
-    if !uris.is_empty() {
-        if let Some(bekleyen) = BEKLEYEN_BAGLANTILAR.lock().unwrap_or_else(|e| e.into_inner()).as_mut() {
-            bekleyen.extend(uris);
-        }
-    }
+    baglantilari_beklet(uris);
     // The name lives as long as the connection. · Ad, bağlantı yaşadıkça durur.
     std::mem::forget(yol);
     true
-}
-
-pub fn pencereyi_goster(app: &AppHandle) {
-    app.state::<crate::durum::AppState>().arka_planda.store(false, std::sync::atomic::Ordering::Relaxed);
-    if let Some(p) = app.get_webview_window("main") {
-        let _ = p.unminimize();
-        let _ = p.show();
-        let _ = p.set_focus();
-        // On Wayland, show()+set_focus() alone may leave the window behind others; GTK present() asks the compositor to raise it.
-        // Wayland'da show()+set_focus() tek başına pencereyi arkada bırakabilir; GTK present() bileştiriciden pencereyi öne almasını ister.
-        if let Ok(gtk_p) = p.gtk_window() {
-            gtk::prelude::GtkWindowExt::present(&gtk_p);
-        }
-    }
-}
-
-/// Runs `pencereyi_goster` on the main GTK/GLib thread (safe from D-Bus callbacks and Tokio tasks).
-/// `pencereyi_goster`i ana GTK/GLib iş parçacığında çalıştırır (D-Bus geri çağrılarından ve Tokio görevlerinden güvenli).
-pub fn pencereyi_goster_ana_iplikte(app: &AppHandle) {
-    let a = app.clone();
-    let _ = app.run_on_main_thread(move || pencereyi_goster(&a));
-}
-
-/// Toggles the main window for the tray icon: hide if visible and focused, otherwise show and focus.
-/// Tepsi simgesi için ana pencereyi değiştirir: görünür ve odaktaysa gizle, değilse göster ve odakla.
-pub fn pencereyi_gecis(app: &AppHandle) {
-    let gorunur_ve_odakta = app
-        .get_webview_window("main")
-        .map(|p| p.is_visible().unwrap_or(false) && p.is_focused().unwrap_or(false))
-        .unwrap_or(false);
-    if gorunur_ve_odakta {
-        pencereyi_gizle(app);
-    } else {
-        pencereyi_goster(app);
-    }
 }
 
 /// Exports the single-instance & org.freedesktop.Application D-Bus object, listens for tapped notifications, and prepares the tray.
@@ -259,22 +213,44 @@ pub fn dinle(app: &AppHandle) {
         Err(e) => warn!("pencere D-Bus XML'i çözülemedi: {e}"),
     }
     let a = app.clone();
-    yol.signal_subscribe(
-        Some(PORTAL),
-        Some(PORTAL_BILDIRIM),
-        Some("ActionInvoked"),
-        Some(PORTAL_YOL),
-        None,
-        DBusSignalFlags::NONE,
-        move |_, _, _, _, _, p| {
-            pencereyi_goster(&a);
-            let Some(oda) = p.child_value(0).get::<String>() else { return };
-            // The same window event Android uses (bildirim-sistem.ts). · Android'in kullandığı pencere olayının aynısı (bildirim-sistem.ts).
-            if let (Some(w), Ok(metin)) = (a.get_webview_window("main"), serde_json::to_string(&oda)) {
-                let _ = w.eval(format!("window.dispatchEvent(new CustomEvent('rubychat-oda-ac', {{ detail: {metin} }}))"));
+    if paket::flatpak_mi() {
+        yol.signal_subscribe(
+            Some(PORTAL),
+            Some(PORTAL_BILDIRIM),
+            Some("ActionInvoked"),
+            Some(PORTAL_YOL),
+            None,
+            DBusSignalFlags::NONE,
+            move |_, _, _, _, _, p| {
+                if let Some(oda) = p.child_value(0).get::<String>() {
+                    oda_ac(&a, &oda);
+                }
+            },
+        );
+    } else {
+        // Every program hears about every notification here: only the numbers we were given are ours.
+        // Burada her program her bildirimi duyar: yalnızca bize verilen numaralar bizimdir.
+        yol.signal_subscribe(
+            Some(SERVIS),
+            Some(SERVIS),
+            Some("ActionInvoked"),
+            Some(SERVIS_YOL),
+            None,
+            DBusSignalFlags::NONE,
+            move |_, _, _, _, _, p| {
+                let Some(no) = p.child_value(0).get::<u32>() else { return };
+                let oda = gosterilen().iter().find(|(_, n)| **n == no).map(|(o, _)| o.clone());
+                if let Some(oda) = oda {
+                    oda_ac(&a, &oda);
+                }
+            },
+        );
+        yol.signal_subscribe(Some(SERVIS), Some(SERVIS), Some("NotificationClosed"), Some(SERVIS_YOL), None, DBusSignalFlags::NONE, |_, _, _, _, _, p| {
+            if let Some(no) = p.child_value(0).get::<u32>() {
+                gosterilen().retain(|_, n| *n != no);
             }
-        },
-    );
+        });
+    }
     std::mem::forget(yol);
     crate::tepsi_linux::baslat(app);
 }
@@ -299,8 +275,26 @@ fn bildirim_simgesi_hazirla(bayt: &[u8]) -> Option<Vec<u8>> {
     pb.save_to_bufferv("png", &[("compression", "1")]).ok()
 }
 
+/// Rooms with a notification on screen and its number (always 0 with the portal, which goes by room id); neither can list them back.
+/// Ekranda bildirimi olan odalar ve bildirimin numarası (oda kimliğiyle çalışan portalda hep 0); ikisi de bunları geri listeleyemez.
+static GOSTERILEN: Mutex<BTreeMap<String, u32>> = Mutex::new(BTreeMap::new());
+
+fn gosterilen() -> std::sync::MutexGuard<'static, BTreeMap<String, u32>> {
+    GOSTERILEN.lock().unwrap_or_else(|e| e.into_inner())
+}
+
 /// One notification per room: a newer message replaces it. · Oda başına bir bildirim: yeni mesaj eskisinin yerine geçer.
 pub fn bildirim_goster(oda_id: &str, baslik: &str, metin: &str, simge: Option<&[u8]>) {
+    let sonuc = if paket::flatpak_mi() { portal_bildirimi(oda_id, baslik, metin, simge).map(|()| 0) } else { servis_bildirimi(oda_id, baslik, metin, simge) };
+    match sonuc {
+        Ok(no) => {
+            gosterilen().insert(oda_id.to_owned(), no);
+        }
+        Err(e) => warn!("bildirim gösterilemedi: {e}"),
+    }
+}
+
+fn portal_bildirimi(oda_id: &str, baslik: &str, metin: &str, simge: Option<&[u8]>) -> Result<(), glib::Error> {
     let hazir_simge = simge.and_then(bildirim_simgesi_hazirla);
     let yolla = |ikon: Option<&Vec<u8>>| {
         let d = VariantDict::new(None);
@@ -318,33 +312,74 @@ pub fn bildirim_goster(oda_id: &str, baslik: &str, metin: &str, simge: Option<&[
         let arg = Variant::tuple_from_iter([oda_id.to_variant(), d.end()]);
         portal("AddNotification", &arg)
     };
-    let sonuc = match yolla(hazir_simge.as_ref()) {
-        Ok(()) => Ok(()),
+    match yolla(hazir_simge.as_ref()) {
         // If a portal rejects the bytes icon (e.g. older daemon), fall back to showing the notification without an icon.
         // Portal bayt simgesini reddederse (ör. eski servis), bildirimi simgesiz göstermeye düş.
         Err(_) if hazir_simge.is_some() => yolla(None),
-        Err(e) => Err(e),
-    };
-    match sonuc {
-        Ok(_) => {
-            GOSTERILEN.lock().unwrap_or_else(|e| e.into_inner()).insert(oda_id.to_owned());
-        }
-        Err(e) => warn!("bildirim gösterilemedi: {e}"),
+        s => s,
     }
 }
 
-/// Rooms with a notification on screen; the portal cannot list them back. · Ekranda bildirimi olan odalar; portal bunları geri listeleyemez.
-static GOSTERILEN: std::sync::Mutex<std::collections::BTreeSet<String>> = std::sync::Mutex::new(std::collections::BTreeSet::new());
+fn servis(yontem: &str, arg: &Variant) -> Result<Variant, glib::Error> {
+    veriyolu()?.call_sync(Some(SERVIS), SERVIS_YOL, SERVIS, yontem, Some(arg), None, DBusCallFlags::NONE, 3000, Cancellable::NONE)
+}
+
+/// Returns the notification's number. · Bildirimin numarasını döndürür.
+fn servis_bildirimi(oda_id: &str, baslik: &str, metin: &str, simge: Option<&[u8]>) -> Result<u32, glib::Error> {
+    let eski = gosterilen().get(oda_id).copied().unwrap_or(0);
+    let d = VariantDict::new(None);
+    d.insert("desktop-entry", KIMLIK);
+    d.insert("category", "im.received");
+    if let Some(resim) = simge.and_then(resim_verisi) {
+        d.insert_value("image-data", &resim);
+    }
+    // The body is markup for most services: a message must not be read as tags. · Gövde çoğu servis için işaretlemedir: mesaj etiket sanılmamalı.
+    let govde = glib::markup_escape_text(metin);
+    let arg = Variant::tuple_from_iter([
+        "rubychat".to_variant(),
+        eski.to_variant(),
+        KIMLIK.to_variant(),
+        baslik.to_variant(),
+        govde.as_str().to_variant(),
+        ["default", crate::dil::sec("Aç", "Open")].to_variant(),
+        d.end(),
+        (-1i32).to_variant(),
+    ]);
+    Ok(servis("Notify", &arg)?.child_value(0).get::<u32>().unwrap_or(0))
+}
+
+/// `(iiibiiay)`: width, height, row length, transparency, bits, channels, pixels. · Genişlik, yükseklik, satır boyu, saydamlık, bit, kanal, pikseller.
+fn resim_verisi(bayt: &[u8]) -> Option<Variant> {
+    let akis = MemoryInputStream::from_bytes(&Bytes::from(bayt));
+    let pb = Pixbuf::from_stream_at_scale(&akis, 96, 96, true, Cancellable::NONE).ok()?;
+    let pikseller = pb.read_pixel_bytes();
+    Some(Variant::tuple_from_iter([
+        pb.width().to_variant(),
+        pb.height().to_variant(),
+        pb.rowstride().to_variant(),
+        pb.has_alpha().to_variant(),
+        pb.bits_per_sample().to_variant(),
+        pb.n_channels().to_variant(),
+        pikseller.as_ref().to_variant(),
+    ]))
+}
+
+fn bildirim_kapat(oda_id: &str, no: u32) {
+    let _ = if paket::flatpak_mi() { portal("RemoveNotification", &(oda_id,).to_variant()) } else { servis("CloseNotification", &(no,).to_variant()).map(|_| ()) };
+}
 
 pub fn bildirim_temizle(oda_id: &str) {
-    GOSTERILEN.lock().unwrap_or_else(|e| e.into_inner()).remove(oda_id);
-    let _ = portal("RemoveNotification", &(oda_id,).to_variant());
+    let no = gosterilen().remove(oda_id);
+    // The portal also keeps those of an earlier run. · Portal önceki çalıştırmanınkileri de tutar.
+    if no.is_some() || paket::flatpak_mi() {
+        bildirim_kapat(oda_id, no.unwrap_or(0));
+    }
 }
 
 pub fn bildirim_hepsini_temizle() {
-    let odalar = std::mem::take(&mut *GOSTERILEN.lock().unwrap_or_else(|e| e.into_inner()));
-    for oda in odalar {
-        let _ = portal("RemoveNotification", &(oda.as_str(),).to_variant());
+    let odalar = std::mem::take(&mut *gosterilen());
+    for (oda, no) in odalar {
+        bildirim_kapat(&oda, no);
     }
 }
 
@@ -395,25 +430,21 @@ pub async fn pano_resim(app: &AppHandle) -> Option<Vec<u8>> {
 
 // ---- Running in the background · Arka planda çalışma ----
 // Closing the window only hides it while this is on: the process keeps syncing and the notifications keep coming, like other chat
-// apps. The background portal tells the desktop about it (GNOME lists rubychat under "background apps", where it can also be quit)
-// and, when asked, writes the autostart entry that starts rubychat hidden at login.
+// apps. The Flatpak tells the desktop through the background portal (GNOME lists rubychat under "background apps", where it can also be
+// quit), which also writes the entry that starts rubychat hidden at login; the other packages write that entry themselves.
 // Bu açıkken pencereyi kapatmak yalnızca gizler: süreç eşitlemeye devam eder, bildirimler gelir; öteki sohbet uygulamaları gibi.
-// Arka plan portalı bunu masaüstüne söyler (GNOME rubychat'i "arka plan uygulamaları"nda listeler, oradan da kapatılabilir) ve
-// istenirse oturum açılışında rubychat'i gizli başlatan otomatik başlatma kaydını yazar.
-
-/// Off until a session starts and the UI applies its setting (tercihler.svelte.ts `arkaPlan`): the sign-in window closes for real.
-/// Oturum başlayıp arayüz ayarını uygulayana dek kapalı (tercihler.svelte.ts `arkaPlan`): giriş penceresi gerçekten kapanır.
-static ARKA_PLAN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-/// Started by the autostart entry: no window until the user asks for it. · Otomatik başlatma kaydıyla açıldı: kullanıcı istemeden pencere yok.
-pub const GIZLI_BASLAT: &str = "--arka-planda";
-
-pub fn arka_planda_kal() -> bool {
-    ARKA_PLAN.load(std::sync::atomic::Ordering::Relaxed)
-}
+// Flatpak bunu arka plan portalıyla masaüstüne söyler (GNOME rubychat'i "arka plan uygulamaları"nda listeler, oradan da kapatılabilir);
+// portal, oturum açılışında rubychat'i gizli başlatan kaydı da yazar. Öteki paketler o kaydı kendileri yazar.
 
 pub fn arka_plan_ayarla(acik: bool, acilista: bool) {
-    ARKA_PLAN.store(acik, std::sync::atomic::Ordering::Relaxed);
+    arka_plan_isaretle(acik);
     crate::tepsi_linux::etkin_ayarla(acik);
+    if !paket::flatpak_mi() {
+        if let Err(e) = acilis_kaydi(acik && acilista) {
+            warn!("otomatik başlatma kaydı yazılamadı: {e}");
+        }
+        return;
+    }
     let d = VariantDict::new(None);
     d.insert("reason", crate::dil::sec("Pencere kapalıyken mesajları eşitlemek ve bildirim göstermek için", "To sync messages and show notifications while the window is closed"));
     d.insert("autostart", acik && acilista);
@@ -429,17 +460,63 @@ pub fn arka_plan_ayarla(acik: bool, acilista: bool) {
     }
 }
 
+/// Writes or removes the autostart entry of this user. · Bu kullanıcının otomatik başlatma kaydını yazar ya da kaldırır.
+fn acilis_kaydi(acik: bool) -> std::io::Result<()> {
+    // A second profile is for trying things: it must not take over the real one's entry. · İkinci profil denemeliktir: gerçek olanın kaydına el koymamalı.
+    if !crate::profil_eki().is_empty() {
+        return Ok(());
+    }
+    let klasor = glib::user_config_dir().join("autostart");
+    let yol = klasor.join(format!("{KIMLIK}.desktop"));
+    if !acik {
+        return match std::fs::remove_file(&yol) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e),
+            _ => Ok(()),
+        };
+    }
+    // An AppImage may be renamed or moved: written again at every start. · AppImage'ın adı ya da yeri değişebilir: her açılışta yeniden yazılır.
+    let Some(program) = paket::appimage_yolu().or_else(|| std::env::current_exe().ok()) else { return Ok(()) };
+    let kayit = format!(
+        "[Desktop Entry]\nType=Application\nName=rubychat\nExec={} {GIZLI_BASLAT}\nIcon={KIMLIK}\nX-GNOME-Autostart-enabled=true\n",
+        exec_yolu(&program.to_string_lossy())
+    );
+    if std::fs::read_to_string(&yol).is_ok_and(|v| v == kayit) {
+        return Ok(());
+    }
+    std::fs::create_dir_all(&klasor)?;
+    std::fs::write(&yol, kayit)
+}
+
+/// A path as the `Exec` key wants it: quoted, with the special characters escaped for the quotes and then for the file.
+/// `Exec` anahtarının istediği biçimde yol: tırnaklı; özel karakterler önce tırnak, sonra dosya için kaçışlı.
+fn exec_yolu(yol: &str) -> String {
+    let mut s = String::from("\"");
+    for c in yol.chars() {
+        match c {
+            '"' | '`' | '$' => s.extend(["\\\\", c.encode_utf8(&mut [0; 4])]),
+            '\\' => s.push_str("\\\\\\\\"),
+            '%' => s.push_str("%%"),
+            _ => s.push(c),
+        }
+    }
+    s.push('"');
+    s
+}
+
 /// Updates the system tray unread-room count (called from Tokio sync tasks).
 /// Sistem tepsisindeki okunmamış oda sayısını günceller (Tokio eşitleme görevlerinden çağrılır).
 pub fn tepsi_okunmamis(sayi: usize) {
     crate::tepsi_linux::okunmamis_ayarla(sayi);
 }
 
-/// Hides the window instead of closing it (see `arka_planda_kal`). · Pencereyi kapatmak yerine gizler (bkz. `arka_planda_kal`).
-pub fn pencereyi_gizle(app: &AppHandle) {
-    if let Some(p) = app.get_webview_window("main") {
-        let _ = p.hide();
+#[cfg(test)]
+mod testler {
+    use super::exec_yolu;
+
+    #[test]
+    fn exec_kacislari() {
+        assert_eq!(exec_yolu("/usr/bin/rubychat"), r#""/usr/bin/rubychat""#);
+        assert_eq!(exec_yolu("/home/a/%50 $x/r.AppImage"), r#""/home/a/%%50 \\$x/r.AppImage""#);
+        assert_eq!(exec_yolu(r"/a\b"), r#""/a\\\\b""#);
     }
-    // Hidden = system notifications, without waiting for the page to say so. · Gizli = sistem bildirimi; sayfanın söylemesini beklemeden.
-    app.state::<crate::durum::AppState>().arka_planda.store(true, std::sync::atomic::Ordering::Relaxed);
 }

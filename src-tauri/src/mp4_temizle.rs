@@ -227,7 +227,6 @@ fn aralik_kopyala(kaynak: &mut File, hedef: &mut File, bas: u64, boyut: u64) -> 
 /// Returns `Ok(true)` if the file was a valid standard MP4 and `cikti` was written, or `Ok(false)` for non-MP4 / fragmented files.
 /// `girdi`nin temizlenmiş ve `+faststart` uygulanmış kopyasını `cikti`ya yazar.
 /// Dosya geçerli standart MP4 ise ve `cikti` yazıldıysa `Ok(true)`, MP4 değilse ya da parçalıysa `Ok(false)` döner.
-#[cfg_attr(not(any(target_os = "linux", target_os = "android")), allow(dead_code))]
 pub fn temizle_ve_faststart(girdi: &Path, cikti: &Path, ustveri_sil: bool) -> io::Result<bool> {
     let mut kaynak = File::open(girdi)?;
     let dosya_boyu = kaynak.metadata()?.len();

@@ -248,6 +248,7 @@
     display: flex;
     align-items: stretch;
     justify-content: center;
+    padding: 0 var(--pay-sag) 0 var(--pay-sol);
     pointer-events: none;
   }
   .kap.pencere {

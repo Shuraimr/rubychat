@@ -1,8 +1,8 @@
 <!--
-  Smart search of the chat list (results panel + the field at the bottom). On portrait phones (`dock`) the field stays hidden and grows out of
-  the bottom dock when "Ara" is tapped; on wide desktop and landscape phones it is the always-visible pill next to the round "+" New menu button.
-  Sohbet listesinin akıllı araması (sonuç paneli + alttaki alan). Dikey telefonda (`dock`) alan gizli durur ve "Ara"ya basınca alt dock'un içinden
-  büyür; geniş masaüstünde ve yatay telefonda yuvarlak "+" Yeni menüsü düğmesinin yanındaki her zaman görünen haptır.
+  Smart search of the chat list (results panel + the field at the bottom). On phones (`dock`) the field stays hidden and grows out of the
+  dock when "Ara" is tapped; on wide desktop it is the always-visible pill next to the round "+" New menu button.
+  Sohbet listesinin akıllı araması (sonuç paneli + alttaki alan). Telefonda (`dock`) alan gizli durur ve "Ara"ya basınca dock'un içinden
+  büyür; geniş masaüstünde yuvarlak "+" Yeni menüsü düğmesinin yanındaki her zaman görünen haptır.
 -->
 <script lang="ts">
   import { asagiKaydir } from "../asagiKaydir";
@@ -33,7 +33,7 @@
   let sonlar = $state<string[]>(sonAramalariOku());
   let aramaKatmani = 0;
 
-  // ---- "+" New menu (wide desktop & landscape phone) · "+" Yeni menüsü (geniş masaüstü ve yatay telefon) ----
+  // ---- "+" New menu (wide desktop) · "+" Yeni menüsü (geniş masaüstü) ----
   let yeniAcik = $state(false);
   let yeniKatman = 0;
   let zorlaKapat = false;
@@ -337,5 +337,15 @@
   }
   .alt-cubuk.dockta .ara-simge, .alt-cubuk.dockta .arama-hapi input { min-height: 3.5rem; }
   .aramada { background: linear-gradient(to top, var(--zemin) 60%, transparent); }
+
+  /* Landscape phone: the keyboard leaves little height, so the scope chips stand beside the field and the big title goes.
+     Yatay telefon: klavye az yükseklik bırakır; kapsam çipleri alanın yanında durur, büyük başlık kalkar. */
+  :global([data-sekil="yatay"]) .alt-cubuk.dockta { padding: .25rem calc(.75rem + env(safe-area-inset-right)) calc(.5rem + env(safe-area-inset-bottom)) calc(.75rem + env(safe-area-inset-left)); }
+  :global([data-sekil="yatay"]) .alt-cubuk.dockta.aramada { flex-wrap: nowrap; }
+  :global([data-sekil="yatay"]) .alt-cubuk.dockta .arama-hapi { order: -1; flex: 1 1 40%; }
+  :global([data-sekil="yatay"]) .alt-cubuk.dockta .arama-hapi, :global([data-sekil="yatay"]) .alt-cubuk.dockta .ara-simge, :global([data-sekil="yatay"]) .alt-cubuk.dockta .arama-hapi input { min-height: 3rem; }
+  :global([data-sekil="yatay"]) .kapsamlar { flex: 0 1 auto; min-width: 0; margin: 0; padding: 0; }
+  :global([data-sekil="yatay"]) .panel-kayan { padding: calc(env(safe-area-inset-top) + .5rem) env(safe-area-inset-right) 4.5rem env(safe-area-inset-left); }
+  :global([data-sekil="yatay"]) .panel-kayan > h1 { display: none; }
 
 </style>

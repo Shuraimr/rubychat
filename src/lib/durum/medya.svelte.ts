@@ -269,7 +269,9 @@ class MedyaDurumu {
         const plan = videoPlani(v.bitis - v.basla, v.sure, o.dosya.size, v.kalite, v.sessiz, hedefSinir, v.genislik, v.yukseklik);
         const yenidenKodlaAtla = !kesildi && !v.sessiz && !ustveriSil && (v.kalite === "orijinal" || plan.zatenUygun) && o.dosya.size <= hedefSinir;
         const yalnizRemux = !kesildi && !v.sessiz && (v.kalite === "orijinal" || plan.zatenUygun);
-        if (this.yetenek.videoSikistirma && !yenidenKodlaAtla && !iptalli()) {
+        // Without an encoder (Windows) the backend still takes the place, device and time out of the file.
+        // Kodlayıcı yokken de (Windows) arka uç dosyadaki yer, cihaz ve zaman bilgisini siler.
+        if ((this.yetenek.videoSikistirma || ustveriSil) && !yenidenKodlaAtla && !iptalli()) {
           const s = await this.#siraylaKodla(b, {
             yerelId: b.yerelId,
             kimlik,
@@ -297,7 +299,7 @@ class MedyaDurumu {
             sureMs = s.sureMs || sureMs;
             mime = s.mime || "video/mp4";
             if (!s.kodlayiciYok) ad = adDegistir(ad, "mp4");
-            else bildirim.goster(m("kodlayiciYokGonderildi"), 4500);
+            else if (this.yetenek.videoSikistirma) bildirim.goster(m("kodlayiciYokGonderildi"), 4500);
           }
         }
         if (o.videoEl) kucuk = await posterAl(o.videoEl, v.basla + 0.1);

@@ -20,8 +20,21 @@ Ayrıntı: `docs/MIMARI.md` "Cila turu". Kutular yalnızca telefonda ya da masa�
 - [ ] İki sohbette aynı anda video yollama; bekleyeni iptal edince süren durmuyor
 - [ ] Odayı susturup hemen sesini açma (ve tersi): ikinci dokunuş geçerli kalıyor
 
+### 0.2.0 (2026-12-23)
+- [ ] Telefon yan tutulunca: dik dock, iki sütun, tam ekran oda; kamera deliği ve gezinme çubuğu hiçbir şeyin üstüne binmiyor, durum çubuğu gizleniyor
+- [ ] Açık odada telefonu çevirme: okunan yer, yarım mesaj ve açık klavye korunuyor
+- [ ] Masaüstünde sohbetler arasında hızlı geçiş: hiçbiri yer tutucularda kalmıyor
+
+### Yeni paketler (2026-12-23): GitHub'ın makinelerinde kurulup açılıyor; gerçek bilgisayarda denenecek
+- [ ] Windows: kurucu, giriş, mesajlaşma, bildirim ve üstüne tıklama, tepsi, bilgisayar açılınca başlama
+- [ ] Windows: uygulama içinden güncelleme (0.1.x → sonraki)
+- [ ] .rpm Fedora'da, .deb Ubuntu / Debian'da: giriş, bildirim, `matrix:` bağlantısı, parola penceresiyle güncelleme
+- [ ] Flatpak: bir kez komutla adrese geçiş, sonraki güncellemenin uygulamanın içinden gelmesi
+- [ ] AppImage: GNOME, KDE ve niri'de açılış; tarayıcıda bağlantı açma; kendini güncelleme
+- Eksik: Windows'ta uygulama içi arama ve video sıkıştırma; Windows kurucusunun imzası (sertifika ücretli)
+
 Sonraki aşama için öneriler (önce Figma, onay): sesli mesaj, konu dizileri.
-Figma güncel: sayfa 04 (telefon, 55:5990), 06 (kompakt, 55:7960) ve 07 (geniş, 55:3420) "Güncel uygulama 0.1.0" bölümleri.
+Figma güncel: sayfa 04 (telefon, 55:5990), 06 (kompakt, 55:7960) ve 07 (geniş, 55:3420) "Güncel uygulama 0.1.0" bölümleri; 05 (yatay telefon, 59:1252) 0.2.0.
 
 ---
 

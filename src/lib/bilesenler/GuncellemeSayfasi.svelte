@@ -1,10 +1,10 @@
 <!--
   In-app update sheet (mounted once in App.svelte, independent of login state).
   Uses AltSayfa: bottom sheet on phones, centred modal dialog on tablets/desktop.
-  Handles all states: new release notes, Android unknown-source permission guide, download & SHA-256 progress, Flatpak ready command, and errors.
+  Handles all states: new release notes, Android unknown-source permission guide, download & SHA-256 progress, the ready step (install and reopen, or the command), and errors.
   Uygulama içi güncelleme sayfası (App.svelte'te oturumdan bağımsız tek yerde bağlanır).
   AltSayfa kullanır: telefonda alt sayfa, tablet/masaüstünde ortada pencere.
-  Tüm halleri yönetir: sürüm notları, Android izin rehberi, indirme ve SHA-256 ilerlemesi, Flatpak hazır komutu ve hatalar.
+  Tüm halleri yönetir: sürüm notları, Android izin rehberi, indirme ve SHA-256 ilerlemesi, hazır adımı (kur ve yeniden aç ya da komut) ve hatalar.
 -->
 <script lang="ts">
   import { klasorAc } from "../disAc";
@@ -97,9 +97,7 @@
   );
   const yuzde = $derived(Math.round(oran * 100));
 
-  const flatpakKomutu = $derived(
-    guncelleme.indirilenYol ? `flatpak install --user --bundle ${kabukYol(guncelleme.indirilenYol)}` : "",
-  );
+  const kurmaKomutu = $derived((guncelleme.bilgi?.komut ?? "").replace("{dosya}", () => kabukYol(guncelleme.indirilenYol ?? "")));
 
   const sayfaBaslik = $derived.by(() => {
     switch (guncelleme.durum) {
@@ -119,9 +117,9 @@
   });
 
   async function komutuKopyala() {
-    if (!flatpakKomutu) return;
+    if (!kurmaKomutu) return;
     try {
-      await panoyaYaz(flatpakKomutu);
+      await panoyaYaz(kurmaKomutu);
       kopyalandi = true;
       clearTimeout(kopyaZamanlayici);
       kopyaZamanlayici = setTimeout(() => (kopyalandi = false), 2200);
@@ -187,11 +185,14 @@
           <div class="cubuk-dolgu" style:transform="scaleX({oran})"></div>
         </div>
         <div class="ilerleme-metin">
-          <span class="boyut">{#if toplamBayt > 0}{mbYaz(indirilenBayt)} / {mbYaz(toplamBayt)} MB{:else}{mbYaz(indirilenBayt)} MB{/if}</span>
+          <span class="boyut">{#if guncelleme.portaldan}{t("guncelleme.flatpakKuruyor")}{:else if toplamBayt > 0}{mbYaz(indirilenBayt)} / {mbYaz(toplamBayt)} MB{:else}{mbYaz(indirilenBayt)} MB{/if}</span>
           <span class="yuzde">%{yuzde}</span>
         </div>
       </div>
 
+      {#if guncelleme.portaldan}
+        <p class="kucuk-not">{t("guncelleme.flatpakSorabilir")}</p>
+      {:else}
       <ul class="durum-adimlar">
         {#if guncelleme.android}
           <li class="tamam"><span class="adim-isaret" aria-hidden="true"><Ikon ad="onay" boyut={18} /></span><span>{t("guncelleme.adimIzin")}</span></li>
@@ -210,14 +211,13 @@
         </li>
         <li>
           <span class="adim-isaret" aria-hidden="true"><span class="nokta-bekle"></span></span>
-          <span>{t(guncelleme.android ? "guncelleme.adimKur" : "guncelleme.adimHazirla")}</span>
+          <span>{t(guncelleme.android ? "guncelleme.adimKur" : guncelleme.komutla ? "guncelleme.adimHazirla" : "guncelleme.adimYerineGec")}</span>
         </li>
       </ul>
-
-      <p class="kucuk-not">{t("guncelleme.cikabilirsin")}</p>
+      {/if}
     {:else if guncelleme.durum === "hazir"}
-      {#if !guncelleme.android}
-        <p class="aciklama">{t("guncelleme.flatpakAciklama")}</p>
+      {#if guncelleme.komutla}
+        <p class="aciklama">{t(guncelleme.portaldan ? "guncelleme.adresAciklama" : guncelleme.parolali ? "guncelleme.parolasizAciklama" : "guncelleme.komutAciklama")}</p>
         {#if guncelleme.indirilenYol}
           <div class="dosya-satir">
             <span class="tamam-simge" aria-hidden="true"><Ikon ad="onay" boyut={20} /></span>
@@ -226,18 +226,18 @@
               <span class="sha-etiket">{t("guncelleme.shaEsles")}</span>
             </span>
           </div>
-          <div class="komut-kutu">
-            <code class="komut">{flatpakKomutu}</code>
-            <button class="buton tonlu kopya-dugme" type="button" onclick={() => void komutuKopyala()}>
-              <Ikon ad={kopyalandi ? "onay" : "kopya"} boyut={18} />
-              {kopyalandi ? t("guncelleme.kopyalandi") : t("guncelleme.kopyala")}
-            </button>
-          </div>
         {/if}
+        <div class="komut-kutu">
+          <code class="komut">{kurmaKomutu}</code>
+          <button class="buton tonlu kopya-dugme" type="button" onclick={() => void komutuKopyala()}>
+            <Ikon ad={kopyalandi ? "onay" : "kopya"} boyut={18} />
+            {kopyalandi ? t("guncelleme.kopyalandi") : t("guncelleme.kopyala")}
+          </button>
+        </div>
       {:else}
         <div class="kahraman">
           <span class="simge-kutu tamam" aria-hidden="true"><Ikon ad="onay" boyut={24} /></span>
-          <p class="aciklama">{t("guncelleme.androidHazirAciklama")}</p>
+          <p class="aciklama">{t(guncelleme.android ? "guncelleme.androidHazirAciklama" : guncelleme.portaldan ? "guncelleme.portalHazirAciklama" : guncelleme.parolali ? "guncelleme.parolaAciklama" : "guncelleme.yerineGecAciklama")}</p>
         </div>
       {/if}
     {:else if guncelleme.durum === "hata"}
@@ -278,7 +278,7 @@
       {:else if guncelleme.durum === "indiriliyor" || guncelleme.durum === "dogrulaniyor"}
         <button class="buton cizgili" type="button" onclick={() => guncelleme.iptal()}>{t("eylem.iptal")}</button>
       {:else if guncelleme.durum === "hazir"}
-        {#if !guncelleme.android}
+        {#if guncelleme.komutla}
           <div class="form-eylem">
             {#if guncelleme.indirilenYol}
               <button class="buton tonlu" type="button" onclick={() => void klasoruAc()}>
@@ -288,8 +288,10 @@
             <button class="buton birincil" type="button" onclick={() => guncelleme.sayfaKapat()}>{t("eylem.tamam")}</button>
           </div>
         {:else}
-          <button class="buton birincil" type="button" onclick={() => void guncelleme.kurTekrar()}>{t("guncelleme.yuklemeyiAc")}</button>
-          <button class="buton cizgili" type="button" onclick={() => guncelleme.sayfaKapat()}>{t("eylem.tamam")}</button>
+          <button class="buton birincil" type="button" disabled={guncelleme.kuruluyor} onclick={() => void guncelleme.kur()}>
+            {#if guncelleme.kuruluyor}<span class="yuklenme" aria-hidden="true"></span>{/if}{t(guncelleme.android ? "guncelleme.yuklemeyiAc" : guncelleme.portaldan ? "guncelleme.yenidenAc" : "guncelleme.kurYenidenAc")}
+          </button>
+          <button class="buton cizgili" type="button" onclick={() => guncelleme.sayfaKapat()}>{t(guncelleme.android ? "eylem.tamam" : "guncelleme.sonra")}</button>
         {/if}
       {:else if guncelleme.durum === "hata"}
         <button class="buton birincil" type="button" onclick={() => void (yeni ? guncelleme.baslat() : guncelleme.denetle(true))}>
@@ -299,7 +301,11 @@
           {t("guncelleme.githubdaAc")}
         </button>
       {:else if yeni}
-        <button class="buton birincil" type="button" onclick={() => void guncelleme.baslat()}>{t("guncelleme.guncelle")}</button>
+        {#if guncelleme.yabanci}
+          <button class="buton birincil" type="button" onclick={() => baglantiSayfasi(yeni?.sayfa || SURUMLER_SAYFASI)}>{t("guncelleme.githubdaAc")}</button>
+        {:else}
+          <button class="buton birincil" type="button" onclick={() => void guncelleme.baslat()}>{t("guncelleme.guncelle")}</button>
+        {/if}
         <div class="form-eylem">
           <button class="buton cizgili" type="button" onclick={() => guncelleme.sayfaKapat()}>{t("guncelleme.sonra")}</button>
           <button class="buton metin" type="button" onclick={() => guncelleme.surumuAtla()}>{t("guncelleme.atla")}</button>

@@ -750,10 +750,31 @@ pub async fn video_akilli_sikistir(app: AppHandle, istek: AkilliVideoIstegi) -> 
         };
     }
 
+    // No encoder here: the picture and sound stay as they are, but place, device and time are still taken out.
+    // Burada kodlayıcı yok: görüntü ve ses olduğu gibi kalır; ama yer, cihaz ve zaman bilgisi yine silinir.
     #[cfg(not(any(target_os = "android", target_os = "linux")))]
     {
-        let _ = (girdi_boyut, cikti, cikti_kimlik);
-        Err(Hata::Diger(sec("video sıkıştırma bu platformda desteklenmiyor", "video compression is not supported on this platform").into()))
+        let _ = app;
+        if girdi_boyut > istek.maks_boyut {
+            return Err(Hata::Diger("kodlayici_yok:".into()));
+        }
+        let (g, c) = (girdi.clone(), cikti.clone());
+        let temizlendi = istek.ustveri_sil
+            && tokio::task::spawn_blocking(move || crate::mp4_temizle::temizle_ve_faststart(&g, &c, true).unwrap_or(false))
+                .await
+                .map_err(|e| Hata::Diger(e.to_string()))?;
+        let boyut = if temizlendi { tokio::fs::metadata(&cikti).await.map(|m| m.len()).unwrap_or(girdi_boyut) } else { girdi_boyut };
+        Ok(AkilliVideoSonucu {
+            kimlik: if temizlendi { cikti_kimlik } else { istek.kimlik },
+            boyut,
+            // Zero = unknown: the page keeps what it measured. · Sıfır = bilinmiyor: sayfa kendi ölçtüğünü korur.
+            genislik: 0,
+            yukseklik: 0,
+            sure_ms: 0,
+            mime: "video/mp4".to_owned(),
+            kodlayici_yok: true,
+            ustveri_silinemedi: istek.ustveri_sil && !temizlendi,
+        })
     }
 }
 

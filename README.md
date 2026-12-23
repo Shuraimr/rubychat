@@ -25,9 +25,13 @@ It is part of the [rubyyard](https://github.com/Shuraimr/rubyyard) family and is
 | Platform | Package | Install |
 |---|---|---|
 | Android (arm64) | `rubychat-<version>.apk` | Open the file on your phone and allow installing from this source. |
-| Linux (x86_64) | `rubychat-<version>-x86_64.flatpak` | `flatpak install --user --bundle rubychat-<version>-x86_64.flatpak` |
+| Windows 10/11 (x64) | `rubychat-<version>-x64-setup.exe` | Open the file. It is not signed yet, so Windows may say "Windows protected your PC": choose More info → Run anyway. |
+| Linux, any distribution | Flatpak | `flatpak install --user https://shuraimr.github.io/rubychat/rubychat.flatpakref` |
+| Debian, Ubuntu, Mint | `rubychat-<version>-amd64.deb` | `sudo apt install ./rubychat-<version>-amd64.deb` |
+| Fedora, openSUSE | `rubychat-<version>-x86_64.rpm` | `sudo dnf install ./rubychat-<version>-x86_64.rpm` or `sudo zypper install --allow-unsigned-rpm ./rubychat-<version>-x86_64.rpm` |
+| Linux, without installing | `rubychat-<version>-x86_64.AppImage` | Make it executable and open it. |
 
-Both packages are on the [Releases](https://github.com/Shuraimr/rubychat/releases) page, each with its SHA-256. You only download once: after that rubychat tells you when a new version is out, checks the file against its SHA-256 and installs it.
+All packages are on the [Releases](https://github.com/Shuraimr/rubychat/releases) page, each with its SHA-256. You only install once: when a new version is out, rubychat asks you, checks the file and installs the update itself. With the .deb and .rpm the system asks for your password. If you installed rubychat 0.1.1 or older from the Flatpak file, run this once: `flatpak remote-add --user --if-not-exists rubychat https://shuraimr.github.io/rubychat/rubychat.flatpakrepo && flatpak install --user --reinstall rubychat dev.rubyyard.rubychat`; your account and messages stay. The .deb and .rpm need Ubuntu 22.04, Debian 12, Fedora 36 or newer. Calls inside the app are not in the Windows version yet.
 
 ## Screenshots
 

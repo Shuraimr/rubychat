@@ -172,7 +172,7 @@ fn linux_dbus_ve_sistem_satirlari(webkit: Option<(u32, u32, u32)>) -> Vec<RaporS
     }
 
     if sahip_var("org.freedesktop.secrets") {
-        liste.push(satir("anahtar_deposu", "sistem", "tamam", None, None));
+        liste.push(satir("anahtar_deposu", "sistem", "tamam", Some("Secret Service".to_owned()), None));
     } else {
         liste.push(satir("anahtar_deposu", "sistem", "eksik", None, None));
     }
@@ -183,6 +183,20 @@ fn linux_dbus_ve_sistem_satirlari(webkit: Option<(u32, u32, u32)>) -> Vec<RaporS
     liste.push(satir("pipewire", "izinler", if pipewire_var { "tamam" } else { "uyari" }, None, None));
 
     liste
+}
+
+#[cfg(windows)]
+fn windows_satirlari() -> Vec<RaporSatiri> {
+    let webview = tauri::webview_version().ok().map(|s| format!("WebView2 {s}"));
+    let bildirim = crate::bildirim::izin_var();
+    // Reading an entry that does not exist is the harmless way to ask. · Olmayan bir kaydı okumak, zararsız sorma yoludur.
+    let depo = crate::gizli_depo::varsayilan().oku("deneme").is_ok();
+    vec![
+        satir("calisma_ortami", "sistem", if webview.is_some() { "tamam" } else { "uyari" }, webview, None),
+        satir("tepsi", "sistem", "tamam", None, None),
+        satir("anahtar_deposu", "sistem", if depo { "tamam" } else { "eksik" }, Some("Windows Credential Manager".to_owned()), None),
+        satir("bildirim_izni", "izinler", if bildirim { "tamam" } else { "eksik" }, None, (!bildirim).then_some("bildirim_izni")),
+    ]
 }
 
 /// Collects platform diagnostics and permission status without waiting on session restore.
@@ -204,7 +218,12 @@ pub async fn kurulum_raporu(app: AppHandle, durum: State<'_, AppState>) -> Sonuc
                 .await
                 .map_err(|e| Hata::Diger(e.to_string()))?
         }
-        #[cfg(not(target_os = "linux"))]
+        #[cfg(windows)]
+        {
+            let _ = &app;
+            tokio::task::spawn_blocking(windows_satirlari).await.map_err(|e| Hata::Diger(e.to_string()))?
+        }
+        #[cfg(not(any(target_os = "linux", windows)))]
         {
             let _ = &app;
             Vec::new()
@@ -264,6 +283,9 @@ pub async fn kurulum_duzelt(eylem: String) -> Sonuc<()> {
             "tepsi_yardim" => Ok(()),
             _ => Err(Hata::Diger(format!("bilinmeyen eylem: {eylem}"))),
         }
+    } else if cfg!(windows) && eylem == "bildirim_izni" {
+        crate::komutlar::bildirim_ayarlarini_ac();
+        Ok(())
     } else {
         Err(Hata::Diger(format!("bilinmeyen eylem: {eylem}")))
     }

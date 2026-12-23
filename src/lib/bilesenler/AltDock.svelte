@@ -4,11 +4,13 @@
    - It never hides or shrinks. A running call is its upper storey.
    - "Yeni" opens four actions above the dock and turns into ✕; "Ara" turns the dock into the search field (SohbetAramasi).
    - Tapping the page you are on scrolls it to the top; long press = quick actions.
+   - Landscape phone: the same dock stands upright on the left edge (height is what is short there); everything above turns with it.
   Telefon dock'u (Figma 24 · B, rubyyard alt menüsünden): Sohbetler · Alanlar · Yeni · Ara · Profil taşıyan yüzen çubuk.
    - Yalnızca simgeler (64px), hep aynı boyda. Material hap göstergesi sayfalar kaydırılırken PARMAĞI izler (kabuk.ilerleme), sonradan zıplamaz.
    - Hiç gizlenmez, küçülmez. Süren arama onun üst katıdır.
    - "Yeni" dock'un üstünde dört eylem açar ve ✕ olur; "Ara" dock'u arama alanına çevirir (SohbetAramasi).
    - Bulunduğun sayfaya dokunmak başa kaydırır; uzun basmak = hızlı eylemler.
+   - Yatay telefon: aynı dock sol kenarda dik durur (orada kıt olan yüksekliktir); yukarıdaki her şey onunla birlikte döner.
 -->
 <script lang="ts">
   import { onDestroy } from "svelte";
@@ -33,9 +35,10 @@
 
   let { gizli, onboyut }: { gizli: boolean; /** Reports visible dock height so lists reserve exact bottom clearance · Listelerin tam alt boşluk bırakması için görünür dock yüksekliğini bildirir */ onboyut?: (yukseklik: number) => void } = $props();
 
+  const dik = $derived(gezinme.yatay);
   let kapYuk = $state(0);
   $effect(() => {
-    if (!gizli && kapYuk > 0) onboyut?.(kapYuk);
+    if (!gizli && !dik && kapYuk > 0) onboyut?.(kapYuk);
   });
 
   const harf = $derived((oturum.ben?.kullaniciId ?? "#").replace(/^@/, "").charAt(0).toUpperCase() || "#");
@@ -80,8 +83,8 @@
       yeniAcik = false;
     });
   }
-  // Rotating to landscape removes the dock while the menu is open: its layer must not stay on the stack (back would do nothing).
-  // Menü açıkken yatay konuma dönmek dock'u kaldırır: katmanı yığında kalmamalı (geri tuşu boşa giderdi).
+  // Unfolding to the wide layout removes the dock while the menu is open: its layer must not stay on the stack (back would do nothing).
+  // Menü açıkken geniş düzene geçmek dock'u kaldırır: katmanı yığında kalmamalı (geri tuşu boşa giderdi).
   onDestroy(() => {
     if (katman) gezinme.katmanBirak(katman);
   });
@@ -94,6 +97,9 @@
   const ANA_SEKMELER: Sekme[] = ["sohbetler", "alanlar", "ben"];
   const SAYFALAR: (Sekme | null)[] = ["sohbetler", "alanlar", null, null, "ben"];
   function dockKaydir(node: HTMLElement) {
+    // Along the dock and across it: x and y, or y and x when it stands. · Dock boyunca ve enine: x ile y, dik dururken y ile x.
+    const boy = (e: PointerEvent) => (dik ? e.clientY : e.clientX);
+    const enine = (e: PointerEvent) => (dik ? e.clientX : e.clientY);
     let id = -1;
     let bx = 0;
     let by = 0;
@@ -104,21 +110,22 @@
     const bas = (e: PointerEvent) => {
       if (id !== -1 || !e.isPrimary) return;
       id = e.pointerId;
-      bx = sonX = e.clientX;
-      by = e.clientY;
+      bx = sonX = boy(e);
+      by = enine(e);
       surer = degisti = yut = false;
     };
     const oyna = (e: PointerEvent) => {
       if (e.pointerId !== id || hizli.acik) return;
-      sonX = e.clientX;
+      sonX = boy(e);
       if (!surer) {
-        if (Math.abs(e.clientX - bx) < 14 || Math.abs(e.clientX - bx) < Math.abs(e.clientY - by)) return;
+        if (Math.abs(sonX - bx) < 14 || Math.abs(sonX - bx) < Math.abs(enine(e) - by)) return;
         surer = yut = true;
         yeniKapat();
         node.setPointerCapture(id);
       }
       const r = node.getBoundingClientRect();
-      const s = SAYFALAR[Math.max(0, Math.min(4, Math.floor(((e.clientX - r.left - 6) / (r.width - 12)) * 5)))];
+      const oran = dik ? (sonX - r.top - 6) / (r.height - 12) : (sonX - r.left - 6) / (r.width - 12);
+      const s = SAYFALAR[Math.max(0, Math.min(4, Math.floor(oran * 5)))];
       if (s && s !== gezinme.sekme) {
         degisti = true;
         kabuk.altGizli = false;
@@ -181,13 +188,13 @@
 
 <button class="perde" class:acik={yeniAcik} inert={!yeniAcik} aria-label={t("dock.yeniKapat")} data-bas="yok" onclick={yeniKapat}></button>
 
-<div class="kap" class:gizli inert={gizli} bind:clientHeight={kapYuk} data-alt-cubuk={gizli ? undefined : ""}>
+<div class="kap" class:dik class:gizli inert={gizli} bind:clientHeight={kapYuk} data-alt-cubuk={gizli ? undefined : ""}>
   <YeniMenusu acik={yeniAcik} onkapat={yeniKapat} konum="orta" onsec={(s) => (sayfa = s)} />
 
   <div class="govde">
-    {#if aramaVar && !gizli}<div class="kat"><AramaCubugu /><EcCubuk /></div>{/if}
+    {#if aramaVar && !gizli && !dik}<div class="kat"><AramaCubugu /><EcCubuk /></div>{/if}
     <nav class="dock" aria-label={t("gezinme.baslik")} use:dockKaydir>
-      <span class="iz" aria-hidden="true"><span class="gosterge" style:transform="translate3d({sutun * 100}%,0,0)"><span class="hap"></span></span></span>
+      <span class="iz" aria-hidden="true"><span class="gosterge" style:transform={dik ? `translate3d(0,${sutun * 100}%,0)` : `translate3d(${sutun * 100}%,0,0)`}><span class="hap"></span></span></span>
 
       <button class="oge" class:aktif={yakin === "sohbetler"} aria-current={gezinme.sekme === "sohbetler" ? "page" : undefined} aria-label={t("gezinme.sohbetler")} data-bas="yok" onclick={() => dokun("sohbetler")}>
         <span class="simge"><Ikon ad="sohbet" boyut={24} dolu={yakin === "sohbetler"} />
@@ -282,4 +289,15 @@
   .yuz::after { content: ""; position: absolute; inset: -2px; border-radius: 12px; border: 2px solid var(--vurgu); opacity: 0; pointer-events: none; transition: opacity var(--sure-orta) var(--egri-cikis); }
   .aktif .yuz::after { opacity: 1; }
   .nokta { position: absolute; right: -4px; top: -3px; width: 8px; height: 8px; border-radius: 4px; background: var(--bekliyor); border: 2px solid var(--yuzey-2); }
+
+  /* Upright, on the left edge of a landscape phone. Five rows of 60px, less on a very low screen, never under the 44px a finger needs.
+     Yatay telefonun sol kenarında dik. 60px'lik beş satır; çok alçak ekranda daha az, ama parmağın istediği 44px'in altında değil. */
+  .kap.dik { right: auto; top: 0; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom) calc(12px + env(safe-area-inset-left)); display: flex; align-items: center; }
+  .kap.dik.gizli { transform: translate3d(-8px, 0, 0) scale(.96); }
+  .dik .dock { width: 60px; height: clamp(232px, calc(var(--gorunen-yukseklik, 100vh) - 24px), 312px); padding: 6px 0; grid-template-columns: none; grid-template-rows: repeat(5, minmax(0, 1fr)); }
+  .dik .iz { inset: 6px 0; }
+  .dik .gosterge { top: 0; width: 100%; height: 20%; align-items: center; }
+  .dik .hap { width: 48px; }
+  .dik .oge::before { top: calc(50% - 18px); width: 48px; }
+  .dik .fab { width: 48px; height: 44px; }
 </style>

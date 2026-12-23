@@ -409,12 +409,49 @@ Element Call webview'u yerine Android'de de aynı motor çalışır (`yerel-aram
 
 - `src/lib/tembel.ts`: ayar alt sayfaları, Ben, oda ayarları, arama, tur, kısayol yardımı ve oda paleti `import()` ile ayrı dosya. `Tembel.svelte`
   hazırsa aynı karede çizer, değilse iskelet (`AyarIskeleti.svelte`) gösterip solarak geçer; açılıştan 2,5 sn sonra boşta birer birer ön yüklenir.
-- Sürüm: `git tag vX.Y.Z && git push --tags` → `surum.yml` etiketin `guncelleme.rs` `SURUM`'una eşitliğini denetler, Flatpak'ı ve APK'yi
+- Sürüm: `git tag vX.Y.Z && git push --tags` → `surum.yml` etiketin `guncelleme.rs` `SURUM`'una eşitliğini denetler, Flatpak'ı, APK'yi ve öteki paketleri ("Paketler ve platformlar")
   (Nix kabuğuyla, önceki APK'lerle aynı anahtarla: depo sırları `ANDROID_KEYSTORE_B64` / `ANDROID_KEYSTORE_PASS`) derler, GitHub
-  sürümünü açar. "Run workflow" ikisini yayınlamadan derler (deneme) (sürümde "-" varsa ön sürüm: güncelleyici onu yalnızca "Beta sürümleri al" açıksa ya da çalışan
+  sürümünü açar. "Run workflow" hepsini yayınlamadan derler (deneme) (sürümde "-" varsa ön sürüm: güncelleyici onu yalnızca "Beta sürümleri al" açıksa ya da çalışan
   sürüm de ön sürümse sunar). Numara dört yerde aynıdır (`SURUM`; ön ek olmadan `tauri.conf.json`, `Cargo.toml`, `package.json`), iş akışı denetler. Flatpak dalı beta dahil
   hep `stable`: güncelleme kurulu kopyanın yerine geçer. Notlar `docs/surum-notlari/<etiket>.md` varsa oradan, yoksa otomatik. `denetim.yml` main'e her
   push'ta check + build.
+
+## Paketler ve platformlar (2026-12-23)
+
+`paket.rs` çalışan kopyanın nasıl kurulduğunu bilir; güncelleyici, portallar ve dış programların ortamı buna göre davranır.
+
+| Tür | Nasıl tanınır | Güncelleme |
+|---|---|---|
+| apk | Android | sistem yükleyicisi |
+| flatpak | `/.flatpak-info` | Flatpak'ın portalı imzalı adresten kurar, yeni sürüm açılır |
+| appimage | `APPIMAGE` + program `APPDIR` içinde | yeni dosya eskisinin adını alır, uygulama yeniden açılır |
+| deb, rpm | `/usr/lib/rubychat/paket` (paket/linux.sh yazar) | sistem parolayı sorar (`pkexec`), `paket/kur.sh` kurar, uygulama yeniden açılır |
+| kurucu | Windows | kurucu `/P /R /UPDATE` ile çalışır, uygulamayı yeniden açar |
+| diger | hiçbiri (elle derlenmiş, başkasının paketi) | yalnızca sürüm sayfası gösterilir |
+
+- **Güncellemede komut yok** (kullanıcı kararı, 2026-12-23): komut yalnızca sistem uygulamaya yol bırakmazsa gösterilir (`KurmaSonucu::Komutla`).
+  `guncelleme_kur` yalnızca `guncelleme_indir`in az önce doğruladığı dosyayı kurar (`DOGRULANAN`).
+- **.deb / .rpm:** `pkexec --disable-internal-agent /usr/lib/rubychat/kur <dosya> <sha256>`; soru metni `paket/dev.rubyyard.rubychat.policy`'de. `kur`
+  root'un kendi kopyasında özeti ve paket adını yeniden denetler (dosya kullanıcının klasöründe durduğu için arada değiştirilebilir). Çıkış 126 = kişi
+  vazgeçti, 127 = parola penceresi açılamadı → komut.
+- **Flatpak:** `guncelleme_flatpak.rs`, `org.freedesktop.portal.Flatpak` (`CreateUpdateMonitor` → `Update`, sonra `Spawn` 2 = en yeni sürüm, `--yeniden`
+  eski kopya kapanana dek bekler). `flatpak/depo.sh` imzalı depo, `rubychat.flatpakref` ve adresi bilen `.flatpak` dosyasını üretir; `surum.yml` depoyu
+  sürümden önce GitHub Pages'e koyar (https://shuraimr.github.io/rubychat/, `github-pages` ortamı yalnızca `v*` etiketlerinden ve main'den yayın alır).
+  İmza anahtarı `FLATPAK_ANAHTAR` sırrında, tek kopyası orada (parmak izi `2696 E929 389E 214B 89E9 9BFD 9E88 CAED 9C1C E866`). Silinirse yeni anahtar üretilir ve
+  Flatpak kullanıcıları adresi bir kez daha eklemek zorunda kalır. 0.1.1 ve öncesinden kurulan kopya adres bilmez ve portal onu güncelleyemez: komut bir kez
+  gösterilir (`rubychat.flatpakrepo` + `install --reinstall`, veriler kalır; kurulu uygulamada `.flatpakref` reddedilir). Yeni sürüm yeni bir izin isterse portal yine kabul etmez: `build-finish` izinlerini değiştirirken hatırla.
+- **Platform katmanı:** `masaustu` takma adı Linux'ta `masaustu_linux.rs`, Windows'ta `masaustu_windows.rs`; ortak kısım `masaustu_ortak.rs`.
+  Flatpak dışındaki Linux'ta bildirim `org.freedesktop.Notifications` ile, otomatik başlatma `~/.config/autostart` ile yapılır (Flatpak: portallar).
+- **Windows:** tek kopya adlandırılmış boruyla (ikinci açılış bağlantısını devreder), bildirim WinRT ile (AUMID = `dev.rubyyard.rubychat`), tepsi
+  Tauri'nin `tray-icon`'u, otomatik başlatma HKCU `Run`. Parolalar Kimlik Bilgisi Yöneticisi'nde ham bayt olarak (kayıt sınırı 2560 bayt).
+  Video kodlayıcı ve uygulama içi arama yok; video olduğu gibi gider ama yer / cihaz / zaman bilgisi yine silinir.
+- **AppImage:** kendi kitaplıklarını taşır; dışarıda açılan programlara (`xdg-open`) bu yollar aktarılmaz (`paket::disari_ortami`). İçinden
+  `libwayland-*` çıkarılır: ekran kartı sürücüsü sistemin Wayland kitaplıklarıyla çalışmalı.
+- **Derleme** (`.github/workflows/paketler.yml`): Linux paketleri Ubuntu 22.04 kabında tek programdan (`paket/linux.sh`), Windows kurucusu (NSIS, kullanıcı
+  başına, yönetici izni istemez) GitHub'ın Windows makinesinde. `surum.yml` sürümde bunu çağırır.
+- **Deneme** aynı akışta: `paket/dene-linux.sh` paketi temiz Ubuntu, Debian, Fedora ve openSUSE'ye kurup X11 ve Wayland'da açar;
+  `paket/dene-parola.sh` parola yolunu gerçek polkit'le, `paket/dene-flatpak.sh` Flatpak'ın kendini güncellemesini üç kurulum biçiminde dener;
+  `paket/dene-windows.ps1` + `dene-sayfa.mjs` Windows'ta kurar, açar, günceller, kaldırır. Görüntüler ve Windows filmi çalışmanın "Artifacts" bölümünde.
 
 ## Cila turu (2026-12-22)
 
@@ -461,6 +498,15 @@ Ayarlar › Sohbet › "Gelen gidenleri göster" (`gelenGiden`) girip çıkanlar
 | Bölüm başlıkları cümle düzeninde, etiketler tek satır (TR ve EN) | `lib/i18n/` | |
 
 Sayfa kapanınca (`onkapat`) aldığı değerler boşalır: gerekeni kapatmadan önce sabite al (yeni alan bu yüzden boş sohbet gibi açılıyordu).
+
+### Yatay telefon (2026-12-23)
+- Ekranın şekli `gezinme.sekil`: `telefon` | `yatay` (alçak ve 1024px'ten dar) | `tablet`. Kök öğedeki `data-sekil` aynı bilgiyi CSS'e verir.
+- Yatay telefon ayrı bir uygulama değildir: dikeyle aynı bileşen ağacıdır. Telefon çevrilince açık oda, okunan yer ve yarım mesaj olduğu gibi kalır.
+  Yeni ekran yazarken `gezinme.yatay` ile ayrı ağaç kurma; farkı `:global([data-sekil="yatay"])` ile stilde ver.
+- Dock sol kenarda dik durur, listeler iki sütundur, oda bütün ekranı kaplar; başlık, mesajlar ve yazma alanı ortadaki tek sütunu paylaşır (`--yatay-sutun`).
+- Kamera deliği ve gezinme çubuğu yanlarda kalır: tam ekran her sayfa ve katman yan boşluğuna `--pay-sol` / `--pay-sag` ekler
+  (`tokens.css`; `.ekran.yatay` içinde sıfırdır, orada yeri kabuk bırakır).
+- Android'de durum çubuğu yatayda gizlenir (`MainActivity.durumCubuguAyarla`), kenardan çekince görünür. Tabletler yan yana düzende kalır.
 
 ### Denemeler ve denetim
 - `npm test` = `araclar/deneme.mjs`: `araclar/denemeler/*.mjs` içindeki saf modül denemeleri, saniyeler sürer, `denetim.yml`de de çalışır.

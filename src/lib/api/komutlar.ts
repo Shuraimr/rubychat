@@ -52,6 +52,7 @@ import type {
   BulunanOda,
   KesifSayfasi,
   GuncellemeBilgisi,
+  KurmaSonucu,
   RaporSatiri,
   OlayBilgisi,
 } from "./tipler";
@@ -83,8 +84,9 @@ export const ben = () => cagir<Ben>("ben");
 export const odalariAl = () => cagir<OdaOzeti[]>("odalari_al");
 export const esitlemeDurumuAl = () => cagir<EsitlemeDurumu | null>("esitleme_durumu");
 export const odaSabitle = (odaId: string, sabit: boolean) => cagir<void>("oda_sabitle", { odaId, sabit });
-export const odayiAc = (odaId: string) => cagir<OdaBilgisi>("odayi_ac", { odaId });
-export const odayiKapat = (odaId: string) => cagir<void>("odayi_kapat", { odaId });
+/** `acilis` grows with every opening; closing with it leaves a newer opening of the same room alone · `acilis` her açılışta büyür; onunla kapatmak aynı odanın daha yeni bir açılışına dokunmaz */
+export const odayiAc = (odaId: string, acilis: number) => cagir<OdaBilgisi>("odayi_ac", { odaId, acilis });
+export const odayiKapat = (odaId: string, acilis: number) => cagir<void>("odayi_kapat", { odaId, acilis });
 /** Newest cached messages of a room for the palette preview (no network, no timeline) · Palet önizlemesi için odanın önbellekteki en yeni mesajları (ağ yok, çizelge yok) */
 export const odaOnizleme = (odaId: string, adet = 20) => cagir<OnizlemeMesaji[]>("oda_onizleme", { odaId, adet });
 /** Rooms to keep warm, best first; replaces the previous list, [] pauses. `ag` false = only what is on this device.
@@ -327,7 +329,9 @@ export const guncellemeIndir = (url: string, ad: string, sha256: string | null) 
 export const guncellemeIptal = () => cagir<void>("guncelleme_iptal");
 export const guncellemeIzinVar = () => cagir<boolean>("guncelleme_izin_var");
 export const guncellemeIzinAc = () => cagir<void>("guncelleme_izin_ac");
-export const guncellemeKur = (yol: string) => cagir<boolean>("guncelleme_kur", { yol });
+/** Flatpak only: installs from the package's own address, with the same progress event · Yalnızca Flatpak: paketin kendi adresinden kurar, ilerleme olayı aynı */
+export const guncellemePortaldan = () => cagir<KurmaSonucu>("guncelleme_portaldan");
+export const guncellemeKur = (yol: string) => cagir<KurmaSonucu>("guncelleme_kur", { yol });
 export const kurulumRaporu = () => cagir<RaporSatiri[]>("kurulum_raporu");
 export const kurulumDuzelt = (eylem: string) => cagir<void>("kurulum_duzelt", { eylem });
 /** Detailed metadata for a single message (`matrix/olay_bilgisi.rs`) · Tek bir mesajın ayrıntılı üstverisi */

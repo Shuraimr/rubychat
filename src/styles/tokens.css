@@ -60,6 +60,12 @@
   --sohbet-satir-yukseklik: 1.45;
   --sohbet-avatar: 2em;
   --sohbet-yatay-dolgu: .75rem;
+  /* Landscape phone: the one centred column of a room (header, messages, composer) · Yatay telefon: odanın ortadaki tek sütunu (başlık, mesajlar, yazma alanı) */
+  --yatay-sutun: 45rem;
+  /* What the camera cut-out and the phone's own buttons take from the sides of a page. A box that already leaves this room sets them to 0.
+     Kamera deliği ile telefonun kendi tuşlarının sayfanın yanlarından aldığı yer. Bu yeri zaten bırakan kutu bunları 0 yapar. */
+  --pay-sol: env(safe-area-inset-left);
+  --pay-sag: env(safe-area-inset-right);
   --liste-satir-boy: 4.5rem;
   --liste-satir-py: .5rem;
   --liste-satir-px: 1rem;

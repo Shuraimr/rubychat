@@ -36,7 +36,7 @@
   function kesfetAc(tur: "" | "alan" = "") {
     // Wide screens use the dedicated Explore tab; phones keep the modal sheet.
     // Geniş ekranda ayrı Keşfet sekmesine geçilir; telefonda bugünkü pencere açılır.
-    if (gezinme.genis || gezinme.yatay) {
+    if (gezinme.genis) {
       gezinme.sekmeSec("kesfet");
       return;
     }
@@ -108,7 +108,7 @@
     {:else}
       <div class="liste" use:altKaydirma onscroll={(e) => (kenar = e.currentTarget.scrollTop > 0)}>
         <div class="liste-ic">
-          {#if !gezinme.genis && !gezinme.yatay}
+          {#if !gezinme.genis}
             <button type="button" class="kesfet-satir" data-dalga onclick={() => kesfetAc("")}>
               <span class="ay-simge"><Ikon ad="pusula" boyut={20} /></span>
               <span class="kesfet-ad">{t("dock.kesfet")}</span>
@@ -143,6 +143,11 @@
   .liste-ic { width: 100%; }
   @container (min-width: 760px) {
     .liste-ic { max-width: 45rem; margin: 0 auto; padding: 12px 1.5rem 0; }
+  }
+  /* Landscape phone: two columns like the chat list · Yatay telefon: sohbet listesi gibi iki sütun */
+  @container (min-width: 32rem) {
+    :global([data-sekil="yatay"]) .liste-ic { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 4px; max-width: none; padding: 0; }
+    :global([data-sekil="yatay"]) .kesfet-satir { border-bottom: 0; }
   }
   .kesfet-satir {
     width: 100%; min-height: var(--liste-satir-boy, 4.5rem); padding: var(--liste-satir-py, .5rem) 1rem var(--liste-satir-py, .5rem) var(--liste-satir-px, 1rem);

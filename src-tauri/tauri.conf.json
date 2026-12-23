@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "rubychat",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "identifier": "dev.rubyyard.rubychat",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -17,9 +17,28 @@
       "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: medya: http://medya.localhost https://i.ytimg.com https://opengraph.githubassets.com https://static.klipy.com https://static1.klipy.com https://static2.klipy.com; connect-src 'self' ipc: http://ipc.localhost https://www.youtube.com https://api.github.com https://api.klipy.com; media-src 'self' blob: medya: http://medya.localhost https://static.klipy.com https://static1.klipy.com https://static2.klipy.com; frame-src https://www.youtube-nocookie.com https: ec: http://ec.localhost https://call.element.io"
     }
   },
+  "plugins": {
+    "deep-link": { "desktop": { "schemes": ["matrix"] } }
+  },
   "bundle": {
     "active": true,
-    "targets": "all",
-    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"]
+    "targets": ["appimage", "nsis"],
+    "publisher": "rubyyard",
+    "homepage": "https://github.com/Shuraimr/rubychat",
+    "license": "AGPL-3.0-or-later",
+    "category": "SocialNetworking",
+    "shortDescription": "Encrypted chat on the Matrix network",
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
+    "linux": { "appimage": { "bundleMediaFramework": true } },
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": ["English", "Turkish"],
+        "installerIcon": "icons/icon.ico",
+        "sidebarImage": "../paket/kurucu-yan.bmp",
+        "headerImage": "../paket/kurucu-ust.bmp",
+        "installerHooks": "../paket/windows.nsh"
+      }
+    }
   }
 }

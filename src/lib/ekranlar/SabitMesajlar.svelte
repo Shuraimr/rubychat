@@ -153,7 +153,7 @@
     overflow-y: auto;
     overflow-x: hidden;
     overscroll-behavior: contain;
-    padding: 8px 16px calc(24px + env(safe-area-inset-bottom));
+    padding: 8px calc(16px + var(--pay-sag)) calc(24px + env(safe-area-inset-bottom)) calc(16px + var(--pay-sol));
     display: grid;
     grid-auto-rows: max-content;
     gap: 12px;

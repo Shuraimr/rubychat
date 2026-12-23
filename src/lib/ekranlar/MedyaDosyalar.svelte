@@ -537,7 +537,7 @@
   }
   .sekmeler {
     flex: none;
-    padding: 4px 16px 12px;
+    padding: 4px calc(16px + var(--pay-sag)) 12px calc(16px + var(--pay-sol));
     border-bottom: 1px solid transparent;
     transition: border-color var(--sure-hizli) var(--egri-cikis);
   }
@@ -615,7 +615,7 @@
     overflow-y: auto;
     overflow-x: hidden;
     overscroll-behavior-y: contain;
-    padding: 8px 16px calc(24px + env(safe-area-inset-bottom));
+    padding: 8px calc(16px + var(--pay-sag)) calc(24px + env(safe-area-inset-bottom)) calc(16px + var(--pay-sol));
   }
   .gruplar {
     display: grid;
