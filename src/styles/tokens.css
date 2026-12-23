@@ -51,6 +51,11 @@
   --uzerine-1: color-mix(in srgb, var(--yazi) 6%, var(--yuzey-1));
   --uzerine-2: color-mix(in srgb, var(--yazi) 6%, var(--yuzey-2));
   --uzerine-3: color-mix(in srgb, var(--yazi) 6%, var(--yuzey-3));
+  /* Pressed: the same tint, twice as strong. A solid grey here cut a slab out of tinted cards. · Basılı: aynı ton, iki kat güçlü. Burada düz gri, renkli kartların içinde yama gibi duruyordu. */
+  --basili: color-mix(in srgb, var(--yazi) 12%, transparent);
+  --basili-1: color-mix(in srgb, var(--yazi) 12%, var(--yuzey-1));
+  --basili-2: color-mix(in srgb, var(--yazi) 12%, var(--yuzey-2));
+  --basili-3: color-mix(in srgb, var(--yazi) 12%, var(--yuzey-3));
   --ray-yazi: .6875rem;  /* labels under rail icons; a wide typeface needs a smaller one · ray simgelerinin altındaki yazı; geniş yazı tipi daha küçüğünü ister */
   --mono-tipi: "Maple Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   /* Root text scale (Görünüm › Yazı boyutu) · Kök yazı ölçeği (Görünüm › Yazı boyutu) */
@@ -61,9 +66,10 @@
   /* Chat & list density defaults (Varsayılan); overridden by data-yogunluk="rahat" / "kompakt" below */
   /* Sohbet ve liste yoğunluğu varsayılanları (Varsayılan); aşağıda data-yogunluk="rahat" / "kompakt" ile değişir */
   --balon-dolgu: .5em .75em;
-  --balon-r: 1.25em;
+  --balon-r: 1em;
   --balon-aralik: 2px;
-  --grup-aralik: .5em;
+  /* Another person starts after a clear pause; one person's messages stay together · Başka biri belirgin bir aradan sonra başlar; aynı kişinin mesajları bir arada durur */
+  --grup-aralik: 1em;
   --sohbet-satir-yukseklik: 1.45;
   --sohbet-avatar: 2em;
   --sohbet-yatay-dolgu: .75rem;
@@ -192,9 +198,9 @@
 /* ---- Sohbet ve liste yoğunluğu (Görünüm › Sohbet yoğunluğu): >=44px dokunma alanını koruyarak tutarlı yükseklik, avatar ve boşluklar ---- */
 :root[data-yogunluk="rahat"] {
   --balon-dolgu: .625em .9375em;
-  --balon-r: 1.375em;
+  --balon-r: 1.125em;
   --balon-aralik: 3px;
-  --grup-aralik: .875em;
+  --grup-aralik: 1.375em;
   --sohbet-satir-yukseklik: 1.5;
   --sohbet-avatar: 2.25em;
   --sohbet-yatay-dolgu: 1rem;
@@ -208,9 +214,9 @@
 }
 :root[data-yogunluk="kompakt"] {
   --balon-dolgu: .3125em .625em;
-  --balon-r: 1em;
+  --balon-r: .875em;
   --balon-aralik: 1px;
-  --grup-aralik: .3125em;
+  --grup-aralik: .625em;
   --sohbet-satir-yukseklik: 1.34;
   --sohbet-avatar: 1.625em;
   --sohbet-yatay-dolgu: .5rem;

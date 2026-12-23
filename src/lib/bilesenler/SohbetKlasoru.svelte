@@ -137,7 +137,7 @@
   /* Easier to hit than it looks · Göründüğünden kolay basılır */
   .ac::before { content: ""; position: absolute; inset: -2px -14px -6px; }
   @media (hover: hover) { .ac:hover { background: var(--uzerine); color: var(--yazi); } }
-  .ac:active { background: var(--yuzey-3); }
+  .ac:active { background: var(--basili); }
   .ok { display: inline-flex; transition: transform var(--sure-orta) var(--egri-ac); }
   .ok.acik { transform: rotate(180deg); }
 
@@ -165,7 +165,7 @@
     font-size: 15px !important;
   }
   @media (hover: hover) { .oda:hover { background: var(--uzerine); } }
-  .oda:active { background: var(--yuzey-3); }
+  .oda:active { background: var(--basili); }
   .oda.secili { background: var(--ton); }
   /* The open chat also has its mark on the strip's edge · Açık sohbetin şeridin kenarında da işareti var */
   .oda.secili::before {

@@ -246,7 +246,7 @@
   }
   .ara-dugme.aktif { background: var(--ton); color: var(--ton-ustu); }
   @media (hover: hover) { .ara-dugme:not(.aktif):hover { background: var(--uzerine-2); color: var(--yazi); } }
-  .ara-dugme:active { background: var(--yuzey-3); }
+  .ara-dugme:active { background: var(--basili-2); }
 
   .yeni-dugme {
     flex: none;

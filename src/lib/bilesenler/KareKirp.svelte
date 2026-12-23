@@ -14,6 +14,8 @@
   import { masaustuLinux } from "../pano";
   import { t } from "../i18n";
   import AltSayfa from "./AltSayfa.svelte";
+  import Anahtar from "./Anahtar.svelte";
+  import Secici from "./Secici.svelte";
 
   let { dosya, cikti = 512, cikartmaKipi = false, onbitti, onkapat }: {
     dosya: Blob;
@@ -38,7 +40,8 @@
   let mesgul = $state(false);
 
   onMount(() => {
-    kare = Math.min(320, Math.max(200, window.innerWidth - 64));
+    // Low screens (a phone on its side) get a smaller square, so the choices stay in sight · Alçak ekranda (yan tutulan telefon) kare küçülür, seçenekler görünür kalır
+    kare = Math.min(320, Math.max(160, Math.min(window.innerWidth - 64, window.innerHeight - 400)));
     void resmiCoz(dosya).then((b) => (b ? (bmp = b) : (hata = true)));
     return () => bmp?.close?.();
   });
@@ -130,26 +133,28 @@
 
 <svelte:window onkeydown={tus} />
 
-<AltSayfa baslik={cikartmaKipi ? t("kirp.cikartmaBaslik") : t("kirp.baslik")} {onkapat} yerlesim="orta">
+<AltSayfa baslik={cikartmaKipi ? t("kirp.cikartmaBaslik") : t("kirp.baslik")} {onkapat} yerlesim="orta" altlik={hata ? undefined : altlik}>
   {#if hata}
     <p class="hata">{t("kirp.hata")}</p>
   {:else}
     <!-- The viewport is the square that will be exported; the picture moves under it. · Görünüm, dışa aktarılacak karedir; resim altında hareket eder. -->
-    <div class="gorunum" style:width="{kare}px" style:height="{kare}px" class:daire={cikartmaKipi && sekil === "daire"} class:yuvarlak={cikartmaKipi && sekil === "yuvarlak"} role="img" aria-label={t("kirp.baslik")} onpointerdown={pDown} onpointermove={pMove} onpointerup={pUp} onpointercancel={pUp}>
+    <div class="gorunum" style:width="{kare}px" style:height="{kare}px" style:--kare="{kare}px" class:daire={cikartmaKipi && sekil === "daire"} class:yuvarlak={cikartmaKipi && sekil === "yuvarlak"} class:kenarli={cikartmaKipi && kenar} role="img" aria-label={t("kirp.baslik")} onpointerdown={pDown} onpointermove={pMove} onpointerup={pUp} onpointercancel={pUp}>
       {#if bmp}
         <canvas use:cizim={{ bmp, olcek, ox, oy, kare }} width={kare} height={kare}></canvas>
       {/if}
     </div>
     <label class="zoom"><span>{t("kirp.yakinlas")}</span><input type="range" min="1" max="4" step="0.01" bind:value={zoom} aria-label={t("kirp.yakinlas")} /></label>
     {#if cikartmaKipi}
-      <div class="sekiller" role="radiogroup" aria-label={t("kirp.sekil")}>
-        {#each sekiller as s (s.id)}<button type="button" role="radio" aria-checked={sekil === s.id} class:aktif={sekil === s.id} onclick={() => (sekil = s.id)}>{s.ad}</button>{/each}
-      </div>
-      <label class="kenar-satir"><span>{t("kirp.kenar")}</span><input type="checkbox" bind:checked={kenar} /></label>
+      <Secici secenekler={sekiller} deger={sekil} sec={(s) => (sekil = s)} etiket={t("kirp.sekil")} />
+      <div class="kenar-satir"><span>{t("kirp.kenar")}</span><Anahtar acik={kenar} degis={(a) => (kenar = a)} etiket={t("kirp.kenar")} /></div>
     {/if}
-    <button type="button" class="buton birincil" onclick={kirp} disabled={!bmp || mesgul}>{mesgul ? t("kirp.hazirlaniyor") : t("kirp.tamam")}</button>
   {/if}
 </AltSayfa>
+
+<!-- Pinned under the content, so it is in reach however low the screen is · İçeriğin altına sabit: ekran ne kadar alçak olursa olsun elinin altında -->
+{#snippet altlik()}
+  <button type="button" class="buton birincil" onclick={kirp} disabled={!bmp || mesgul}>{mesgul ? t("kirp.hazirlaniyor") : t("kirp.tamam")}</button>
+{/snippet}
 
 <script lang="ts" module>
   /** Draws the picture into the preview canvas; re-runs when the parameters change. · Resmi önizleme tuvaline çizer; parametre değişince yeniden çalışır. */
@@ -171,13 +176,11 @@
   .gorunum { position: relative; margin: 0 auto; overflow: hidden; border-radius: 1rem; background: var(--yuzey-2); touch-action: none; cursor: grab; box-shadow: var(--kat-1); }
   .gorunum.yuvarlak { border-radius: 18%; }
   .gorunum.daire { border-radius: 50%; }
+  /* The white edge as it will come out (3%) · Beyaz kenar, çıkacağı gibi (%3) */
+  .gorunum.kenarli::after { content: ""; position: absolute; inset: -1px; border: calc(var(--kare) * .03 + 1px) solid #fff; border-radius: inherit; pointer-events: none; }
   canvas { display: block; width: 100%; height: 100%; }
   .zoom { display: grid; gap: .25rem; font-size: .8125rem; color: var(--yazi-2); }
   .zoom input { width: 100%; min-height: 2.75rem; accent-color: var(--vurgu); }
-  .sekiller { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; }
-  .sekiller button { min-height: 2.75rem; border-radius: .75rem; background: var(--yuzey-2); font-size: .875rem; }
-  .sekiller button.aktif { background: color-mix(in srgb, var(--vurgu) 18%, var(--zemin)); color: var(--vurgu); font-weight: 600; }
   .kenar-satir { display: flex; align-items: center; justify-content: space-between; gap: .75rem; min-height: 2.75rem; font-size: .9375rem; }
-  .kenar-satir input { width: 1.5rem; height: 1.5rem; accent-color: var(--vurgu); }
   .hata { color: var(--hata); text-align: center; padding: 1rem; }
 </style>

@@ -113,7 +113,7 @@
   .liste { display: grid; }
   .oda { content-visibility: auto; contain-intrinsic-size: auto 56px; min-height: 56px; display: flex; align-items: center; gap: 12px; text-align: left; border-radius: 12px; padding: 4px; transition: background var(--sure-hizli) var(--egri-cikis); }
   .oda.secili { background: var(--ton); color: var(--ton-ustu); }
-  .oda:active { background: var(--yuzey-3); }
+  .oda:active { background: var(--basili); }
   .ad { font-size: .9375rem; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .bos { text-align: center; padding: 16px; font-size: .875rem; color: var(--yazi-2); }
 </style>

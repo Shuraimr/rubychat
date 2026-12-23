@@ -187,7 +187,7 @@
     }
   }
   .satir:active {
-    background: var(--yuzey-3);
+    background: var(--basili-2);
   }
   .satir.etkin {
     background: var(--ton);

@@ -187,7 +187,7 @@
   @media (hover: hover) {
     .kart:hover { background: var(--uzerine-2); }
   }
-  .kart:active { background: var(--yuzey-3); }
+  .kart:active { background: var(--basili-2); }
   .ust {
     display: flex;
     align-items: center;

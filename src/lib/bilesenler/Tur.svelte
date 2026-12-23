@@ -240,7 +240,7 @@
     }
   }
   .gec:active {
-    background: var(--yuzey-3);
+    background: var(--basili);
   }
 
   .gorunum {

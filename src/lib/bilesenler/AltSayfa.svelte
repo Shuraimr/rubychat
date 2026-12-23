@@ -8,7 +8,17 @@
 -->
 <script lang="ts" module>
   /** The sheets on screen, oldest first; one that is still leaving counts too · Ekrandaki sayfalar, en eskisi başta; ayrılmakta olan da sayılır */
-  const yigin: { kutu: () => HTMLElement | undefined; perde: () => HTMLElement | undefined }[] = [];
+  interface Sayfa {
+    kutu: () => HTMLElement | undefined;
+    perde: () => HTMLElement | undefined;
+    capa: () => CapaAyrinti | null;
+    /** On a wide screen it may turn into the next one · Geniş ekranda bir sonrakine dönüşebilir */
+    donusur: boolean;
+    /** Still open, so there is something to go back to · Hâlâ açık, yani dönülecek bir yer var */
+    acik: () => boolean;
+    sessizKapat: () => void;
+  }
+  const yigin: Sayfa[] = [];
 </script>
 
 <script lang="ts">
@@ -64,10 +74,27 @@
   let ekranH = $state(typeof window !== "undefined" ? window.innerHeight : 800);
   let yenidenOlc = $state(false);
 
+  // A second sheet does not pile up on the first: the first one TURNS INTO it. It starts at the first one's height in its place and grows or
+  // shrinks to its own; going back (←, Escape, back button, side mouse button) turns it into the first again, ✕ closes them all.
+  // On wide screens only cards that open beside a button do so; a centred dialog still stands over the page it asks about.
+  // İkinci sayfa birincinin üstüne yığılmaz: birincisi ONA DÖNÜŞÜR. Onun yerinde, onun yüksekliğiyle başlar ve kendi boyuna uzar ya da kısalır;
+  // geri gitmek (←, Escape, geri tuşu, farenin yan tuşu) onu yeniden birincisi yapar, ✕ hepsini kapatır.
+  // Geniş ekranda yalnızca düğme yanında açılan kartlar böyledir; ortada duran pencere sorduğu sayfanın üstünde kalır.
+  const alttaki = untrack(() => {
+    const s = yigin.at(-1);
+    return s && gezinme.genis && !(s.donusur && yerlesim === "otomatik") ? undefined : s;
+  });
+  const alttakiBoy = alttaki?.kutu()?.offsetHeight ?? 0;
+  const oncekiOdak = document.activeElement;
+  let acik = $state(true);
+  let hepsi = false;
+  const geriVar = $derived(!!alttaki?.acik());
+
   // Capture the anchor once at creation so the opening transition starts beside the button.
   // Çapayı oluşturma anında bir kez yakala; açılış geçişi düğmenin yanında başlasın.
   const yakalananCapa: CapaAyrinti | null = untrack(() => {
     if (yerlesim !== "otomatik") return null;
+    if (alttaki && gezinme.genis) return alttaki.capa();
     if (capa) return { dikdortgen: capa, oge: null, yanda: capa.right < 140 };
     return sonCapaAyrinti();
   });
@@ -94,38 +121,61 @@
     return () => window.removeEventListener("resize", boyutYenile);
   });
 
-  // Phone: a second sheet does not pile up on the first. It starts at the first one's height in its place and grows or shrinks to its own;
-  // when it closes, the first is back underneath.
-  // Telefon: ikinci sayfa birincinin üstüne yığılmaz. Onun yerinde, onun yüksekliğiyle başlar ve kendi boyuna uzar ya da kısalır; kapanınca
-  // altta birincisi yeniden durur.
-  const ben = { kutu: () => kutu, perde: () => perdeEl };
-  const alttaki = untrack(() => (gezinme.genis ? undefined : yigin.at(-1)));
-  const alttakiBoy = alttaki?.kutu()?.offsetHeight ?? 0;
+  const ben: Sayfa = {
+    kutu: () => kutu,
+    perde: () => perdeEl,
+    capa: () => yakalananCapa,
+    donusur: untrack(() => yerlesim === "otomatik"),
+    acik: () => acik,
+    sessizKapat: () => {
+      if (!kapatilabilir) return;
+      hepsi = gizli = true;
+      gezinme.katmanKapat(katmanId);
+    },
+  };
   yigin.push(ben);
   function alttakiniGoster(goster: boolean) {
     for (const e of [alttaki?.kutu(), alttaki?.perde()]) if (e) e.style.visibility = goster ? "" : "hidden";
   }
   onDestroy(() => {
     yigin.splice(yigin.indexOf(ben), 1);
-    alttakiniGoster(true);
+    if (!hepsi) alttakiniGoster(true);
     gezinme.katmanBirak(katmanId);
+    // Back on the row it was opened from, so the keyboard goes on where it was · Açıldığı satıra geri; klavye kaldığı yerden sürer
+    if (!hepsi && oncekiOdak instanceof HTMLElement && alttaki?.kutu()?.contains(oncekiOdak)) oncekiOdak.focus({ preventScroll: true });
   });
-  function donus(n: HTMLElement) {
-    alttakiniGoster(false);
+  /** One card turning into another: from the other's height to its own while the content comes up. The way back is the same movement.
+   *  Bir kartın ötekine dönüşmesi: içerik belirirken ötekinin boyundan kendi boyuna. Dönüş yolu da aynı harekettir. */
+  function donus(n: HTMLElement, eskiBoy: number) {
     const sure = sureMs("--sure-orta");
     if (sure > 0) {
       const boy = n.offsetHeight;
-      n.animate([{ height: `${alttakiBoy}px` }, { height: `${boy}px` }], { duration: sure, easing: egri("--egri-ac") });
+      n.animate([{ height: `${eskiBoy}px` }, { height: `${boy}px` }], { duration: sure, easing: egri("--egri-ac") });
       for (const c of n.children) waapiOynat(c, [{ opacity: 0 }, { opacity: 1 }], { duration: sure, easing: "linear", fill: "backwards" }, "opacity");
     }
     return { duration: sure };
   }
 
-  const kapat = () => kapatilabilir && gezinme.katmanKapat(katmanId);
+  const geri = () => kapatilabilir && gezinme.katmanKapat(katmanId);
+  const kapat = () => {
+    if (!kapatilabilir) return;
+    hepsi = geriVar;
+    gezinme.katmanKapat(katmanId);
+  };
 
-  const giris = (n: HTMLElement) => (gezinme.genis ? menuGir(n) : alttakiBoy ? donus(n) : sayfaGir(n));
+  const giris = (n: HTMLElement) => (alttakiBoy ? (alttakiniGoster(false), donus(n, alttakiBoy)) : gezinme.genis ? menuGir(n) : sayfaGir(n));
   const cikis = (n: Element) => {
-    alttakiniGoster(true);
+    acik = false;
+    // Once this one's closing is through · Bunun kapanışı işlendikten sonra
+    if (hepsi) queueMicrotask(() => alttaki?.sessizKapat());
+    else {
+      alttakiniGoster(true);
+      const onceki = alttaki?.kutu();
+      if (!gizli && onceki && geriVar) {
+        donus(onceki, (n as HTMLElement).offsetHeight);
+        return { duration: 0 };
+      }
+    }
     return gizli ? { duration: 0 } : gezinme.genis ? menuCik(n) : sayfaCik(n);
   };
   const perdeGiris = (n: Element) => (alttakiBoy ? { duration: 0 } : perdeGir(n));
@@ -149,7 +199,7 @@
       etkin: () => !gezinme.genis && kapatilabilir,
       kapat: () => {
         gizli = true;
-        kapat();
+        geri();
       },
       perde: () => perdeEl,
       tutamakSecici: ".tutamak-alani",
@@ -166,12 +216,14 @@
     out:cikis|global
     onintrostart={(e) => {
       katmanId = gezinme.katmanTazele(katmanId, birak, e);
-      gizli = false;
+      acik = true;
+      hepsi = gizli = false;
     }}
   >
     <div class="tutamak-alani">
       {#if !gezinme.genis && kapatilabilir}<span class="tutamak"></span>{/if}
       <header>
+        {#if geriVar && kapatilabilir}<button class="simge-dugme geri" data-geri onclick={geri} aria-label={t("oda.geri")}><Ikon ad="geri" boyut={20} /></button>{/if}
         <h2>{baslik}</h2>
         <div class="baslik-sag">
           {#if ustEylem}{@render ustEylem()}{/if}
@@ -226,7 +278,8 @@
   .tutamak { display: block; width: 32px; height: 4px; border-radius: 2px; background: var(--kenar); margin: 8px auto 0; }
   header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 8px 4px 20px; min-height: 56px; }
   .baslik-sag { display: flex; align-items: center; gap: 4px; flex: none; }
-  h2 { font-size: 1.25rem; line-height: 1.3; font-weight: 600; }
+  .geri { flex: none; margin: 0 -4px 0 -12px; }
+  h2 { flex: 1; min-width: 0; font-size: 1.25rem; line-height: 1.3; font-weight: 600; }
   .icerik { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 20px 16px; display: grid; grid-auto-rows: max-content; gap: 16px; align-content: start; }
   footer { flex: none; display: grid; gap: 8px; padding: 8px 20px 16px; border-top: 1px solid var(--kenar-ince); }
 </style>

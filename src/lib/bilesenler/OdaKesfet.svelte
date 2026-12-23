@@ -409,7 +409,7 @@
       <div class="bolum-ust">
         <h3 id="kesfet-populer-baslik">{t("kesfet.populer")}</h3>
         {#if gomulu && populerOdalar.length > 6}
-          <button type="button" class="bolum-eylem" onclick={() => (populerTumu = !populerTumu)}>
+          <button type="button" class="kucuk-hedef bolum-eylem" onclick={() => (populerTumu = !populerTumu)}>
             {populerTumu ? t("kesfet.dahaAz") : t("kesfet.tumunuGor", { n: populerOdalar.length })}
           </button>
         {/if}
@@ -437,7 +437,7 @@
       <div class="bolum-ust">
         <h3 id="kesfet-alanlar-baslik">{t("kesfet.alanlarBolum")}</h3>
         {#if gomulu && dizinAlanlar.length > 4}
-          <button type="button" class="bolum-eylem" onclick={() => (alanlarTumu = !alanlarTumu)}>
+          <button type="button" class="kucuk-hedef bolum-eylem" onclick={() => (alanlarTumu = !alanlarTumu)}>
             {alanlarTumu ? t("kesfet.dahaAz") : t("kesfet.tumunuGor", { n: dizinAlanlar.length })}
           </button>
         {/if}
@@ -624,7 +624,7 @@
           <div class="bolum-ust">
             <h3 id="kesfet-konular-baslik">{t("kesfet.konular")}</h3>
             {#if aktifKonu}
-              <button type="button" class="bolum-eylem" onclick={() => (seciliKonu = null)}>{t("kesfet.suzgecKaldir")}</button>
+              <button type="button" class="kucuk-hedef bolum-eylem" onclick={() => (seciliKonu = null)}>{t("kesfet.suzgecKaldir")}</button>
             {/if}
           </div>
           <div class="konu-cipler" role="group" aria-label={t("kesfet.konular")}>
@@ -772,7 +772,7 @@
     }
   }
   .sunucu-dugme:active {
-    background: var(--yuzey-3);
+    background: var(--basili-2);
   }
   .sunucu-dugme.acik {
     background: var(--ton);
@@ -934,10 +934,9 @@
   }
   .bolum-eylem {
     flex: none;
-    min-height: 44px;
-    margin: -10px -8px;
-    padding: 0 8px;
-    border-radius: 12px;
+    margin: -4px -8px;
+    padding: 4px 8px;
+    border-radius: .5rem;
     font-size: .8125rem;
     font-weight: 600;
     color: var(--vurgu);
@@ -949,7 +948,7 @@
     }
   }
   .bolum-eylem:active {
-    background: var(--yuzey-3);
+    background: var(--basili);
   }
 
   /* Featured official rubychat space card · Öne çıkan resmi rubychat alanı kartı */
@@ -1166,7 +1165,7 @@
     }
   }
   .sunucu-kart:active {
-    background: var(--yuzey-3);
+    background: var(--basili-2);
   }
   .sunucu-kart-metin {
     flex: 1;
@@ -1219,7 +1218,7 @@
     }
   }
   .konu-cip:active {
-    background: var(--yuzey-3);
+    background: var(--basili-2);
   }
   .konu-cip.secili {
     background: var(--ton);
@@ -1296,7 +1295,7 @@
     }
   }
   .oda-gomulu:active {
-    background: var(--yuzey-3);
+    background: var(--basili);
   }
   .oda-gomulu.secili,
   .oda-gomulu.secili:hover {
@@ -1365,7 +1364,7 @@
     }
   }
   .oda-bilgi:active {
-    background: var(--yuzey-3);
+    background: var(--basili);
   }
   .yazilar {
     flex: 1;

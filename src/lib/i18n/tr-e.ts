@@ -57,7 +57,7 @@ export const trE = {
   "klavye.kOncekiOda": "Önceki oda",
   "klavye.kAra": "Odada ara",
   "klavye.kEnYeni": "En yeni mesaja git",
-  "klavye.kGeriDon": "Atlamadan geri dön",
+  "klavye.kGeriDon": "Atladığın yerden geri dön / yeniden ileri git",
   "klavye.kYardim": "Kısayol listesi",
   "klavye.kEsc": "Seçimi bırak / kapat",
   "klavye.kListeSonraki": "Sonraki oda satırı",

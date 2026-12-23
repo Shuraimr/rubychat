@@ -25,6 +25,7 @@
   import { zaman } from "../durum/zaman.svelte";
   import { animasyonSonrasi } from "../ertele.svelte";
   import { hareketVar } from "../hareket";
+  import { kisiRenk } from "../kisiRenk";
   import { t } from "../i18n";
   import { hataBildir } from "../mesaj/eylemler";
   import AltSayfa from "./AltSayfa.svelte";
@@ -223,22 +224,26 @@
 
 {#if hedef}
   <AltSayfa baslik={t("profil.baslik")} onkapat={kapat}>
-    <div class="kimlik">
-      <ProfilAvatar harf={ad.charAt(0).toUpperCase() || "#"} mxc={avatarMxc} {ad} boyut={72} anahtar={hedef.kullaniciId} />
+    <section class="kimlik" aria-label={ad} style:--kisi="var(--kisi-{kisiRenk(hedef.kullaniciId)}-zemin)">
+      <!-- The whole card wears a little of the person's colour; a wave barely apart from it passes behind the picture -->
+      <!-- Kartın bütünü kişinin renginden biraz alır; resmin arkasından, güçlükle seçilen bir dalga geçer -->
+      <svg class="dalga" viewBox="0 0 400 160" preserveAspectRatio="none" aria-hidden="true"><path d="M0 62c52-34 104-34 160-6s104 30 152 4 66-22 88-16v116H0z" /><path d="M0 104c66-26 118-14 172 2s116 10 160-10 50-12 68-8v72H0z" /></svg>
+      <div class="ust">
+        <ProfilAvatar harf={ad.charAt(0).toUpperCase() || "#"} mxc={avatarMxc} {ad} boyut={72} anahtar={hedef.kullaniciId} />
       <div class="adlar">
         <strong>{ad}</strong>
-        <button class="mxid" onclick={kopyala} aria-label={t("kart.kimlikKopyala")}>{hedef.kullaniciId}<Ikon ad="kopya" boyut={14} /></button>
+        <button class="mxid kucuk-hedef" onclick={kopyala} aria-label={t("kart.kimlikKopyala")}>{hedef.kullaniciId}<Ikon ad="kopya" boyut={14} /></button>
         {#if uye && uye.uyelik !== "join"}<span class="cip {uye.uyelik === "ban" ? 'hata' : 'bekliyor'}">{uye.uyelik === "ban" ? t("kart.yasakli") : t("kart.davetli")}</span>{/if}
         {#if engellendi}<span class="cip hata">{t("engel.engellendi")}</span>{/if}
       </div>
-    </div>
-
-    {#if !ben && (!engellendi || dmOda)}
-      <div class="eylemler">
-        <button class="eylem" onclick={mesajGonder} disabled={mesgul || dmOda === undefined} data-dalga><Ikon ad="sohbet" boyut={22} />{t(dmOda !== null ? "kart.mesaj" : davetli ? "profil.davetiKabulEt" : "kart.istek")}</button>
-        {#if odaId && !engellendi}<button class="eylem" onclick={bahset} data-dalga><Ikon ad="kisi" boyut={22} />{t("kart.bahset")}</button>{/if}
       </div>
-    {/if}
+      {#if !ben && (!engellendi || dmOda)}
+        <div class="eylemler">
+          <button class="buton tonlu" onclick={mesajGonder} disabled={mesgul || dmOda === undefined} data-dalga><Ikon ad="sohbet" boyut={20} />{t(dmOda !== null ? "kart.mesaj" : davetli ? "profil.davetiKabulEt" : "kart.istek")}</button>
+          {#if odaId && !engellendi}<button class="buton cizgili" onclick={bahset} data-dalga><Ikon ad="kisi" boyut={20} />{t("kart.bahset")}</button>{/if}
+        </div>
+      {/if}
+    </section>
 
     {#if izin && odaId && uye}
       <section class="bolum" aria-labelledby="kart-oda">
@@ -317,19 +322,15 @@
 {/snippet}
 
 <style>
-  .kimlik { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
-  .adlar { display: grid; gap: 4px; min-width: 0; justify-items: start; }
-  .adlar strong { font-family: var(--baslik-tipi); font-size: 1.25rem; line-height: 1.3; }
-  /* 44px to press; the negative margin keeps the lines as close as they look · Basmak için 44px; eksi boşluk satırları göründüğü kadar yakın tutar */
-  .mxid { min-height: 44px; margin: -8px 0; display: inline-flex; align-items: center; gap: 6px; font-family: var(--mono-tipi); font-size: .8125rem; color: var(--yazi-2); max-width: 100%; overflow-wrap: anywhere; text-align: left; }
+  .kimlik { position: relative; isolation: isolate; display: grid; gap: 1rem; border-radius: 1rem; overflow: hidden; padding: 1rem; background: color-mix(in srgb, var(--kisi) 34%, var(--yuzey-2)); }
+  .dalga { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; }
+  .dalga path { fill: color-mix(in srgb, var(--kisi) 30%, transparent); }
+  .ust { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; min-width: 0; }
+  .adlar { flex: 1 1 9rem; display: grid; gap: .25rem; min-width: 0; justify-items: start; }
+  .adlar strong { font-family: var(--baslik-tipi); font-size: 1.25rem; line-height: 1.3; overflow-wrap: anywhere; }
+  .mxid { display: inline-flex; align-items: center; gap: 6px; border-radius: .375rem; font-family: var(--mono-tipi); font-size: .8125rem; color: var(--yazi-2); max-width: 100%; overflow-wrap: anywhere; text-align: left; }
   /* Side by side while the labels fit, one under the other in large text · Etiketler sığdıkça yan yana, büyük yazıda alt alta */
-  .eylemler { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); gap: 12px; }
-  .eylem {
-    min-height: 72px; border-radius: 16px; background: var(--yuzey-2); display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 6px; font-size: .8125rem; font-weight: 600; transition: background-color var(--sure-hizli) var(--egri-cikis);
-  }
-  .eylem:disabled { color: var(--yazi-2); }
-  @media (hover: hover) { .eylem:not(:disabled):hover { background: var(--uzerine-2); } }
+  .eylemler { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); gap: 8px; --cizgili-zemin: var(--yuzey-2); }
   .bolum { display: grid; gap: 8px; }
   h3 { font-family: var(--yazi-tipi); font-size: .8125rem; font-weight: 600; color: var(--yazi-2); padding: 0 4px; }
   /* A menu about one person, not a settings page: lower rows · Ayar sayfası değil, tek kişiye ait menü: daha alçak satırlar */

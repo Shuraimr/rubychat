@@ -377,12 +377,11 @@
   .ozet { font-size: .8125rem; line-height: 1.35; color: var(--yazi-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .ozet.var { color: var(--vurgu); font-weight: 500; }
   .tepsi-satir { display: flex; align-items: center; min-width: 0; }
-  /* Tabs that run under the edit button fade out instead of being cut. · Düzenle düğmesinin altına giren sekmeler kesilmek yerine solar. */
-  .tepsi-satir > :global(.sekmeler) { flex: 1; min-width: 0; padding-right: 20px; mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
+  .tepsi-satir > :global(.sekme-kap) { flex: 1; min-width: 0; }
   /* A thin rule separates "edit" from the folders so it does not read as one more folder. · İnce bir çizgi "düzenle"yi klasörlerden ayırır; bir klasör daha gibi okunmasın. */
   .klasor-duzenle { position: relative; flex: none; width: 44px; height: 44px; margin: 4px 4px 4px 0; border-radius: .75rem; display: inline-flex; align-items: center; justify-content: center; color: var(--yazi-2); }
   .klasor-duzenle::before { content: ""; position: absolute; left: -2px; top: 12px; bottom: 12px; width: 1px; background: var(--kenar-ince); }
-  .klasor-duzenle:active { background: var(--yuzey-3); }
+  .klasor-duzenle:active { background: var(--basili); }
   @media (hover: hover) { .klasor-duzenle:hover { color: var(--yazi); background: var(--uzerine); } }
   .ust-eylemler { flex: none; display: inline-flex; align-items: center; gap: 8px; }
   .klasor-bolgesi { position: relative; }

@@ -24,7 +24,7 @@
 <style>
   .kapi { flex: none; width: 100%; min-height: 44px; padding: 0 14px; display: flex; align-items: center; gap: 8px; text-align: left; border-top: 1px solid var(--kenar-ince); color: var(--yazi); transition: background-color var(--sure-hizli) var(--egri-cikis); }
   @media (hover: hover) { .kapi:hover { background: var(--uzerine); } }
-  .kapi:active { background: var(--yuzey-3); }
+  .kapi:active { background: var(--basili); }
   .simge { flex: none; display: inline-flex; color: var(--vurgu); }
   .metin { flex: 1; min-width: 0; font-size: .8125rem; font-weight: 600; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .gor { flex: none; font-size: .8125rem; font-weight: 600; color: var(--vurgu); }

@@ -715,7 +715,7 @@
     }
   }
   .satir:active {
-    background: var(--yuzey-3);
+    background: var(--basili);
   }
   .ikon-kutu {
     flex: none;

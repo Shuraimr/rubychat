@@ -117,7 +117,7 @@
     transition: background-color var(--sure-hizli) var(--egri-cikis);
   }
   @media (hover: hover) { .satir:hover { background: var(--uzerine); } }
-  .satir:active { background: var(--yuzey-3); }
+  .satir:active { background: var(--basili); }
   .orta { flex: 1; min-width: 0; display: grid; gap: 2px; }
   strong { font-size: 1rem; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   small { font-size: .8125rem; color: var(--yazi-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -171,6 +171,10 @@
   // "Çıkartma yap": pick an image → crop / round / outline → WebP 512px → my personal pack (im.ponies.user_emotes).
   // "Çıkartma yap": resim seç → kırp / yuvarla / kenar çiz → WebP 512px → kişisel paketim (im.ponies.user_emotes).
   let yapDosya = $state<Blob | null>(null);
+  function disariTasi(node: HTMLElement) {
+    document.body.appendChild(node);
+    return { destroy: () => node.remove() };
+  }
   function yapSec(e: Event) {
     const f = (e.currentTarget as HTMLInputElement).files?.[0];
     (e.currentTarget as HTMLInputElement).value = "";
@@ -182,6 +186,9 @@
       const id = await dosyaYukle(blob, mime.includes("png") ? "png" : "webp");
       await cikartmaPaketineEkle(id, mime, "cikartma", g, y);
       if (odaId) await paketler.yukle(odaId, true);
+      // Show the pack it went into · Eklendiği paketi göster
+      const benim = cikartmaPaketleri.map(({ p }) => p.kaynak).lastIndexOf("kullanici");
+      if (benim >= 0) cikartmaGrubu = benim;
       bildirim.goster(t("cikartmaYap.eklendi"), 3500, { tur: "tamam" });
     } catch {
       bildirim.goster(t("cikartmaYap.hata"), 4500, { tur: "hata" });
@@ -588,13 +595,17 @@
 
 {#snippet emojiDugmesi(e: string, tenVar: boolean)}{@const g = tenVar ? gorunen(e) : e}<button type="button" data-e={g} data-t={tenVar ? e : undefined} class:tenli={tenVar} class:benim={benim?.has(g)} aria-pressed={benim ? benim.has(g) : undefined} aria-label={g}><span>{g}</span></button>{/snippet}
 
-{#if yapDosya}<KareKirp dosya={yapDosya} cikti={512} cikartmaKipi onbitti={yapBitti} onkapat={() => (yapDosya = null)} />{/if}
+<!-- Moved out of the panel: the small floating panel is the frame of everything fixed inside it, so the crop page was squeezed into it and
+     its button fell off the phone screen.
+     Panelin dışına taşınır: yüzen küçük panel, içindeki sabit her şeyin çerçevesi olur; kırpma sayfası oraya sıkışıyor, düğmesi telefon
+     ekranının dışında kalıyordu. -->
+{#if yapDosya}<div class="disarida" use:disariTasi><KareKirp dosya={yapDosya} cikti={512} cikartmaKipi onbitti={yapBitti} onkapat={() => (yapDosya = null)} /></div>{/if}
 
 <style>
   .panel { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; user-select: none; -webkit-user-select: none; }
   .tepki-ara-satir { flex: none; padding: 2px 12px 2px; display: flex; align-items: center; }
   .ara-temizle { flex: none; width: 32px; height: 32px; margin-right: -4px; border-radius: 16px; display: inline-flex; align-items: center; justify-content: center; color: var(--yazi-2); }
-  .ara-temizle:active { background: var(--yuzey-3); }
+  .ara-temizle:active { background: var(--basili); }
   .dogrudan-kap { padding: 16px 8px; display: flex; justify-content: center; }
   .dogrudan-dugme { min-height: 44px; padding: 6px 16px; border-radius: .75rem; display: inline-flex; align-items: center; gap: 8px; background: var(--ton); color: var(--ton-ustu); font-size: .875rem; font-weight: 600; }
   .dogrudan-simge { font-size: 1.375rem; line-height: 1; }
@@ -630,6 +641,7 @@
   .izgara.cikartmalar { grid-template-columns: repeat(auto-fill, minmax(max(88px, 5.5rem), 1fr)); gap: 4px; }
   .izgara .cikartma { height: auto; aspect-ratio: 1; }
   .cikartma img { width: 84%; height: 84%; }
+  .disarida { display: contents; }
   .cik-ust { flex: none; padding: 8px 12px 4px; }
   .yap { position: relative; min-height: 44px; padding: 0 16px; border-radius: .75rem; display: inline-flex; align-items: center; gap: 8px; background: var(--ton); color: var(--ton-ustu); font-size: .875rem; font-weight: 600; cursor: pointer; }
   .yap input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }

@@ -29,5 +29,4 @@ export const trBaslik = {
   "klavye.kKisiler": "Kişiler panelini aç / kapat",
   "klavye.kSolaGec": "Oda listesine veya odaya odaklan",
   "klavye.kSagaGec": "Odaya veya Kişiler paneline odaklan",
-  "klavye.kPanelSatir": "Kişiler panelinde satır seç",
 } as const;

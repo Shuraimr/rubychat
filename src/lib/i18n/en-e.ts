@@ -57,7 +57,7 @@ export const enE = {
   "klavye.kOncekiOda": "Previous room",
   "klavye.kAra": "Search in room",
   "klavye.kEnYeni": "Jump to newest message",
-  "klavye.kGeriDon": "Jump back",
+  "klavye.kGeriDon": "Jump back / forward again",
   "klavye.kYardim": "Shortcut list",
   "klavye.kEsc": "Clear selection / close",
   "klavye.kListeSonraki": "Next room row",

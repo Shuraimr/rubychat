@@ -277,7 +277,7 @@
     }
   }
   .satir:active:not(:disabled) {
-    background: var(--yuzey-3);
+    background: var(--basili);
   }
   .satir:disabled {
     cursor: default;

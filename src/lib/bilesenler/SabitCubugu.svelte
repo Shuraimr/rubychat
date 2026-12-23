@@ -81,7 +81,7 @@
   @media (hover: hover) {
     .cubuk:hover { background: var(--uzerine); }
   }
-  .cubuk:active { background: var(--yuzey-3); }
+  .cubuk:active { background: var(--basili); }
   .igne { flex: none; display: inline-flex; color: var(--vurgu); }
   .metin {
     flex: 1;

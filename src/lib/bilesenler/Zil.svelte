@@ -131,7 +131,7 @@
     }
   }
   .zil:active {
-    background: var(--yuzey-3);
+    background: var(--basili-2);
   }
   .zil.acik:active {
     opacity: .82;

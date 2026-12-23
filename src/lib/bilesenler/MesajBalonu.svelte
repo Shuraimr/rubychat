@@ -185,10 +185,16 @@
   >
     <span class="yanit-ipucu" aria-hidden="true"><Ikon ad="yanitla" boyut={20} /></span>
     {#if !oge.kendi}
-      <span class="avatar-yer">{#if sonMu}<button class="avatar-dugme" aria-label={oge.gonderenAd} onclick={() => kullaniciKartiAc(oge.gonderen, odaId, oge.gonderenAd, oge.gonderenAvatarMxc)}><Avatar harf={oge.gonderenAd.charAt(0).toUpperCase() || "#"} mxc={oge.gonderenAvatarMxc} boyut={32} anahtar={oge.gonderen} /></button>{/if}</span>
+      <span class="avatar-yer"></span>
     {/if}
     <div class="kolon">
       {#if kalp}{#key kalp}<span class="kalp" aria-hidden="true"><svg viewBox="0 0 24 24" width="56" height="56"><path fill="currentColor" d="M12 21s-8.5-5.2-8.5-11.4A4.9 4.9 0 0 1 12 6.6a4.9 4.9 0 0 1 8.5 3C20.500 15.800 12 21 12 21Z"/></svg></span>{/key}{/if}
+      <!-- The bubble with what is fastened to its lower corners: the sender's picture on one side, the readers on the other. Neither takes a line
+           of its own, so reactions under the bubble or somebody reading never move them or the chat. -->
+      <!-- Balon ve alt köşelerine tutturulanlar: bir yanda gönderenin resmi, öbür yanda okuyanlar. İkisi de kendi satırını açmaz; balonun altındaki
+           tepkiler ya da birinin okuması ne onları ne sohbeti oynatır. -->
+      <div class="balon-yuva">
+      {#if !oge.kendi && sonMu}<span class="avatar-yer asili"><button class="avatar-dugme kucuk-hedef" aria-label={oge.gonderenAd} onclick={() => kullaniciKartiAc(oge.gonderen, odaId, oge.gonderenAd, oge.gonderenAvatarMxc)}><Avatar harf={oge.gonderenAd.charAt(0).toUpperCase() || "#"} mxc={oge.gonderenAvatarMxc} boyut={32} anahtar={oge.gonderen} /></button></span>{/if}
       {#if cikartma}
         <!-- A sticker has no bubble: just the image with a small time chip -->
         <!-- Çıkartmanın balonu yok: yalnızca resim ve küçük bir saat çipi -->
@@ -261,12 +267,13 @@
           {/if}
         </div>
       {/if}
+      {#if okuyanlar.length > 0}
+        <OkuyanAvatarlar kisiler={okuyanlar} kendi={oge.kendi} ac={(capa) => okuyanlarAc(oge, capa)} />
+      {/if}
+      </div>
 
       {#if oge.tepkiler.length > 0}
         <TepkiSatiri tepkiler={oge.tepkiler} tikla={(k) => void tepkiVer(oge, k)} uzun={(r) => tepkiKimleri(oge, r)} />
-      {/if}
-      {#if okuyanlar.length > 0}
-        <OkuyanAvatarlar kisiler={okuyanlar} kendi={oge.kendi} ac={(capa) => okuyanlarAc(oge, capa)} />
       {/if}
     </div>
   </div>
@@ -281,16 +288,18 @@
   .sistem .saat { opacity: .75; }
 
   .satir { contain: layout style; position: relative; display: flex; align-items: flex-end; gap: .5em; margin-top: var(--grup-aralik, .5em); }
-  /* The column holds the bubble and what hangs under it (reactions, read avatars). It also moves with the swipe-to-reply drag.
-     Sütun balonu ve altında asılı olanları (tepkiler, okundu avatarları) taşır. Yanıt için kaydırma sürüklemesiyle de kayar. */
-  .kolon { position: relative; display: flex; flex-direction: column; align-items: flex-start; min-width: 0; max-width: min(78%, 35em); transform: translate3d(var(--kay-x, 0px), 0, 0); transition: transform var(--sure-ekran) var(--egri-ac); }
-  :global([data-yogunluk="kompakt"]) .kolon { max-width: min(84%, 40em); }
+  /* The column holds the bubble and what hangs under it (reactions). It also moves with the swipe-to-reply drag.
+     Sütun balonu ve altında asılı olanları (tepkiler) taşır. Yanıt için kaydırma sürüklemesiyle de kayar. */
+  .kolon { position: relative; display: flex; flex-direction: column; align-items: flex-start; min-width: 0; max-width: min(78%, 100% - var(--sohbet-avatar, 2em) - 3rem, 35em); transform: translate3d(var(--kay-x, 0px), 0, 0); transition: transform var(--sure-ekran) var(--egri-ac); }
+  :global([data-yogunluk="kompakt"]) .kolon { max-width: min(84%, 100% - var(--sohbet-avatar, 2em) - 3rem, 40em); }
   .satir.kendi .kolon { align-items: flex-end; }
   .satir:global(.kayiyor) .kolon { transition: none; }
   .yanit-ipucu { position: absolute; right: 6px; top: 50%; margin-top: -12px; width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; border-radius: 12px; color: var(--vurgu); background: var(--yuzey-3); opacity: var(--kay-o, 0); pointer-events: none; }
   .satir.orta, .satir.son { margin-top: var(--balon-aralik, 2px); }
   .satir.kendi { justify-content: flex-end; }
   .avatar-yer { width: var(--sohbet-avatar, 2em); flex: none; }
+  .balon-yuva { position: relative; max-width: 100%; min-width: 0; }
+  .avatar-yer.asili { position: absolute; bottom: 0; right: calc(100% + .5em); }
   /* Sized from the slot (%), not in em: the avatar has its own smaller letter size, so em drew it at 84% of the design size. */
   /* Ölçü yuvadan (%) gelir, em'den değil: avatarın kendi harf boyu daha küçük olduğundan em onu tasarımın %84'ünde çiziyordu. */
   .avatar-yer :global(.avatar) {
@@ -298,12 +307,11 @@
     width: 100% !important;
     height: auto !important;
     aspect-ratio: 1;
-    border-radius: 25% !important;
+    /* The same curve as the bubble beside it: three quarters of its corner · Yanındaki balonla aynı kavis: onun köşesinin dörtte üçü */
+    border-radius: 37.5% !important;
     font-size: calc(var(--sohbet-avatar, 2em) * 0.42) !important;
   }
-  /* Keep >=44px hit target around the avatar at every density/zoom without shifting layout. */
-  /* Her yoğunluk ve ölçekte düzeni kaydırmadan avatarın çevresinde >=44px dokunma alanı koru. */
-  .avatar-dugme { display: block; box-sizing: content-box; width: 100%; margin: min(0px, calc((var(--sohbet-avatar, 2em) - 44px) / 2)); padding: max(0px, calc((44px - var(--sohbet-avatar, 2em)) / 2)); border-radius: 14px; }
+  .avatar-dugme { display: block; width: 100%; border-radius: 37.5%; }
   .satir.vurgulu { position: relative; z-index: 32; }
 
   /* Rise: only newly arriving messages animate; short, smooth transform + opacity. */
@@ -315,7 +323,7 @@
 
   .balon {
     --balon-bg: var(--gelen-dolgu);
-    position: relative; max-width: 100%; min-width: 0; padding: var(--balon-dolgu, .5em .75em); border-radius: var(--balon-r, 1.25em);
+    position: relative; display: flow-root; max-width: 100%; min-width: 0; padding: var(--balon-dolgu, .5em .75em); border-radius: var(--balon-r, 1em);
     background: var(--balon-bg); color: var(--yazi);
   }
   /* No shadow: it stopped where the tail begins and drew a grey line around every message; the fill alone sets a bubble apart.
@@ -336,21 +344,22 @@
   .gif-kart { position: relative; border-radius: .75em; overflow: hidden; max-width: min(100%, 16em); }
   .gif-kart img, .gif-kart video { display: block; width: 100%; height: auto; }
   .klipy { position: absolute; left: .375rem; bottom: .375rem; padding: .0625rem .375rem; border-radius: .375rem; font-size: .625rem; font-weight: 700; letter-spacing: .04em; background: rgb(0 0 0 / .55); color: #fff; }
-  /* Corners that join a neighbouring bubble are 4px. Others: left side, own: right side. */
-  /* Komşu balona bağlanan köşeler 4px. Başkalarınınki: sol taraf, kendininki: sağ taraf. */
-  .balon.ilk { border-bottom-left-radius: 4px; }
-  .balon.orta { border-top-left-radius: 4px; border-bottom-left-radius: 4px; }
-  .balon.son { border-top-left-radius: 4px; }
+  /* Corners that join a neighbouring bubble are .375em. Others: left side, own: right side. */
+  /* Komşu balona bağlanan köşeler .375em. Başkalarınınki: sol taraf, kendininki: sağ taraf. */
+  .balon.ilk { border-bottom-left-radius: .375em; }
+  .balon.orta { border-top-left-radius: .375em; border-bottom-left-radius: .375em; }
+  .balon.son { border-top-left-radius: .375em; }
   .balon.kendi { --balon-bg: var(--giden-bg, var(--giden-dolgu)); color: var(--giden-yazi, var(--yazi)); }
-  .balon.kendi.ilk { border-bottom-left-radius: var(--balon-r, 1.25em); border-bottom-right-radius: 4px; }
-  .balon.kendi.orta { border-top-left-radius: var(--balon-r, 1.25em); border-bottom-left-radius: var(--balon-r, 1.25em); border-top-right-radius: 4px; border-bottom-right-radius: 4px; }
-  .balon.kendi.son { border-top-left-radius: var(--balon-r, 1.25em); border-top-right-radius: 4px; }
+  .balon.kendi.ilk { border-bottom-left-radius: var(--balon-r, 1em); border-bottom-right-radius: .375em; }
+  .balon.kendi.orta { border-top-left-radius: var(--balon-r, 1em); border-bottom-left-radius: var(--balon-r, 1em); border-top-right-radius: .375em; border-bottom-right-radius: .375em; }
+  .balon.kendi.son { border-top-left-radius: var(--balon-r, 1em); border-top-right-radius: .375em; }
   .balon.sifre-yok { --balon-bg: color-mix(in srgb, var(--bekliyor) 14%, var(--yuzey-1)); border: 1px solid color-mix(in srgb, var(--bekliyor) 30%, transparent); }
 
-  .gonderen { display: block; min-height: 1.625em; margin: -.2em 0 -.1em; font-size: .8125em; font-weight: 600; color: var(--vurgu); text-align: left; }
+  /* Who is speaking is read before what is said, so the name is as large as the words and heavier · Kimin konuştuğu ne dendiğinden önce okunur; ad yazı kadar büyük ve daha kalın */
+  .gonderen { display: block; min-height: 1.5em; margin: -.1em 0 0; font-size: .9375em; font-weight: 700; color: var(--vurgu); text-align: left; }
   /* In-chat search: the current match is outlined, search words highlighted · Sohbet içi arama: şu anki eşleşme çerçeveli, aranan kelimeler vurgulu */
   .balon.eslesme { outline: 2px solid var(--bekliyor); outline-offset: 2px; }
-  mark { background: color-mix(in srgb, var(--bekliyor) 38%, transparent); color: inherit; border-radius: 4px; padding: 0 1px; }
+  mark { background: color-mix(in srgb, var(--bekliyor) 38%, transparent); color: inherit; border-radius: .375em; padding: 0 1px; }
   /* Text: on phones it is NOT selectable (long press opens the menu); with a mouse it is. Long words/links wrap. */
   /* Metin: telefonda seçilemez (uzun basma menüyü açar); fare ile seçilebilir. Uzun kelime/bağlantılar satır kırar. */
   .metin { font-size: calc(.9375em * var(--sohbet-yazi, 1)); line-height: var(--sohbet-satir-yukseklik, 1.45); white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; }
@@ -381,7 +390,7 @@
   }
   .basarisiz { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 12px; clear: both; }
   .tekrar.sil { margin-left: 0; color: var(--hata); }
-  .tekrar:active { background: var(--yuzey-3); }
+  .tekrar:active { background: var(--basili); }
   .kirmizi { color: var(--hata); }
   .nokta-ayrac { opacity: .6; }
   .eylem { color: var(--vurgu); }

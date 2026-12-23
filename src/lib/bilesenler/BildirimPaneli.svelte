@@ -384,7 +384,7 @@
     }
   }
   .tumunu-oku:active {
-    background: var(--yuzey-3);
+    background: var(--basili);
   }
 
   .liste {
@@ -429,7 +429,7 @@
     }
   }
   .satir:active {
-    background: var(--yuzey-3);
+    background: var(--basili);
   }
 
   .simge-kutu {
