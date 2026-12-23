@@ -205,6 +205,18 @@ class Gezinme {
     if (i === this.#katmanlar.length) this.#geri();
   }
 
+  /**
+   * For `onintrostart` of anything that opens a layer in onMount and has a closing transition. Reopened while it is still closing, Svelte brings
+   * the SAME component back without running onMount again; its layer is gone by then, so ✕, the scrim and back all did nothing and it stayed stuck.
+   * onMount'ta katman açan ve kapanış geçişi olan her şeyin `onintrostart`ı için. Kapanırken yeniden açılırsa Svelte AYNI bileşeni onMount'u
+   * çalıştırmadan geri getirir; katmanı o sırada gitmiştir, bu yüzden ✕, perde ve geri hiçbir şey yapmıyor, pencere ekranda takılı kalıyordu.
+   */
+  katmanTazele(id: number, kapat: () => void | false, e: Event): number {
+    // Opened and closed within one frame: the start of the opening arrives after the closing began. · Aynı karede açılıp kapandı: açılışın başlangıcı, kapanış başladıktan sonra gelir.
+    if ((e.currentTarget as HTMLElement | null)?.inert || this.#katmanlar.some((k) => k.id === id)) return id;
+    return this.katmanAc(kapat);
+  }
+
   /** UI-initiated close of a layer (✕, scrim): back() makes the pop handler do the closing. · Arayüzden katman kapatma (✕, perde): back() kapatma işini pop işleyicisine yaptırır. */
   #geriGit(k: Katman) {
     // Close it HERE, then consume its history entry with our own back() (the pop handler ignores our own pops). Leaving the

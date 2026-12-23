@@ -144,10 +144,10 @@
   });
   const aktifKipBilgi = $derived(KIPLER.find((x) => x.id === kip) ?? KIPLER[0]);
 
+  const birak = () => void (klavye.palet = false);
+
   onMount(() => {
-    katman = gezinme.katmanAc(() => {
-      klavye.palet = false;
-    });
+    katman = gezinme.katmanAc(birak);
     const mq = window.matchMedia(ONIZLEME_ESIK);
     genisEkran = mq.matches;
     const guncelle = (e: MediaQueryListEvent) => (genisEkran = e.matches);
@@ -670,6 +670,7 @@
   style:transform-origin={konum?.kok}
   in:menuGir|global
   out:menuCik|global
+  onintrostart={(e) => (katman = gezinme.katmanTazele(katman, birak, e))}
 >
   <div class="alan">
     <Ikon ad="ara" boyut={20} />

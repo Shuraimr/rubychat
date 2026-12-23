@@ -21,11 +21,12 @@
   let mesgul = $state(false);
   const silebilir = $derived(uyeler.al(odaId).yetki?.mesajSilebilir ?? false);
   let katman = 0;
+  function birak() {
+    if (mesgul) return false; // finish the request first · önce isteği bitir
+    onkapat();
+  }
   onMount(() => {
-    katman = gezinme.katmanAc(() => {
-      if (mesgul) return false; // finish the request first · önce isteği bitir
-      onkapat();
-    });
+    katman = gezinme.katmanAc(birak);
   });
   onDestroy(() => gezinme.katmanBirak(katman));
 
@@ -46,7 +47,7 @@
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 <div class="perde" data-ust-katman onclick={() => !mesgul && gezinme.katmanKapat(katman)} in:perdeGir|global out:perdeCik|global></div>
 <div class="kap">
-  <div class="pencere" role="alertdialog" aria-modal="true" aria-label={t("yasakla.baslik", { ad })} in:menuGir|global out:menuCik|global>
+  <div class="pencere" role="alertdialog" aria-modal="true" aria-label={t("yasakla.baslik", { ad })} in:menuGir|global out:menuCik|global onintrostart={(e) => (katman = gezinme.katmanTazele(katman, birak, e))}>
     <Avatar harf={ad.charAt(0).toUpperCase() || "#"} mxc={avatarMxc} boyut={72} anahtar={kullaniciId} />
     <h2>{t("yasakla.baslik", { ad })}</h2>
     <p class="alt">{t("yasakla.alt")}</p>

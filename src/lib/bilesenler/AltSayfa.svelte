@@ -75,12 +75,14 @@
   const acilirMi = $derived(gezinme.genis && yerlesim === "otomatik" && !!yakalananCapa);
   const konum = $derived(acilirMi && yakalananCapa ? capaKonumla(yakalananCapa, 420, ekranW, ekranH, yenidenOlc) : null);
 
+  function birak() {
+    if (!kapatilabilir) return false;
+    onkapat();
+  }
+
   onMount(() => {
     // Refusing (false) when the step cannot be dismissed keeps the sheet and restores the history entry. · Adım kapatılamıyorsa reddetmek (false) sayfayı tutar ve history girdisini yeniler.
-    katmanId = gezinme.katmanAc(() => {
-      if (!kapatilabilir) return false;
-      onkapat();
-    });
+    katmanId = gezinme.katmanAc(birak);
     // Focus without scrolling so the opening frame never forces a layout/scroll pass. · Açılış karesinde kaydırma/düzen hesabı zorlamamak için preventScroll ile odakla.
     if (kutu && !kutu.contains(document.activeElement)) kutu.focus({ preventScroll: true });
     const boyutYenile = () => {
@@ -162,6 +164,10 @@
     style:visibility={gizli ? "hidden" : undefined}
     in:giris|global
     out:cikis|global
+    onintrostart={(e) => {
+      katmanId = gezinme.katmanTazele(katmanId, birak, e);
+      gizli = false;
+    }}
   >
     <div class="tutamak-alani">
       {#if !gezinme.genis && kapatilabilir}<span class="tutamak"></span>{/if}

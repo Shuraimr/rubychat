@@ -77,6 +77,7 @@
   onkeydown={tus}
   in:konumlaVeGir|global
   out:menuCik|global
+  onintrostart={(e) => (katmanId = gezinme.katmanTazele(katmanId, () => onkapat(), e))}
 >
   <TepkiCubugu
     {benim}

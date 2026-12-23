@@ -344,6 +344,7 @@
   class="ekran"
   in:kayGir|global
   out:kayCik|global
+  onintrostart={(e) => (katman = gezinme.katmanTazele(katman, () => onkapat(), e))}
   use:geriKaydir={{ etkin: () => gezinme.katmanUstteMi(katman) && !gorAcikId, geri: () => gezinme.katmanKapat(katman) }}
 >
   <Baslik baslik={t("odaBilgi.medyaDosyalar")} geri={() => gezinme.katmanKapat(katman)} />
