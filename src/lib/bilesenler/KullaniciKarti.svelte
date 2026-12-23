@@ -224,7 +224,7 @@
 {#if hedef}
   <AltSayfa baslik={t("profil.baslik")} onkapat={kapat}>
     <div class="kimlik">
-      <ProfilAvatar harf={ad.charAt(0).toUpperCase() || "#"} mxc={avatarMxc} boyut={72} anahtar={hedef.kullaniciId} />
+      <ProfilAvatar harf={ad.charAt(0).toUpperCase() || "#"} mxc={avatarMxc} {ad} boyut={72} anahtar={hedef.kullaniciId} />
       <div class="adlar">
         <strong>{ad}</strong>
         <button class="mxid" onclick={kopyala} aria-label={t("kart.kimlikKopyala")}>{hedef.kullaniciId}<Ikon ad="kopya" boyut={14} /></button>

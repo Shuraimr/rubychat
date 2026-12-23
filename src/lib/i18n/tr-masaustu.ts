@@ -2,7 +2,6 @@
 // Türkçe metinler: 2026-12-17 masaüstü turu (sohbetten önce profil önizlemesi, tembel ekranlar, klasör gezinmesi).
 export const trMasaustu = {
   "profil.buyut": "Profil fotoğrafını büyüt",
-  "profil.kucult": "Profil fotoğrafını küçült",
   "profil.istekGonder": "Mesaj isteği gönder",
   "profil.sohbetiAc": "Sohbeti aç",
   "profil.istekAciklama": "İstek gönderince kişiye şifreli bir sohbet daveti gider. Kabul edene kadar yazdıkların onda bekler.",

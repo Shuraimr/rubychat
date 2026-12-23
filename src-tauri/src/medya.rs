@@ -2,9 +2,9 @@
 //! `medya` URI şeması: Matrix avatar küçük resimlerini webview'e sıradan resim olarak sunar.
 //!
 //! URL: `medya://localhost/<server>/<mediaId>?b=96` (Android/Windows: `http://medya.localhost/...`).
-//! The SDK downloads the thumbnail (cropped square, `b` px, 32..512) and keeps it in its media cache on disk.
+//! The SDK downloads the thumbnail (cropped square, `b` px, 32..512; whole up to 1024 with `o=1`) and keeps it in its media cache on disk.
 //! Adres: `medya://localhost/<sunucu>/<medyaId>?b=96` (Android/Windows: `http://medya.localhost/...`).
-//! SDK küçük resmi indirir (kare kırpılmış, `b` px, 32..512) ve diskteki medya önbelleğinde tutar.
+//! SDK küçük resmi indirir (kare kırpılmış, `b` px, 32..512; `o=1` ile bütün hâlde 1024'e dek) ve diskteki medya önbelleğinde tutar.
 
 use matrix_sdk::{
     media::{MediaFormat, MediaRequestParameters, MediaThumbnailSettings},
@@ -227,16 +227,16 @@ pub async fn sun(app: &AppHandle, istek: Request<Vec<u8>>) -> Response<Vec<u8>> 
     if !temiz(sunucu) || !temiz(medya_id) {
         return yanit(400, "text/plain", vec![]);
     }
+    // `o=1`: keep the aspect ratio (custom emoji, stickers, a picture opened full screen) instead of the square crop avatars use.
+    // `o=1`: avatarların kullandığı kare kırpma yerine en-boy oranını koru (özel emoji, çıkartma, tam ekran açılan resim).
+    let olcekle = istek.uri().query().is_some_and(|q| q.split('&').any(|p| p == "o=1"));
     let boyut = istek
         .uri()
         .query()
         .and_then(|q| q.split('&').find_map(|p| p.strip_prefix("b=")))
         .and_then(|v| v.parse::<u32>().ok())
         .unwrap_or(96)
-        .clamp(32, 512);
-    // `o=1`: keep the aspect ratio (custom emoji / stickers) instead of the square crop avatars use.
-    // `o=1`: avatarların kullandığı kare kırpma yerine en-boy oranını koru (özel emoji / çıkartmalar).
-    let olcekle = istek.uri().query().is_some_and(|q| q.split('&').any(|p| p == "o=1"));
+        .clamp(32, if olcekle { 1024 } else { 512 });
     let Ok(client) = app.state::<AppState>().client().await else { return yanit(401, "text/plain", vec![]) };
     let params = MediaRequestParameters {
         source: MediaSource::Plain(OwnedMxcUri::from(format!("mxc://{sunucu}/{medya_id}"))),

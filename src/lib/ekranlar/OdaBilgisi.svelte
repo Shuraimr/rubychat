@@ -12,7 +12,6 @@
   import { onDestroy, onMount, untrack } from "svelte";
   import { odaAyarlari, odaAyarlariniYaz, odaAvatarAyarla, odaAyril, odaBaglantisi, odaBildirimModu } from "../api/komutlar";
   import type { OdaAyarlari as OdaAyarBilgisi, OdaBildirimModu } from "../api/tipler";
-  import Avatar from "../bilesenler/Avatar.svelte";
   import AyrilOnay from "../bilesenler/AyrilOnay.svelte";
   import Baslik from "../bilesenler/Baslik.svelte";
   import BildirimSayfasi from "../bilesenler/BildirimSayfasi.svelte";
@@ -21,6 +20,7 @@
   import Ikon from "../bilesenler/Ikon.svelte";
   import KareKirp from "../bilesenler/KareKirp.svelte";
   import Maskot from "../bilesenler/Maskot.svelte";
+  import ProfilAvatar from "../bilesenler/ProfilAvatar.svelte";
   import { bildirim } from "../durum/bildirim.svelte";
   import { gezinme } from "../durum/gezinme.svelte";
   import { istekler } from "../durum/istekler.svelte";
@@ -273,7 +273,7 @@
     {#if b}
       <div class="kimlik">
         <div class="avatar-kutu">
-          <Avatar harf={b.avatarHarf} mxc={b.avatarMxc} boyut={96} anahtar={b.karsiKullanici ?? b.id} />
+          <ProfilAvatar harf={b.avatarHarf} mxc={b.avatarMxc} ad={b.ad} boyut={96} anahtar={b.karsiKullanici ?? b.id} />
           {#if ayar?.avatarDegistirebilir}
             <button
               type="button"

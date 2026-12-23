@@ -62,6 +62,8 @@ class Gezinme {
   acikOdaId = $state<string | null>(null);
   benAlt = $state<BenAlt | null>(null);
   odaAyar = $state<OdaAyarHedefi | null>(null);
+  /** Asked before back / Escape closes the settings; false = something is not saved yet, stay · Geri / Escape ayarları kapatmadan önce sorulur; false = kaydedilmemiş şey var, kal */
+  odaAyarBirak: (() => boolean) | null = null;
   sekil = $state<Sekil>("telefon");
   /** Side-by-side layout (tablet and bigger) · Yan yana düzen (tablet ve üstü) */
   genis = $derived(this.sekil === "tablet");
@@ -329,6 +331,7 @@ class Gezinme {
     if (this.#odaAyarKatmani) this.katmanBirak(this.#odaAyarKatmani);
     this.odaAyar = hedef;
     this.#odaAyarKatmani = this.katmanAc(() => {
+      if (this.odaAyarBirak?.() === false) return false;
       this.#odaAyarKatmani = 0;
       this.odaAyar = null;
     });

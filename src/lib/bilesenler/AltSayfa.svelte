@@ -6,12 +6,19 @@
   tablette ortada pencere. Bir KATMANDIR (gezinme.katmanAc): Android geri tuşu / Escape / perde / ✕ hepsi aynı yolla kapatır.
   Telefonda sabit alt çubuk sayılır (`data-alt-cubuk`); bildirimler üstünde durur, hiçbir şey üst üste binmez.
 -->
+<script lang="ts" module>
+  /** The sheets on screen, oldest first; one that is still leaving counts too · Ekrandaki sayfalar, en eskisi başta; ayrılmakta olan da sayılır */
+  const yigin: { kutu: () => HTMLElement | undefined; perde: () => HTMLElement | undefined }[] = [];
+</script>
+
 <script lang="ts">
   import { onDestroy, onMount, untrack, type Snippet } from "svelte";
   import { asagiKaydir } from "../asagiKaydir";
   import { capaKonumla, sonCapaAyrinti, type CapaAyrinti } from "../capa";
   import { menuCik, menuGir, perdeCik, perdeGir, sayfaCik, sayfaGir } from "../gecis";
   import { gezinme } from "../durum/gezinme.svelte";
+  import { waapiOynat } from "../gecis";
+  import { egri, sureMs } from "../hareket";
   import { t } from "../i18n";
   import Ikon from "./Ikon.svelte";
 
@@ -81,17 +88,47 @@
     window.addEventListener("resize", boyutYenile);
     return () => window.removeEventListener("resize", boyutYenile);
   });
-  onDestroy(() => gezinme.katmanBirak(katmanId));
+
+  // Phone: a second sheet does not pile up on the first. It starts at the first one's height in its place and grows or shrinks to its own;
+  // when it closes, the first is back underneath.
+  // Telefon: ikinci sayfa birincinin üstüne yığılmaz. Onun yerinde, onun yüksekliğiyle başlar ve kendi boyuna uzar ya da kısalır; kapanınca
+  // altta birincisi yeniden durur.
+  const ben = { kutu: () => kutu, perde: () => perdeEl };
+  const alttaki = untrack(() => (gezinme.genis ? undefined : yigin.at(-1)));
+  const alttakiBoy = alttaki?.kutu()?.offsetHeight ?? 0;
+  yigin.push(ben);
+  function alttakiniGoster(goster: boolean) {
+    for (const e of [alttaki?.kutu(), alttaki?.perde()]) if (e) e.style.visibility = goster ? "" : "hidden";
+  }
+  onDestroy(() => {
+    yigin.splice(yigin.indexOf(ben), 1);
+    alttakiniGoster(true);
+    gezinme.katmanBirak(katmanId);
+  });
+  function donus(n: HTMLElement) {
+    alttakiniGoster(false);
+    const sure = sureMs("--sure-orta");
+    if (sure > 0) {
+      const boy = n.offsetHeight;
+      n.animate([{ height: `${alttakiBoy}px` }, { height: `${boy}px` }], { duration: sure, easing: egri("--egri-ac") });
+      for (const c of n.children) waapiOynat(c, [{ opacity: 0 }, { opacity: 1 }], { duration: sure, easing: "linear", fill: "backwards" }, "opacity");
+    }
+    return { duration: sure };
+  }
 
   const kapat = () => kapatilabilir && gezinme.katmanKapat(katmanId);
 
-  const giris = (n: Element) => (gezinme.genis ? menuGir(n) : sayfaGir(n));
-  const cikis = (n: Element) => (gizli ? { duration: 0 } : gezinme.genis ? menuCik(n) : sayfaCik(n));
-  const perdeCikis = (n: Element) => (gizli ? { duration: 0 } : perdeCik(n));
+  const giris = (n: HTMLElement) => (gezinme.genis ? menuGir(n) : alttakiBoy ? donus(n) : sayfaGir(n));
+  const cikis = (n: Element) => {
+    alttakiniGoster(true);
+    return gizli ? { duration: 0 } : gezinme.genis ? menuCik(n) : sayfaCik(n);
+  };
+  const perdeGiris = (n: Element) => (alttakiBoy ? { duration: 0 } : perdeGir(n));
+  const perdeCikis = (n: Element) => (gizli || (alttakiBoy && alttaki?.kutu()?.isConnected) ? { duration: 0 } : perdeCik(n));
 </script>
 
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-<div class="perde" class:saydam={acilirMi} bind:this={perdeEl} style:visibility={gizli ? "hidden" : undefined} onclick={kapat} in:perdeGir|global out:perdeCikis|global></div>
+<div class="perde" class:saydam={acilirMi} bind:this={perdeEl} style:visibility={gizli ? "hidden" : undefined} onclick={kapat} in:perdeGiris|global out:perdeCikis|global></div>
 <div class="kap" class:dialog={gezinme.genis && !acilirMi}>
   <div
     class="sayfa"
@@ -149,6 +186,7 @@
   .kap.dialog { align-items: center; }
   .sayfa {
     contain: layout style;
+    overflow: hidden;
     pointer-events: auto; display: flex; flex-direction: column; outline: none; width: 100%;
     background: var(--yuzey-1); box-shadow: var(--kat-2); color: var(--yazi);
     /* The steady height asked for (--en-az) gives way on a low screen: put on the content it pushed the buttons under it off the screen.

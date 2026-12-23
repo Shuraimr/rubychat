@@ -119,7 +119,7 @@
   {@const ad = p.ad ?? kimlikAdi(p.kullaniciId)}
   <div class="profil">
     <div class="profil-ust">
-      <ProfilAvatar harf={ad.charAt(0).toUpperCase() || "#"} mxc={p.avatarMxc} anahtar={p.kullaniciId} boyut={96} />
+      <ProfilAvatar harf={ad.charAt(0).toUpperCase() || "#"} mxc={p.avatarMxc} {ad} anahtar={p.kullaniciId} boyut={96} />
       <div class="profil-ad">
         <strong>{ad}</strong>
         <span>{p.kullaniciId}</span>

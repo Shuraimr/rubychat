@@ -597,6 +597,46 @@ async fn ayarlar(app: &AppHandle, d: &mut Defter, o: &Odalar, mehmet: &Kisi) {
     d.bak("artık yazabiliyor", oda.send(RoomMessageEventContent::text_plain("oldu")).await.is_ok());
 }
 
+/// Every setting of the room screen, one at a time: written, then read back the way the screen reads it.
+/// Oda ekranındaki her ayar, tek tek: yazılır, sonra ekranın okuduğu yoldan geri okunur.
+async fn her_ayar(app: &AppHandle, d: &mut Defter, o: &Odalar) {
+    let yeni = YeniOda { ad: "Ayar odası".into(), katilim: "davet".into(), ..Default::default() };
+    let Some(oda) = d.al("ayar odası kuruldu", olusturma::oda_olustur(durum(app), yeni).await) else { return };
+    let katilim = |k: &str| AyarDegisikligi { katilim: Some(k.into()), ..Default::default() };
+    let gecmis = |g: &str| AyarDegisikligi { gecmis: Some(g.into()), ..Default::default() };
+    let alana = |istek_de: bool| AyarDegisikligi { katilim_alani: Some(o.alan.clone()), istek_de, ..katilim("alan") };
+    type Oku = fn(&alan_yonetimi::OdaAyarlari) -> bool;
+    let adimlar: [(&str, AyarDegisikligi, Oku); 15] = [
+        ("isteyen katılabilir", katilim("istek"), |a| a.katilim == "istek"),
+        ("alan üyeleri katılabilir", alana(false), |a| a.katilim == "alan" && a.katilim_alani.is_some() && !a.istek_de),
+        ("alan dışındakiler isteyebilir", alana(true), |a| a.katilim == "alan" && a.istek_de),
+        ("herkese açık", katilim("acik"), |a| a.katilim == "acik"),
+        ("Keşfet'te listeli", AyarDegisikligi { dizinde: Some(true), ..Default::default() }, |a| a.dizinde),
+        ("Keşfet'ten çıktı", AyarDegisikligi { dizinde: Some(false), ..Default::default() }, |a| !a.dizinde),
+        ("geçmişi herkes görür", gecmis("herkes"), |a| a.gecmis == "herkes"),
+        ("geçmişi katılanlar görür", gecmis("katilim"), |a| a.gecmis == "katilim"),
+        ("geçmişi üyeler görür", gecmis("uyeler"), |a| a.gecmis == "uyeler"),
+        ("aramaya yalnız yetkililer", AyarDegisikligi { aramalar: Some(false), ..Default::default() }, |a| !a.aramalar),
+        ("aramaya herkes", AyarDegisikligi { aramalar: Some(true), ..Default::default() }, |a| a.aramalar),
+        ("yalnız yetkililer davet eder", AyarDegisikligi { uye_davet: Some(false), ..Default::default() }, |a| !a.uye_davet),
+        ("üyeler davet eder", AyarDegisikligi { uye_davet: Some(true), ..Default::default() }, |a| a.uye_davet),
+        // What the Save button sends when several were changed · Birkaçı birden değişince Kaydet'in yolladığı
+        (
+            "hepsi tek kayıtta",
+            AyarDegisikligi { gecmis: Some("davet".into()), duyuru: Some(true), aramalar: Some(false), uye_davet: Some(false), ..katilim("davet") },
+            |a| a.katilim == "davet" && a.gecmis == "davet" && a.duyuru && !a.aramalar && !a.uye_davet,
+        ),
+        ("şifreleme açıldı", AyarDegisikligi { sifrele: true, ..Default::default() }, |a| a.sifreli),
+    ];
+    for (ne, istek, tamam) in adimlar {
+        if d.al(&format!("ayar yazıldı: {ne}"), alan_yonetimi::oda_ayarlarini_yaz(durum(app), oda.clone(), istek).await).is_some() {
+            let a = alan_yonetimi::oda_ayarlari(durum(app), oda.clone()).await;
+            d.bak(&format!("geri okundu: {ne}"), a.is_ok_and(|a| tamam(&a)));
+        }
+    }
+    d.al("ayar odasından ayrıldım", uyeler::oda_ayril(durum(app), oda).await);
+}
+
 async fn uye_isleri(app: &AppHandle, d: &mut Defter, o: &Odalar, mehmet: &Kisi) {
     let kim = mehmet.id().to_string();
     let oda = o.kediler.clone();
@@ -1117,6 +1157,7 @@ async fn hepsi(app: &AppHandle, ekran: &Ekran, sunucu: &str, d: &mut Defter) {
     alan_isleri(app, d, &o, &ayse, &mehmet).await;
     kesif_ve_baglanti(app, d, &o).await;
     ayarlar(app, d, &o, &mehmet).await;
+    her_ayar(app, d, &o).await;
     uye_isleri(app, d, &o, &mehmet).await;
     ozel_sohbet(app, ekran, d, &ayse).await;
     mesaj_isleri(app, ekran, d, &o, &ayse, &mehmet).await;
