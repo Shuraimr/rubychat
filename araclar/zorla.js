@@ -23,6 +23,23 @@ export const acikKatmanlar = () =>
     .filter((e) => gorunur(e) && getComputedStyle(e).pointerEvents !== "none")
     .map((e) => `${e.getAttribute("role") ?? "perde"}:${ad(e)}`);
 
+/** Resting cards and menus that something of the page covers, or that reach past the window: a column can trap what is opened inside it.
+ *  Yerine oturmuş kartlardan ve menülerden sayfanın bir şeyinin örttüğü ya da pencereden taşanlar: bir sütun, içinde açılanı hapsedebilir. */
+export const ortulenler = () =>
+  [...document.querySelectorAll('[role="dialog"],[role="alertdialog"],[role="menu"]')]
+    .filter((e) => gorunur(e) && getComputedStyle(e).pointerEvents !== "none" && !e.getAnimations().length)
+    .flatMap((e) => {
+      const k = e.getBoundingClientRect();
+      const ne = [];
+      if (k.left < -1 || k.top < -1 || k.right > innerWidth + 1 || k.bottom > innerHeight + 1) ne.push(`taşıyor ${[k.left, k.top, k.right, k.bottom].map(Math.round)}`);
+      const p = Math.min(24, k.width / 4, k.height / 4);
+      for (const [x, y] of [[k.left + p, k.top + p], [k.right - p, k.top + p], [k.left + p, k.bottom - p], [k.right - p, k.bottom - p]]) {
+        const u = document.elementFromPoint(x, y);
+        if (u && !e.contains(u) && u.closest(".oda, .liste-sutunu, .serit, .ray, .ayar-paneli, .ekran") && !u.closest(".ekran")?.contains(e)) ne.push(`${ad(u)} (${u.className}) örtüyor`);
+      }
+      return ne.length ? [`${ad(e)}: ${[...new Set(ne)].join("; ")}`] : [];
+    });
+
 export async function zorla({ tohum = 1, sure = 15000, aralik = 28 } = {}) {
   let s = tohum >>> 0;
   const rast = () => {
@@ -97,6 +114,7 @@ export async function zorla({ tohum = 1, sure = 15000, aralik = 28 } = {}) {
       // Two cards or menus of the same kind can only be a leftover · Aynı türden iki kart ya da menü ancak artık olabilir
       const cift = a.filter((x, i) => a.indexOf(x) !== i && !x.startsWith("perde"));
       if (cift.length) not(`çift: ${cift.join(", ")}`);
+      for (const o of ortulenler()) not(`örtülü: ${o}`);
     }
     await bekle(aralik);
     const simdi = performance.now();

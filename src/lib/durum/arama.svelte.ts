@@ -10,6 +10,7 @@ import { aramaSesiBasladi, hoparlorAyarla, hoparlorVar } from "../arama/ses-yolu
 import { Motor, MikrofonHatasi, mikrofonAl } from "../arama/motor";
 import { ayarlar } from "./ayarlar.svelte";
 import { bildirim } from "./bildirim.svelte";
+import { gezinme } from "./gezinme.svelte";
 import { odalar } from "./odalar.svelte";
 import { ec } from "../arama-ec/ec.svelte";
 import { t, type Anahtar } from "../i18n";
@@ -35,6 +36,7 @@ class Arama {
   hoparlor = $state(false);
   /** The call screen is shown (false = running in the background → top bar) · Arama ekranı görünüyor (false = arka planda → üst çubuk) */
   ekranAcik = $state(false);
+  #katman = 0;
   /** Talk time in seconds · Konuşma süresi (sn) */
   sure = $state(0);
   /** Does this platform have a speaker toggle? · Bu platformda hoparlör düğmesi var mı? */
@@ -162,19 +164,22 @@ class Arama {
   ekranAc() {
     if (!this.gorunur || this.ekranAcik) return;
     this.ekranAcik = true;
-    // Phone back button closes the call screen to the top bar (see gezinme popstate). · Telefon geri tuşu arama ekranını üst çubuğa kapatır.
-    if (window.matchMedia("(max-width: 800px)").matches) history.pushState({ arama: true }, "");
+    // A layer like every other: back and Escape shrink the call to the bar, they never hang up. It used to keep a history entry of its own, only on
+    // phones, so on a computer Escape did nothing.
+    // Öteki her şey gibi bir katman: geri ve Escape aramayı çubuğa küçültür, kapatmaz. Eskiden yalnızca telefonda kendine ait bir geçmiş girdisi
+    // tutardı; bilgisayarda Escape hiçbir şey yapmıyordu.
+    this.#katman = gezinme.katmanAc(() => {
+      this.#katman = 0;
+      this.ekranAcik = false;
+    });
   }
 
-  /** From the UI (back arrow): goes through history so the stack stays consistent. · Arayüzden (geri oku): yığın tutarlı kalsın diye history'den geçer. */
+  /** Shrinks to the bar; the call goes on. · Çubuğa küçültür; arama sürer. */
   ekranKapat() {
-    if (history.state?.arama) history.back();
-    else this.ekranAcik = false;
-  }
-
-  /** Called by the popstate handler. · popstate işleyicisi çağırır. */
-  ekranGizle() {
     this.ekranAcik = false;
+    if (!this.#katman) return;
+    gezinme.katmanBirak(this.#katman);
+    this.#katman = 0;
   }
 
   // ---------- incoming events · gelen olaylar ----------

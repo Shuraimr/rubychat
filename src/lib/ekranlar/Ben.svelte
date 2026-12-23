@@ -16,7 +16,6 @@
   import HesapListesi from "../bilesenler/HesapListesi.svelte";
   import Ikon from "../bilesenler/Ikon.svelte";
   import KartManzarasi from "../bilesenler/KartManzarasi.svelte";
-  import { alanlar } from "../durum/alanlar.svelte";
   import { arama } from "../durum/arama.svelte";
   import { ayarlar } from "../durum/ayarlar.svelte";
   import { baglantiAc } from "../durum/baglantiOnay.svelte";
@@ -25,6 +24,7 @@
   import { guncelleme } from "../durum/guncelleme.svelte";
   import { altKaydirma } from "../durum/kabuk.svelte";
   import { kurulum, kurulumRaporuAc } from "../durum/kurulum.svelte";
+  import { icerideAc } from "../durum/odayaGir.svelte";
   import { oturum } from "../durum/oturum.svelte";
   import { RUBYCHAT_ALAN_AD, RUBYCHAT_ALAN_ID, rubychatUyeMi, rubychatVia } from "../durum/rubychatAlan";
   import { sifreleme } from "../durum/sifreleme.svelte";
@@ -113,16 +113,14 @@
 
   async function rubychatAlanAc() {
     if (rubychatUye) {
-      gezinme.sekmeSec("alanlar");
-      alanlar.ac(RUBYCHAT_ALAN_ID, RUBYCHAT_ALAN_AD);
+      icerideAc(RUBYCHAT_ALAN_ID, RUBYCHAT_ALAN_AD, true);
       return;
     }
     if (alanKatiliyor) return;
     alanKatiliyor = true;
     try {
       const id = await alanaKatil(RUBYCHAT_ALAN_ID, rubychatVia(oturum.ben?.kullaniciId));
-      gezinme.sekmeSec("alanlar");
-      alanlar.ac(id, RUBYCHAT_ALAN_AD);
+      icerideAc(id, RUBYCHAT_ALAN_AD, true);
     } catch (e) {
       bildirim.goster(hataCoz(e).metin, 4500, { tur: "hata" });
     } finally {

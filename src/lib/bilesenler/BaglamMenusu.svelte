@@ -21,6 +21,7 @@
   import { gezinme } from "../durum/gezinme.svelte";
   import { menuCik, menuGir, perdeCik, perdeGir } from "../gecis";
   import Ikon from "./Ikon.svelte";
+  import UstKat from "./UstKat.svelte";
 
   let {
     x,
@@ -110,25 +111,27 @@
   }
 </script>
 
-<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-<div class="perde" data-ust-katman onclick={() => gezinme.katmanKapat(katmanId)} oncontextmenu={(e) => e.preventDefault()} in:perdeGir|global out:perdeCik|global></div>
-<div class="menu" class:genis={!!ust} role="menu" tabindex="-1" bind:this={menuEl} onkeydown={klavye} in:konumlaVeGir|global out:menuCik|global onintrostart={(e) => (katmanId = gezinme.katmanTazele(katmanId, () => onkapat(), e))}>
-  {#if ust}<div class="ust kart">{@render ust(() => gezinme.katmanKapat(katmanId))}</div>{/if}
-  <div class="govde kart">
-    {#if baslik}<div class="baslik">{@render baslik()}</div>{/if}
-    {#if onizleme}<div class="onizleme"><span class="kim"><b style:color={onizleme.renk}>{onizleme.ad}</b><small>{onizleme.zaman}</small></span><span class="ne">{onizleme.metin}</span></div>{/if}
-    {#if karolar.length > 0}
-      <div class="karolar" style:--n={karolar.length}>
-        {#each karolar as e (e.etiket)}<button role="menuitem" data-dalga onclick={() => yap(e)}><Ikon ad={e.ikon} boyut={22} /><span>{e.etiket}</span></button>{/each}
-      </div>
-    {/if}
-    {#each satirlar as e (e.etiket)}
-      <button class="satir" role="menuitem" data-dalga class:tehlike={e.tehlike} onclick={() => yap(e)}>
-        <Ikon ad={e.ikon} boyut={20} /><span class="et">{e.etiket}</span>
-      </button>
-    {/each}
+<UstKat>
+  <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+  <div class="perde" onclick={() => gezinme.katmanKapat(katmanId)} oncontextmenu={(e) => e.preventDefault()} in:perdeGir|global out:perdeCik|global></div>
+  <div class="menu" class:genis={!!ust} role="menu" tabindex="-1" bind:this={menuEl} onkeydown={klavye} in:konumlaVeGir|global out:menuCik|global onintrostart={(e) => (katmanId = gezinme.katmanTazele(katmanId, () => onkapat(), e))}>
+    {#if ust}<div class="ust kart">{@render ust(() => gezinme.katmanKapat(katmanId))}</div>{/if}
+    <div class="govde kart">
+      {#if baslik}<div class="baslik">{@render baslik()}</div>{/if}
+      {#if onizleme}<div class="onizleme"><span class="kim"><b style:color={onizleme.renk}>{onizleme.ad}</b><small>{onizleme.zaman}</small></span><span class="ne">{onizleme.metin}</span></div>{/if}
+      {#if karolar.length > 0}
+        <div class="karolar" style:--n={karolar.length}>
+          {#each karolar as e (e.etiket)}<button role="menuitem" data-dalga onclick={() => yap(e)}><Ikon ad={e.ikon} boyut={22} /><span>{e.etiket}</span></button>{/each}
+        </div>
+      {/if}
+      {#each satirlar as e (e.etiket)}
+        <button class="satir" role="menuitem" data-dalga class:tehlike={e.tehlike} onclick={() => yap(e)}>
+          <Ikon ad={e.ikon} boyut={20} /><span class="et">{e.etiket}</span>
+        </button>
+      {/each}
+    </div>
   </div>
-</div>
+</UstKat>
 
 <style>
   /* Keep below AltSayfa (30/31) so a sheet opened from the menu always rises cleanly above the closing menu. */

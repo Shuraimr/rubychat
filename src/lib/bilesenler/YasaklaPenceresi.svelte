@@ -13,6 +13,7 @@
   import { t } from "../i18n";
   import Anahtar from "./Anahtar.svelte";
   import Avatar from "./Avatar.svelte";
+  import UstKat from "./UstKat.svelte";
 
   let { odaId, kullaniciId, ad, avatarMxc = null, onkapat, onbitti }: { odaId: string; kullaniciId: string; ad: string; avatarMxc?: string | null; onkapat: () => void; onbitti?: () => void } = $props();
 
@@ -44,21 +45,23 @@
   }
 </script>
 
-<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-<div class="perde" data-ust-katman onclick={() => !mesgul && gezinme.katmanKapat(katman)} in:perdeGir|global out:perdeCik|global></div>
-<div class="kap">
-  <div class="pencere" role="alertdialog" aria-modal="true" aria-label={t("yasakla.baslik", { ad })} in:menuGir|global out:menuCik|global onintrostart={(e) => (katman = gezinme.katmanTazele(katman, birak, e))}>
-    <Avatar harf={ad.charAt(0).toUpperCase() || "#"} mxc={avatarMxc} boyut={72} anahtar={kullaniciId} />
-    <h2>{t("yasakla.baslik", { ad })}</h2>
-    <p class="alt">{t("yasakla.alt")}</p>
-    <label class="alan-kutu sebep"><input bind:value={sebep} placeholder={t("yasakla.sebep")} maxlength="200" /></label>
-    {#if silebilir}<div class="satir"><span>{t("yasakla.mesajlariSil")}</span><Anahtar acik={mesajlariSil} degis={(v) => (mesajlariSil = v)} etiket={t("yasakla.mesajlariSil")} /></div>{/if}
-    <div class="form-eylem">
-      <button class="buton cizgili" onclick={() => gezinme.katmanKapat(katman)} disabled={mesgul}>{t("eylem.iptal")}</button>
-      <button class="buton tehlike" onclick={yasakla} disabled={mesgul}>{#if mesgul}<span class="yuklenme"></span>{/if}{t("yasakla.onayla")}</button>
+<UstKat>
+  <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+  <div class="perde" onclick={() => !mesgul && gezinme.katmanKapat(katman)} in:perdeGir|global out:perdeCik|global></div>
+  <div class="kap">
+    <div class="pencere" role="alertdialog" aria-modal="true" aria-label={t("yasakla.baslik", { ad })} in:menuGir|global out:menuCik|global onintrostart={(e) => (katman = gezinme.katmanTazele(katman, birak, e))}>
+      <Avatar harf={ad.charAt(0).toUpperCase() || "#"} mxc={avatarMxc} boyut={72} anahtar={kullaniciId} />
+      <h2>{t("yasakla.baslik", { ad })}</h2>
+      <p class="alt">{t("yasakla.alt")}</p>
+      <label class="alan-kutu sebep"><input bind:value={sebep} placeholder={t("yasakla.sebep")} maxlength="200" /></label>
+      {#if silebilir}<div class="satir"><span>{t("yasakla.mesajlariSil")}</span><Anahtar acik={mesajlariSil} degis={(v) => (mesajlariSil = v)} etiket={t("yasakla.mesajlariSil")} /></div>{/if}
+      <div class="form-eylem">
+        <button class="buton cizgili" onclick={() => gezinme.katmanKapat(katman)} disabled={mesgul}>{t("eylem.iptal")}</button>
+        <button class="buton tehlike" onclick={yasakla} disabled={mesgul}>{#if mesgul}<span class="yuklenme"></span>{/if}{t("yasakla.onayla")}</button>
+      </div>
     </div>
   </div>
-</div>
+</UstKat>
 
 <style>
   .perde { position: fixed; inset: 0; z-index: 40; background: color-mix(in srgb, var(--zemin) 70%, transparent); }

@@ -7,7 +7,6 @@ export const trKesfet = {
   "kesfet.alanlarBolum": "Alanlar",
   "kesfet.konular": "Konulara göre",
   "kesfet.baskaSunucular": "Başka sunucuları keşfet",
-  "kesfet.tumOdalar": "Tüm odalar",
   "kesfet.filtrele": "Filtrele",
   "kesfet.konu": "Konu",
   "kesfet.digerOdalar": "Diğer odalar",

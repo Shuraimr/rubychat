@@ -2,7 +2,6 @@
 // that makes the Android back button (and Escape) close the top-most thing instead of leaving the app.
 // Gezinme durumu: hangi sekme ve hangi oda açık, ekranın ŞEKLİ (telefon / yatay telefon / tablet) ve Android geri tuşunun
 // (ile Escape'in) uygulamadan çıkmak yerine en üstteki şeyi kapatmasını sağlayan KATMAN YIĞINI.
-import { arama } from "./arama.svelte";
 
 export type Sekme = "sohbetler" | "alanlar" | "kesfet" | "ben";
 /** Sub-pages under "Ben" · "Ben" altındaki alt sayfalar */
@@ -109,10 +108,10 @@ class Gezinme {
     yatay.addEventListener("change", guncelle);
     tablet.addEventListener("change", guncelle);
 
-    // Android back button / swipe-back = history pop. The call screen has its own entry (arama.svelte.ts); every other layer
-    // pushes an entry with {kat: id}: a pop closes every layer whose id is higher than the entry we landed on.
-    // Android geri tuşu / kaydırma = history pop. Arama ekranının kendi girdisi var (arama.svelte.ts); diğer her katman {kat: id}
-    // girdisi ekler: bir pop, ulaştığımız girdiden daha yüksek kimlikli her katmanı kapatır.
+    // Android back button / swipe-back = history pop. Every layer pushes an entry with {kat: id}: a pop closes every layer whose id is higher
+    // than the entry we landed on.
+    // Android geri tuşu / kaydırma = history pop. Her katman {kat: id} girdisi ekler: bir pop, ulaştığımız girdiden daha yüksek kimlikli her
+    // katmanı kapatır.
     window.addEventListener("popstate", () => {
       if (this.#geriBekleyen > 0) {
         // Our own back(): the layer was already released, nothing to close. · Kendi back()'imiz: katman zaten bırakılmış, kapatılacak bir şey yok.
@@ -127,13 +126,7 @@ class Gezinme {
         else this.#ekleBosalt();
         return;
       }
-      const s = history.state as { kat?: number; arama?: boolean } | null;
-      if (arama.ekranAcik && !s?.arama) {
-        arama.ekranGizle();
-        return;
-      }
-      if (s?.arama) return;
-      const simdi = s?.kat ?? 0;
+      const simdi = (history.state as { kat?: number } | null)?.kat ?? 0;
       let kapanan = 0;
       while (this.#katmanlar.length > 0 && this.#katmanlar[this.#katmanlar.length - 1].id > simdi) {
         const ust = this.#katmanlar.pop()!;

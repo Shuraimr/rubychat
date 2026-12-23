@@ -31,6 +31,7 @@
   import { egri, sureMs } from "../hareket";
   import { t } from "../i18n";
   import Ikon from "./Ikon.svelte";
+  import UstKat from "./UstKat.svelte";
 
   let {
     baslik,
@@ -182,61 +183,63 @@
   const perdeCikis = (n: Element) => (gizli || (alttakiBoy && alttaki?.kutu()?.isConnected) ? { duration: 0 } : perdeCik(n));
 </script>
 
-<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-<div class="perde" class:saydam={acilirMi} bind:this={perdeEl} style:visibility={gizli ? "hidden" : undefined} onclick={kapat} in:perdeGiris|global out:perdeCikis|global></div>
-<div data-ust-katman class="kap" class:dialog={gezinme.genis && !acilirMi}>
-  <div
-    class="sayfa"
-    class:acilir-kart={acilirMi}
-    class:enli
-    class:tam={tamEkran && !gezinme.genis}
-    role="dialog"
-    aria-modal="true"
-    aria-label={baslik}
-    tabindex="-1"
-    bind:this={kutu}
-    use:asagiKaydir={{
-      etkin: () => !gezinme.genis && kapatilabilir,
-      kapat: () => {
-        gizli = true;
-        geri();
-      },
-      perde: () => perdeEl,
-      tutamakSecici: ".tutamak-alani",
-    }}
-    data-alt-cubuk={gezinme.genis ? undefined : ""}
-    style:left={konum ? `${konum.sol}px` : undefined}
-    style:top={konum?.ust !== undefined ? `${konum.ust}px` : undefined}
-    style:bottom={konum?.alt !== undefined ? `${konum.alt}px` : undefined}
-    style:--en-cok={konum ? `${konum.maxYukseklik}px` : undefined}
-    style:--en-az={minYukseklik ? `calc(${minYukseklik} + ${altlik ? "9.5rem" : "4rem"})` : undefined}
-    style:transform-origin={konum?.kok}
-    style:visibility={gizli ? "hidden" : undefined}
-    in:giris|global
-    out:cikis|global
-    onintrostart={(e) => {
-      katmanId = gezinme.katmanTazele(katmanId, birak, e);
-      acik = true;
-      hepsi = gizli = false;
-    }}
-  >
-    <div class="tutamak-alani">
-      {#if !gezinme.genis && kapatilabilir}<span class="tutamak"></span>{/if}
-      <header>
-        {#if geriVar && kapatilabilir}<button class="simge-dugme geri" data-geri onclick={geri} aria-label={t("oda.geri")}><Ikon ad="geri" boyut={20} /></button>{/if}
-        <h2>{baslik}</h2>
-        <div class="baslik-sag">
-          {#if ustEylem}{@render ustEylem()}{/if}
-          {#if kapatilabilir}
-            <button class="simge-dugme" onclick={kapat} aria-label={t("eylem.kapat")}><Ikon ad="kapat" boyut={20} /></button>
-          {/if}
-        </div>
-      </header>
+<UstKat>
+  <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+  <div class="perde" class:saydam={acilirMi} bind:this={perdeEl} style:visibility={gizli ? "hidden" : undefined} onclick={kapat} in:perdeGiris|global out:perdeCikis|global></div>
+  <div class="kap" class:dialog={gezinme.genis && !acilirMi}>
+    <div
+      class="sayfa"
+      class:acilir-kart={acilirMi}
+      class:enli
+      class:tam={tamEkran && !gezinme.genis}
+      role="dialog"
+      aria-modal="true"
+      aria-label={baslik}
+      tabindex="-1"
+      bind:this={kutu}
+      use:asagiKaydir={{
+        etkin: () => !gezinme.genis && kapatilabilir,
+        kapat: () => {
+          gizli = true;
+          geri();
+        },
+        perde: () => perdeEl,
+        tutamakSecici: ".tutamak-alani",
+      }}
+      data-alt-cubuk={gezinme.genis ? undefined : ""}
+      style:left={konum ? `${konum.sol}px` : undefined}
+      style:top={konum?.ust !== undefined ? `${konum.ust}px` : undefined}
+      style:bottom={konum?.alt !== undefined ? `${konum.alt}px` : undefined}
+      style:--en-cok={konum ? `${konum.maxYukseklik}px` : undefined}
+      style:--en-az={minYukseklik ? `calc(${minYukseklik} + ${altlik ? "9.5rem" : "4rem"})` : undefined}
+      style:transform-origin={konum?.kok}
+      style:visibility={gizli ? "hidden" : undefined}
+      in:giris|global
+      out:cikis|global
+      onintrostart={(e) => {
+        katmanId = gezinme.katmanTazele(katmanId, birak, e);
+        acik = true;
+        hepsi = gizli = false;
+      }}
+    >
+      <div class="tutamak-alani">
+        {#if !gezinme.genis && kapatilabilir}<span class="tutamak"></span>{/if}
+        <header>
+          {#if geriVar && kapatilabilir}<button class="simge-dugme geri" data-geri onclick={geri} aria-label={t("oda.geri")}><Ikon ad="geri" boyut={20} /></button>{/if}
+          <h2>{baslik}</h2>
+          <div class="baslik-sag">
+            {#if ustEylem}{@render ustEylem()}{/if}
+            {#if kapatilabilir}
+              <button class="simge-dugme" onclick={kapat} aria-label={t("eylem.kapat")}><Ikon ad="kapat" boyut={20} /></button>
+            {/if}
+          </div>
+        </header>
+      </div>
+      <div class="icerik">{@render children()}</div>
+      {#if altlik}<footer>{@render altlik()}</footer>{/if}
     </div>
-    <div class="icerik">{@render children()}</div>
-    {#if altlik}<footer>{@render altlik()}</footer>{/if}
   </div>
-</div>
+</UstKat>
 
 <style>
   /* Scrim = the page background at 50% (design section 8; no separate colour token). · Perde = sayfa zemini %50 (tasarım bölüm 8; ayrı renk değişkeni yok). */

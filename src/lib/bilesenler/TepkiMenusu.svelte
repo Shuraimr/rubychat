@@ -8,6 +8,7 @@
   import { menuCik, menuGir, perdeCik, perdeGir } from "../gecis";
   import { t } from "../i18n";
   import TepkiCubugu from "./TepkiCubugu.svelte";
+  import UstKat from "./UstKat.svelte";
 
   let {
     x,
@@ -65,31 +66,33 @@
   }
 </script>
 
-<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-<div class="perde" data-ust-katman onclick={kapat} oncontextmenu={(e) => e.preventDefault()} in:perdeGir|global out:perdeCik|global></div>
-<div
-  class="pencere"
-  role="dialog"
-  aria-modal="true"
-  tabindex="-1"
-  aria-label={t("tepki.hizli")}
-  bind:this={kutu}
-  onkeydown={tus}
-  in:konumlaVeGir|global
-  out:menuCik|global
-  onintrostart={(e) => (katmanId = gezinme.katmanTazele(katmanId, () => onkapat(), e))}
->
-  <TepkiCubugu
-    {benim}
-    sec={(e) => { sec(e); kapat(); }}
-    dahaFazla={() => {
-      // Hand over first: the parent reads this menu's target, which closing clears (closing first threw and the picker never opened).
-      // Önce devret: üst bileşen bu menünün hedefini okur, kapatmak onu siler (önce kapatmak hata fırlatıyor, seçici açılmıyordu).
-      dahaFazla();
-      kapat();
-    }}
-  />
-</div>
+<UstKat>
+  <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+  <div class="perde" onclick={kapat} oncontextmenu={(e) => e.preventDefault()} in:perdeGir|global out:perdeCik|global></div>
+  <div
+    class="pencere"
+    role="dialog"
+    aria-modal="true"
+    tabindex="-1"
+    aria-label={t("tepki.hizli")}
+    bind:this={kutu}
+    onkeydown={tus}
+    in:konumlaVeGir|global
+    out:menuCik|global
+    onintrostart={(e) => (katmanId = gezinme.katmanTazele(katmanId, () => onkapat(), e))}
+  >
+    <TepkiCubugu
+      {benim}
+      sec={(e) => { sec(e); kapat(); }}
+      dahaFazla={() => {
+        // Hand over first: the parent reads this menu's target, which closing clears (closing first threw and the picker never opened).
+        // Önce devret: üst bileşen bu menünün hedefini okur, kapatmak onu siler (önce kapatmak hata fırlatıyor, seçici açılmıyordu).
+        dahaFazla();
+        kapat();
+      }}
+    />
+  </div>
+</UstKat>
 
 <style>
   .perde { position: fixed; inset: 0; z-index: 28; contain: layout style; background: color-mix(in srgb, var(--zemin) 55%, transparent); }

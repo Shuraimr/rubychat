@@ -10,6 +10,7 @@
   import type { Hata, Katilim, YeniOda } from "../api/tipler";
   import { alanlar } from "../durum/alanlar.svelte";
   import { gezinme } from "../durum/gezinme.svelte";
+  import { icerideAc } from "../durum/odayaGir.svelte";
   import { t } from "../i18n";
   import { adresYap } from "../odaAdresi";
   import AdresAlani, { type AdresDurumu } from "./AdresAlani.svelte";
@@ -165,8 +166,8 @@
         gezinme.odaAc(id, !!icinde);
         return;
       }
-      if (!icinde) gezinme.sekmeSec("alanlar");
-      alanlar.ac(id, temizAd);
+      if (icinde) alanlar.ac(id, temizAd);
+      else icerideAc(id, temizAd, true);
       void alanlar.ustYenile();
     } catch (e) {
       if (kapandi) return;

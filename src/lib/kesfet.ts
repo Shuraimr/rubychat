@@ -270,8 +270,6 @@ export const KONULAR: readonly KonuTanimi[] = [
       "piano",
       "synth",
       "sentez",
-      "elektronik",
-      "electronic",
       "hiphop",
       "sarki",
       "song",

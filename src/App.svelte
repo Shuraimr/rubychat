@@ -98,7 +98,7 @@
   const ayarAcik = $derived(gezinme.genis && gezinme.sekme === "ben");
   // The settings cover the room's half, so a full-size call there shrinks to its bar first. · Ayarlar oda yarısını örter; oradaki tam boy arama önce çubuğuna küçülür.
   $effect(() => {
-    if (ayarAcik) untrack(() => arama.ekranAcik && arama.ekranGizle());
+    if (ayarAcik) untrack(() => arama.ekranAcik && arama.ekranKapat());
   });
   /** Explore and the settings keep their column in every wide layout · Keşfet ve ayarlar sütununu her geniş düzende korur */
   const sabitSutun = $derived(kesfetAcik || ayarAcik);
@@ -555,12 +555,11 @@
   .acilmadi { height: 100%; display: grid; place-content: center; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
   .uygulama { height: 100%; display: flex; flex-direction: column; min-height: 0; }
   /* Layers of a wide window, all measured against each other: room 0–15 · room pages (info, members, settings) and the app settings 20–22 ·
-     list drawer 23–24 · strip and its "new" menu 25–26 · requests 27 · context menus 28 · sheets 30. A page that opens a menu or a sheet
-     rises with it, or the strip would lie over the sheet.
+     list drawer 23–24 · strip and its "new" menu 25–26 · requests 27 · context menus 28 · sheets 30. Menus and sheets are drawn outside this
+     window (UstKat.svelte), so no column can keep them under another one.
      Geniş pencerenin katmanları, hepsi birbirine göre: oda 0–15 · oda sayfaları (bilgi, üyeler, ayarlar) ve uygulama ayarları 20–22 ·
-     liste çekmecesi 23–24 · şerit ve "yeni" menüsü 25–26 · istekler 27 · bağlam menüleri 28 · alt sayfalar 30. Menü ya da alt sayfa açan
-     sayfa onunla birlikte yükselir; yoksa şerit alt sayfanın üstünde kalırdı. */
-  .kabuk :global(:is(.ekran, .liste-sutunu.cekmece, .ayar-paneli, [data-kisiler-paneli]):has([data-ust-katman])) { z-index: 30; }
+     liste çekmecesi 23–24 · şerit ve "yeni" menüsü 25–26 · istekler 27 · bağlam menüleri 28 · alt sayfalar 30. Menüler ve alt sayfalar bu
+     pencerenin dışında çizilir (UstKat.svelte); hiçbir sütun onları ötekinin altında tutamaz. */
   .kabuk { --serit-en: max(76px, 4.75rem); position: relative; flex: 1; min-height: 0; display: flex; overflow: hidden; }
   .liste-sutunu { position: relative; width: 360px; flex: none; min-width: 0; min-height: 0; overflow: hidden; border-right: 1px solid var(--kenar-ince); background: var(--zemin); display: flex; flex-direction: column; }
   @media (min-width: 1180px) { .liste-sutunu { width: 380px; } }

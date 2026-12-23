@@ -54,7 +54,7 @@ export interface OdaKlavye {
 
 export type KomutBaglami = "genel" | "liste" | "mesaj";
 export type KlavyeKipi = "normal" | "yazma" | "ara" | "komut";
-export type YardimGrubu = "her" | "gezinme" | "mesajlar" | "sohbetler" | "komut";
+export type YardimGrubu = "her" | "ayar" | "gezinme" | "mesajlar" | "sohbetler" | "komut";
 
 export interface Komut {
   id: string;
@@ -661,6 +661,41 @@ function paneleGec(yon: Yon) {
 /** The page is laid over the room: keys meant for messages rest · Odanın üstünde ayar sayfası var: mesaj tuşları dinlenir */
 const ayarAcik = () => !!document.querySelector(".kabuk .ayar-paneli");
 
+/** Settings (the app's own, or a room's page): the letters rest there and the same steps need Ctrl. A letter pressed by accident must not move
+ *  the focus among switches (user, 2026-12-24).
+ *  Ayarlar (uygulamanınki ya da bir odanın sayfası): harfler orada dinlenir, aynı adımlar Ctrl ister. Yanlışlıkla basılan bir harf odağı
+ *  anahtarların arasında gezdirmemeli (kullanıcı, 2026-12-24). */
+function ayarlarda(): boolean {
+  if (ayarAcik()) return true;
+  if (!odaSayfasi()) return false;
+  const b = bolgeler();
+  return b[simdikiBolge(b)]?.ad === "sayfa";
+}
+
+/** Ctrl keys on a settings page; true when the key is spent · Ayar sayfasındaki Ctrl tuşları; tuş harcandıysa true */
+function ayarTusu(e: KeyboardEvent): boolean {
+  if (e.shiftKey) return false;
+  const tus = e.key.toLowerCase();
+  if (tus in YON_OKU) {
+    e.preventDefault();
+    klavye.bekleyenTemizle();
+    durakOynat(tus as Yon, 1);
+    return true;
+  }
+  if (tus === "f") {
+    e.preventDefault();
+    const panel = durakBolgesi();
+    if (!e.repeat && panel && !alanaGec(panel, true)) bolgeler().some((b) => b.el !== panel && b.ad !== "oda" && alanaGec(b.el, true));
+    return true;
+  }
+  // The chat behind the page must not jump to its end · Sayfanın arkasındaki sohbet sonuna atlamamalı
+  if (tus === "g") {
+    e.preventDefault();
+    return true;
+  }
+  return false;
+}
+
 /** The panel you stand in when it is not the messages or the chat list, which have their own motions; otherwise null.
  *  İçinde durduğun panel; mesajlar ve sohbet listesi kendi hareketlerini kullandığından onlarda null. */
 function durakBolgesi(): HTMLElement | null {
@@ -797,8 +832,11 @@ function durakOynat(yon: Yon, n: number): boolean {
 
 /** Menus and dialogs: the same letters as the arrow keys; what does not listen to arrows is stepped through · Menü ve pencereler: aynı harfler ok tuşu yerine; ok dinlemeyende duraklar gezilir */
 function katmandaTus(e: KeyboardEvent, katman: HTMLElement) {
-  if (e.ctrlKey || DEGISKEN_TUSLAR.has(e.key)) return;
+  if (DEGISKEN_TUSLAR.has(e.key)) return;
   const aktif = document.activeElement;
+  // A card opened from the settings follows their rule: only Ctrl with h j k l · Ayarlardan açılan kart oranın kuralına uyar: yalnızca Ctrl ile h j k l
+  const ayarda = ayarAcik() || !!odaSayfasi();
+  if (e.ctrlKey !== ayarda || (ayarda && !(e.key.toLowerCase() in YON_OKU))) return;
   if (metinAlani(aktif)) return;
   // The same keys as everywhere else: o acts, gg / G go to the ends, / searches · Her yerdeki tuşların aynısı: o yapar, gg / G uçlara gider, / arar
   const onek = klavye.bekleyen;
@@ -818,9 +856,9 @@ function katmandaTus(e: KeyboardEvent, katman: HTMLElement) {
     e.preventDefault();
     return aktif.click();
   }
-  if (e.shiftKey || !(e.key in YON_OKU)) return;
+  if (e.shiftKey || !(e.key.toLowerCase() in YON_OKU)) return;
   e.preventDefault();
-  const yon = e.key as Yon;
+  const yon = e.key.toLowerCase() as Yon;
   const kaynak = aktif instanceof HTMLElement && aktif !== katman && katman.contains(aktif) ? aktif : null;
   const ok = new KeyboardEvent("keydown", { key: YON_OKU[yon], code: YON_OKU[yon], bubbles: true, cancelable: true, repeat: e.repeat });
   (kaynak ?? katman).dispatchEvent(ok);
@@ -1785,6 +1823,7 @@ export const KOMUTLAR: readonly Komut[] = [
 // ---- Grouped shortcut catalogue for "?" help & KlavyeAyarlari · "?" yardımı ve KlavyeAyarlari için gruplu kısayol kataloğu ----
 export const YARDIM_GRUPLARI: readonly { id: YardimGrubu; ad: Anahtar }[] = [
   { id: "her", ad: "klavye.grupHer" },
+  { id: "ayar", ad: "klavye.grupAyar" },
   { id: "gezinme", ad: "klavye.grupGezinme" },
   { id: "mesajlar", ad: "klavye.grupMesajlar" },
   { id: "sohbetler", ad: "klavye.grupSohbetler" },
@@ -1792,11 +1831,11 @@ export const YARDIM_GRUPLARI: readonly { id: YardimGrubu; ad: Anahtar }[] = [
 ];
 
 export const YARDIM_OGELERI: readonly YardimOgesi[] = [
-  // Works on every screen · Her ekranda aynı
-  { id: "v-jk", grup: "her", tuslar: [["j"], ["k"], ["↓"], ["↑"]], etiket: "klavye.vHareket", anahtarlar: "asagi yukari down up next prev ayar settings" },
-  { id: "v-yan", grup: "her", tuslar: [["h"], ["l"]], etiket: "klavye.vYan", anahtarlar: "left right menu settings ayar sol sag" },
+  // Where you read and choose · Okuyup seçtiğin yerler
+  { id: "v-jk", grup: "her", tuslar: [["j"], ["k"], ["↓"], ["↑"]], etiket: "klavye.vHareket", anahtarlar: "asagi yukari down up next prev" },
+  { id: "v-yan", grup: "her", tuslar: [["h"], ["l"]], etiket: "klavye.vYan", anahtarlar: "left right menu sol sag" },
   { id: "v-panel", grup: "her", tuslar: [["H"], ["L"]], etiket: "klavye.vPanel", anahtarlar: "shift panel focus odak" },
-  { id: "v-yap", grup: "her", tuslar: [["Enter"], ["o"]], etiket: "klavye.vYap", anahtarlar: "toggle ayar anahtar switch on off ac kapat sec space open" },
+  { id: "v-yap", grup: "her", tuslar: [["Enter"], ["o"]], etiket: "klavye.vYap", anahtarlar: "sec space open ac" },
   { id: "v-ggg", grup: "her", tuslar: [["g", "g"], ["G"]], etiket: "klavye.vBasaSona", anahtarlar: "bas son top bottom oldest newest gg G home end" },
   { id: "v-yarim", grup: "her", tuslar: [["Ctrl", "D"], ["Ctrl", "U"]], etiket: "klavye.vYarimSayfa", anahtarlar: "half page scroll kaydir space" },
   { id: "v-ara", grup: "her", tuslar: [["/"]], etiket: "klavye.vAra", anahtarlar: "search find bul oda" },
@@ -1804,6 +1843,11 @@ export const YARDIM_OGELERI: readonly YardimOgesi[] = [
   { id: "g-esc", grup: "her", tuslar: [["Esc"]], etiket: "klavye.vEsc", anahtarlar: "escape normal mode exit cancel" },
   { id: "v-sayac", grup: "her", tuslar: [["5", "j"]], etiket: "klavye.vSayac", anahtarlar: "sayi onek count repeat 5j 3k" },
   { id: "g-yardim", grup: "her", tuslar: [["?"], ["Ctrl", "/"]], etiket: "klavye.vYardim", anahtarlar: "help shortcuts" },
+
+  // Settings: the same steps, with Ctrl · Ayarlar: aynı adımlar, Ctrl ile
+  { id: "a-jk", grup: "ayar", tuslar: [["Ctrl", "J"], ["Ctrl", "K"]], etiket: "klavye.aHareket", anahtarlar: "asagi yukari down up next prev ayar settings" },
+  { id: "a-yan", grup: "ayar", tuslar: [["Ctrl", "H"], ["Ctrl", "L"]], etiket: "klavye.aYan", anahtarlar: "left right panel ayar settings sol sag" },
+  { id: "a-yap", grup: "ayar", tuslar: [["Enter"]], etiket: "klavye.aYap", anahtarlar: "toggle ayar anahtar switch on off ac kapat space" },
 
   // Moving in a chat · Sohbette gezinme
   { id: "v-ilkyeni", grup: "gezinme", tuslar: [["u"]], etiket: "klavye.vIlkYeni", anahtarlar: "unread okunmamis yeni" },
@@ -2231,6 +2275,11 @@ function tus(e: KeyboardEvent) {
   const bahisAcik = !!document.getElementById("bahis-listesi");
   const listede = listedeMi();
 
+  // Settings: no letters without Ctrl; the named keys (arrows, Enter, Home…) stay · Ayarlar: Ctrl'süz harf yok; adlı tuşlar (oklar, Enter, Home…) kalır
+  const ayarda = ayarlarda();
+  if (ayarda && !e.ctrlKey && e.key.length === 1 && e.key !== " ") return klavye.bekleyenTemizle();
+  if (ayarda && e.ctrlKey && ayarTusu(e)) return;
+
   // 6. List context (when list side has focus): Ctrl+J/K and Enter. · Liste bağlamı (liste tarafı odaktayken): Ctrl+J/K ve Enter.
   if (listede) {
     const k = komutBul(e, "liste");
@@ -2264,7 +2313,7 @@ function tus(e: KeyboardEvent) {
     // Prevent browser defaults (Print, Reload, Save, etc.) while the feature is on, even without a selection.
     // Özellik açıkken seçim olmasa da tarayıcı varsayılanlarını (Yazdır, Yenile, Kaydet vb.) engelle.
     e.preventDefault();
-    if (!bahisAcik && !e.repeat) mesaj.run(false);
+    if (!bahisAcik && !ayarda && !e.repeat) mesaj.run(false);
   }
 }
 

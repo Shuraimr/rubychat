@@ -9,7 +9,6 @@ export const enKesfet: Record<keyof typeof trKesfet, string> = {
   "kesfet.alanlarBolum": "Spaces",
   "kesfet.konular": "By topic",
   "kesfet.baskaSunucular": "Explore other servers",
-  "kesfet.tumOdalar": "All rooms",
   "kesfet.filtrele": "Filter",
   "kesfet.konu": "Topic",
   "kesfet.digerOdalar": "More rooms",

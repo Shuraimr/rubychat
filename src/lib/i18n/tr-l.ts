@@ -91,7 +91,7 @@ export const trL = {
   "rubychatAlan.kapat": "Kartı gizle",
   "kesfet.sonMesajlar": "Son mesajlar",
   "kesfet.onizlemeKapali": "Bu odanın geçmişi önizlemeye kapalı.",
-  "kesfet.onizle": "{ad} odasını önizle",
+  "kesfet.onizle": "Önizle: {ad}",
 
   // Settings bottom: about rubychat · Ayarlar en alt: rubychat hakkında
   "benHakkinda.bolum": "rubychat hakkında",

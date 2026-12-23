@@ -96,6 +96,16 @@
   let tur = $state<"" | "oda" | "alan">("");
   let suzgecCapa = $state<DOMRect | null>(null);
   let suzgecAcik = $state(false);
+  // With a filter on, the page is only its results: the cards above ignore the filter and pushed them out of sight. It switches when the
+  // menu closes, so nothing moves under the open menu.
+  // Filtre varken sayfa yalnızca sonuçlardır: üstteki kartlar filtreye uymuyor, sonuçları gözden uzağa itiyordu. Geçiş menü kapanınca
+  // olur; açık menünün altında hiçbir şey kaymaz.
+  let suzuluyor = $state(false);
+  function suzgecKapandi() {
+    suzgecAcik = false;
+    suzuluyor = !!suzgecAdi;
+    if (suzuluyor) basaKaydir(false);
+  }
   let odalarListe = $state<BulunanOda[]>([]);
   let sonraki = $state<string | null>(null);
   let ilkYukleniyor = $state(true);
@@ -141,6 +151,13 @@
     if (suzgecAdi || aramaModu) return konuylaSuz(odalarListe, aktifKonu).filter((o) => !tur || o.alan === (tur === "alan"));
     const ustte = new Set([...populerOdalar, ...dizinAlanlar].map((o) => o.odaId));
     return odalarListe.filter((o) => !ustte.has(o.odaId));
+  });
+  /** Which section comes first, for the filter button · Hangi bölüm ilk geliyor; filtre düğmesi için */
+  const ilkBolum = $derived.by(() => {
+    const p = populerOdalar.length > 0;
+    const a = dizinAlanlar.length > 0;
+    if (!p && !a) return "liste";
+    return a && (ilkTur === "alan" || !p) ? "alan" : "populer";
   });
   const digerSunucular = $derived(
     BILINEN_SUNUCULAR.filter(
@@ -270,10 +287,10 @@
     return alanlar.grafik?.find((a) => a.id === odaId)?.altSayisi ?? 0;
   }
 
-  function basaKaydir() {
+  function basaKaydir(yumusak = true) {
     const kap = govdeEl ?? kesfetKokEl?.closest<HTMLElement>(".icerik");
     if (!kap || kap.scrollTop <= 0) return;
-    kap.scrollTo({ top: 0, behavior: hareketVar() ? "smooth" : "instant" });
+    kap.scrollTo({ top: 0, behavior: yumusak && hareketVar() ? "smooth" : "instant" });
   }
 
   function sunucuSeciciAc(hedef?: HTMLElement | null) {
@@ -298,6 +315,7 @@
   function suzgecTemizle() {
     seciliKonu = null;
     tur = "";
+    suzuluyor = false;
   }
 
   function kapatHepsi() {
@@ -414,6 +432,14 @@
   </section>
 {/snippet}
 
+<!-- One filter button, always in the first heading: under all the cards it was two screens down and nobody found it
+     Tek filtre düğmesi, hep ilk başlıkta: bütün kartların altındayken iki ekran aşağıda kalıyor, bulunmuyordu -->
+{#snippet suzgecDugmesi()}
+  <button type="button" class="suzgec-dugme" class:etkin={!!suzgecAdi} aria-haspopup="dialog" aria-expanded={suzgecAcik} onclick={(e) => { suzgecCapa = e.currentTarget.getBoundingClientRect(); suzgecAcik = true; }}>
+    <span>{suzgecAdi || t("kesfet.filtrele")}</span><Ikon ad="asagiOk" boyut={16} />
+  </button>
+{/snippet}
+
 {#snippet populerBolumu()}
   {#if populerOdalar.length > 0}
     <section class="vitrin-bolum" aria-labelledby="kesfet-populer-baslik">
@@ -424,6 +450,7 @@
             {populerTumu ? t("kesfet.dahaAz") : t("kesfet.tumunuGor", { n: populerOdalar.length })}
           </button>
         {/if}
+        {#if ilkBolum === "populer"}{@render suzgecDugmesi()}{/if}
       </div>
       <div class:kart-izgara={gomulu} class:kart-serit={!gomulu} data-kaydirma-yok>
         {#each gorunenPopuler as o (o.odaId)}
@@ -453,6 +480,7 @@
             {alanlarTumu ? t("kesfet.dahaAz") : t("kesfet.tumunuGor", { n: dizinAlanlar.length })}
           </button>
         {/if}
+        {#if ilkBolum === "alan"}{@render suzgecDugmesi()}{/if}
       </div>
       <div class:kart-izgara={gomulu} class:kart-serit={!gomulu} data-kaydirma-yok>
         {#each gorunenAlanlar as o (o.odaId)}
@@ -536,12 +564,10 @@
 <!-- Heading and the single filter button, the same above search results · Başlık ve tek filtre düğmesi; arama sonuçlarının üstünde de aynısı -->
 {#snippet listeBolumu()}
   <section class="vitrin-bolum" aria-labelledby="kesfet-tum-baslik">
-    <div class="bolum-ust listeli">
-      <h3 id="kesfet-tum-baslik">{aramaModu ? t("kesfet.sonuclar") : suzgecAdi ? t("kesfet.tumOdalar") : t("kesfet.digerOdalar")}</h3>
+    <div class="bolum-ust">
+      <h3 id="kesfet-tum-baslik">{t(aramaModu || suzgecAdi ? "kesfet.sonuclar" : "kesfet.digerOdalar")}</h3>
       {#if suzgecAdi}<button type="button" class="kucuk-hedef bolum-eylem temiz" onclick={suzgecTemizle}>{t("kesfet.suzgecKaldir")}</button>{/if}
-      <button type="button" class="suzgec-dugme" class:etkin={!!suzgecAdi} aria-haspopup="dialog" aria-expanded={suzgecAcik} onclick={(e) => { suzgecCapa = e.currentTarget.getBoundingClientRect(); suzgecAcik = true; }}>
-        <span>{suzgecAdi || t("kesfet.filtrele")}</span><Ikon ad="asagiOk" boyut={16} />
-      </button>
+      {#if aramaModu || suzuluyor || ilkBolum === "liste"}{@render suzgecDugmesi()}{/if}
     </div>
     {#if suzulmusOdalar.length === 0 && !sonraki && !devamYukleniyor}<p class="suzgec-bos">{t("kesfet.yok")}</p>{/if}
     {@render odaSatirlari(suzulmusOdalar)}
@@ -580,7 +606,7 @@
     {/if}
   {:else}
     <!-- Showcase mode (empty search) · Vitrin kipi (arama boş) -->
-    {#if rubychatKartGorunur}
+    {#if rubychatKartGorunur && !(suzuluyor && suzgecAdi)}
       {@render rubychatKarti()}
     {/if}
 
@@ -602,6 +628,8 @@
         onEylem={() => sunucuSeciciAc(sunucuDugmeEl)}
       />
       {@render digerSunucularBolumu()}
+    {:else if suzuluyor && suzgecAdi}
+      {@render listeBolumu()}
     {:else}
       {#if ilkTur === "alan"}
         {@render alanlarBolumu()}
@@ -657,7 +685,7 @@
 {/if}
 
 {#if suzgecAcik}
-  <KesfetSuzgec bind:tur bind:konu={seciliKonu} konular={konuCipleri} capa={suzgecCapa} onkapat={() => (suzgecAcik = false)} />
+  <KesfetSuzgec bind:tur bind:konu={seciliKonu} konular={konuCipleri} capa={suzgecCapa} onkapat={suzgecKapandi} />
 {/if}
 
 {#if sunucuSeciciAcik}
@@ -865,8 +893,8 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .bolum-ust.listeli { align-items: center; }
-  .bolum-ust.listeli h3 { flex: 1; }
+  .bolum-ust:has(> .suzgec-dugme) { align-items: center; }
+  .bolum-ust:has(> .suzgec-dugme) h3 { flex: 1; }
   .bolum-eylem.temiz { margin: 0; }
   .suzgec-dugme {
     flex: none; max-width: 65%; min-height: 44px; padding: 0 10px 0 14px; display: inline-flex; align-items: center; gap: 6px; border-radius: .75rem;
@@ -899,7 +927,7 @@
 
   /* Banner of the official rubychat space: the drawing on top, beside the words where there is room · Resmî rubychat alanının tanıtımı: çizim üstte, yer varsa yazının yanında */
   .rc-kart { position: relative; flex: none; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; border-radius: 1rem; background: var(--ton); color: var(--ton-ustu); }
-  .rc-sahne { height: 8.5rem; padding: .75rem 2.5rem 0; }
+  .rc-sahne { height: min(8.5rem, 38vw); padding: .75rem 2.5rem 0; }
   .rc-bilgi { min-width: 0; display: grid; gap: .375rem; padding: 1rem; background: color-mix(in srgb, var(--vurgu) 14%, var(--ton)); }
   .rc-bilgi strong { font-family: var(--baslik-tipi); font-size: 1.25rem; font-weight: 700; line-height: 1.25; text-wrap: balance; }
   .rc-metin { font-size: .9375rem; line-height: 1.45; text-wrap: pretty; }
@@ -988,7 +1016,7 @@
   }
   /* Room for both: words on the left, the drawing on the right · İkisine de yer var: solda yazı, sağda çizim */
   @container (min-width: 32rem) {
-    .rc-kart { grid-template-columns: minmax(0, 1fr) minmax(14rem, 22rem); }
+    .rc-kart { grid-template-columns: minmax(19rem, 1fr) minmax(11rem, 22rem); }
     .rc-sahne { order: 2; height: auto; min-height: 9.5rem; position: relative; padding: 0; }
     .rc-sahne :global(svg) { position: absolute; inset: .625rem 2rem 0 0; width: calc(100% - 2rem); height: calc(100% - .625rem); }
     .rc-bilgi { background: none; align-content: center; padding: 1.25rem 1rem 1.25rem 1.5rem; }
