@@ -84,7 +84,10 @@
     /* Rows outside the screen are not laid out or painted; containment isolates every row in long lists. */
     /* Ekran dışındaki satırlar düzenlenmez, boyanmaz; containment uzun listelerde her satırı yalıtır. */
     content-visibility: auto; contain-intrinsic-size: auto var(--liste-satir-boy, 4.5rem); contain: layout style paint;
-    position: relative; width: 100%; min-height: var(--liste-satir-boy, 4.5rem); padding: var(--liste-satir-py, .5rem) var(--liste-satir-px, 1rem);
+    /* One shape for every state: hover, press, focus and selection all fill the same inset card, so they never disagree. */
+    /* Her durumda tek biçim: üzerine gelme, basma, odak ve seçim aynı içerlek kartı doldurur; birbirini tutmamaları biter. */
+    position: relative; width: calc(100% - 16px); margin: 0 8px; border-radius: 12px;
+    min-height: var(--liste-satir-boy, 4.5rem); padding: var(--liste-satir-py, .5rem) calc(var(--liste-satir-px, 1rem) - 8px);
     display: flex; align-items: center; gap: var(--liste-satir-ara, 1rem); text-align: left;
   }
   /* Avatar size follows the active density token so compact/default/comfortable stay proportional without clipping. */
@@ -96,12 +99,14 @@
     font-size: calc(var(--liste-avatar, 3.25rem) * 0.42) !important;
   }
   @media (hover: hover) { .satir:hover { background: var(--yuzey-1); } }
-  .satir:focus-visible { outline-offset: -2px; border-radius: 12px; }
+  .satir:focus-visible { outline-offset: -2px; }
   .satir:active { background: var(--yuzey-2); }
-  /* Selected: only where the list and the room sit side by side; keeps vertical padding so rows never jump. */
-  /* Seçili: yalnızca liste ile oda yan yana dururken; dikey dolgu korunur, satır hiç zıplamaz. */
-  .satir.secili { background: var(--yuzey-ust); border-radius: 12px; width: calc(100% - 16px); margin: 0 8px; padding: var(--liste-satir-py, .5rem) calc(var(--liste-satir-px, 1rem) - 8px); }
+  /* Selected: only where the list and the room sit side by side. */
+  /* Seçili: yalnızca liste ile oda yan yana dururken. */
+  .satir.secili { background: var(--yuzey-ust); }
   .satir.secili::before { content: ""; position: absolute; left: 0; top: 12px; bottom: 12px; width: 3px; border-radius: 2px; background: var(--vurgu); }
+  /* The focus ring already marks the row; ring and bar together collided at the left edge · Odak halkası satırı zaten gösterir; halka ile çubuk sol kenarda çakışıyordu */
+  .satir.secili:focus-visible::before { display: none; }
   .orta { flex: 1; min-width: 0; display: grid; gap: 2px; }
   .ust, .alt { display: flex; align-items: center; gap: 6px; min-width: 0; }
   .ad { font-weight: 600; font-size: 1rem; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }

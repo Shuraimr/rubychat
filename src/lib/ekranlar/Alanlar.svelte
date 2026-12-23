@@ -147,16 +147,17 @@
   /* Landscape phone: two columns like the chat list · Yatay telefon: sohbet listesi gibi iki sütun */
   @container (min-width: 32rem) {
     :global([data-sekil="yatay"]) .liste-ic { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 4px; max-width: none; padding: 0; }
-    :global([data-sekil="yatay"]) .kesfet-satir { border-bottom: 0; }
   }
   .kesfet-satir {
-    width: 100%; min-height: var(--liste-satir-boy, 4.5rem); padding: var(--liste-satir-py, .5rem) 1rem var(--liste-satir-py, .5rem) var(--liste-satir-px, 1rem);
+    /* The same inset card as a chat row · Sohbet satırıyla aynı içerlek kart */
+    width: calc(100% - 16px); margin: 0 8px; border-radius: 12px;
+    min-height: var(--liste-satir-boy, 4.5rem); padding: var(--liste-satir-py, .5rem) .5rem var(--liste-satir-py, .5rem) calc(var(--liste-satir-px, 1rem) - 8px);
     display: flex; align-items: center; gap: var(--liste-satir-ara, .75rem); text-align: left; color: var(--yazi);
-    border-bottom: 1px solid var(--kenar-ince);
     transition: background-color var(--sure-hizli) var(--egri-cikis);
   }
-  @media (hover: hover) { .kesfet-satir:hover { background: var(--yuzey-2); } }
-  .kesfet-satir:active { background: var(--yuzey-3); }
+  @media (hover: hover) { .kesfet-satir:hover { background: var(--yuzey-1); } }
+  .kesfet-satir:active { background: var(--yuzey-2); }
+  .kesfet-satir:focus-visible { outline-offset: -2px; }
   /* As wide as the avatars below, so that the names line up · Alttaki avatarlar kadar geniş; adlar aynı hizada başlar */
   .kesfet-satir .ay-simge { width: 3rem; height: 3rem; }
   .kesfet-satir > :global(svg) { color: var(--yazi-2); flex: none; }

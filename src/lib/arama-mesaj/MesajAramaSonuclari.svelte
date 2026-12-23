@@ -93,10 +93,13 @@
   ul { list-style: none; margin: 0; padding: 0; }
   .satir {
     content-visibility: auto; contain-intrinsic-size: auto 4rem; contain: layout style;
-    width: 100%; min-height: 64px; padding: 10px 16px; display: flex; align-items: center; gap: 12px; text-align: left;
+    /* The same inset card as a chat row · Sohbet satırıyla aynı içerlek kart */
+    width: calc(100% - 16px); margin: 0 8px; border-radius: 12px;
+    min-height: 64px; padding: 10px 8px; display: flex; align-items: center; gap: 12px; text-align: left;
   }
   @media (hover: hover) { .satir:hover { background: var(--yuzey-1); } }
   .satir:active { background: var(--yuzey-2); }
+  .satir:focus-visible { outline-offset: -2px; }
   .orta { flex: 1; min-width: 0; display: grid; gap: 2px; }
   .ust { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
   .ad { flex: 1; min-width: 0; font-weight: 600; font-size: .9375rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
