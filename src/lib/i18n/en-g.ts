@@ -50,6 +50,8 @@ export const enG = {
   "klavye.vKopyala": "Copy message text to clipboard",
   "klavye.vYardim": "Open shortcut help",
   "klavye.vEsc": "Leave mode, clear selection or close",
+  "klavye.vYan": "Step to the next item: in every panel, menu and settings page",
+  "klavye.vPanel": "Jump to the next panel, the chat header or the composer",
   "klavye.vGun": "Go to next / previous day",
   "klavye.vIlkYeni": "Go to first unread message",
   "klavye.vAlinti": "Go to the replied-to message",

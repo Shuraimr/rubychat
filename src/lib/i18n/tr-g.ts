@@ -50,6 +50,8 @@ export const trG = {
   "klavye.vKopyala": "Mesaj metnini panoya kopyala",
   "klavye.vYardim": "Kısayol yardımını aç",
   "klavye.vEsc": "Kipten çık, seçimi bırak veya kapat",
+  "klavye.vYan": "Yandaki öğeye geç: her panelde, menüde ve ayarlarda",
+  "klavye.vPanel": "Yandaki panele, sohbet başlığına ya da yazma alanına sıçra",
   "klavye.vGun": "Sonraki / önceki güne git",
   "klavye.vIlkYeni": "İlk okunmamış mesaja git",
   "klavye.vAlinti": "Yanıtlanan mesaja git",

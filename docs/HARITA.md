@@ -71,7 +71,7 @@ kendi baş yorumlarından üretildi; yeni dosya eklersen baş yorumunu yaz, kata
 | `BildirimAyarlari.svelte` | 210 | Ben › Bildirimler: the system permission (card + link to Android settings), background mode, and the in-app banner options |  |
 | `Giris.svelte` | 177 | Login screen (design 22/11 and 22/12): the waving raccoon on a soft accent halo, "rubychat'e hoş geldin", username + password with |  |
 | `GizlilikAyarlari.svelte` | 156 | Ben › Gizlilik: individual opt-in/opt-out switches for metadata stripping, file name hiding, private read receipts, |  |
-| `Gorunum.svelte` | 336 | Görünüm (appearance) page: live preview, theme, AMOLED black, accent (rubyyard gems + a custom colour), font, text size, density, |  |
+| `Gorunum.svelte` | 353 | Görünüm (appearance) page: live preview, theme, AMOLED black, accent (rubyyard gems + a custom colour), font, text size, density, |  |
 | `Guncellemeler.svelte` | 166 | Ben › Güncellemeler: installed version, manual check, automatic-check and beta toggles (beta is a read-only status on a prerelease), |  |
 | `Guvenlik.svelte` | 386 | Ben › Güvenlik (design section 12d): device verification, recovery key, key backup, where secrets are kept, and active sessions. |  |
 | `Hakkinda.svelte` | 177 | Ben › Hakkında: the mascot, version, licenses (AGPL app, OFL fonts, matrix-rust-sdk, Element Call, icons) and the source link. |  |
@@ -157,7 +157,7 @@ kendi baş yorumlarından üretildi; yeni dosya eklersen baş yorumunu yaz, kata
 | `OdaOlustur.svelte` | 291 | Creating a group, a space, a room inside a space, or a sub-space: ONE form. Whatever defines the room (who can enter, its address, whether it |  |
 | `OdaOnizlemeSayfasi.svelte` | 454 | Room / space preview: modal sheet (AltSayfa) on phones & Matrix links, or embedded in the desktop room column (`gomulu`) |  |
 | `OdaPaleti.svelte` | 1097 | Ctrl+Space: multi-mode room, message and command palette with an optional side preview panel. |  |
-| `OdaRengi.svelte` | 29 | The room's colours on its own button in the chat header, nowhere else (switch: Ayarlar › Sohbet › "Oda renkleri"). | `renkler` |
+| `OdaRengi.svelte` | 55 | The room's colours on its own button in the chat header, nowhere else (switch: Ayarlar › Sohbet › "Oda renkleri"). | `renkler` |
 | `OdaSeridi.svelte` | 348 | Compact window strip (~76px): Search (OdaPaleti beside the button), "+" New menu (to its right), Chats (toggles the drawer) with the |  |
 | `OkunmamisRozeti.svelte` | 28 | The unread badge of a room, the same everywhere a room is listed: "@" when I was mentioned, the message count (grey when the room is | `oda, sayiYaninda = false,` |
 | `OkuyanAvatarlar.svelte` | 84 | Read-receipt avatars of the people whose latest read receipt is on this message (both group rooms and DMs; never the sender or me). |  |
@@ -201,7 +201,7 @@ kendi baş yorumlarından üretildi; yeni dosya eklersen baş yorumunu yaz, kata
 |---|---|---|---|
 | `alanlar.svelte.ts` | 109 | Navigation inside the "Alanlar" tab: a stack of the spaces the user opened (a space can hold sub-spaces). Every level is a back-button |  |
 | `arama.svelte.ts` | 380 | 1:1 voice call state machine: bos → ariyor/caliyor → baglaniyor → bagli → bitti (→ bos). |  |
-| `ayarlar.svelte.ts` | 210 | Local settings (per device), persisted in localStorage. Storage can be blocked, so every access is wrapped. |  |
+| `ayarlar.svelte.ts` | 219 | Local settings (per device), persisted in localStorage. Storage can be blocked, so every access is wrapped. |  |
 | `baglantiOnay.svelte.ts` | 57 | Links in messages. A tap opens at once, the way the site's rule / the general choice says; the sheet (BaglantiOnay) appears when the choice |  |
 | `baglantiTercihi.svelte.ts` | 53 | How web links open (device only): one general choice + a rule per site ("sekme" = tab inside the app, "tarayici" = the browser app, else a package nam |  |
 | `bildirim.svelte.ts` | 33 | Tiny toast store. A toast has an optional kind (icon) and an optional action button ("Yeniden dene"). |  |
@@ -315,7 +315,7 @@ kendi baş yorumlarından üretildi; yeni dosya eklersen baş yorumunu yaz, kata
 | `kesfet.ts` | 628 | Client-side helpers for the Explore showcase: topic classification (TR + EN, case and Turkish-character insensitive), |  |
 | `kisiRenk.ts` | 16 | Deterministic 1–6 gem colour index for a room or user id (djb2 hash), so the same person or room keeps one stable avatar and sender colour across scre |  |
 | `klavye.ts` | 111 | Keeps the app exactly as tall as the visible area, so the composer stays above the on-screen keyboard. |  |
-| `klavyeKisayol.svelte.ts` | 2076 | Desktop Vim + modeless Ctrl keyboard shortcuts: one command table drives dispatch, hint strip, help sheet and settings. |  |
+| `klavyeKisayol.svelte.ts` | 2248 | Desktop Vim + modeless Ctrl keyboard shortcuts: one command table drives dispatch, hint strip, help sheet and settings. |  |
 | `matrisBaglanti.ts` | 162 | Single parser for Matrix links: https://matrix.to/#/... and MSC2312 matrix: URIs. |  |
 | `medya.ts` | 28 | Builds URLs for the Rust `medya` URI scheme (Matrix avatar thumbnails). |  |
 | `odaAdresi.ts` | 47 | The address of a room is made from its name: "Kedi Sevenler" → "kedi-sevenler". Pure, so `npm test` can run it. |  |

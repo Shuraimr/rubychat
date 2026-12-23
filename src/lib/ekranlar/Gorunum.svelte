@@ -20,7 +20,7 @@
     SOHBET_OLCEK_MAKS,
     SOHBET_OLCEK_MIN,
     type AzAnimasyon,
-    type PanelSaydamlik,
+    type PanelBirlesim, type PanelSaydamlik,
     type Tema,
     type VurguAdi,
     type YaziBoyutu,
@@ -41,6 +41,10 @@
     { id: "kapali", ad: t("gorunum.panelKapali") },
     { id: "hafif", ad: t("gorunum.panelHafif") },
     { id: "belirgin", ad: t("gorunum.panelBelirgin") },
+  ]);
+  const birlesimler = $derived<{ id: PanelBirlesim; ad: string }[]>([
+    { id: "bitisik", ad: t("gorunum.panelBitisik") },
+    { id: "ayrik", ad: t("gorunum.panelAyrik") },
   ]);
   const temalar = $derived<{ id: Tema; ad: string }[]>([
     { id: "sistem", ad: t("gorunum.sistem") },
@@ -188,6 +192,19 @@
           </button>
         </div>
       </section>
+
+      <!-- Only a wide window has panels side by side · Yan yana panel yalnızca geniş pencerede var -->
+      {#if gezinme.genis}
+        <section class="ay-bolum">
+          <h2>{t("gorunum.panelBirlesim")}</h2>
+          <div class="ay-kart">
+            <div class="ay-secici">
+              <Secici secenekler={birlesimler} deger={ayarlar.panelBirlesim} sec={(id) => ayarlar.gorunumYaz("panelBirlesim", id)} etiket={t("gorunum.panelBirlesim")} />
+            </div>
+          </div>
+          <p class="ay-not">{t("gorunum.panelBirlesimAlt")}</p>
+        </section>
+      {/if}
 
       <section class="ay-bolum">
         <h2>{t("gorunum.panelSaydam")}</h2>

@@ -183,6 +183,25 @@ button[data-basili]:has(> .hap > .zemin-hap) > .hap > .zemin-hap { opacity: 1; t
 button[data-basili]:not(.aktif):has(> .hap > .zemin-hap) > .hap > .zemin-hap { background: var(--yuzey-3); }
 button:focus-visible:has(> .hap > .zemin-hap) { outline: none; }
 button:focus-visible:has(> .hap > .zemin-hap) > .hap { outline: 2px solid var(--vurgu); outline-offset: 0; border-radius: 16px; }
+/* Registered so the room button's colours can flow into each other (OdaRengi.svelte) · Oda butonunun renkleri birbirine akabilsin diye tanımlı (OdaRengi.svelte) */
+@property --r1 { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --r2 { syntax: "<color>"; inherits: true; initial-value: transparent; }
+/* Changing chats in a wide window: the name and the messages come in softly instead of snapping. Opacity and a small shift only, once.
+   Geniş pencerede sohbet değişimi: ad ve mesajlar birden değil yumuşakça gelir. Yalnızca saydamlık ve küçük bir kayma, bir kez. */
+.kabuk .oda :is(.kimlik > .avatar, .zaman-sarmal) { animation: oda-gel var(--sure-orta) linear; }
+.kabuk .oda .kimlik > .adlar { animation: oda-ad-gel var(--sure-ekran) var(--egri-cikis); }
+@keyframes oda-gel { from { opacity: .25; } }
+@keyframes oda-ad-gel { from { opacity: 0; transform: translateX(8px); } }
+/* Separate panels (Settings › Appearance › Panels): instead of meeting at a hairline, the panels are rounded cards on a tinted ground.
+   Ayrık paneller (Ayarlar › Görünüm › Paneller): ince çizgide birleşmek yerine paneller, tonlu zeminde köşesi yuvarlak kartlardır. */
+:root[data-panel-birlesim="ayrik"] .kabuk { --panel-ara: 8px; --panel-kose: 16px; gap: var(--panel-ara); padding: var(--panel-ara); background: color-mix(in srgb, var(--vurgu) 16%, var(--zemin)); }
+:root[data-panel-birlesim="ayrik"] .kabuk > :is(.ray, .serit, .liste-sutunu) { border: 0; border-radius: var(--panel-kose); }
+:root[data-panel-birlesim="ayrik"] .kabuk > .liste-sutunu.cekmece { top: var(--panel-ara); bottom: var(--panel-ara); left: calc(var(--serit-en, 76px) + var(--panel-ara) * 2); }
+:root[data-panel-birlesim="ayrik"] .kabuk > .oda-sutunu { border-radius: var(--panel-kose); }
+:root[data-panel-birlesim="ayrik"] .kabuk > .oda-sutunu:has(> .oda-yuva) { background: none; }
+:root[data-panel-birlesim="ayrik"] .kabuk .oda { gap: var(--panel-ara); background: none; }
+:root[data-panel-birlesim="ayrik"] .kabuk .oda > .oda-govde { border-radius: var(--panel-kose); background: var(--sohbet-zemin, var(--zemin)); }
+:root[data-panel-birlesim="ayrik"] .kabuk .oda > [data-kisiler-paneli] { border: 0; border-radius: var(--panel-kose); overflow: hidden; }
 /* Calm tonal skeleton placeholder (no gradient sweep or idle loop); shown only after a 400ms wait. */
 /* Sakin tonlu iskelet yer tutucu (gradyan taraması ya da boşta döngü yok); yalnızca 400ms beklemeden sonra gösterilir. */
 .parilti { background: var(--yuzey-2); }
@@ -333,5 +352,18 @@ button.ay-satir:not(:disabled):active, .ay-satir.dugme:not(:disabled):active { b
    yok. Balonu olmayan (çıkartma) halka alır. */
 .zaman .satir:is([data-imlec], [data-vardi="geldi"]) .balon { --balon-bg: var(--ton); }
 .zaman .satir.kendi:is([data-imlec], [data-vardi="geldi"]) .balon { --balon-bg: color-mix(in srgb, var(--vurgu) 34%, var(--giden-bg, var(--giden-dolgu))); }
+/* Keyboard selection has to be found at a glance: the bubble gets an accent ring and its neighbours step back a little, less with distance,
+   so they never touch each other. Only transforms: the list keeps its measure.
+   Klavye seçimi ilk bakışta bulunmalı: balon vurgu renginde halka alır, komşuları azıcık çekilir; uzaklaştıkça az, birbirlerine değmesinler
+   diye. Yalnızca kaydırma: listenin ölçüsü değişmez. */
+.zaman .satir[data-imlec] .balon { outline: 2px solid var(--vurgu); outline-offset: 0; }
+.zaman .satir[data-imlec] .balon::after { background: var(--vurgu); }
+.zaman .satir > :is(.kolon, .avatar-yer) { translate: 0 var(--cekil, 0px); }
+.zaman .satir:has(+ .satir[data-imlec]) { --cekil: -5px; }
+.zaman .satir:has(+ .satir + .satir[data-imlec]) { --cekil: -3.5px; }
+.zaman .satir:has(+ .satir + .satir + .satir[data-imlec]) { --cekil: -2px; }
+.zaman .satir[data-imlec] + .satir { --cekil: 5px; }
+.zaman .satir[data-imlec] + .satir + .satir { --cekil: 3.5px; }
+.zaman .satir[data-imlec] + .satir + .satir + .satir { --cekil: 2px; }
 .zaman .satir:is([data-imlec], [data-vardi="geldi"]) .cikartma-kap { outline: 2px solid var(--vurgu); outline-offset: 4px; border-radius: 16px; }
 .zaman .satir[data-vardi="gidiyor"] :is(.balon, .balon::after) { transition: background-color var(--sure-ekran) var(--egri-cikis); }
