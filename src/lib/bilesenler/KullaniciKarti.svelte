@@ -329,7 +329,7 @@
     gap: 6px; font-size: .8125rem; font-weight: 600; transition: background-color var(--sure-hizli) var(--egri-cikis);
   }
   .eylem:disabled { color: var(--yazi-2); }
-  @media (hover: hover) { .eylem:not(:disabled):hover { background: var(--yuzey-3); } }
+  @media (hover: hover) { .eylem:not(:disabled):hover { background: var(--uzerine-2); } }
   .bolum { display: grid; gap: 8px; }
   h3 { font-family: var(--yazi-tipi); font-size: .8125rem; font-weight: 600; color: var(--yazi-2); padding: 0 4px; }
   /* A menu about one person, not a settings page: lower rows · Ayar sayfası değil, tek kişiye ait menü: daha alçak satırlar */

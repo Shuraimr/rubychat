@@ -81,13 +81,13 @@
   /* A quiet fade; it used to stretch sideways into place, which drew more attention than the change itself · Sessiz bir belirme; eskiden yana doğru esneyerek açılıyor, değişimin kendisinden çok göze batıyordu */
   .zemin-hap { position: absolute; inset: 0; border-radius: 10px; background: var(--ton); opacity: 0; transition: opacity var(--sure-hizli) linear; }
   .aktif .zemin-hap { opacity: 1; }
-  @media (hover: hover) { .oge:not(.aktif):hover .zemin-hap { opacity: 1; background: color-mix(in srgb, var(--yazi) 8%, transparent); } }
+  @media (hover: hover) { .oge:not(.aktif):hover .zemin-hap { opacity: 1; background: var(--uzerine); } }
   .simge { position: relative; display: inline-flex; }
   .aktif .simge { color: var(--ton-ustu); }
   .yuz { position: relative; display: inline-flex; }
   .nokta { position: absolute; top: 2px; right: 10px; width: 8px; height: 8px; border-radius: 4px; background: var(--vurgu); border: 2px solid var(--yuzey-2); box-sizing: content-box; }
   /* The size of the strip's labels: the longest one ("Notifications") just fits. · Şeridin etiketleriyle aynı boy: en uzunu ("Notifications") tam sığar. */
-  .etiket { font-size: .6875rem; line-height: 1.33; max-width: 100%; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .etiket { font-size: var(--ray-yazi); line-height: 1.33; max-width: 100%; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .aktif { color: var(--yazi); }
   .aktif .etiket { font-weight: 600; }
 </style>

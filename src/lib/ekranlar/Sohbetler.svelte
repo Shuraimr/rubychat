@@ -383,7 +383,7 @@
   .klasor-duzenle { position: relative; flex: none; width: 44px; height: 44px; margin: 4px 4px 4px 0; border-radius: .75rem; display: inline-flex; align-items: center; justify-content: center; color: var(--yazi-2); }
   .klasor-duzenle::before { content: ""; position: absolute; left: -2px; top: 12px; bottom: 12px; width: 1px; background: var(--kenar-ince); }
   .klasor-duzenle:active { background: var(--yuzey-3); }
-  @media (hover: hover) { .klasor-duzenle:hover { color: var(--yazi); background: color-mix(in srgb, var(--yuzey-3) 60%, transparent); } }
+  @media (hover: hover) { .klasor-duzenle:hover { color: var(--yazi); background: var(--uzerine); } }
   .ust-eylemler { flex: none; display: inline-flex; align-items: center; gap: 8px; }
   .klasor-bolgesi { position: relative; }
   .tepsi { margin: 0 12px 8px; overflow: hidden; border-radius: 1rem; background: var(--panel-zemin); box-shadow: var(--kat-2); transition: opacity var(--sure-orta) var(--egri-cikis), transform var(--sure-orta) var(--egri-ac); }

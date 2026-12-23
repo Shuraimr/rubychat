@@ -96,7 +96,7 @@
   }
   .govde:focus-visible { outline-offset: -2px; }
   .govde:disabled { cursor: default; }
-  @media (hover: hover) { .acilabilir .govde:hover { background: var(--yuzey-1); } }
+  @media (hover: hover) { .acilabilir .govde:hover { background: var(--uzerine); } }
   .acilabilir .govde:active { background: var(--yuzey-2); }
   .govde :global(svg) { color: var(--yazi-2); flex: none; }
   .orta { flex: 1; min-width: 0; display: grid; gap: 2px; }

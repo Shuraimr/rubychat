@@ -148,6 +148,35 @@
         <HesapListesi />
       </section>
 
+      <!-- Right under the account, without a heading of its own: it reads as part of the list · Hesabın hemen altında ve başlıksız: listenin parçası gibi okunur -->
+      <section class="ay-bolum ay-tam" aria-label={t("benHakkinda.bolum")}>
+        <div class="ay-kart govde hakkinda-kart">
+          <KartManzarasi />
+          <div class="hakkinda-ust">
+            <div class="hakkinda-maskot">
+              <Maskot poz="selam" boyut={40} />
+            </div>
+            <div class="hakkinda-kimlik">
+              <strong>{surum ? `rubychat ${surum}` : "rubychat"}</strong>
+              <span>{t("benHakkinda.alt")}</span>
+            </div>
+          </div>
+          <p class="hakkinda-metin">{t("benHakkinda.aciklama")}</p>
+          <div class="hakkinda-dugmeler">
+            <button class="buton tonlu" type="button" disabled={alanKatiliyor} onclick={() => void rubychatAlanAc()}>
+              {#if alanKatiliyor}<span class="yuklenme"></span>{/if}
+              {rubychatUye ? t("rubychatAlan.ac") : t("rubychatAlan.katil")}
+            </button>
+            <button class="buton cizgili" type="button" onclick={() => baglantiAc("https://github.com/Shuraimr/rubychat")}>
+              {t("benHakkinda.github")}
+            </button>
+          </div>
+          <button class="buton metin tur-tekrar" type="button" onclick={() => { titret("tik"); kurulum.turAc(); }}>
+            {t("benHakkinda.turuIzle")}
+          </button>
+        </div>
+      </section>
+
       <section class="ay-bolum">
         <h2>{t("ayarlar.bolumHesap")}</h2>
         <div class="ay-kart">
@@ -238,35 +267,6 @@
         </div>
       </section>
 
-      <section class="ay-bolum" aria-label={t("benHakkinda.bolum")}>
-        <h2>{t("benHakkinda.bolum")}</h2>
-        <div class="ay-kart govde hakkinda-kart">
-          <KartManzarasi />
-          <div class="hakkinda-ust">
-            <div class="hakkinda-maskot">
-              <Maskot poz="selam" boyut={40} />
-            </div>
-            <div class="hakkinda-kimlik">
-              <strong>{surum ? `rubychat ${surum}` : "rubychat"}</strong>
-              <span>{t("benHakkinda.alt")}</span>
-            </div>
-          </div>
-          <p class="hakkinda-metin">{t("benHakkinda.aciklama")}</p>
-          <div class="hakkinda-dugmeler">
-            <button class="buton tonlu" type="button" disabled={alanKatiliyor} onclick={() => void rubychatAlanAc()}>
-              {#if alanKatiliyor}<span class="yuklenme"></span>{/if}
-              {rubychatUye ? t("rubychatAlan.ac") : t("rubychatAlan.katil")}
-            </button>
-            <button class="buton cizgili" type="button" onclick={() => baglantiAc("https://github.com/Shuraimr/rubychat")}>
-              {t("benHakkinda.github")}
-            </button>
-          </div>
-          <button class="buton metin tur-tekrar" type="button" onclick={() => { titret("tik"); kurulum.turAc(); }}>
-            {t("benHakkinda.turuIzle")}
-          </button>
-        </div>
-      </section>
-
       <section class="ay-bolum ay-tam">
         <h2>{t("ayarlar.bolumOturum")}</h2>
         <div class="ay-kart">
@@ -307,21 +307,26 @@
   .yan .ben-icerik { gap: 1rem; padding: .25rem .625rem 1rem; }
   .yan .ay-bolum { gap: .25rem; }
   .yan .ay-bolum > h2 { padding: 0 .75rem; font-size: .75rem; color: var(--yazi-2); }
-  .yan :global(.ay-kart:not(.govde) > .ay-satir) { min-height: 2.75rem; padding: .25rem .75rem; gap: .75rem; border-radius: .75rem; background: none; }
+  .yan :global(.ay-kart:not(.govde) > .ay-satir) { min-height: 2.75rem; padding: .25rem .75rem; gap: .75rem; border-radius: .625rem; background: none; }
   .yan :global(.ay-kart:not(.govde) > .ay-satir > .ay-simge) { width: 1.5rem; height: 1.5rem; background: none; }
   .yan :global(.ay-kart:not(.govde) > .ay-satir > .ay-metin strong) { font-size: .9375rem; }
   .yan :global(.ay-kart:not(.govde) > .ay-satir:not(.kimlik) > .ay-metin > span:not(.bekliyor, .vurgu)), .yan :global(.ay-kart > .ay-satir > svg) { display: none; }
   .yan :global(.ay-kart:not(.govde) > .ay-satir > .avatar) { width: 2rem !important; height: 2rem !important; }
   .yan :global(.ay-kart > .ay-satir.kimlik) { min-height: 3.5rem; }
   .yan :global(.ay-kart > .ay-satir.kimlik > .avatar) { width: 2.5rem !important; height: 2.5rem !important; font-size: 1.05rem !important; }
-  @media (hover: hover) { .yan :global(.ay-kart > button.ay-satir:not(:disabled):hover) { background: var(--yuzey-2); } }
+  /* A white card under the pointer was louder than the chosen row; a faint tint that fades in is enough.
+     İmlecin altındaki beyaz kart seçili satırdan daha çok bağırıyordu; belirerek gelen hafif bir ton yeter. */
+  @media (hover: hover) { .yan :global(.ay-kart > button.ay-satir:not(:disabled, [aria-current="page"]):hover) { background: var(--uzerine); } }
   .yan :global(.ay-kart > .ay-satir[aria-current="page"]) { background: var(--ton); color: var(--ton-ustu); }
   .yan :global(.ay-satir[aria-current="page"] :is(.ay-simge, .ay-metin span)) { color: var(--ton-ustu) !important; }
   .yan :global(.ay-satir[aria-current="page"] > .avatar) { background: var(--vurgu); color: var(--vurgu-ustu); }
   .yan .hakkinda-metin { display: none; }
+  .yan .hakkinda-dugmeler > :global(*) { flex-basis: 6rem; }
+  .yan .hakkinda-kart { padding: 1.75rem .75rem .5rem; gap: .625rem; }
 
   /* Own layer for the drawing; the extra top space keeps the snow off the name · Çizim kendi katmanında; üstteki pay karı addan uzak tutar */
-  .ay-kart.hakkinda-kart { position: relative; isolation: isolate; gap: .75rem; padding-top: 2rem; background: none; }
+  .ay-kart.hakkinda-kart { position: relative; isolation: isolate; gap: .75rem; background: none; }
+  .ben:not(.yan) .hakkinda-kart { padding-top: 2rem; }
   .ay-kart.hakkinda-kart { --cizgili-zemin: var(--yuzey-2); }
   .hakkinda-ust { display: flex; align-items: center; gap: .75rem; }
   .hakkinda-maskot {

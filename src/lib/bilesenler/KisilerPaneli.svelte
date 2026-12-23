@@ -489,7 +489,7 @@
     color: var(--yazi-2);
   }
   @media (hover: hover) {
-    .ara-temizle:hover { background: var(--yuzey-3); color: var(--yazi); }
+    .ara-temizle:hover { background: var(--uzerine); color: var(--yazi); }
   }
 
   .govde {
@@ -519,7 +519,7 @@
     text-align: left;
   }
   @media (hover: hover) {
-    .satir:hover { background: var(--yuzey-2); }
+    .satir:hover { background: var(--uzerine); }
   }
   .satir:focus-visible {
     outline: 2px solid var(--vurgu);
@@ -569,7 +569,7 @@
     text-align: center;
   }
   @media (hover: hover) {
-    .daha-fazla:hover { background: var(--yuzey-3); }
+    .daha-fazla:hover { background: var(--uzerine-2); }
   }
   .bos-liste {
     padding: 24px 12px;
@@ -626,7 +626,7 @@
     overflow-wrap: anywhere;
   }
   @media (hover: hover) {
-    .mxid:hover { background: var(--yuzey-2); color: var(--yazi); }
+    .mxid:hover { background: var(--uzerine); color: var(--yazi); }
   }
   @media (pointer: coarse) { .mxid { min-height: 44px; } }
   .dm-varlik { font-size: .8125rem; color: var(--yazi-2); min-height: 18px; }
@@ -644,7 +644,7 @@
     font-weight: 600;
   }
   @media (hover: hover) {
-    .dm-eylem:hover { background: var(--yuzey-3); }
+    .dm-eylem:hover { background: var(--uzerine-2); }
   }
   .bolum { display: grid; gap: 8px; }
   .bolum h4 {
@@ -683,7 +683,7 @@
     font-weight: 500;
   }
   @media (hover: hover) {
-    .ortak-satir:hover { background: var(--yuzey-2); }
+    .ortak-satir:hover { background: var(--uzerine); }
   }
   .ortak-ad { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .dm-alt { border-top: 1px solid var(--kenar-ince); padding-top: 12px; gap: 4px; }
@@ -700,7 +700,7 @@
     text-align: left;
   }
   @media (hover: hover) {
-    .alt-satir:hover { background: var(--yuzey-2); }
+    .alt-satir:hover { background: var(--uzerine); }
   }
 
   .panel-ipucu {

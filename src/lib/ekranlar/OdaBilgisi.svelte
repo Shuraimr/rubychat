@@ -500,13 +500,13 @@
   .avatar-dugme { position: absolute; right: -6px; bottom: -6px; width: 44px; height: 44px; padding: 0; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; }
   .avatar-dugme:disabled { opacity: .6; }
   .avatar-daire { width: 36px; height: 36px; border-radius: 50%; background: var(--yuzey-2); color: var(--yazi); box-shadow: 0 0 0 3px var(--zemin); display: inline-flex; align-items: center; justify-content: center; transition: background-color var(--sure-hizli) var(--egri-cikis); }
-  @media (hover: hover) { .avatar-dugme:hover .avatar-daire { background: var(--yuzey-3); } }
+  @media (hover: hover) { .avatar-dugme:hover .avatar-daire { background: var(--uzerine-2); } }
   .avatar-dugme:active .avatar-daire { background: var(--yuzey-3); }
   .gizli-dosya { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; overflow: hidden; }
   /* The room's name only: the section titles below keep the settings size. · Yalnızca odanın adı: aşağıdaki bölüm başlıkları ayar boyunda kalır. */
   .kimlik h2 { font-size: 1.5rem; line-height: 1.25; margin: 0; max-width: 100%; overflow-wrap: anywhere; }
   .ad-dugme { min-height: 44px; max-width: 100%; padding: 4px 10px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; color: var(--yazi); transition: background-color var(--sure-hizli) var(--egri-cikis); }
-  @media (hover: hover) { .ad-dugme:hover { background: var(--yuzey-2); } }
+  @media (hover: hover) { .ad-dugme:hover { background: var(--uzerine); } }
   .ad-dugme:active { background: var(--yuzey-3); }
   .ad-dugme:disabled { opacity: .55; }
   .ad-kalem { flex: none; display: inline-flex; color: var(--yazi-2); }
@@ -525,7 +525,7 @@
   }
   .eylem > :global(svg) { color: var(--yazi-2); }
   .eylem > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  @media (hover: hover) { .eylem:hover { background: var(--yuzey-3); } }
+  @media (hover: hover) { .eylem:hover { background: var(--uzerine-2); } }
   .eylem:active { background: var(--yuzey-3); }
   /* Landscape phone: who it is on the left, what can be set on the right; stacked, the picture and the name alone filled the screen.
      Yatay telefon: solda kim olduğu, sağda ayarlanabilenler; alt alta iken yalnızca resim ve ad ekranı dolduruyordu. */

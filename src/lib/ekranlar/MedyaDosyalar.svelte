@@ -711,7 +711,7 @@
   }
   @media (hover: hover) {
     .satir:hover {
-      background: var(--yuzey-2);
+      background: var(--uzerine);
     }
   }
   .satir:active {

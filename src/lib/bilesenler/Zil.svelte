@@ -126,7 +126,7 @@
   }
   @media (hover: hover) {
     .zil:not(.acik):hover {
-      background: var(--yuzey-3);
+      background: var(--uzerine-2);
       color: var(--yazi);
     }
   }
@@ -148,7 +148,7 @@
     min-width: 18px;
     height: 18px;
     padding: 0 5px;
-    font-size: .6875rem;
+    font-size: var(--ray-yazi);
     box-shadow: 0 0 0 2px var(--zemin);
     pointer-events: none;
   }
@@ -191,7 +191,7 @@
   @media (hover: hover) {
     .ray-oge:not(.aktif):hover .zemin-hap {
       opacity: 1;
-      background: color-mix(in srgb, var(--yazi) 8%, transparent);
+      background: var(--uzerine);
     }
   }
   .ray-oge .simge {
@@ -201,7 +201,7 @@
     color: var(--ton-ustu);
   }
   .etiket {
-    font-size: .6875rem;
+    font-size: var(--ray-yazi);
     line-height: 1.33;
     max-width: 100%;
     text-align: center;

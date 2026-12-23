@@ -531,7 +531,7 @@
   /* Drawer close button sits on the right side of the drawer header; leave space so header actions never collide. */
   /* Çekmece kapatma düğmesi çekmece başlığının sağında durur; başlık eylemleriyle çakışmaması için yer bırakılır. */
   .cekmece-kapat { position: absolute; z-index: 4; top: calc(env(safe-area-inset-top) + .75rem); right: .75rem; width: 44px; height: 44px; border-radius: .75rem; display: inline-flex; align-items: center; justify-content: center; background: var(--yuzey-2); color: var(--yazi-2); }
-  @media (hover: hover) { .cekmece-kapat:hover { background: var(--yuzey-3); color: var(--yazi); } }
+  @media (hover: hover) { .cekmece-kapat:hover { background: var(--uzerine-2); color: var(--yazi); } }
   .cekmece-kapat:active { background: var(--yuzey-3); }
   .liste-sutunu.cekmece :global(header.ust), .liste-sutunu.cekmece :global(header.baslik) { padding-right: calc(.75rem + 44px + 8px); }
   :global([data-yogunluk="kompakt"]) .liste-sutunu.sohbet-cekmece > .cekmece-kapat { top: calc(env(safe-area-inset-top) + .5rem); }

@@ -245,7 +245,7 @@
     transition: opacity var(--sure-hizli) var(--egri-cikis);
   }
   .ara-dugme.aktif { background: var(--ton); color: var(--ton-ustu); }
-  @media (hover: hover) { .ara-dugme:not(.aktif):hover { background: var(--yuzey-3); color: var(--yazi); } }
+  @media (hover: hover) { .ara-dugme:not(.aktif):hover { background: var(--uzerine-2); color: var(--yazi); } }
   .ara-dugme:active { background: var(--yuzey-3); }
 
   .yeni-dugme {
@@ -293,11 +293,11 @@
     transition: opacity var(--sure-hizli) linear;
   }
   .aktif .zemin-hap { opacity: 1; }
-  @media (hover: hover) { .oge:not(.aktif):hover .zemin-hap { opacity: 1; background: color-mix(in srgb, var(--yazi) 8%, transparent); } }
+  @media (hover: hover) { .oge:not(.aktif):hover .zemin-hap { opacity: 1; background: var(--uzerine); } }
   .simge, .yuz { position: relative; display: inline-flex; }
   .aktif .simge { color: var(--ton-ustu); }
   .etiket {
-    font-size: .6875rem;
+    font-size: var(--ray-yazi);
     line-height: 1.2;
     max-width: 100%;
     text-align: center;

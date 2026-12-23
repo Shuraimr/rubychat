@@ -380,7 +380,7 @@
   }
   @media (hover: hover) {
     .tumunu-oku:hover {
-      background: var(--yuzey-3);
+      background: var(--uzerine);
     }
   }
   .tumunu-oku:active {
@@ -425,7 +425,7 @@
   }
   @media (hover: hover) {
     .satir:hover {
-      background: var(--yuzey-3);
+      background: var(--uzerine);
     }
   }
   .satir:active {
@@ -494,7 +494,7 @@
   .satir-metin.butun { display: block; overflow: visible; white-space: pre-wrap; overflow-wrap: anywhere; }
   .devam { min-height: 32px; margin: -6px 0 4px 56px; padding: 0 8px; border-radius: 10px; font-size: .8125rem; font-weight: 600; color: var(--vurgu); }
   @media (pointer: coarse) { .devam { min-height: 44px; } }
-  @media (hover: hover) { .devam:hover { background: var(--yuzey-3); } }
+  @media (hover: hover) { .devam:hover { background: var(--uzerine); } }
 
   .sag {
     flex: none;
@@ -537,7 +537,7 @@
   }
   @media (hover: hover) {
     .kucuk-dugme:not(.vurgu):hover {
-      background: var(--yuzey-3);
+      background: var(--uzerine);
       color: var(--yazi);
     }
   }

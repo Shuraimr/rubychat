@@ -45,6 +45,13 @@
 
   --yazi-tipi: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --baslik-tipi: "Baslik Duz", "Space Grotesk", "Inter", system-ui, sans-serif;
+  /* Pointer over something: what lies beneath, a touch stronger. One tint everywhere, so it suits any ground; -1..3 sit on that opaque surface.
+     Üzerine gelince: altındaki rengin biraz koyusu. Her yerde aynı ton olduğu için her zemine uyar; -1..3 o dolu yüzeyin üstündedir. */
+  --uzerine: color-mix(in srgb, var(--yazi) 6%, transparent);
+  --uzerine-1: color-mix(in srgb, var(--yazi) 6%, var(--yuzey-1));
+  --uzerine-2: color-mix(in srgb, var(--yazi) 6%, var(--yuzey-2));
+  --uzerine-3: color-mix(in srgb, var(--yazi) 6%, var(--yuzey-3));
+  --ray-yazi: .6875rem;  /* labels under rail icons; a wide typeface needs a smaller one · ray simgelerinin altındaki yazı; geniş yazı tipi daha küçüğünü ister */
   --mono-tipi: "Maple Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   /* Root text scale (Görünüm › Yazı boyutu) · Kök yazı ölçeği (Görünüm › Yazı boyutu) */
   --yazi-olcegi: 1;
@@ -173,6 +180,7 @@
 /* Every Maple letter is as wide as an "m", which stretches menus; a little less spacing brings words together. Code keeps its columns.
    Maple'ın her harfi "m" kadar geniştir, menüleri uzatır; biraz dar aralık sözcükleri toparlar. Kod kendi sütunlarını korur. */
 :root[data-font="maple"] body { letter-spacing: -.03em; }
+:root[data-font="maple"] { --ray-yazi: .625rem; }
 :root[data-font="maple"] :is(code, kbd, pre, .mono) { letter-spacing: normal; }
 
 /* ---- Text size ---- */

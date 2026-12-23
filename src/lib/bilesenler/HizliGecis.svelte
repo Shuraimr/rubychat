@@ -115,5 +115,5 @@
   .burada .yuz-ad { color: var(--vurgu); }
   .secili, .satir:active, .yuz:active { background: var(--ton); color: var(--ton-ustu); }
   .secili :global(svg), .secili .metin span, .secili .yuz-ad { color: var(--ton-ustu); }
-  @media (hover: hover) { :is(.satir, .yuz):not(.secili):hover { background: var(--yuzey-3); } }
+  @media (hover: hover) { :is(.satir, .yuz):not(.secili):hover { background: var(--uzerine); } }
 </style>

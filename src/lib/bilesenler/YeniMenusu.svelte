@@ -490,7 +490,7 @@
   @media (hover: hover) {
     .yeni-menu :global(.acilir-satir:hover),
     .yeni-menu .form-ust :global(.simge-dugme:hover) {
-      background: var(--yuzey-2);
+      background: var(--uzerine);
     }
   }
   .yeni-menu .form-ust :global(.simge-dugme:active) {

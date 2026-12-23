@@ -440,7 +440,7 @@
   }
   .baslik-eylem.tonlu { background: var(--ton); color: var(--ton-ustu); }
   @media (hover: hover) {
-    .baslik-eylem:not(.tonlu):hover { background: var(--yuzey-3); }
+    .baslik-eylem:not(.tonlu):hover { background: var(--uzerine-2); }
   }
   .baslik-eylem .etiket { display: none; }
   @container (min-width: 560px) {

@@ -273,7 +273,7 @@
   }
   @media (hover: hover) {
     .satir:hover:not(:disabled) {
-      background: var(--yuzey-2);
+      background: var(--uzerine);
     }
   }
   .satir:active:not(:disabled) {

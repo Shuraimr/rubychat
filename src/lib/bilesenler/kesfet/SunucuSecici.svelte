@@ -183,7 +183,7 @@
   }
   @media (hover: hover) {
     .satir:hover {
-      background: var(--yuzey-3);
+      background: var(--uzerine-2);
     }
   }
   .satir:active {

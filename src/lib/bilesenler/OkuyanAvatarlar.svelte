@@ -63,7 +63,7 @@
     transition: background-color var(--sure-hizli) var(--egri-cikis);
   }
   @media (hover: hover) {
-    .okuyanlar:hover .hap { background: var(--yuzey-2); }
+    .okuyanlar:hover .hap { background: var(--uzerine); }
   }
   .okuyanlar:active .hap { background: var(--yuzey-3); }
   .yigin { display: inline-flex; align-items: center; }

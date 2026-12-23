@@ -185,7 +185,7 @@
     transition: background-color var(--sure-hizli) var(--egri-cikis);
   }
   @media (hover: hover) {
-    .kart:hover { background: var(--yuzey-3); }
+    .kart:hover { background: var(--uzerine-2); }
   }
   .kart:active { background: var(--yuzey-3); }
   .ust {

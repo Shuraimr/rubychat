@@ -79,7 +79,7 @@
     transition: background-color var(--sure-hizli) var(--egri-cikis);
   }
   @media (hover: hover) {
-    .cubuk:hover { background: var(--yuzey-2); }
+    .cubuk:hover { background: var(--uzerine); }
   }
   .cubuk:active { background: var(--yuzey-3); }
   .igne { flex: none; display: inline-flex; color: var(--vurgu); }

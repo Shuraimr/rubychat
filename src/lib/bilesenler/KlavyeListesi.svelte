@@ -121,17 +121,14 @@
             <dl>
               {#each b.ogeler as o (o.id)}
                 <div class="satir" class:pasif={!tercihler.d.ctrlKisayol && !o.herZaman}>
+                  <!-- What it does first, the keys at the end; keys pressed together or in a row share one cap.
+                       Önce ne yaptığı, sonda tuşları; birlikte ya da art arda basılanlar tek tuş kutusunda durur. -->
                   <dt>
-                    {#each o.tuslar as dizi, di (di)}
-                      {#if di > 0}<span class="ayir" aria-hidden="true">/</span>{/if}
-                      <span class="dizi">
-                        {#each dizi as parca, pi (pi)}<kbd>{parca}</kbd>{/each}
-                      </span>
-                    {/each}
-                  </dt>
-                  <dd>
                     <span class="aciklama">{t(o.etiket)}</span>
                     {#if o.herZaman}<span class="her-rozet">{t("klavye.herZamanRozet")}</span>{/if}
+                  </dt>
+                  <dd>
+                    {#each o.tuslar as dizi, di (di)}<kbd>{dizi.join(/^(Ctrl|Alt|Shift|Super)$/.test(dizi[0]) ? " + " : " ")}</kbd>{/each}
                   </dd>
                 </div>
               {/each}
@@ -241,92 +238,21 @@
     color: var(--bekliyor);
   }
 
-  .liste {
-    display: grid;
-    gap: .875rem;
-  }
-  section {
-    display: grid;
-    gap: .25rem;
-  }
-  h3 {
-    font-size: .8125rem;
-    font-weight: 600;
-    color: var(--vurgu);
-    padding-bottom: .125rem;
-  }
-  dl {
-    margin: 0;
-    display: grid;
-  }
-  .satir {
-    display: flex;
-    align-items: center;
-    gap: .75rem;
-    min-height: 2.25rem;
-    padding: .25rem 0;
-    border-bottom: 1px solid var(--kenar-ince);
-  }
-  .satir:last-child {
-    border-bottom: 0;
-  }
-  .satir.pasif {
-    opacity: .56;
-  }
-  dt {
-    flex: none;
-    width: 10.5rem;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 4px;
-  }
-  .dizi {
-    display: inline-flex;
-    align-items: center;
-    gap: 3px;
-  }
-  .ayir {
-    font-size: .75rem;
-    color: var(--yazi-2);
-    padding: 0 1px;
-  }
-  dd {
-    margin: 0;
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: .375rem;
-    font-size: .875rem;
-    color: var(--yazi-2);
-  }
-  .aciklama {
-    min-width: 0;
-  }
-  .her-rozet {
-    flex: none;
-    padding: .125rem .4375rem;
-    border-radius: .5rem;
-    background: var(--ton);
-    color: var(--ton-ustu);
-    font-size: .6875rem;
-    font-weight: 600;
-    line-height: 1.3;
-  }
+  .liste { display: grid; gap: 1.5rem; }
+  section { display: grid; gap: .25rem; }
+  h3 { font-size: .9375rem; font-weight: 600; color: var(--yazi); }
+  dl { margin: 0; display: grid; }
+  .satir { display: flex; align-items: center; justify-content: space-between; gap: .375rem 1.5rem; min-height: 2.75rem; padding: .375rem 0; border-top: 1px solid var(--kenar-ince); }
+  dt { flex: 1 1 0; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .5rem; font-size: .9375rem; line-height: 1.35; color: var(--yazi); }
+  .aciklama { min-width: 0; }
+  dd { margin: 0; flex: 0 1 auto; max-width: 52%; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .25rem .375rem; }
+  /* Off: only the keys step back, the text stays readable · Kapalıyken yalnızca tuşlar geri çekilir, yazı okunur kalır */
+  .pasif dt { color: var(--yazi-2); }
+  .pasif kbd { opacity: .6; }
+  .her-rozet { flex: none; padding: .125rem .4375rem; border-radius: .375rem; background: color-mix(in srgb, var(--vurgu) 11%, transparent); color: var(--vurgu); font-size: .75rem; font-weight: 600; line-height: 1.3; }
   kbd {
-    min-width: 1.45rem;
-    padding: .125rem .375rem;
-    border-radius: 6px;
-    background: var(--yuzey-3);
-    border: 1px solid var(--kenar-ince);
-    color: var(--yazi);
-    font-family: var(--mono-tipi);
-    font-size: .75rem;
-    font-weight: 600;
-    text-align: center;
-    line-height: 1.25;
+    min-width: 1.75rem; padding: .1875rem .5rem; border: 1px solid var(--kenar); border-bottom-width: 2px; border-radius: .375rem;
+    background: var(--yuzey-1); color: var(--yazi); font-family: var(--yazi-tipi); font-size: .8125rem; font-weight: 500; line-height: 1.25; text-align: center; white-space: nowrap;
   }
   .bos {
     padding: 1.25rem .5rem;

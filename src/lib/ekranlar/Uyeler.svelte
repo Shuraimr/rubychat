@@ -210,7 +210,7 @@
     border-radius: .75rem; background: var(--yuzey-2); font-size: .875rem; font-weight: 500; white-space: nowrap;
     transition: background-color var(--sure-hizli) var(--egri-cikis);
   }
-  @media (hover: hover) { .hap:not(.aktif):hover { background: var(--yuzey-3); } }
+  @media (hover: hover) { .hap:not(.aktif):hover { background: var(--uzerine-2); } }
   .hap.aktif { background: color-mix(in srgb, var(--vurgu) 18%, var(--zemin)); color: var(--vurgu); font-weight: 600; }
   .sayi { color: var(--yazi-2); font-weight: 400; }
   .hap.aktif .sayi { color: inherit; }

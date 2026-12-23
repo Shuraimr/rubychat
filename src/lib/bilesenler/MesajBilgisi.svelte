@@ -416,7 +416,7 @@
     transition: background-color var(--sure-hizli) var(--egri-cikis);
   }
   @media (hover: hover) {
-    .gonderen-satir:hover, .yanit-kutu:hover, .okuyan-satir:hover { background: var(--yuzey-3); }
+    .gonderen-satir:hover, .yanit-kutu:hover, .okuyan-satir:hover { background: var(--uzerine-2); }
   }
   .gonderen-satir:active, .yanit-kutu:active, .okuyan-satir:active { background: var(--yuzey-3); }
   .gonderen-metin { flex: 1; min-width: 0; display: grid; gap: 2px; }

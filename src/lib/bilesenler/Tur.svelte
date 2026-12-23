@@ -235,7 +235,7 @@
   }
   @media (hover: hover) {
     .gec:hover {
-      background: var(--yuzey-2);
+      background: var(--uzerine);
       color: var(--yazi);
     }
   }

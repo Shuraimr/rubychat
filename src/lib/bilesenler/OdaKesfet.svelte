@@ -768,7 +768,7 @@
   }
   @media (hover: hover) {
     .sunucu-dugme:hover {
-      background: var(--yuzey-3);
+      background: var(--uzerine-2);
     }
   }
   .sunucu-dugme:active {
@@ -945,7 +945,7 @@
   }
   @media (hover: hover) {
     .bolum-eylem:hover {
-      background: var(--yuzey-2);
+      background: var(--uzerine);
     }
   }
   .bolum-eylem:active {
@@ -1161,7 +1161,7 @@
   }
   @media (hover: hover) {
     .sunucu-kart:hover {
-      background: var(--yuzey-3);
+      background: var(--uzerine-2);
       border-color: var(--kenar);
     }
   }
@@ -1215,7 +1215,7 @@
   }
   @media (hover: hover) {
     .konu-cip:hover {
-      background: var(--yuzey-3);
+      background: var(--uzerine-2);
     }
   }
   .konu-cip:active {
@@ -1261,7 +1261,7 @@
   }
   @media (hover: hover) {
     .satir:hover {
-      background: var(--yuzey-2);
+      background: var(--uzerine);
     }
   }
   .satir:focus-visible {
@@ -1292,7 +1292,7 @@
   }
   @media (hover: hover) {
     .oda-gomulu:hover {
-      background: var(--yuzey-1);
+      background: var(--uzerine);
     }
   }
   .oda-gomulu:active {
@@ -1361,7 +1361,7 @@
   }
   @media (hover: hover) {
     .oda-bilgi:hover {
-      background: var(--yuzey-2);
+      background: var(--uzerine);
     }
   }
   .oda-bilgi:active {

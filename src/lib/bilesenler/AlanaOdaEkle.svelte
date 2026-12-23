@@ -239,7 +239,7 @@
     width: 100%; min-height: 56px; padding: 8px; border-radius: 14px; display: flex; align-items: center; gap: 12px; text-align: left;
     transition: background-color var(--sure-hizli) var(--egri-cikis);
   }
-  @media (hover: hover) { .satir:not(:disabled):hover { background: var(--yuzey-2); } }
+  @media (hover: hover) { .satir:not(:disabled):hover { background: var(--uzerine); } }
   .satir:not(:disabled):active { background: var(--yuzey-2); }
   .satir.soluk { opacity: .45; }
   .yazilar { flex: 1; min-width: 0; display: grid; gap: 2px; }

@@ -80,7 +80,7 @@
     transition: background-color var(--sure-hizli) var(--egri-cikis);
   }
   @media (hover: hover) {
-    .kisi:hover { background: var(--yuzey-2); }
+    .kisi:hover { background: var(--uzerine); }
   }
   .kisi:active { background: var(--yuzey-3); }
   .ad { flex: 1; min-width: 0; font-size: .9375rem; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

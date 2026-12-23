@@ -102,7 +102,7 @@
   }
   @media (hover: hover) {
     .govde:hover {
-      background: color-mix(in srgb, var(--yazi) 4%, transparent);
+      background: var(--uzerine);
     }
   }
   .govde:active {

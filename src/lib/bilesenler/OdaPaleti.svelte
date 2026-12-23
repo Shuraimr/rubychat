@@ -977,7 +977,7 @@
     height: 2rem; padding: 0 .625rem; border-radius: .75rem;
     font-size: .8125rem; font-weight: 500; color: var(--yazi-2); white-space: nowrap;
   }
-  .kip:hover { color: var(--yazi); background: var(--yuzey-3); }
+  .kip:hover { color: var(--yazi); background: var(--uzerine); }
   .kip.aktif { background: var(--ton); color: var(--ton-ustu); font-weight: 600; }
   .kip-sayi {
     font-size: .6875rem; font-weight: 700; line-height: 1;

@@ -116,7 +116,7 @@
     flex: 1; min-width: 0; min-height: 4.25rem; padding: .5rem 1rem; display: flex; align-items: center; gap: .875rem; text-align: left;
     transition: background-color var(--sure-hizli) var(--egri-cikis);
   }
-  @media (hover: hover) { .satir:hover { background: var(--yuzey-3); } }
+  @media (hover: hover) { .satir:hover { background: var(--uzerine); } }
   .satir:active { background: var(--yuzey-3); }
   .orta { flex: 1; min-width: 0; display: grid; gap: 2px; }
   strong { font-size: 1rem; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -999,7 +999,7 @@
   .kimlik, .kapsul-kimlik, .kapsul-kimlik-ic { position: relative; isolation: isolate; overflow: hidden; }
   .kimlik { flex: 1; min-width: 0; min-height: 44px; padding: 4px 10px 4px 6px; display: flex; align-items: center; gap: .625rem; text-align: left; border-radius: 14px; transition: background-color var(--sure-hizli) var(--egri-cikis); }
   @media (hover: hover) {
-    .kimlik:hover { background: color-mix(in srgb, var(--yazi) 7%, transparent); }
+    .kimlik:hover { background: var(--uzerine); }
   }
   .kimlik:active { background: color-mix(in srgb, var(--yazi) 12%, transparent); }
   .adlar { flex: 1; min-width: 0; display: grid; }
@@ -1030,7 +1030,7 @@
     transition: background-color var(--sure-hizli) var(--egri-cikis), color var(--sure-hizli) var(--egri-cikis);
   }
   @media (hover: hover) {
-    .kisiler-dugme:not(.tonlu):hover { background: color-mix(in srgb, var(--yazi) 7%, transparent); }
+    .kisiler-dugme:not(.tonlu):hover { background: var(--uzerine); }
   }
   .kisiler-dugme:not(.tonlu):active { background: color-mix(in srgb, var(--yazi) 12%, transparent); }
   .kisiler-dugme.tonlu { background: var(--ton); color: var(--ton-ustu); --yuz-kenar: var(--ton); }
