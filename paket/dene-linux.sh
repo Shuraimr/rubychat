@@ -16,13 +16,16 @@ kotu() { echo "✗ $*"; hata=1; }
 iyi() { echo "✓ $*"; }
 
 # ---- A minimal desktop, then the package · Küçük bir masaüstü, sonra paket ----
-kur() {
+kur_bir() {
   if command -v apt-get >/dev/null; then
     export DEBIAN_FRONTEND=noninteractive
     apt-get update -q >/dev/null && apt-get install -yq --no-install-recommends "$@"
   elif command -v dnf >/dev/null; then dnf install -yq --setopt=install_weak_deps=False "$@"
   else zypper --non-interactive install --no-recommends --allow-unsigned-rpm "$@"; fi
 }
+# A mirror that drops one file must not stop a release; a package that really cannot be installed fails all three times.
+# Tek dosyayı veremeyen bir ayna sürümü durdurmasın; gerçekten kurulamayan paket üç denemede de kurulamaz.
+kur() { local i; for i in 1 2 3; do kur_bir "$@" && return 0; echo "-- $i. deneme olmadı"; [ $i = 3 ] || sleep 20; done; return 1; }
 if command -v apt-get >/dev/null; then araclar="xvfb dbus dbus-x11 imagemagick weston x11-apps fonts-dejavu-core libgl1 libegl1 libgl1-mesa-dri procps"
 elif command -v dnf >/dev/null; then araclar="xorg-x11-server-Xvfb dbus-daemon ImageMagick weston dejavu-sans-fonts mesa-libGL mesa-libEGL mesa-dri-drivers procps-ng"
 else araclar="xorg-x11-server-Xvfb dbus-1 dbus-1-daemon ImageMagick weston dejavu-fonts Mesa-libGL1 Mesa-libEGL1 Mesa-dri procps"; fi
