@@ -78,4 +78,9 @@ export const enG = {
   "hakkinda.neYazi": "Fonts",
   "hakkinda.neSimge": "Icons",
   "hakkinda.neEmoji": "Emoji names and order",
+  "bildirimMerkezi.tamEkran": "Full screen",
+  "bildirimMerkezi.kucult": "Make smaller",
+  "bildirimMerkezi.tamMetin": "Show whole messages",
+  "bildirimMerkezi.devami": "Show more",
+  "bildirimMerkezi.kisalt": "Show less",
 };

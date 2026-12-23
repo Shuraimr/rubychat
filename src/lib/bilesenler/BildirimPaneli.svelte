@@ -7,6 +7,7 @@
    - Geniş ekran (gezinme.genis): capaKonumla ile zil düğmesinin yanına hizalanan 380px açılır panel; dışarı tıklama, Esc ve odak tuzağı ile.
 -->
 <script lang="ts">
+  import { untrack } from "svelte";
   import { capaKonumla, sonCapaAyrinti, type AcilirKonum } from "../capa";
   import { bildirimMerkezi, type BildirimOgesi } from "../durum/bildirimMerkezi.svelte";
   import { gezinme } from "../durum/gezinme.svelte";
@@ -14,6 +15,7 @@
   import { istekler } from "../durum/istekler.svelte";
   import { kurulumRaporuAc } from "../durum/kurulum.svelte";
   import { odalar } from "../durum/odalar.svelte";
+  import { tercihler } from "../durum/tercihler.svelte";
   import { artanSinir } from "../ertele.svelte";
   import { menuCik, menuGir } from "../gecis";
   import { t } from "../i18n";
@@ -28,6 +30,38 @@
   const sinir = artanSinir({ toplam: () => (bildirimMerkezi.acik ? bildirimMerkezi.ogeler.length : 0), ilk: 12, adim: 30, sure: "--sure-menu" });
   const gorunenOkunmamis = $derived(okunmamislar.slice(0, sinir.deger));
   const gorunenOkunmus = $derived(okunmuslar.slice(0, Math.max(0, sinir.deger - gorunenOkunmamis.length)));
+
+  // Full screen lasts until the panel closes; Esc / back first returns to the small panel. · Tam ekran panel kapanana dek sürer; Esc / geri önce küçük panele döndürür.
+  let tam = $state(false);
+  $effect(() => {
+    if (!bildirimMerkezi.acik) {
+      tam = false;
+      acilan = {};
+      return;
+    }
+    if (!tam) return;
+    const k = untrack(() => gezinme.katmanAc(() => (tam = false)));
+    return () => gezinme.katmanBirak(k);
+  });
+
+  // A message is shown in two lines or whole: for all of them (header button, remembered) or for one row.
+  // Mesaj iki satır ya da bütün gösterilir: hepsi için (başlıktaki düğme, hatırlanır) ya da tek satır için.
+  let acilan = $state<Record<string, boolean>>({});
+  let uzun = $state<Record<string, boolean>>({});
+  const butunMu = (o: BildirimOgesi) => acilan[o.id] ?? tercihler.d.bildirimTamMetin;
+  function hepsiniDegistir() {
+    acilan = {};
+    tercihler.yaz("bildirimTamMetin", !tercihler.d.bildirimTamMetin);
+  }
+  // Only a text that really is cut gets "show more"; an observer reports after layout, so nothing is measured by force.
+  // Yalnızca gerçekten kesilen yazıya "devamı" düğmesi çıkar; gözlemci yerleşimden sonra bildirir, zorla ölçüm yapılmaz.
+  function kesikMi(n: HTMLElement, id: string) {
+    const g = new ResizeObserver(() => {
+      if (!n.classList.contains("butun")) uzun[id] = n.scrollHeight > n.clientHeight + 1;
+    });
+    g.observe(n);
+    return { destroy: () => g.disconnect() };
+  }
 
   let panelEl: HTMLDivElement | undefined = $state();
   let ekranW = $state(typeof window !== "undefined" ? window.innerWidth : 1280);
@@ -181,7 +215,7 @@
       <span class="govde">
         {#if baglam}<span class="baglam" class:vurgulu={o.tur === "bahsetme"}>{baglam}</span>{/if}
         <strong class="satir-baslik">{baslikMetni(o)}</strong>
-        {#if alt}<span class="satir-metin">{alt}</span>{/if}
+        {#if alt}<span class="satir-metin" class:butun={butunMu(o)} use:kesikMi={o.id}>{alt}</span>{/if}
       </span>
       <span class="sag">
         <span class="zaman">{goreliZaman(o.zaman)}</span>
@@ -190,6 +224,9 @@
         {/if}
       </span>
     </button>
+    {#if alt && (uzun[o.id] || butunMu(o)) && (uzun[o.id] !== false)}
+      <button class="devam" type="button" aria-expanded={butunMu(o)} onclick={() => (acilan[o.id] = !butunMu(o))}>{t(butunMu(o) ? "bildirimMerkezi.kisalt" : "bildirimMerkezi.devami")}</button>
+    {/if}
     {#if gezinme.genis && o.tur === "guncelleme" && !o.kurulu}
       <div class="guncelle-eylemler">
         <button class="kucuk-dugme vurgu" type="button" onclick={() => guncellemeBaslat(o)}>{t("guncelleme.guncelle")}</button>
@@ -200,13 +237,23 @@
   </div>
 {/snippet}
 
+{#snippet tumunuOku()}
+  {#if bildirimMerkezi.okunmamis > 0}
+    <button class="tumunu-oku" type="button" onclick={() => bildirimMerkezi.tumunuOkunduSay()}>{t("bildirimMerkezi.tumunuOkundu")}</button>
+  {/if}
+{/snippet}
+
 {#snippet listeIcerigi()}
   {#if bildirimMerkezi.ogeler.length === 0}
     <BosDurum maskot="selam" boyut={96} baslik={t("bildirimMerkezi.bos")} metin={t("bildirimMerkezi.bosAlt")} />
   {:else}
     <div class="liste">
       {#if gorunenOkunmamis.length > 0}
-        <div class="ayrac" role="heading" aria-level="3">{t("bildirimMerkezi.yeni")}</div>
+        <!-- On a phone the header has no room for it beside the title · Telefonda başlıkta, adın yanında yeri yok -->
+        <div class="yeni-satiri">
+          <div class="ayrac" role="heading" aria-level="3">{t("bildirimMerkezi.yeni")}</div>
+          {#if !gezinme.genis}{@render tumunuOku()}{/if}
+        </div>
         {#each gorunenOkunmamis as o (o.id)}
           {@render satir(o)}
         {/each}
@@ -223,16 +270,18 @@
   {/if}
 {/snippet}
 
+{#snippet ustDugmeler()}
+  {#if gezinme.genis}{@render tumunuOku()}{/if}
+  {#if bildirimMerkezi.ogeler.length > 0}
+    <button class="simge-dugme" class:secik={tercihler.d.bildirimTamMetin} type="button" aria-pressed={tercihler.d.bildirimTamMetin} aria-label={t("bildirimMerkezi.tamMetin")} title={t("bildirimMerkezi.tamMetin")} onclick={hepsiniDegistir}><Ikon ad="satirlar" boyut={18} /></button>
+  {/if}
+  <button class="simge-dugme" type="button" aria-label={t(tam ? "bildirimMerkezi.kucult" : "bildirimMerkezi.tamEkran")} title={t(tam ? "bildirimMerkezi.kucult" : "bildirimMerkezi.tamEkran")} onclick={() => (tam = !tam)}><Ikon ad={tam ? "tamEkranCik" : "tamEkran"} boyut={18} /></button>
+{/snippet}
+
 {#if bildirimMerkezi.acik}
   {#if !gezinme.genis}
-    <AltSayfa baslik={t("bildirimMerkezi.baslik")} onkapat={() => bildirimMerkezi.kapat()}>
-      {#snippet ustEylem()}
-        {#if bildirimMerkezi.okunmamis > 0}
-          <button class="tumunu-oku" type="button" onclick={() => bildirimMerkezi.tumunuOkunduSay()}>
-            {t("bildirimMerkezi.tumunuOkundu")}
-          </button>
-        {/if}
-      {/snippet}
+    <AltSayfa baslik={t("bildirimMerkezi.baslik")} tamEkran={tam} onkapat={() => bildirimMerkezi.kapat()}>
+      {#snippet ustEylem()}{@render ustDugmeler()}{/snippet}
       {@render listeIcerigi()}
     </AltSayfa>
   {:else}
@@ -241,25 +290,25 @@
     <div
       bind:this={panelEl}
       class="panel"
+      class:tam
       role="dialog"
       aria-modal="true"
       aria-label={t("bildirimMerkezi.baslik")}
       tabindex="-1"
-      style:top={konum.ust !== undefined ? `${konum.ust}px` : undefined}
-      style:bottom={konum.alt !== undefined ? `${konum.alt}px` : undefined}
-      style:left="{konum.sol}px"
-      style:max-height="{konum.maxYukseklik}px"
+      style:top={!tam && konum.ust !== undefined ? `${konum.ust}px` : undefined}
+      style:bottom={!tam && konum.alt !== undefined ? `${konum.alt}px` : undefined}
+      style:left={tam ? undefined : `${konum.sol}px`}
+      style:max-height={tam ? undefined : `${konum.maxYukseklik}px`}
       style:transform-origin={konum.kok}
       in:menuGir|global
       out:menuCik|global
     >
       <header class="panel-ust">
         <h2>{t("bildirimMerkezi.baslik")}</h2>
-        {#if bildirimMerkezi.okunmamis > 0}
-          <button class="tumunu-oku" type="button" onclick={() => bildirimMerkezi.tumunuOkunduSay()}>
-            {t("bildirimMerkezi.tumunuOkundu")}
-          </button>
-        {/if}
+        <div class="ust-dugmeler">
+          {@render ustDugmeler()}
+          {#if tam}<button class="simge-dugme" type="button" aria-label={t("eylem.kapat")} onclick={() => bildirimMerkezi.kapat()}><Ikon ad="kapat" boyut={20} /></button>{/if}
+        </div>
       </header>
       <div class="panel-govde">
         {@render listeIcerigi()}
@@ -293,6 +342,11 @@
     outline: none;
     overflow: hidden;
   }
+  /* Full screen: the whole window, with the list in a column that stays readable · Tam ekran: bütün pencere; liste okunur genişlikte bir sütunda */
+  .panel.tam { inset: 0; width: auto; border: 0; border-radius: 0; }
+  .panel.tam .panel-ust, .panel.tam .panel-govde { padding-inline: max(16px, calc((100% - 760px) / 2)); }
+  .ust-dugmeler { display: flex; align-items: center; margin-left: auto; }
+  .simge-dugme.secik { background: var(--ton); color: var(--ton-ustu); }
   .panel-ust {
     flex: none;
     min-height: 56px;
@@ -343,6 +397,7 @@
     font-weight: 600;
     color: var(--vurgu);
   }
+  .yeni-satiri { display: flex; align-items: center; justify-content: space-between; }
   .ayrac.eski {
     margin-top: 6px;
     padding-top: 10px;
@@ -435,6 +490,11 @@
     -webkit-box-orient: vertical;
     overflow: hidden;
   }
+
+  .satir-metin.butun { display: block; overflow: visible; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .devam { min-height: 32px; margin: -6px 0 4px 56px; padding: 0 8px; border-radius: 10px; font-size: .8125rem; font-weight: 600; color: var(--vurgu); }
+  @media (pointer: coarse) { .devam { min-height: 44px; } }
+  @media (hover: hover) { .devam:hover { background: var(--yuzey-3); } }
 
   .sag {
     flex: none;

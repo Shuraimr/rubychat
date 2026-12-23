@@ -78,4 +78,9 @@ export const trG = {
   "hakkinda.neYazi": "Yazı tipleri",
   "hakkinda.neSimge": "Simgeler",
   "hakkinda.neEmoji": "Emoji adları ve sıralaması",
+  "bildirimMerkezi.tamEkran": "Tam ekran",
+  "bildirimMerkezi.kucult": "Küçült",
+  "bildirimMerkezi.tamMetin": "Mesajları bütün göster",
+  "bildirimMerkezi.devami": "Devamını göster",
+  "bildirimMerkezi.kisalt": "Kısalt",
 } as const;

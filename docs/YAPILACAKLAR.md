@@ -46,6 +46,10 @@ Aşağısı kullanıcının ilk telefon testinden (2026-11-22) kalan eski liste.
 - **Geliştirici ayarları** (kullanıcının fikri, 2026-12-23): Hakkında'da maskota birkaç kez dokununca teşekkürün yanında "Geliştirici ayarlarını açmak ister misin?" diye sorulsun.
   İşe yarayan ama son kullanıcının ihtiyacı olmayan bazı ayarlar normal ayarlardan gizlenip oraya taşınsın. Hangileri olacağına kullanıcı karar verecek; o zamana dek kodlanmaz.
 
+- **Yan yana birden çok sohbet** (kullanıcının isteği, 2026-12-23; biçimi onay bekliyor, sonra önce Figma): geniş pencerede oda alanı bölünür. Arka uç birden çok açık
+  çizelgeyi zaten taşıyor (`AppState.zamanlar`); arayüzde `durum/zaman.svelte.ts` ve `durum/yazma.svelte.ts` tek örnek, bölme başına örnek olmaları gerekiyor
+  (kullananlar: Oda, YazmaAlani, Cizelge, OdaIciArama, Goruntuleyici). Okundu bilgisi yalnızca odaktaki bölmeden gider.
+
 ## 1. Çökme ve kırık akışlar — KODDA DÜZELTİLDİ (2026-11-23), telefonda doğrulanacak
 - Düzeltildi: seçiciden boş dönünce çökme, medya ekranı kapanmıyordu (gezinme `#geriGit`), profil her girişte yükleniyordu (önbellek), Matrix avatarı (`ben` DTO'sunda `avatar_mxc`), çıkışta "destroyed mutex" çökmesi, matrix.org girişinde yanlış "sertifika iptal edildi" (CertificateVerifier.kt).
 - Doğrulanmadı: fotoğraf gönderme.

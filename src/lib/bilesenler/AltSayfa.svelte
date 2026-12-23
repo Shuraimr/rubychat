@@ -30,6 +30,7 @@
     capa,
     minYukseklik,
     enli = false,
+    tamEkran = false,
     ustEylem,
     children,
     altlik,
@@ -46,6 +47,8 @@
     minYukseklik?: string;
     /** Content that fills columns (a gallery) may use most of a landscape phone; forms stay narrow · Sütun dolduran içerik (galeri) yatay telefonun çoğunu kullanabilir; formlar dar kalır */
     enli?: boolean;
+    /** Fills the whole phone screen · Telefon ekranının bütününü doldurur */
+    tamEkran?: boolean;
     /** Optional action rendered in the header beside the close button · Başlıkta kapatma düğmesinin yanında isteğe bağlı eylem */
     ustEylem?: Snippet;
     children: Snippet;
@@ -134,6 +137,7 @@
     class="sayfa"
     class:acilir-kart={acilirMi}
     class:enli
+    class:tam={tamEkran && !gezinme.genis}
     role="dialog"
     aria-modal="true"
     aria-label={baslik}
@@ -196,6 +200,7 @@
     border-radius: 1.75rem 1.75rem 0 0;
     padding-bottom: env(safe-area-inset-bottom);
   }
+  .sayfa.tam { --en-cok: var(--gorunen-yukseklik, 100vh); min-height: var(--en-cok); border-radius: 0; padding-top: env(safe-area-inset-top); }
   .dialog .sayfa { width: min(480px, calc(100% - 32px)); --en-cok: min(85%, 720px); border-radius: 1.75rem; padding-bottom: 0; }
   /* Anchored popover card on desktop: fixed beside its trigger button, follows panel translucency. · Masaüstünde açılır kart: tetikleyici düğmenin yanında sabitlenir, panel saydamlığını izler. */
   .sayfa.acilir-kart {
