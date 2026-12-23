@@ -9,7 +9,7 @@
 //! kalabalıklaşan oda deliksiz açılır. Kullanıcının dokunduğu oda burada hiç beklemez: `zaman::ac` kendi başına çalışır.
 
 use std::{
-    collections::VecDeque,
+    collections::{HashMap, VecDeque},
     sync::{
         atomic::{AtomicBool, AtomicU64, Ordering},
         Arc, Mutex, MutexGuard,
@@ -18,6 +18,7 @@ use std::{
 };
 
 use matrix_sdk::{
+    deserialized_responses::TimelineEvent,
     ruma::{OwnedRoomId, RoomId},
     Client, Room, RoomState,
 };
@@ -57,6 +58,9 @@ static SICAK: Mutex<VecDeque<Sicak>> = Mutex::new(VecDeque::new());
 /// Rooms wanted warm while the network could be used, best first · Ağ kullanılabilirken sıcak istenen odalar, en iyi önce
 static ISTENEN: Mutex<Vec<OwnedRoomId>> = Mutex::new(Vec::new());
 static SON_ACILAN: Mutex<Option<OwnedRoomId>> = Mutex::new(None);
+/// Rooms filled on disk, with the activity they had then: asked again only when something new happened there.
+/// Diskte doldurulmuş odalar ve o andaki etkinlikleri: ancak orada yeni bir şey olunca yeniden sorulur.
+static DOLU: Mutex<Option<HashMap<OwnedRoomId, u64>>> = Mutex::new(None);
 static ABONE: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
 fn kilitle<T>(m: &'static Mutex<T>) -> MutexGuard<'static, T> {
@@ -112,6 +116,7 @@ pub fn bosalt() {
     NESIL.fetch_add(1, Ordering::SeqCst);
     kilitle(&ISTENEN).clear();
     *kilitle(&SON_ACILAN) = None;
+    *kilitle(&DOLU) = None;
     let eski = std::mem::take(&mut *kilitle(&SICAK));
     drop(eski);
 }
@@ -144,14 +149,17 @@ fn abone_ol(app: &AppHandle) {
     });
 }
 
-/// The new list of rooms to keep ready, best first; replaces the previous one. Empty = pause. `ag` = the network may be used for it. Returns at once.
-/// Hazır tutulacak odaların yeni listesi, en iyi önce; öncekinin yerine geçer. Boş = duraklat. `ag` = bunun için ağ kullanılabilir. Hemen döner.
+/// The new list of rooms to keep ready, best first; replaces the previous one. Empty = pause. `ag` = the network may be used for it. The first
+/// `EN_COK` are kept warm in memory; the rest only get their last messages onto this device. Returns at once.
+/// Hazır tutulacak odaların yeni listesi, en iyi önce; öncekinin yerine geçer. Boş = duraklat. `ag` = bunun için ağ kullanılabilir. İlk `EN_COK`
+/// tanesi bellekte sıcak tutulur; kalanların yalnızca son mesajları bu cihaza indirilir. Hemen döner.
 #[tauri::command]
 pub async fn odalari_hazirla(app: AppHandle, durum: State<'_, AppState>, idler: Vec<String>, ag: bool) -> Sonuc<()> {
     let client = durum.client().await?;
     SICAK_KAPALI.store(false, Ordering::SeqCst);
     let nesil = NESIL.fetch_add(1, Ordering::SeqCst) + 1;
-    let idler: Vec<OwnedRoomId> = idler.iter().take(EN_COK).filter_map(|i| RoomId::parse(i).ok()).collect();
+    let mut idler: Vec<OwnedRoomId> = idler.iter().filter_map(|i| RoomId::parse(i).ok()).collect();
+    let kalan = idler.split_off(idler.len().min(EN_COK));
     if idler.is_empty() {
         return Ok(());
     }
@@ -187,7 +195,86 @@ pub async fn odalari_hazirla(app: AppHandle, durum: State<'_, AppState>, idler: 
             tokio::spawn(hazirla(app.clone(), client.clone(), room, nesil, ag));
         }
     }
+    if ag && !kalan.is_empty() {
+        tokio::spawn(kalani_doldur(app, client, kalan, nesil));
+    }
     Ok(())
+}
+
+/// The server sends only the newest message of a room that is not subscribed to, and leaves a hole behind it. A room nobody opened for a while
+/// therefore had one or two messages here and made the user wait for the server. One room at a time, unhurried, its last page is fetched into the
+/// store; no timeline is kept for it. Any newer list (also: a room being opened) stops this one.
+/// Sunucu, abone olunmayan odanın yalnızca en yeni mesajını yollar ve arkasında boşluk bırakır. Bir süredir açılmayan odanın bu yüzden burada bir
+/// iki mesajı olur, kullanıcı sunucuyu beklerdi. Son sayfası teker teker, acele etmeden depoya indirilir; çizelgesi tutulmaz. Daha yeni her liste
+/// (bir odanın açılması da) bunu durdurur.
+async fn kalani_doldur(app: AppHandle, client: Client, odalar: Vec<OwnedRoomId>, nesil: u64) {
+    let gecerli = || NESIL.load(Ordering::SeqCst) == nesil;
+    // The warm ones come first. · Önce sıcak tutulacaklar.
+    tokio::time::sleep(Duration::from_secs(2)).await;
+    let mut sayi = 0;
+    for id in odalar {
+        if !gecerli() {
+            return;
+        }
+        let Some(room) = client.get_room(&id).filter(|o| o.state() == RoomState::Joined && !o.is_space()) else { continue };
+        let an: u64 = room.recency_stamp().map(Into::into).unwrap_or(0);
+        if kilitle(&DOLU).as_ref().is_some_and(|d| d.get(&id) == Some(&an)) || !uygun(&app, &room).await {
+            continue;
+        }
+        let Ok(_izin) = AG_IZIN.acquire().await else { return };
+        if !gecerli() {
+            return;
+        }
+        match tokio::time::timeout(Duration::from_secs(15), son_sayfayi_indir(&room)).await {
+            Ok(Ok(indi)) => sayi += usize::from(indi),
+            // The connection is gone: the next list tries again. · Bağlantı gitti: sonraki liste yeniden dener.
+            Ok(Err(e)) => {
+                info!("arka doldurma durdu: {e}");
+                return;
+            }
+            // One slow room must not be asked about over and over. · Tek bir yavaş oda tekrar tekrar sorulmasın.
+            Err(_) => {}
+        }
+        if !SICAK_KAPALI.load(Ordering::SeqCst) {
+            kilitle(&DOLU).get_or_insert_with(HashMap::new).insert(id, an);
+        }
+        drop(_izin);
+        tokio::time::sleep(Duration::from_millis(300)).await;
+    }
+    if sayi > 0 {
+        info!("arka doldurma: {sayi} odanın son mesajları indirildi");
+    }
+}
+
+/// Is it something the user reads as a message? · Kullanıcının mesaj diye okuduğu bir şey mi?
+fn mesaj_mi(o: &TimelineEvent) -> bool {
+    let tur = o.raw().get_field::<String>("type").ok().flatten();
+    matches!(tur.as_deref(), Some("m.room.message" | "m.room.encrypted" | "m.sticker" | "org.matrix.msc3381.poll.start"))
+}
+
+/// Fills the end of the room up to a screenful. True when something had to be fetched. · Odanın sonunu bir ekranlık doldurur. Bir şey indirildiyse true.
+async fn son_sayfayi_indir(room: &Room) -> Result<bool, matrix_sdk::event_cache::EventCacheError> {
+    let (bellek, _tut) = room.event_cache().await?;
+    let mut yuruyus = false;
+    // From the store page by page, then from the server; a room full of joins and leaves must not go on forever.
+    // Önce depodan, sonra sunucudan sayfa sayfa; katılma ve ayrılmayla dolu oda sonsuza dek sürmesin.
+    for _ in 0..6 {
+        if bellek.events().await?.iter().filter(|o| mesaj_mi(o)).count() >= YETER {
+            break;
+        }
+        yuruyus = true;
+        if bellek.pagination().run_backwards_once(SAYFA).await?.reached_start {
+            break;
+        }
+    }
+    Ok(yuruyus)
+}
+
+/// How many messages of the room are here without asking the server · Sunucuya sormadan burada kaç mesajı var
+#[cfg(test)]
+pub async fn yereldeki(room: &Room) -> usize {
+    let Ok((bellek, _tut)) = room.event_cache().await else { return 0 };
+    bellek.events().await.map(|o| o.iter().filter(|o| mesaj_mi(o)).count()).unwrap_or(0)
 }
 
 async fn hazirla(app: AppHandle, client: Client, room: Room, nesil: u64, ag: bool) {

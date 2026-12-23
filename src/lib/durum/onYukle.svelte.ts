@@ -172,7 +172,10 @@ class OnYukle {
       if (geri.length > 0) {
         this.#bosta = setTimeout(() => {
           this.#bosta = undefined;
-          this.#gonder([...iyi, ...geri].slice(0, HEPSI), ag);
+          // The first ones stay warm; all the others at least get their last messages onto this device, so a chat not opened for weeks
+          // does not start by waiting for the server. · İlkler sıcak kalır; ötekilerin de hiç değilse son mesajları bu cihaza iner:
+          // haftalardır açılmayan sohbet sunucuyu bekleyerek başlamasın.
+          this.#gonder([...iyi, ...geri], ag);
         }, ag ? 2500 : 500);
       }
     }
