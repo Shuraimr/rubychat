@@ -12,6 +12,7 @@
   import { onDestroy, onMount, untrack } from "svelte";
   import { odaAyarlari, odaAyarlariniYaz, odaAvatarAyarla, odaAyril, odaBaglantisi, odaBildirimModu } from "../api/komutlar";
   import type { OdaAyarlari as OdaAyarBilgisi, OdaBildirimModu } from "../api/tipler";
+  import Aciklama from "../bilesenler/Aciklama.svelte";
   import AyrilOnay from "../bilesenler/AyrilOnay.svelte";
   import Baslik from "../bilesenler/Baslik.svelte";
   import BildirimSayfasi from "../bilesenler/BildirimSayfasi.svelte";
@@ -349,7 +350,8 @@
         {/if}
 
         <!-- The description belongs to the name, right under it. · Açıklama isme aittir, hemen altında durur. -->
-        {#if konu}<p class="konu">{konu}</p>{/if}
+        {#if konu}<div class="konu"><Aciklama metin={konu} satir={4} /></div>
+        {:else if ayar?.konuDegistirebilir}<button type="button" class="buton metin kucuk" onclick={() => gezinme.odaAyarAc({ odaId: buOda, degisti: () => void ayarlariYukle() })}>{t("kesfet.aciklamaEkle")}</button>{/if}
         {#if b.sifreli}<span class="sifre"><Maskot poz="kilit" boyut={28} />{t("bilgi.sifreli")}</span>{:else}<span class="cip">{t("bilgi.sifresiz")}</span>{/if}
       </div>
 
@@ -514,7 +516,7 @@
   .ad-girdi { width: 100%; min-width: 0; min-height: 44px; padding: 6px 12px; box-sizing: border-box; font-family: var(--baslik-tipi); font-size: 1.375rem; font-weight: 700; line-height: 1.25; text-align: center; color: var(--yazi); background: var(--yuzey-2); border: 1px solid var(--vurgu); border-radius: 12px; outline: none; }
   .ad-girdi.hatali { border-color: var(--hata); }
   .ad-duzenle-eylem { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
-  .konu { max-width: 32rem; margin: -2px 0 4px; font-size: .9375rem; line-height: 1.45; color: var(--yazi-2); white-space: pre-line; overflow-wrap: anywhere; }
+  .konu { max-width: 32rem; margin: -2px 0 4px; }
   .sifre { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px 0 6px; border-radius: 16px; background: color-mix(in srgb, var(--cozum) 16%, var(--zemin)); color: var(--cozum); font-size: .8125rem; font-weight: 600; }
   .eylemler { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; min-width: 0; }
   .eylem {

@@ -280,7 +280,7 @@ export function odaKomut(veri: VitrinVerisi, komut: string, arg: Record<string, 
       const o = odam();
       const a = veri.ayarlar[odaId] ?? tamAyar({ ad: o?.ad ?? odaId, alan: !!o?.alan, katilim: "davet", sifreli: !!o?.sifreli }, o?.takmaAd ?? null);
       // Name and picture can be tried in every room · Ad ve resim her odada denenebilir
-      return { ...a, avatarDegistirebilir: true, adDegistirebilir: true };
+      return { ...a, avatarDegistirebilir: true, adDegistirebilir: true, konuDegistirebilir: true };
     }
     case "oda_ayarlarini_yaz": {
       const i = arg.istek as OdaAyarYazimi;

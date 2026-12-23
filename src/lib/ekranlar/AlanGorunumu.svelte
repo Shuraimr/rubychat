@@ -12,6 +12,7 @@
   import { onDestroy, untrack } from "svelte";
   import { alanIcerigi, alandanCikar, alanOneCikar, alanYetkim, odaBaglantisi } from "../api/komutlar";
   import type { AlanIcerigi, AlanOgesi, AlanYetkim } from "../api/tipler";
+  import Aciklama from "../bilesenler/Aciklama.svelte";
   import AlanaOdaEkle from "../bilesenler/AlanaOdaEkle.svelte";
   import AlanSatiri from "../bilesenler/AlanSatiri.svelte";
   import Avatar from "../bilesenler/Avatar.svelte";
@@ -331,7 +332,7 @@
           {@const eylem = eylemi(alan)}
           {@const neden = GIRIS_NEDENI[eylem]}
           <div class="onizleme-kart">
-            <p>{alan.konu ?? t("alanlar.katilmadin")}</p>
+            {#if alan.konu?.trim()}<Aciklama metin={alan.konu} />{:else}<p>{t("alanlar.katilmadin")}</p>{/if}
             {#if neden}<p>{t(neden)}</p>{/if}
             {#if !girilemez(eylem)}
               <button type="button" class="buton birincil" onclick={() => void katil(alan)} disabled={!!odayaGir.suren[alan.id]}>
@@ -341,7 +342,7 @@
             {/if}
           </div>
         {:else if icerik.alan?.konu}
-          <p class="konu">{icerik.alan.konu}</p>
+          <div class="konu"><Aciklama metin={icerik.alan.konu} satir={3} /></div>
         {/if}
 
         {#if gorunenGruplar.length > 0}
@@ -414,7 +415,7 @@
     :global([data-sekil="yatay"]) .liste-ic { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; column-gap: 4px; max-width: none; padding: 0; }
     :global([data-sekil="yatay"]) .liste-ic > :is(.konu, .onizleme-kart, .grup-baslik), :global([data-sekil="yatay"]) .liste-ic > :global(.bos) { grid-column: 1 / -1; }
   }
-  .konu { padding: 4px 16px 8px; font-size: .875rem; line-height: 1.45; color: var(--yazi-2); }
+  .konu { padding: 4px 16px 8px; }
   .onizleme-kart { margin: 4px 16px 8px; padding: 16px; border-radius: 1rem; background: var(--yuzey-2); border: 1px solid var(--kenar-ince); display: grid; gap: 12px; }
   .onizleme-kart p { font-size: .875rem; color: var(--yazi-2); }
 

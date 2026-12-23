@@ -155,7 +155,7 @@
     display: flex; align-items: center; gap: var(--liste-satir-ara, .75rem); text-align: left; color: var(--yazi);
     transition: background-color var(--sure-hizli) var(--egri-cikis);
   }
-  @media (hover: hover) { .kesfet-satir:hover { background: var(--uzerine); } }
+  @media (hover: hover) { .kesfet-satir:hover { background: var(--uzerine-zemin); } }
   .kesfet-satir:active { background: var(--yuzey-2); }
   .kesfet-satir:focus-visible { outline-offset: -2px; }
   /* As wide as the avatars below, so that the names line up · Alttaki avatarlar kadar geniş; adlar aynı hizada başlar */

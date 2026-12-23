@@ -164,8 +164,8 @@ a { color: var(--vurgu); }
 .alan-hata-eylem .buton { width: auto; min-height: 2.75rem; padding: 0 .75rem; font-size: .8125rem; }
 
 /* ---- Status labels and counters (design section 4) · Durum etiketleri ve sayaçlar (tasarım bölüm 4) ---- */
-/* A label is a thin outline and a word in the status colour: no dot, no icon, no fill (user decision), so it never looks like a button.
-   Etiket, durum renginde ince bir çizgi ve bir sözcüktür: nokta, simge, dolgu yok (kullanıcı kararı); böylece düğmeye benzemez. */
+/* A status is a filled seal and a word, without a capsule (user, 2026-12-23: the outlined label looked flat).
+   Durum, dolu bir mühür ve bir sözcüktür; kapsülü yok (kullanıcı, 2026-12-23: çerçeveli etiket dümdüz duruyordu). */
 /* A trait (role, "space", "open"): a small quiet tag filled with a breath of its own colour.
    Özellik (rol, "alan", "açık"): kendi renginden hafifçe dolu, küçük ve sakin bir etiket. */
 .cip {

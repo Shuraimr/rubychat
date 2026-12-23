@@ -125,7 +125,7 @@
       </span>
       <span class="etiket">{t("gezinme.sohbetler")}</span>
     </button>
-    <SohbetKlasoru adet={klasorAdet} />
+    <SohbetKlasoru adet={klasorAdet} gizli={acik && gezinme.sekme === "sohbetler" && !gezinme.benAlt} />
 
     <button
       class="oge"

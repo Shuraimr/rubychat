@@ -5,7 +5,7 @@
   Hangi sohbetler, hangi sırayla: bkz. `klasorSec`. Kapalıyken neyin okunmadığını yine "Sohbetler"in üstündeki sayı söyler.
 -->
 <script lang="ts">
-  import { tick } from "svelte";
+  import { tick, untrack } from "svelte";
   import { duzen } from "../durum/duzen.svelte";
   import { gezinme } from "../durum/gezinme.svelte";
   import { klasorSec, odalar } from "../durum/odalar.svelte";
@@ -20,7 +20,10 @@
 
   let {
     adet,
+    gizli = false,
   }: {
+    /** The full chat list stands right beside the strip: the same chats are not shown twice · Tam sohbet listesi şeridin hemen yanında: aynı sohbetler iki kez gösterilmez */
+    gizli?: boolean;
     /** How many chats fit on the strip · Şeride kaç sohbet sığar */
     adet: number;
   } = $props();
@@ -40,11 +43,11 @@
 
   // The buttons below slide to their new places instead of jumping. Only `transform` moves: the page is laid out once.
   // Alttaki düğmeler yeni yerlerine sıçramak yerine kayar. Yalnızca `transform` oynar: sayfa bir kez dizilir.
-  async function degis() {
+  async function kaydir(degistir?: () => void) {
     const alttakiler: HTMLElement[] = [];
     for (let e = kap?.nextElementSibling; e; e = e.nextElementSibling) alttakiler.push(e as HTMLElement);
     const onceki = alttakiler.map((e) => e.getBoundingClientRect().top);
-    tercihler.yaz("sohbetKlasoru", !acik);
+    degistir?.();
     await tick();
     const sure = sureMs("--sure-orta");
     if (sure <= 0) return;
@@ -56,6 +59,15 @@
       waapiOynat(e, [{ transform: `translate3d(0, ${fark[i]}px, 0)` }, { transform: "none" }], { duration: sure, easing: egri("--egri-ac"), fill: "backwards" }, "transform");
     });
   }
+
+  const degis = () => kaydir(() => tercihler.yaz("sohbetKlasoru", !acik));
+  // Runs before the page changes, so the old places can still be read · Sayfa değişmeden önce çalışır; eski yerler hâlâ okunabilir
+  let oncekiGizli: boolean | null = null;
+  $effect.pre(() => {
+    const g = gizli;
+    if (oncekiGizli !== null && oncekiGizli !== g) untrack(() => void kaydir());
+    oncekiGizli = g;
+  });
 
   function tepsiGir(node: Element) {
     const el = node as HTMLElement;
@@ -81,7 +93,7 @@
 </script>
 
 {#if sohbetVar}
-  <div class="klasor" bind:this={kap}>
+  <div class="klasor" class:gizli bind:this={kap}>
     <button
       class="ac"
       type="button"
@@ -115,6 +127,7 @@
 {/if}
 
 <style>
+  .klasor.gizli { display: none; }
   .klasor {
     position: relative;
     flex: none;

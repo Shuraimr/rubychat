@@ -7,14 +7,21 @@
 <script lang="ts">
   import { yilbasiMi } from "../yilbasi";
 
-  let { kar = yilbasiMi(new Date()) }: { kar?: boolean } = $props();
+  let {
+    kar = yilbasiMi(new Date()),
+    sayfa = false,
+  }: {
+    kar?: boolean;
+    /** Along the bottom of an empty page instead of a card: larger, fainter, on the page's own ground · Kart yerine boş bir sayfanın altında: daha büyük, daha soluk, sayfanın kendi zemininde */
+    sayfa?: boolean;
+  } = $props();
 
   // The middle 230 units show on the narrowest card, so the pines stand at both its edges and further out.
   // En dar kartta ortadaki 230 birim görünür; bu yüzden çamlar hem onun iki kenarında hem daha dışarıda durur.
   const CAMLAR = [[70, 66, 1.1], [92, 70, .8], [222, 70, 1.15], [240, 73, .8], [402, 72, .85], [421, 69, 1.2], [548, 68, 1], [568, 71, .75]] as const;
 </script>
 
-<div class="manzara" aria-hidden="true">
+<div class="manzara" class:sayfa aria-hidden="true">
   <svg class="sirt" viewBox="0 0 640 96" preserveAspectRatio="xMidYMax slice">
     <path class="uzak" d="M0 58l48-22 40 18 62-34 52 30 34-16 44 22 48-32 40 24 34-14 46 26 58-36 50 28 40-18 44 20v42H0z" />
     <path class="yuz" d="M150 20l52 30-30 4-12-14zM328 24l40 24-24 2-8-12zM506 24l50 28-28 3-12-13z" />
@@ -24,7 +31,7 @@
     {/each}
     {#if kar}<path class="kar" d="M150 20l15 9-7 0-6 5-5-5-9 2zM328 24l13 8-6 0-5 4-5-4-8 1zM506 24l14 8-7 0-5 4-5-4-9 2z" />{/if}
   </svg>
-  {#if kar}
+  {#if kar && !sayfa}
     <!-- The cap keeps its height and is cut, not stretched, on wide cards · Örtü geniş kartta esnemez, yüksekliğini korur -->
     <svg class="ortu" width="100%" height="32">
       <defs>
@@ -51,4 +58,11 @@
   .yakin { fill: color-mix(in srgb, var(--vurgu) 9%, var(--ton)); }
   .cam { fill: color-mix(in srgb, var(--vurgu) 26%, var(--ton)); }
   .kar { fill: color-mix(in srgb, #FFFFFF 92%, var(--ton)); }
+  .sayfa { background: none; }
+  .sayfa .sirt { height: clamp(8rem, 30vh, 17rem); }
+  .sayfa .uzak { fill: color-mix(in srgb, var(--ton) 30%, var(--zemin)); }
+  .sayfa .yuz { fill: color-mix(in srgb, var(--ton) 46%, var(--zemin)); }
+  .sayfa .yakin { fill: color-mix(in srgb, var(--ton) 58%, var(--zemin)); }
+  .sayfa .cam { fill: color-mix(in srgb, var(--vurgu) 16%, color-mix(in srgb, var(--ton) 70%, var(--zemin))); }
+  .sayfa .kar { fill: color-mix(in srgb, #FFFFFF 70%, var(--zemin)); }
 </style>

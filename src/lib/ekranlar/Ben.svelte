@@ -316,7 +316,7 @@
   .yan :global(.ay-kart > .ay-satir.kimlik > .avatar) { width: 2.5rem !important; height: 2.5rem !important; font-size: 1.05rem !important; }
   /* A white card under the pointer was louder than the chosen row; a faint tint that fades in is enough.
      İmlecin altındaki beyaz kart seçili satırdan daha çok bağırıyordu; belirerek gelen hafif bir ton yeter. */
-  @media (hover: hover) { .yan :global(.ay-kart > button.ay-satir:not(:disabled, [aria-current="page"]):hover) { background: var(--uzerine); } }
+  @media (hover: hover) { .yan :global(.ay-kart > button.ay-satir:not(:disabled, [aria-current="page"]):hover) { background: var(--uzerine-zemin); } }
   .yan :global(.ay-kart > .ay-satir[aria-current="page"]) { background: var(--ton); color: var(--ton-ustu); }
   .yan :global(.ay-satir[aria-current="page"] :is(.ay-simge, .ay-metin span)) { color: var(--ton-ustu) !important; }
   .yan :global(.ay-satir[aria-current="page"] > .avatar) { background: var(--vurgu); color: var(--vurgu-ustu); }

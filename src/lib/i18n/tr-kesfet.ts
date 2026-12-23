@@ -44,4 +44,21 @@ export const trKesfet = {
   "kesfet.konu.spor": "Spor",
   "kesfet.konu.dil": "Dil",
   "kesfet.konu.yerel": "Yerel & Şehir",
+
+  // What a room or space says about itself · Bir oda ya da alanın kendisi hakkında söyledikleri
+  "kesfet.hakkinda": "Hakkında",
+  "kesfet.aciklamaYok": "Yöneticisi henüz bir açıklama yazmamış.",
+  "kesfet.kartOda": "{sunucu} üzerinde bir oda",
+  "kesfet.kartAlan": "{sunucu} üzerinde bir alan",
+  "kesfet.uyeler": "Üyeler",
+  "kesfet.giris": "Katılma",
+  "kesfet.girisAcik": "Herkes katılabilir",
+  "kesfet.girisIstek": "Önce istek gönderilir",
+  "kesfet.girisDavet": "Yalnızca davetle",
+  "kesfet.gecmis": "Eski mesajlar",
+  "kesfet.gecmisAcik": "Katılmadan okunabilir",
+  "kesfet.gecmisKapali": "Katılınca görünür",
+  "kesfet.icindekiler": "İçindeki odalar",
+  "kesfet.dahaOda": "ve {n} oda daha",
+  "kesfet.aciklamaEkle": "Açıklama ekle",
 } as const;

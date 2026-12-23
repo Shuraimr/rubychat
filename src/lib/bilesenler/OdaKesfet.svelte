@@ -130,8 +130,10 @@
   );
   // Narrow desktop column shows 6 popular / 4 spaces initially with an expand toggle so lower sections stay easy to reach.
   // Dar masaüstü sütununda alttaki bölümlere kolay ulaşmak için başta 6 popüler / 4 alan gösterilir; açma düğmesi hepsini açar.
-  const gorunenPopuler = $derived(gomulu && !populerTumu && populerOdalar.length > 6 ? populerOdalar.slice(0, 6) : populerOdalar);
-  const gorunenAlanlar = $derived(gomulu && !alanlarTumu && dizinAlanlar.length > 4 ? dizinAlanlar.slice(0, 4) : dizinAlanlar);
+  // On the full screen everything has room · Tam ekranda hepsine yer var
+  const tamEkran = $derived(gomulu && tercihler.d.kesfetTam);
+  const gorunenPopuler = $derived(gomulu && !tamEkran && !populerTumu && populerOdalar.length > 6 ? populerOdalar.slice(0, 6) : populerOdalar);
+  const gorunenAlanlar = $derived(gomulu && !tamEkran && !alanlarTumu && dizinAlanlar.length > 4 ? dizinAlanlar.slice(0, 4) : dizinAlanlar);
 
   const rubychatMeta = $derived.by(() => {
     if (rubychatOdaSayisi > 0 && rubychatUyeSayisi > 0) {
@@ -408,7 +410,7 @@
     <section class="vitrin-bolum" aria-labelledby="kesfet-populer-baslik">
       <div class="bolum-ust">
         <h3 id="kesfet-populer-baslik">{t("kesfet.populer")}</h3>
-        {#if gomulu && populerOdalar.length > 6}
+        {#if gomulu && !tamEkran && populerOdalar.length > 6}
           <button type="button" class="kucuk-hedef bolum-eylem" onclick={() => (populerTumu = !populerTumu)}>
             {populerTumu ? t("kesfet.dahaAz") : t("kesfet.tumunuGor", { n: populerOdalar.length })}
           </button>
@@ -436,7 +438,7 @@
     <section class="vitrin-bolum" aria-labelledby="kesfet-alanlar-baslik">
       <div class="bolum-ust">
         <h3 id="kesfet-alanlar-baslik">{t("kesfet.alanlarBolum")}</h3>
-        {#if gomulu && dizinAlanlar.length > 4}
+        {#if gomulu && !tamEkran && dizinAlanlar.length > 4}
           <button type="button" class="kucuk-hedef bolum-eylem" onclick={() => (alanlarTumu = !alanlarTumu)}>
             {alanlarTumu ? t("kesfet.dahaAz") : t("kesfet.tumunuGor", { n: dizinAlanlar.length })}
           </button>
@@ -665,6 +667,8 @@
     <Baslik baslik={t("ray.kesfet")}>
       {#snippet eylemler()}
         {@render sunucuDugmesi()}
+        {@const tamAd = t(tamEkran ? "bildirimMerkezi.kucult" : "bildirimMerkezi.tamEkran")}
+        <button class="simge-dugme" type="button" aria-label={tamAd} title={tamAd} onclick={() => tercihler.yaz("kesfetTam", !tercihler.d.kesfetTam)}><Ikon ad={tamEkran ? "tamEkranCik" : "tamEkran"} boyut={18} /></button>
       {/snippet}
     </Baslik>
 
@@ -1103,6 +1107,19 @@
   @container (min-width: 50rem) {
     .kart-izgara {
       grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+  @container (min-width: 50rem) {
+    .gomulu-govde .rc-eylem { width: auto; min-width: 14rem; justify-self: start; align-self: flex-start; }
+  }
+  @container (min-width: 72rem) {
+    .kart-izgara {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+  }
+  @container (min-width: 96rem) {
+    .kart-izgara {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
     }
   }
 

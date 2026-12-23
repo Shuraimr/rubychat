@@ -10,7 +10,7 @@
   import type { BulunanOda } from "../../api/tipler";
   import { girilemez, GIRIS_METNI, odaEylemi } from "../../durum/odayaGir.svelte";
   import { t } from "../../i18n";
-  import { odaAdi, odaHarfi, sayiBicimle } from "../../kesfet";
+  import { odaAdi, odaHarfi, odaSunucusu, sayiBicimle } from "../../kesfet";
   import Avatar from "../Avatar.svelte";
 
   let {
@@ -40,6 +40,7 @@
     return uye;
   });
   const eylem = $derived(odaEylemi(oda));
+  const sunucu = $derived(odaSunucusu(oda));
 </script>
 
 <article class="kart" class:secili>
@@ -58,12 +59,12 @@
     </div>
     <strong class="ad">{ad}</strong>
     <span class="meta">{meta}</span>
-    <p class="konu" class:soluk={!oda.konu}>{oda.konu ?? oda.adres ?? ""}</p>
+    <p class="konu">{oda.konu?.trim() || (sunucu ? t(oda.alan ? "kesfet.kartAlan" : "kesfet.kartOda", { sunucu }) : "")}</p>
   </button>
   <div class="alt">
     <button
       type="button"
-      class="buton {eylem === 'ac' ? 'tonlu' : 'birincil'} kart-dugme"
+      class="buton {eylem === 'ac' ? 'cizgili' : 'tonlu'} kart-dugme"
       disabled={mesgul || girilemez(eylem)}
       onclick={onkatil}
     >
@@ -86,7 +87,7 @@
   }
   .kart.secili {
     border-color: var(--vurgu);
-    background: var(--yuzey-3);
+    background: color-mix(in srgb, var(--ton) 45%, var(--yuzey-2));
   }
   .govde {
     flex: 1;
@@ -106,7 +107,7 @@
     }
   }
   .govde:active {
-    background: color-mix(in srgb, var(--yazi) 8%, transparent);
+    background: var(--basili);
   }
   .ust {
     width: 100%;
@@ -165,11 +166,6 @@
     overflow: hidden;
     overflow-wrap: anywhere;
   }
-  .konu.soluk {
-    font-family: var(--mono-tipi);
-    font-size: .75rem;
-    opacity: .8;
-  }
   .alt {
     flex: none;
     padding: 4px 12px 12px;
@@ -178,7 +174,7 @@
     width: 100%;
     min-height: 44px;
     padding: 0 12px;
-    border-radius: 14px;
+    border-radius: .625rem;
     font-size: .875rem;
   }
 </style>

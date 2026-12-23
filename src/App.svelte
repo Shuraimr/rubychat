@@ -27,6 +27,7 @@
   import OdaKesfet from "./lib/bilesenler/OdaKesfet.svelte";
   import OdaOnizlemeSayfasi from "./lib/bilesenler/OdaOnizlemeSayfasi.svelte";
   import BosDurum, { hataCoz } from "./lib/bilesenler/BosDurum.svelte";
+  import KartManzarasi from "./lib/bilesenler/KartManzarasi.svelte";
   import { matrisBaglanti, matrisBaglantiBaslat } from "./lib/durum/matrisBaglanti.svelte";
   import { kabuk } from "./lib/durum/kabuk.svelte";
   import { sohbetChipleri } from "./lib/durum/sohbetChipleri.svelte";
@@ -50,7 +51,7 @@
   import Ikon from "./lib/bilesenler/Ikon.svelte";
   import { duzen } from "./lib/durum/duzen.svelte";
   import { klavye, klavyeBaslat } from "./lib/klavyeKisayol.svelte";
-  import { cekmeceCik, cekmeceGir, perdeCik, perdeGir, sekmeGir } from "./lib/gecis";
+  import { cekmeceCik, cekmeceGir, perdeCik, perdeGir, sekmeGir, yanKartCik, yanKartGir } from "./lib/gecis";
   import Ray from "./lib/bilesenler/Ray.svelte";
   import Alanlar from "./lib/ekranlar/Alanlar.svelte";
   import Giris from "./lib/ekranlar/Giris.svelte";
@@ -100,6 +101,20 @@
   });
   /** Explore and the settings keep their column in every wide layout · Keşfet ve ayarlar sütununu her geniş düzende korur */
   const sabitSutun = $derived(kesfetAcik || ayarAcik);
+  const kesfetTam = $derived(kesfetAcik && gezinme.genis && tercihler.d.kesfetTam);
+  // Over the full-screen gallery the chosen room is a layer of its own: Esc and back close it first.
+  // Tam ekran galerinin üstünde seçilen oda ayrı bir katmandır: Esc ve geri önce onu kapatır.
+  $effect(() => {
+    if (!kesfetTam || !kesfetSecili) return;
+    const k = untrack(() => gezinme.katmanAc(() => void (kesfetSecili = null)));
+    return () => gezinme.katmanBirak(k);
+  });
+  /** Moves the focus into the card and gives it back to the chosen room afterwards · Odağı karta taşır, sonra seçilen odaya geri verir */
+  function odakla(el: HTMLElement) {
+    const once = document.activeElement as HTMLElement | null;
+    el.focus({ preventScroll: true });
+    return { destroy: () => once?.isConnected && once.focus({ preventScroll: true }) };
+  }
   const doluListe = $derived(duzen.kompakt && !sabitSutun && !gezinme.acikOdaId && !gezinme.odaAyar);
   const cekmeceAcik = $derived(duzen.kompakt && duzen.cekmece && !sabitSutun && !doluListe);
   // Skip the scrim outro when leaving compact mode so it never dims the restored rail and list column.
@@ -389,9 +404,9 @@
             out:cekmeceCik
             class:cekmece={cekmeceAcik}
             class:sohbet-cekmece={cekmeceAcik && gezinme.sekme === "sohbetler"}
-            class:dolu={doluListe}
-            class:kesfet-sabit={duzen.kompakt && kesfetAcik}
-            class:kesfet-genis={!duzen.kompakt && kesfetAcik}
+            class:dolu={kesfetTam}
+            class:kesfet-sabit={duzen.kompakt && kesfetAcik && !kesfetTam}
+            class:kesfet-genis={!duzen.kompakt && kesfetAcik && !kesfetTam}
             class:ayar-sutunu={ayarAcik}
           >
             {#if cekmeceAcik}
@@ -421,18 +436,10 @@
             {/key}
           </section>
         {/if}
-        <section class="oda-sutunu" class:yok={doluListe}>
-          {#if kesfetAcik && kesfetSecili}
+        <section class="oda-sutunu" class:yok={kesfetTam}>
+          {#if kesfetAcik && kesfetSecili && !kesfetTam}
             {#key kesfetSecili.oda.odaId}
-              <OdaOnizlemeSayfasi
-                gomulu
-                oda={kesfetSecili.oda}
-                mesgul={!!odayaGir.suren[kesfetSecili.oda.odaId]}
-                onkatil={() => {
-                  if (kesfetSecili) void bulunanaGir(kesfetSecili.oda, kesfetSecili.sunucu);
-                }}
-                onkapat={() => (kesfetSecili = null)}
-              />
+              {@render kesfetOnizleme(kesfetSecili)}
             {/key}
           {:else if gezinme.acikOdaId}
             <!-- Under the settings the room keeps its place and a half-written message, but takes no focus. · Ayarların altında oda yerini ve yarım mesajı korur ama odak almaz. -->
@@ -440,6 +447,7 @@
           {:else if !ayarAcik}
             <!-- Explore has its own invitation: there is no chat list on the left there · Keşfet'in kendi daveti var: orada solda sohbet listesi yok -->
             <div class="bos">
+              <KartManzarasi sayfa />
               <BosDurum maskot="selam" baslik={t(kesfetAcik ? "kesfet.sec" : "oda.sec")} metin={t(kesfetAcik ? "kesfet.secAlt" : "oda.secAlt")} />
             </div>
           {/if}
@@ -452,6 +460,12 @@
           {/if}
           {#if arama.gorunur && arama.ekranAcik}<Tembel ad="arama" />{/if}
         </section>
+        {#if kesfetTam && kesfetSecili}
+          <!-- Full-screen Explore: the room is a card over the dimmed gallery, which keeps its columns and its place · Tam ekran Keşfet: oda, kararan galerinin üstünde bir karttır; galeri sütunlarını ve yerini korur -->
+          <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+          <div class="kesfet-perde" onclick={() => (kesfetSecili = null)} in:perdeGir out:perdeCik></div>
+          <div class="kesfet-kart" role="dialog" aria-label={kesfetSecili.oda.ad ?? t("ray.kesfet")} tabindex="-1" use:odakla in:yanKartGir out:yanKartCik>{@render kesfetOnizleme(kesfetSecili)}</div>
+        {/if}
       </div>
     {:else}
       <!-- Phone: the list stays underneath (moves 25% left); the room slides in over it from the right and a swipe to the right closes it.
@@ -513,6 +527,18 @@
 <GuncellemeSayfasi />
 <Bildirim />
 
+{#snippet kesfetOnizleme(k: { oda: BulunanOda; sunucu: string })}
+  <OdaOnizlemeSayfasi
+    gomulu
+    oda={k.oda}
+    mesgul={!!odayaGir.suren[k.oda.odaId]}
+    onkatil={() => {
+      void bulunanaGir(k.oda, k.sunucu);
+    }}
+    onkapat={() => (kesfetSecili = null)}
+  />
+{/snippet}
+
 <style>
   .acilmadi { height: 100%; display: grid; place-content: center; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
   .uygulama { height: 100%; display: flex; flex-direction: column; min-height: 0; }
@@ -551,6 +577,12 @@
   .cekmece-perde { position: absolute; z-index: 23; inset: 0; background: color-mix(in srgb, var(--zemin) 55%, transparent); }
   .oda-sutunu.yok { display: none; }
   .oda-sutunu { position: relative; flex: 1; min-width: 0; min-height: 0; overflow: hidden; display: flex; flex-direction: column; background: var(--zemin); }
+  .kesfet-perde { position: absolute; z-index: 1; inset: 0 0 0 var(--serit-en); background: color-mix(in srgb, #0B1020 34%, transparent); }
+  .kesfet-kart {
+    position: absolute; z-index: 2; top: .75rem; right: .75rem; bottom: .75rem; width: min(30rem, calc(100% - var(--serit-en) - 1.5rem));
+    display: flex; flex-direction: column; overflow: hidden; outline: none; background: var(--yuzey-1);
+    border: 1px solid color-mix(in srgb, var(--kenar) 65%, transparent); border-radius: 1rem; box-shadow: var(--kat-2);
+  }
   .telefon { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
   /* No z-index on purpose: a stacking context here would trap the context menu's highlighted message under its own scrim. */
   /* Bilerek z-index yok: burada bir yığın bağlamı, bağlam menüsünün vurgulu mesajını kendi perdesinin altında hapseder. */
@@ -562,5 +594,5 @@
   /* Landscape phone: the dock stands on the left edge, so the pages keep that side free instead of the bottom. px like the dock itself.
      Yatay telefon: dock sol kenarda dikilir; sayfalar alttan değil o yandan yer bırakır. Dock'un kendisi gibi px. */
   .ekran.yatay { --dock-yer: calc(12px + env(safe-area-inset-bottom)); padding: 0 env(safe-area-inset-right) 0 calc(80px + env(safe-area-inset-left)); --pay-sol: 0px; --pay-sag: 0px; }
-  .bos { flex: 1; display: flex; align-items: center; justify-content: center; }
+  .bos { position: relative; isolation: isolate; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding-bottom: clamp(5rem, 20vh, 11rem); }
 </style>

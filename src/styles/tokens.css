@@ -51,6 +51,9 @@
   --uzerine-1: color-mix(in srgb, var(--yazi) 6%, var(--yuzey-1));
   --uzerine-2: color-mix(in srgb, var(--yazi) 6%, var(--yuzey-2));
   --uzerine-3: color-mix(in srgb, var(--yazi) 6%, var(--yuzey-3));
+  /* Rows lying on the page itself: on the light theme they lighten towards the chosen row's white; grey over grey looked dirty (user, 2026-12-23).
+     Doğrudan sayfa zemininde duran satırlar: açık temada seçili satırın beyazına doğru açılır; gri üstüne gri kirli duruyordu (kullanıcı, 2026-12-23). */
+  --uzerine-zemin: var(--uzerine);
   /* Pressed: the same tint, twice as strong. A solid grey here cut a slab out of tinted cards. · Basılı: aynı ton, iki kat güçlü. Burada düz gri, renkli kartların içinde yama gibi duruyordu. */
   --basili: color-mix(in srgb, var(--yazi) 12%, transparent);
   --basili-1: color-mix(in srgb, var(--yazi) 12%, var(--yuzey-1));
@@ -100,7 +103,7 @@
   --kisi-3-zemin: #3B2D0A; --kisi-3-yazi: #FFD77A; --kisi-3-isim: #EFC47C;
   --kisi-4-zemin: #2C2150; --kisi-4-yazi: #D2BEFF; --kisi-4-isim: #C3AEF7;
   --kisi-5-zemin: #44172A; --kisi-5-yazi: #FFB3C1; --kisi-5-isim: #F7A0B0;
-  --kisi-6-zemin: #2A2A2F; --kisi-6-yazi: #C4C4CA; --kisi-6-isim: #B8B8BF;
+  --kisi-6-zemin: #0F353C; --kisi-6-yazi: #9ADFEB; --kisi-6-isim: #86CFDC;
   color-scheme: dark;
 }
 
@@ -124,7 +127,8 @@
     --kisi-3-zemin: #F9DFA0; --kisi-3-yazi: #5A3B00; --kisi-3-isim: #8A5118;
     --kisi-4-zemin: #DCCBFF; --kisi-4-yazi: #3A1F86; --kisi-4-isim: #6546B0;
     --kisi-5-zemin: #FFC9D4; --kisi-5-yazi: #7A0F28; --kisi-5-isim: #A92C4A;
-    --kisi-6-zemin: #D0D8E3; --kisi-6-yazi: #2D3748; --kisi-6-isim: #4A5568;
+    --kisi-6-zemin: #BDE4EB; --kisi-6-yazi: #07363F; --kisi-6-isim: #17616F;
+    --uzerine-zemin: color-mix(in srgb, var(--yuzey-2) 55%, transparent);
     color-scheme: light;
     --giden-oran: 30%; --giden-taban: #FFFFFF;
   }
@@ -142,7 +146,8 @@
   --kisi-3-zemin: #F9DFA0; --kisi-3-yazi: #5A3B00; --kisi-3-isim: #8A5118;
   --kisi-4-zemin: #DCCBFF; --kisi-4-yazi: #3A1F86; --kisi-4-isim: #6546B0;
   --kisi-5-zemin: #FFC9D4; --kisi-5-yazi: #7A0F28; --kisi-5-isim: #A92C4A;
-  --kisi-6-zemin: #D0D8E3; --kisi-6-yazi: #2D3748; --kisi-6-isim: #4A5568;
+  --kisi-6-zemin: #BDE4EB; --kisi-6-yazi: #07363F; --kisi-6-isim: #17616F;
+    --uzerine-zemin: color-mix(in srgb, var(--yuzey-2) 55%, transparent);
   color-scheme: light;
   --giden-oran: 30%; --giden-taban: #FFFFFF;
 }

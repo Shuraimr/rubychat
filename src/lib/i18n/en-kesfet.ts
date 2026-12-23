@@ -46,4 +46,21 @@ export const enKesfet: Record<keyof typeof trKesfet, string> = {
   "kesfet.konu.spor": "Sports",
   "kesfet.konu.dil": "Languages",
   "kesfet.konu.yerel": "Local & Cities",
+
+  // What a room or space says about itself
+  "kesfet.hakkinda": "About",
+  "kesfet.aciklamaYok": "Its admin has not written a description yet.",
+  "kesfet.kartOda": "A room on {sunucu}",
+  "kesfet.kartAlan": "A space on {sunucu}",
+  "kesfet.uyeler": "Members",
+  "kesfet.giris": "Joining",
+  "kesfet.girisAcik": "Anyone can join",
+  "kesfet.girisIstek": "You send a request first",
+  "kesfet.girisDavet": "By invitation only",
+  "kesfet.gecmis": "Earlier messages",
+  "kesfet.gecmisAcik": "Readable before joining",
+  "kesfet.gecmisKapali": "Shown once you join",
+  "kesfet.icindekiler": "Rooms inside",
+  "kesfet.dahaOda": "and {n} more rooms",
+  "kesfet.aciklamaEkle": "Add a description",
 };

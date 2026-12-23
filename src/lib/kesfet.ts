@@ -626,3 +626,8 @@ export function odaHarfi(ad: string): string {
 export function sayiBicimle(n: number): string {
   return new Intl.NumberFormat(yerel, { notation: n >= 10000 ? "compact" : "standard" }).format(n);
 }
+
+/** The server a room lives on, read from its address or id (new room ids carry none) · Odanın bulunduğu sunucu; adresinden ya da kimliğinden okunur (yeni oda kimlikleri taşımaz) */
+export function odaSunucusu(oda: Pick<BulunanOda, "adres" | "odaId">): string | null {
+  return (oda.adres ?? oda.odaId).split(":").slice(1).join(":") || null;
+}

@@ -972,6 +972,8 @@
      Yalnızca odanın kendisi kayar (gövde + kişiler paneli). Oda bilgisinden açılan alt sayfalar ve pencereler de .oda'nın çocuğudur;
      position: fixed'dirler ve onları itmek alt sayfayı kesik, perdeyi ekranın yarısında bırakıyordu. */
   .oda > :global(:is(.oda-govde, [data-kisiler-paneli])) { transition: transform var(--sure-ekran) var(--egri-ac); }
+  /* At a fractional screen scale the edge pixel of the covered chat showed beside the page over it · Kesirli ekran ölçeğinde örtülen sohbetin kenar pikseli üstündeki sayfanın yanından görünüyordu */
+  .oda.itildi > :global(.oda-govde) { clip-path: inset(0 0 0 calc(25% + 2px)); }
   .oda.itildi > :global(:is(.oda-govde, [data-kisiler-paneli])) { transform: translate3d(-25%, 0, 0); }
   .oda { position: relative; overflow: hidden; flex: 1; min-height: 0; display: flex; flex-direction: row; min-width: 0; height: 100%; background: var(--sohbet-zemin, var(--zemin)); }
   .oda-govde { position: relative; overflow: hidden; flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; height: 100%; }
