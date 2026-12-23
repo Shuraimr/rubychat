@@ -611,7 +611,7 @@ export const en: Record<Anahtar, string> = {
   "ayar.lisansYazi": "Fonts (Inter, Space Grotesk, Atkinson Hyperlegible, Maple Mono): SIL Open Font License 1.1.",
   "ayar.lisansSdk": "Matrix: matrix-rust-sdk (Apache-2.0).",
   "ayar.github": "Source code on GitHub",
-  "ayar.hakkindaAlt": "A mobile-first Matrix client with a raccoon mascot.",
+  "ayar.hakkindaAlt": "An open source chat app on the Matrix network.",
   "ayar.notBildirim": "Android manages system notifications; change them in the system settings above.",
   // Messaging · Mesajlaşma
   "hata.oda_turu": "This room is a space and can't be opened as a chat. Browse it from the Spaces tab.",

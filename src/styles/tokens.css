@@ -92,40 +92,46 @@
 }
 
 /* ---- Light theme: "sistem" (media query) and "acik" (forced) share the same values ---- */
+/* Four clearly separate steps (ground, rail, card, tone), a fine edge on every card and darker second text: with the steps closer together
+   everything melted into one pale blue (user, 2026-12-23).
+   Belirgin dört basamak (zemin, ray, kart, ton), her kartta ince kenar ve daha koyu ikinci yazı: basamaklar yakınken her şey tek bir soluk
+   mavide eriyordu (kullanıcı, 2026-12-23). */
 /* ---- Açık tema: "sistem" (medya sorgusu) ve "acik" (zorla) aynı değerleri kullanır ---- */
 @media (prefers-color-scheme: light) {
   :root:not([data-tema="koyu"]) {
-    --zemin: #E9EEF5; --yuzey-1: #F4F7FB; --yuzey-2: #FFFFFF; --yuzey-3: #DDE4EE; --yuzey-ust: #FFFFFF;
-    --kenar: #C6D0DD; --kenar-ince: #DAE1EA; --yazi: #0B1220; --yazi-2: #4A5568;
+    --zemin: #E1E7F0; --yuzey-1: #F3F6FA; --yuzey-2: #FFFFFF; --yuzey-3: #D3DBE7; --yuzey-ust: #FFFFFF;
+    --kenar: #AEBBCC; --kenar-ince: #C8D2DF; --yazi: #0B1220; --yazi-2: #3D4858;
     --hata: #C2183E; --cozum: #0F7A4F; --bekliyor: #744700;
-    --vurgu: #2E4BB8; --vurgu-ustu: #FFFFFF; --ton: #E0E6FF; --ton-ustu: #13235E;
-    --kat-1: 0 1px 2px rgb(0 0 0 / .08);
+    --vurgu: #2E4BB8; --vurgu-ustu: #FFFFFF; --ton: #CFDAFF; --ton-ustu: #13235E;
+    --kat-1: 0 0 0 1px rgb(11 18 32 / .08), 0 1px 2px rgb(11 18 32 / .1);
     --kat-2: 0 1px 2px rgb(0 0 0 / .1), 0 10px 28px -8px rgb(0 0 0 / .14);
     --tas-safir: #2E4BB8; --tas-zumrut: #0F7A4F; --tas-kehribar: #8A5A00; --tas-ametist: #6B3FD6; --tas-yakut: #C2183E;
-    --kisi-1-zemin: #E0E6FF; --kisi-1-yazi: #13235E; --kisi-1-isim: #2E4BB8;
-    --kisi-2-zemin: #D5F3E4; --kisi-2-yazi: #0A3B27; --kisi-2-isim: #0F7A4F;
-    --kisi-3-zemin: #FCEBC4; --kisi-3-yazi: #5A3B00; --kisi-3-isim: #8A5A00;
-    --kisi-4-zemin: #EAE1FF; --kisi-4-yazi: #3A1F86; --kisi-4-isim: #6B3FD6;
-    --kisi-5-zemin: #FFE0E6; --kisi-5-yazi: #7A0F28; --kisi-5-isim: #C2183E;
-    --kisi-6-zemin: #E6E9EE; --kisi-6-yazi: #2D3748; --kisi-6-isim: #4A5568;
+    --kisi-1-zemin: #CBD7FF; --kisi-1-yazi: #13235E; --kisi-1-isim: #2E4BB8;
+    --kisi-2-zemin: #BFEBD5; --kisi-2-yazi: #0A3B27; --kisi-2-isim: #0F7A4F;
+    --kisi-3-zemin: #F9DFA0; --kisi-3-yazi: #5A3B00; --kisi-3-isim: #8A5A00;
+    --kisi-4-zemin: #DCCBFF; --kisi-4-yazi: #3A1F86; --kisi-4-isim: #6B3FD6;
+    --kisi-5-zemin: #FFC9D4; --kisi-5-yazi: #7A0F28; --kisi-5-isim: #C2183E;
+    --kisi-6-zemin: #D0D8E3; --kisi-6-yazi: #2D3748; --kisi-6-isim: #4A5568;
     color-scheme: light;
+    --giden-oran: 30%; --giden-taban: #FFFFFF;
   }
 }
 :root[data-tema="acik"] {
-  --zemin: #E9EEF5; --yuzey-1: #F4F7FB; --yuzey-2: #FFFFFF; --yuzey-3: #DDE4EE; --yuzey-ust: #FFFFFF;
-  --kenar: #C6D0DD; --kenar-ince: #DAE1EA; --yazi: #0B1220; --yazi-2: #4A5568;
+  --zemin: #E1E7F0; --yuzey-1: #F3F6FA; --yuzey-2: #FFFFFF; --yuzey-3: #D3DBE7; --yuzey-ust: #FFFFFF;
+  --kenar: #AEBBCC; --kenar-ince: #C8D2DF; --yazi: #0B1220; --yazi-2: #3D4858;
   --hata: #C2183E; --cozum: #0F7A4F; --bekliyor: #744700;
-  --vurgu: #2E4BB8; --vurgu-ustu: #FFFFFF; --ton: #E0E6FF; --ton-ustu: #13235E;
-  --kat-1: 0 1px 2px rgb(0 0 0 / .08);
+  --vurgu: #2E4BB8; --vurgu-ustu: #FFFFFF; --ton: #CFDAFF; --ton-ustu: #13235E;
+  --kat-1: 0 0 0 1px rgb(11 18 32 / .08), 0 1px 2px rgb(11 18 32 / .1);
   --kat-2: 0 1px 2px rgb(0 0 0 / .1), 0 10px 28px -8px rgb(0 0 0 / .14);
   --tas-safir: #2E4BB8; --tas-zumrut: #0F7A4F; --tas-kehribar: #8A5A00; --tas-ametist: #6B3FD6; --tas-yakut: #C2183E;
-  --kisi-1-zemin: #E0E6FF; --kisi-1-yazi: #13235E; --kisi-1-isim: #2E4BB8;
-  --kisi-2-zemin: #D5F3E4; --kisi-2-yazi: #0A3B27; --kisi-2-isim: #0F7A4F;
-  --kisi-3-zemin: #FCEBC4; --kisi-3-yazi: #5A3B00; --kisi-3-isim: #8A5A00;
-  --kisi-4-zemin: #EAE1FF; --kisi-4-yazi: #3A1F86; --kisi-4-isim: #6B3FD6;
-  --kisi-5-zemin: #FFE0E6; --kisi-5-yazi: #7A0F28; --kisi-5-isim: #C2183E;
-  --kisi-6-zemin: #E6E9EE; --kisi-6-yazi: #2D3748; --kisi-6-isim: #4A5568;
+  --kisi-1-zemin: #CBD7FF; --kisi-1-yazi: #13235E; --kisi-1-isim: #2E4BB8;
+  --kisi-2-zemin: #BFEBD5; --kisi-2-yazi: #0A3B27; --kisi-2-isim: #0F7A4F;
+  --kisi-3-zemin: #F9DFA0; --kisi-3-yazi: #5A3B00; --kisi-3-isim: #8A5A00;
+  --kisi-4-zemin: #DCCBFF; --kisi-4-yazi: #3A1F86; --kisi-4-isim: #6B3FD6;
+  --kisi-5-zemin: #FFC9D4; --kisi-5-yazi: #7A0F28; --kisi-5-isim: #C2183E;
+  --kisi-6-zemin: #D0D8E3; --kisi-6-yazi: #2D3748; --kisi-6-isim: #4A5568;
   color-scheme: light;
+  --giden-oran: 30%; --giden-taban: #FFFFFF;
 }
 
 /* ---- Accent gems (values copied exactly from rubyyard/public/css/rubyyard.css). Sapphire (safir) is the default and has no attribute. ---- */

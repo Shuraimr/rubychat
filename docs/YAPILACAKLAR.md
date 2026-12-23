@@ -42,6 +42,10 @@ Aşağısı kullanıcının ilk telefon testinden (2026-11-22) kalan eski liste.
 
 İlk telefon denemesinden sonra kullanıcının bulduğu sorunlar. Sırayla, her adım telefonda denenerek ilerlenecek.
 
+## Karar bekleyen fikirler
+- **Geliştirici ayarları** (kullanıcının fikri, 2026-12-23): Hakkında'da maskota birkaç kez dokununca teşekkürün yanında "Geliştirici ayarlarını açmak ister misin?" diye sorulsun.
+  İşe yarayan ama son kullanıcının ihtiyacı olmayan bazı ayarlar normal ayarlardan gizlenip oraya taşınsın. Hangileri olacağına kullanıcı karar verecek; o zamana dek kodlanmaz.
+
 ## 1. Çökme ve kırık akışlar — KODDA DÜZELTİLDİ (2026-11-23), telefonda doğrulanacak
 - Düzeltildi: seçiciden boş dönünce çökme, medya ekranı kapanmıyordu (gezinme `#geriGit`), profil her girişte yükleniyordu (önbellek), Matrix avatarı (`ben` DTO'sunda `avatar_mxc`), çıkışta "destroyed mutex" çökmesi, matrix.org girişinde yanlış "sertifika iptal edildi" (CertificateVerifier.kt).
 - Doğrulanmadı: fotoğraf gönderme.

@@ -21,7 +21,7 @@
   --egri-yay-sakin: cubic-bezier(.2, .9, .3, 1);
   /* Own bubble: the accent mixed into the page background, so it is lively but never glaring; works in light and dark. */
   /* Giden balon: vurgu sayfa zeminine karıştırılır; canlı ama gözü almaz; açıkta da koyuda da çalışır. */
-  --giden-dolgu: color-mix(in srgb, var(--vurgu) 40%, var(--zemin));
+  --giden-dolgu: color-mix(in srgb, var(--vurgu) var(--giden-oran, 40%), var(--giden-taban, var(--zemin)));
   --gelen-dolgu: var(--yuzey-2);
 }
 @supports (transition-timing-function: linear(0, 1)) {

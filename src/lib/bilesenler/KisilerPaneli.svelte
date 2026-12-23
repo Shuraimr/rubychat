@@ -62,6 +62,9 @@
   function panelKay(giris: boolean) {
     return (node: Element) => {
       const sure = sureMs("--sure-orta");
+      // Leaving, a docked panel lies over the room, so the room takes its full width at once instead of staying narrow and then jumping.
+      // Çıkarken yan yana duran panel odanın üstüne biner; oda dar bekleyip sonra sıçramak yerine tam genişliğini hemen alır.
+      if (!kaplama) (node as HTMLElement).style.cssText = giris ? "" : "position:absolute;top:0;right:0;bottom:0;z-index:15";
       if (sure > 0) {
         const dis = { transform: "translate3d(100%, 0, 0)" };
         const ic = { transform: "translate3d(0, 0, 0)" };

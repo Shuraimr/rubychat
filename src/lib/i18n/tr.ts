@@ -561,7 +561,7 @@ export const tr = {
   "ayar.lisansYazi": "Yazı tipleri (Inter, Space Grotesk, Atkinson Hyperlegible, Maple Mono): SIL Açık Yazı Tipi Lisansı 1.1.",
   "ayar.lisansSdk": "Matrix: matrix-rust-sdk (Apache-2.0).",
   "ayar.github": "GitHub'da kaynak kodu",
-  "ayar.hakkindaAlt": "Rakun maskotlu, mobil öncelikli Matrix istemcisi.",
+  "ayar.hakkindaAlt": "Matrix ağında çalışan, açık kaynak sohbet uygulaması.",
   "ayar.notBildirim": "Sistem bildirimlerini Android yönetir; yukarıdaki sistem ayarlarından değiştirilir.",
   // Messaging: reactions, replies, edit, delete, forward, pins, polls, formatting, typing, read receipts, presence · Mesajlaşma
   "hata.oda_turu": "Bu oda bir alan; sohbet olarak açılamaz. Alanlar sekmesinden gez.",

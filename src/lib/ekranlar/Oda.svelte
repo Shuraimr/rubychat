@@ -14,6 +14,11 @@
   sahiplik ve odanın yetki düzeylerine bağlı. Hiçbir şey bu ekranı siyah bırakamaz: yükleme hatası, 15 sn zaman aşımı ve her çizim hatası maskotlu hata
   durumuna varır (ekranın tamamı bir <svelte:boundary> içindedir).
 -->
+<script module lang="ts">
+  /** When the last chat was opened (ms) · Son sohbetin açıldığı an (ms) */
+  let sonAcilis = -Infinity;
+</script>
+
 <script lang="ts">
   import { panoyaYaz } from "../pano";
   import { medyaKaydet } from "../api/komutlar";
@@ -562,9 +567,29 @@
       },
     };
   }
+
+  // Opened soon after the last chat: the person is flicking through, so no entrance plays · Önceki sohbetin hemen ardından açıldı: kişi hızla geziyor, giriş oynamaz
+  const simdi = performance.now();
+  const hizliGecildi = simdi - sonAcilis < 900;
+  sonAcilis = simdi;
+
+  // A side panel opening or closing gives the messages a new width in one step; they come in softly on it, so nobody sees the words being
+  // squeezed into their new lines.
+  // Yan panelin açılıp kapanması mesajlara tek adımda yeni genişlik verir; yeni hâliyle yumuşakça gelirler, yazıların yeni satırlarına
+  // sıkıştığı görülmez.
+  let sarmal: HTMLElement | undefined = $state();
+  let sonYerlesim: string | null = null;
+  $effect(() => {
+    const y = `${duzen.kisilerAcik && !duzen.kisilerKaplama}|${duzen.listeGizli}`;
+    const once = sonYerlesim;
+    sonYerlesim = y;
+    const sure = sureMs("--sure-ekran");
+    if (once === null || once === y || !sarmal || !gezinme.genis || sure === 0) return;
+    sarmal.animate([{ opacity: 0.2 }, { opacity: 1 }], { duration: sure, easing: "linear" });
+  });
 </script>
 
-<div class="oda" data-oda-zemin={gorunum.zemin} class:itildi={bilgiAcik || uyelerAcik} style="{gorunumStili(gorunum)}--tepe-yer:{cizelge.tepe}px;--yazma-yer:{aramaAcik ? 0 : cizelge.alt}px">
+<div class="oda" data-hizli={hizliGecildi ? "" : undefined} data-oda-zemin={gorunum.zemin} class:itildi={bilgiAcik || uyelerAcik} style="{gorunumStili(gorunum)}--tepe-yer:{cizelge.tepe}px;--yazma-yer:{aramaAcik ? 0 : cizelge.alt}px">
 <svelte:boundary onerror={(e) => console.error("oda çizimi başarısız", e)}>
   <div class="oda-govde">
   <!-- Floating header: wide screens = single two-storey polished card (C); phone = three separated capsules over messages (B). -->
@@ -702,7 +727,7 @@
   </div>
 
   <SohbetZemini resim={gorunum.resim} resimAnahtari={odaId} karart={gorunum.karart} />
-  <div class="zaman-sarmal">
+  <div class="zaman-sarmal" bind:this={sarmal}>
     <div class="zaman" class:tarihli={cizelge.tarihGorunur} bind:this={cizelge.kutu} onscroll={cizelge.kaydirildi}>
       <div class="sutun">
         {#if zaman.hata}

@@ -186,12 +186,13 @@ button:focus-visible:has(> .hap > .zemin-hap) > .hap { outline: 2px solid var(--
 /* Registered so the room button's colours can flow into each other (OdaRengi.svelte) · Oda butonunun renkleri birbirine akabilsin diye tanımlı (OdaRengi.svelte) */
 @property --r1 { syntax: "<color>"; inherits: true; initial-value: transparent; }
 @property --r2 { syntax: "<color>"; inherits: true; initial-value: transparent; }
-/* Changing chats in a wide window: the name and the messages come in softly instead of snapping. Opacity and a small shift only, once.
-   Geniş pencerede sohbet değişimi: ad ve mesajlar birden değil yumuşakça gelir. Yalnızca saydamlık ve küçük bir kayma, bir kez. */
-.kabuk .oda :is(.kimlik > .avatar, .zaman-sarmal) { animation: oda-gel var(--sure-orta) linear; }
-.kabuk .oda .kimlik > .adlar { animation: oda-ad-gel var(--sure-ekran) var(--egri-cikis); }
-@keyframes oda-gel { from { opacity: .25; } }
-@keyframes oda-ad-gel { from { opacity: 0; transform: translateX(8px); } }
+/* Changing chats in a wide window: the colours on the header button flow (OdaRengi); the messages only take the edge off the cut with a short,
+   faint fade. Nothing moves, the name does not animate, and going quickly from chat to chat plays nothing: repeated, it tired the eye (user, 2026-12-23).
+   Geniş pencerede sohbet değişimi: üst butonun renkleri akar (OdaRengi); mesajlar yalnızca kısa ve hafif bir solmayla gelir. Hiçbir şey kaymaz, ad
+   oynamaz, sohbetten sohbete hızlı geçişte hiçbiri oynamaz: üst üste tekrar edince gözü yoruyordu (kullanıcı, 2026-12-23). */
+.kabuk .oda:not([data-hizli]) .zaman-sarmal { animation: oda-gel var(--sure-hizli) linear; }
+.kabuk .oda[data-hizli] .oda-rengi path { animation: none; }
+@keyframes oda-gel { from { opacity: .6; } }
 /* Separate panels (Settings › Appearance › Panels): instead of meeting at a hairline, the panels are rounded cards on a tinted ground.
    Ayrık paneller (Ayarlar › Görünüm › Paneller): ince çizgide birleşmek yerine paneller, tonlu zeminde köşesi yuvarlak kartlardır. */
 :root[data-panel-birlesim="ayrik"] .kabuk { --panel-ara: 8px; --panel-kose: 16px; gap: var(--panel-ara); padding: var(--panel-ara); background: color-mix(in srgb, var(--vurgu) 16%, var(--zemin)); }
@@ -356,8 +357,8 @@ button.ay-satir:not(:disabled):active, .ay-satir.dugme:not(:disabled):active { b
    so they never touch each other. Only transforms: the list keeps its measure.
    Klavye seçimi ilk bakışta bulunmalı: balon vurgu renginde halka alır, komşuları azıcık çekilir; uzaklaştıkça az, birbirlerine değmesinler
    diye. Yalnızca kaydırma: listenin ölçüsü değişmez. */
-.zaman .satir[data-imlec] .balon { outline: 2px solid var(--vurgu); outline-offset: 0; }
-.zaman .satir[data-imlec] .balon::after { background: var(--vurgu); }
+/* Drawn from the bubble's own outline, tail included; a plain outline stopped where the tail begins · Balonun kendi çevresinden çizilir, kuyruk dahil; düz çerçeve kuyruğun başladığı yerde kesiliyordu */
+.zaman .satir[data-imlec] .balon { box-shadow: none; filter: drop-shadow(1.5px 0 0 var(--vurgu)) drop-shadow(-1.5px 0 0 var(--vurgu)) drop-shadow(0 1.5px 0 var(--vurgu)) drop-shadow(0 -1.5px 0 var(--vurgu)); }
 .zaman .satir > :is(.kolon, .avatar-yer) { translate: 0 var(--cekil, 0px); }
 .zaman .satir:has(+ .satir[data-imlec]) { --cekil: -5px; }
 .zaman .satir:has(+ .satir + .satir[data-imlec]) { --cekil: -3.5px; }

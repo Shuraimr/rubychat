@@ -111,6 +111,13 @@
   $effect(() => {
     if (cekmeceAcik && listeSutunu) cekmeceGir(listeSutunu);
   });
+  // The hidden list comes back with the same small move · Gizlenen liste aynı küçük hareketle geri gelir
+  let listeGizliydi = untrack(() => duzen.listeGizli);
+  $effect(() => {
+    const gizli = duzen.listeGizli;
+    if (listeGizliydi && !gizli && gezinme.genis && !duzen.kompakt && listeSutunu) cekmeceGir(listeSutunu);
+    listeGizliydi = gizli;
+  });
 
   let oncekiGenis = untrack(() => gezinme.genis);
   $effect(() => {
