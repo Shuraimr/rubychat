@@ -14,6 +14,19 @@
   - Üst çubuk: geri, gönderen + zaman (+ çoklu öğede sıra), paylaş (destekleniyorsa dosya paylaşımı ya da uygulama içi ilet), indir.
   - Katman kuralı: Android geri / Escape için tek katman yığınına (katman.ts) bağlanır; azaltılmış harekette anında geçiş yapar.
 -->
+<script lang="ts" module>
+  import type { ZamanOgesi as Oge } from "../api/tipler";
+
+  /** The viewer draws message items; a single picture is dressed as one. · Görüntüleyici mesaj öğeleri çizer; tek resim onlardan biri gibi giydirilir. */
+  function resimOgesi(r: { url: string; kucukUrl: string | null; ad: string }): Oge {
+    return {
+      id: r.url, gonderen: "", gonderenAd: r.ad, kendi: false, zaman: 0, tur: "resim", metin: null, durum: "gonderildi", gonderenAvatarMxc: null, arama: null,
+      medya: { tur: "resim", kaynakId: r.url, kucukId: r.kucukUrl, genislik: null, yukseklik: null, sureMs: null, boyut: null, dosyaAdi: r.ad, mime: null, ilerleme: null },
+      olayId: null, html: null, duzenlendi: false, tepkiler: [], yanit: null, okuyanlar: [], anket: null, silinebilir: false, sabit: false, duzenlenebilir: false, odaOlayi: null,
+    };
+  }
+</script>
+
 <script lang="ts">
   import { onMount, tick, untrack } from "svelte";
   import type { ZamanOgesi } from "../api/tipler";
@@ -34,17 +47,22 @@
     onkapat,
     liste: ozelListe,
     baslangicZamani = 0,
+    resim,
   }: {
     baslangicId: string;
     onkapat: () => void;
     liste?: ZamanOgesi[];
     baslangicZamani?: number;
+    /** A profile or room picture instead of messages: ready-made addresses, nothing to save or forward · Mesajlar yerine bir profil ya da oda resmi: hazır adresler, kaydetme ve iletme yok */
+    resim?: { url: string; kucukUrl: string | null; ad: string };
   } = $props();
+
+  const adres = (id: string) => (resim ? id : medyaUrl(id));
 
   // Snapshot of images / videos at open time so incoming messages never shift the index underneath.
   // Açılış anındaki resim / videoların kopyası: yeni mesaj gelince sıra görüntüleyicinin altında kaymaz.
   const liste: ZamanOgesi[] = untrack(() =>
-    (ozelListe ?? zaman.ogeler).filter((o) => o.medya && (o.medya.tur === "resim" || o.medya.tur === "video")),
+    (resim ? [resimOgesi(resim)] : (ozelListe ?? zaman.ogeler)).filter((o) => o.medya && (o.medya.tur === "resim" || o.medya.tur === "video")),
   );
   const ilkId = untrack(() => baslangicId);
   let ilkVideoZaman = $state(untrack(() => baslangicZamani));
@@ -477,7 +495,7 @@
   }
 
   const zamanYazi = $derived(
-    oge ? new Date(oge.zaman).toLocaleString(yerel, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "",
+    oge && !resim ? new Date(oge.zaman).toLocaleString(yerel, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "",
   );
   const kapatOlcek = $derived(suruklemeY > 0 ? 1 - Math.min(0.18, suruklemeY / 1400) : 1);
   const sahneStil = $derived(
@@ -521,7 +539,7 @@
           {#if md.kucukId && !resimHatali}
             <img
               class="alt"
-              src={medyaUrl(md.kucukId)}
+              src={adres(md.kucukId)}
               alt=""
               draggable="false"
               style:width="{kutu.g}px"
@@ -534,7 +552,7 @@
                 class="tam"
                 class:hazir={tamYuklendi}
                 class:vektor
-                src={medyaUrl(md.kaynakId)}
+                src={adres(md.kaynakId)}
                 alt={md.dosyaAdi}
                 decoding="async"
                 draggable="false"
@@ -589,7 +607,7 @@
       <strong>{oge?.gonderenAd ?? ""}</strong>
       <span>{zamanYazi}{liste.length > 1 ? ` · ${sira + 1}/${liste.length}` : ""}</span>
     </div>
-    <div class="eylemler">
+    {#if !resim}<div class="eylemler">
       {#if paylasimTuru}
         <button
           type="button"
@@ -617,7 +635,7 @@
           <Ikon ad="indir" boyut={22} />
         {/if}
       </button>
-    </div>
+    </div>{/if}
   </header>
 
   {#if yanOkGoster}
@@ -782,7 +800,7 @@
     padding: 0 16px;
     border-radius: 12px;
     background: var(--vurgu);
-    color: var(--vurgu-ustu);
+    color: var(--vurgu-ustu); --odak-renk: currentColor; --odak-ic: -4px;
     font-weight: 600;
     display: inline-flex;
     align-items: center;

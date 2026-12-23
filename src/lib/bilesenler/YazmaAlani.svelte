@@ -42,6 +42,7 @@
   import { zaman } from "../durum/zaman.svelte";
   import { hataBildir } from "../mesaj/eylemler";
   import { klavye } from "../klavyeKisayol.svelte";
+  import { fareOynadi } from "../fareOynadi";
   import { t } from "../i18n";
   import AnketOlustur from "./AnketOlustur.svelte";
   import AsagiIn from "./AsagiIn.svelte";
@@ -549,6 +550,7 @@
   }
 
   /** Hide the shortcut hint strip whenever any composer popover or mention card is open. · Yazma alanı açılır kartı ya da bahsetme listesi açıkken kısayol ipucu şeridini gizle. */
+  const normal = $derived(gezinme.genis && tercihler.d.ctrlKisayol && klavye.kip === "normal");
   const ipucuAcik = $derived(!!seciliOge && tercihler.d.ctrlKisayol && tercihler.d.kisayolIpucuAcik && !bahisAcik && !emojiAcik && !ekAcik);
 </script>
 
@@ -578,7 +580,7 @@
           role="option"
           aria-selected={i === bahisSecili}
           onmousedown={(e) => e.preventDefault()}
-          onpointerenter={(e) => { if (e.pointerType === "mouse") bahisSecili = i; }}
+          onpointermove={(e) => { if (fareOynadi(e)) bahisSecili = i; }}
           onclick={() => bahisSec(o)}
         >
           {#if o.tur === "oda"}
@@ -598,7 +600,7 @@
       {/each}
     </div>
   {/if}
-  <div class="satir">
+  <div class="satir" class:normal>
     <!-- Material You: tonal "+" · text pill with the emoji key at the thumb's side · send, which grows in when there is text. All 52px, bottom aligned. -->
     <!-- Material You: tonlu "+" · başparmak tarafında emoji tuşlu metin hapı · yazı varken büyüyerek gelen gönder. Hepsi 52px, alta hizalı. -->
     <button class="yan" class:acik={ekAcik} type="button" aria-expanded={ekAcik} aria-label={t("oda.ekle")} onmousedown={(e) => e.preventDefault()} onclick={() => { titret("tik"); ekAc(); }}><Ikon ad="artik" boyut={26} /></button>
@@ -619,6 +621,15 @@
         aria-controls={bahisAcik ? "bahis-listesi" : undefined}
         aria-activedescendant={bahisAcik ? `bahis-secenek-${bahisSecili}` : undefined}
       ></textarea>
+      <!-- Vim's normal mode, said in place of "Mesaj yaz": you are not typing, these are the keys. Nothing lies over the messages.
+           Vim'in normal kipi, "Mesaj yaz"ın yerinde: yazmıyorsun, tuşlar bunlar. Mesajların üstüne hiçbir şey binmez. -->
+      {#if normal && !deger}
+        <span class="kip" aria-hidden="true">
+          <b>{t("klavye.kipNormal")}</b>
+          {#if klavye.sayac || klavye.bekleyen}<kbd>{klavye.sayac}{klavye.bekleyen ? `${klavye.bekleyen}…` : ""}</kbd>{/if}
+          <span>{t(klavye.seciliId ? "klavye.normalMesaj" : "klavye.normalBos")}</span>
+        </span>
+      {/if}
       <button class="uc" class:acik={emojiAcik} type="button" aria-pressed={emojiAcik} aria-label={t("emoji.baslik")} onmousedown={(e) => e.preventDefault()} onclick={() => { titret("tik"); panelAc(); }}><Ikon ad="emoji" boyut={26} /></button>
     </div>
     <span class="gonder-yer" class:acik={yazili}>
@@ -678,27 +689,33 @@
   /* Landscape phone: the same centred column as the messages, and less air around the pill · Yatay telefon: mesajlarla aynı ortalı sütun, hapın çevresinde daha az boşluk */
   :global([data-sekil="yatay"]) .yazma { --yan: max(12px, env(safe-area-inset-left), env(safe-area-inset-right), calc((100% - var(--yatay-sutun)) / 2)); padding-left: var(--yan); padding-right: var(--yan); }
   :global([data-sekil="yatay"]) .satir { padding: .25em 0 .375em; }
-  .yan, .gonder { pointer-events: auto; flex: none; width: clamp(44px, 3.25em, 64px); height: clamp(44px, 3.25em, 64px); border-radius: 1.625em; display: inline-flex; align-items: center; justify-content: center; }
+  .yan, .gonder { pointer-events: auto; flex: none; width: clamp(44px, 3.25em, 64px); height: clamp(44px, 3.25em, 64px); border-radius: 1em; display: inline-flex; align-items: center; justify-content: center; }
   .yan { background: var(--ton); color: var(--ton-ustu); }
   /* Opaque tonal surface, no border: the shape itself is the field. · Opak tonlu yüzey, kenarlık yok: biçimin kendisi alandır. */
-  .kutu { pointer-events: auto; flex: 1; min-width: 0; min-height: clamp(44px, 3.25em, 64px); display: flex; align-items: flex-end; border-radius: 1.625em; background: var(--yuzey-ust); }
+  .kutu { position: relative; pointer-events: auto; flex: 1; min-width: 0; min-height: clamp(44px, 3.25em, 64px); display: flex; align-items: flex-end; border-radius: 1em; background: var(--yuzey-ust); }
   textarea {
     flex: 1; min-width: 0; min-height: 44px; resize: none; background: none; border: 0; outline: none;
     scrollbar-width: none; padding: .875em 0 .875em clamp(14px, 1.25em, 24px); line-height: 1.5em; font-size: 1em; color: var(--yazi);
   }
   textarea::placeholder { color: var(--yazi-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .uc { flex: none; width: clamp(44px, 3em, 56px); height: clamp(44px, 3.25em, 64px); border-radius: 1.5em; display: inline-flex; align-items: center; justify-content: center; color: var(--yazi-2); }
+  .normal textarea { opacity: .7; }
+  .normal textarea::placeholder { color: transparent; }
+  .kip { position: absolute; left: clamp(14px, 1.25em, 24px); right: clamp(48px, 3.25em, 60px); top: 0; bottom: 0; display: flex; align-items: center; gap: .625em; pointer-events: none; font-size: .8125em; color: var(--yazi-2); white-space: nowrap; }
+  .kip b { flex: none; font-family: var(--mono-tipi); font-weight: 700; letter-spacing: .04em; color: var(--vurgu); }
+  .kip kbd { flex: none; font-family: var(--mono-tipi); font-weight: 700; color: var(--yazi); }
+  .kip span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .uc { flex: none; width: clamp(44px, 3em, 56px); height: clamp(44px, 3.25em, 64px); border-radius: .875em; display: inline-flex; align-items: center; justify-content: center; color: var(--yazi-2); }
   .uc.acik { color: var(--vurgu); }
   /* Send: container snaps width without per-frame layout reflow; only the button animates via transform + opacity. */
   /* Gönder: kapsayıcı kare başına düzen hesabı yapmadan yerini açar; yalnızca düğme transform + opacity ile canlanır. */
   .gonder-yer { pointer-events: auto; flex: none; width: 0; margin-left: -.5em; display: flex; justify-content: flex-end; overflow: hidden; border-radius: 1.125em; }
   .gonder-yer.acik { width: clamp(44px, 3.25em, 64px); margin-left: 0; }
-  .gonder { border-radius: 1.125em; background: var(--vurgu); color: var(--vurgu-ustu); transform: scale(.6); opacity: 0; transition: transform var(--sure-orta) var(--egri-ac), opacity var(--sure-hizli) linear; }
+  .gonder { border-radius: 1.125em; background: var(--vurgu); color: var(--vurgu-ustu); --odak-renk: currentColor; --odak-ic: -4px; transform: scale(.6); opacity: 0; transition: transform var(--sure-orta) var(--egri-ac), opacity var(--sure-hizli) linear; }
   .acik > .gonder { transform: none; opacity: 1; }
   /* Popover cards above the bar; kept at 1rem so emoji/attach/mention cards never blow up when chat zoom is high. */
   /* Çubuğun üstündeki açılır kartlar; sohbet ölçeği yüksekken taşmasın diye 1rem'de tutulur. */
   .ek, .emoji, .bahis { --kart-yer: calc(var(--gorunen-yukseklik, 100vh) - var(--tepe-yer, 88px) - var(--yazma-yer, 72px) - 12px); font-size: 1rem; position: absolute; z-index: 4; bottom: 100%; box-sizing: border-box; }
-  .bahis { left: .75rem; bottom: calc(100% + 4px); width: min(26rem, calc(100% - 1.5rem)); max-height: min(21rem, var(--kart-yer)); overflow-y: auto; overscroll-behavior: contain; padding: 6px; border-radius: 1.5rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; transform-origin: 1.5rem 100%; }
+  .bahis { left: .75rem; bottom: calc(100% + 4px); width: min(26rem, calc(100% - 1.5rem)); max-height: min(21rem, var(--kart-yer)); overflow-y: auto; overscroll-behavior: contain; padding: 6px; border-radius: 1rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; transform-origin: 1.5rem 100%; }
   .bahis-satir { width: 100%; min-width: 0; min-height: 48px; padding: 6px 10px; display: flex; align-items: center; gap: .625rem; text-align: left; border-radius: .75rem; color: var(--yazi); }
   .bahis-satir:first-child { border-top-left-radius: 1.125rem; border-top-right-radius: 1.125rem; }
   .bahis-satir:last-child { border-bottom-left-radius: 1.125rem; border-bottom-right-radius: 1.125rem; }
@@ -710,7 +727,7 @@
   .bahis-alt { font-size: .75rem; line-height: 1.25; color: var(--yazi-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .bahis-satir.secili .bahis-alt, .bahis-satir:active .bahis-alt { color: inherit; opacity: .82; }
   .ek { left: .75rem; width: max-content; min-width: 14rem; max-width: calc(100% - 1.5rem); max-height: var(--kart-yer); overflow-y: auto; padding: 6px; display: grid; grid-template-columns: minmax(0, 1fr); transform-origin: 1.6rem 100%; }
-  .emoji { right: .75rem; width: min(26rem, calc(100% - 1.5rem)); height: min(22rem, var(--kart-yer)); border-radius: 1.75rem; display: flex; flex-direction: column; overflow: hidden; transform-origin: calc(100% - 2rem) 100%; }
+  .emoji { right: .75rem; width: min(26rem, calc(100% - 1.5rem)); height: min(22rem, var(--kart-yer)); border-radius: 1rem; display: flex; flex-direction: column; overflow: hidden; transform-origin: calc(100% - 2rem) 100%; }
   /* Landscape phone: the cards stand over their buttons in the centred column; the "+" menu takes two columns, one would have to scroll.
      Yatay telefon: kartlar ortalı sütunda, düğmelerinin üstünde durur; "+" menüsü iki sütundur, tek sütun kaydırma isterdi. */
   :global([data-sekil="yatay"]) .ek, :global([data-sekil="yatay"]) .bahis { left: var(--yan); }

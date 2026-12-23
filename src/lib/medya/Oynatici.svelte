@@ -1571,11 +1571,6 @@
     background: var(--zemin);
     border-radius: 0;
   }
-  .video-oynatici:focus-visible {
-    outline: 2px solid var(--vurgu);
-    outline-offset: -2px;
-  }
-
   .medya,
   .poster-kap {
     position: absolute;
@@ -1700,7 +1695,7 @@
     padding: 0 16px;
     border-radius: 12px;
     background: var(--vurgu);
-    color: var(--vurgu-ustu);
+    color: var(--vurgu-ustu); --odak-renk: currentColor; --odak-ic: -4px;
     font-weight: 600;
     display: inline-flex;
     align-items: center;
@@ -1848,11 +1843,7 @@
     touch-action: none;
     cursor: pointer;
   }
-  .sarma:focus-visible {
-    outline: 2px solid var(--vurgu);
-    outline-offset: -4px;
-    border-radius: 8px;
-  }
+  .sarma:focus-visible { border-radius: 8px; }
   .iz {
     position: relative;
     width: 100%;
@@ -1978,11 +1969,7 @@
     touch-action: none;
     cursor: pointer;
   }
-  .ses-kaydirici:focus-visible {
-    outline: 2px solid var(--vurgu);
-    outline-offset: -4px;
-    border-radius: 8px;
-  }
+  .ses-kaydirici:focus-visible { border-radius: 8px; }
   .ses-iz {
     position: relative;
     width: 100%;
@@ -2142,7 +2129,7 @@
     height: 44px;
     border-radius: 50%;
     background: var(--vurgu);
-    color: var(--vurgu-ustu);
+    color: var(--vurgu-ustu); --odak-renk: currentColor; --odak-ic: -4px;
     display: grid;
     place-items: center;
   }
@@ -2164,11 +2151,7 @@
     touch-action: none;
     cursor: pointer;
   }
-  .dalga:focus-visible {
-    outline: 2px solid var(--vurgu);
-    outline-offset: 0;
-    border-radius: 6px;
-  }
+  .dalga:focus-visible { border-radius: 6px; }
   .dalga-cubuk {
     flex: 1 1 0;
     min-width: 2px;

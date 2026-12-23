@@ -129,7 +129,7 @@
     width: 100%; min-height: 56px; display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: 16px; text-align: left; color: var(--yazi);
     transition: background-color var(--sure-hizli) var(--egri-cikis);
   }
-  @media (hover: hover) { .satir:not(:disabled):hover { background: var(--yuzey-2); } }
+  @media (hover: hover) { .satir:not(:disabled):hover { background: var(--uzerine); } }
   .satir:focus-visible { background: var(--yuzey-2); }
   .satir:disabled { opacity: .55; }
   .yer { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--ton); color: var(--ton-ustu); flex: none; }

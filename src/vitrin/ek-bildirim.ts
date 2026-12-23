@@ -41,7 +41,7 @@ export function bildirimYolla(veri: VitrinVerisi, bildir: (b: UygulamaIciBildiri
   const kisi = veri.odalar.find((o) => o.dm && !o.davet);
   const grup = veri.odalar.find((o) => !o.dm && !o.davet && !o.alan);
   const gelenler = [
-    ...(kisi ? ["Akşam geliyor musun?", "Biletleri aldım bile", "7'de kapıda buluşalım"].map((metin) => ({ oda: kisi, kim: kisi.ad, metin, bahsetme: false })) : []),
+    ...(kisi ? ["Akşam geliyor musun?", "Biletleri aldım bile", "7'de kapıda buluşalım. Salon değişmiş, artık üst kattaki büyük salondayız; girişte biletleri soruyorlarmış, telefonun şarjı bitmesin.\n\nBir de Ece gelirse ona da yer ayırdım, erken çıkarsan haber ver."].map((metin) => ({ oda: kisi, kim: kisi.ad, metin, bahsetme: false })) : []),
     ...(grup ? [{ oda: grup, kim: "Mert", metin: "@Sen bu hafta sıra sende", bahsetme: true }] : []),
   ];
   gelenler.forEach(({ oda, kim, metin, bahsetme }, i) =>

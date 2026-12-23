@@ -273,11 +273,11 @@
   }
   @media (hover: hover) {
     .satir:hover:not(:disabled) {
-      background: var(--yuzey-2);
+      background: var(--uzerine);
     }
   }
   .satir:active:not(:disabled) {
-    background: var(--yuzey-3);
+    background: var(--basili);
   }
   .satir:disabled {
     cursor: default;
@@ -353,7 +353,7 @@
   .cip-ic {
     height: 36px;
     padding: 0 14px;
-    border-radius: 18px;
+    border-radius: .75rem;
     background: var(--yuzey-3);
     border: 1.5px solid transparent;
     color: var(--yazi);

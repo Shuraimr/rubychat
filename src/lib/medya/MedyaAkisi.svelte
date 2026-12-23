@@ -960,7 +960,7 @@
   }
   .metin-dugme.birincil {
     background: var(--vurgu);
-    color: var(--vurgu-ustu);
+    color: var(--vurgu-ustu); --odak-renk: currentColor; --odak-ic: -4px;
     font-weight: 600;
   }
   /* The one cell is exactly as big as the free space: only then "at most 100% high" means something, and a tall picture is shown whole instead of
@@ -1382,10 +1382,6 @@
     resize: none;
     overflow-y: auto;
   }
-  .aciklama:focus-visible {
-    outline: 2px solid var(--vurgu);
-    outline-offset: 1px;
-  }
   .gonder {
     min-width: 64px;
     height: 44px;
@@ -1393,7 +1389,7 @@
     border: 0;
     border-radius: 12px;
     background: var(--vurgu);
-    color: var(--vurgu-ustu);
+    color: var(--vurgu-ustu); --odak-renk: currentColor; --odak-ic: -4px;
     font: inherit;
     font-weight: 600;
     display: inline-flex;

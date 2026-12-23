@@ -59,6 +59,11 @@
           <span class="ay-metin"><strong>{t("ayar.gelenGiden")}</strong><span>{t("ayar.gelenGidenAlt")}</span></span>
           <Anahtar acik={tercihler.d.gelenGiden} degis={(v) => { tercihler.yaz("gelenGiden", v); zaman.yenidenDiz(); }} etiket={t("ayar.gelenGiden")} />
         </div>
+        <div class="ay-satir">
+          <span class="ay-simge"><Ikon ad="palet" boyut={20} /></span>
+          <span class="ay-metin"><strong>{t("ayar.odaRenkleri")}</strong><span>{t("ayar.odaRenkleriAlt")}</span></span>
+          <Anahtar acik={tercihler.d.odaRenkleri} degis={(v) => tercihler.yaz("odaRenkleri", v)} etiket={t("ayar.odaRenkleri")} />
+        </div>
       </div>
     </section>
 

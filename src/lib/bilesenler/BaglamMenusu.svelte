@@ -21,6 +21,7 @@
   import { gezinme } from "../durum/gezinme.svelte";
   import { menuCik, menuGir, perdeCik, perdeGir } from "../gecis";
   import Ikon from "./Ikon.svelte";
+  import UstKat from "./UstKat.svelte";
 
   let {
     x,
@@ -110,25 +111,27 @@
   }
 </script>
 
-<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-<div class="perde" onclick={() => gezinme.katmanKapat(katmanId)} oncontextmenu={(e) => e.preventDefault()} in:perdeGir|global out:perdeCik|global></div>
-<div class="menu" class:genis={!!ust} role="menu" tabindex="-1" bind:this={menuEl} onkeydown={klavye} in:konumlaVeGir|global out:menuCik|global>
-  {#if ust}<div class="ust kart">{@render ust(() => gezinme.katmanKapat(katmanId))}</div>{/if}
-  <div class="govde kart">
-    {#if baslik}<div class="baslik">{@render baslik()}</div>{/if}
-    {#if onizleme}<div class="onizleme"><span class="kim"><b style:color={onizleme.renk}>{onizleme.ad}</b><small>{onizleme.zaman}</small></span><span class="ne">{onizleme.metin}</span></div>{/if}
-    {#if karolar.length > 0}
-      <div class="karolar" style:--n={karolar.length}>
-        {#each karolar as e (e.etiket)}<button role="menuitem" data-dalga onclick={() => yap(e)}><Ikon ad={e.ikon} boyut={22} /><span>{e.etiket}</span></button>{/each}
-      </div>
-    {/if}
-    {#each satirlar as e (e.etiket)}
-      <button class="satir" role="menuitem" data-dalga class:tehlike={e.tehlike} onclick={() => yap(e)}>
-        <Ikon ad={e.ikon} boyut={20} /><span class="et">{e.etiket}</span>
-      </button>
-    {/each}
+<UstKat>
+  <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+  <div class="perde" onclick={() => gezinme.katmanKapat(katmanId)} oncontextmenu={(e) => e.preventDefault()} in:perdeGir|global out:perdeCik|global></div>
+  <div class="menu" class:genis={!!ust} role="menu" tabindex="-1" bind:this={menuEl} onkeydown={klavye} in:konumlaVeGir|global out:menuCik|global onintrostart={(e) => (katmanId = gezinme.katmanTazele(katmanId, () => onkapat(), e))}>
+    {#if ust}<div class="ust kart">{@render ust(() => gezinme.katmanKapat(katmanId))}</div>{/if}
+    <div class="govde kart">
+      {#if baslik}<div class="baslik">{@render baslik()}</div>{/if}
+      {#if onizleme}<div class="onizleme"><span class="kim"><b style:color={onizleme.renk}>{onizleme.ad}</b><small>{onizleme.zaman}</small></span><span class="ne">{onizleme.metin}</span></div>{/if}
+      {#if karolar.length > 0}
+        <div class="karolar" style:--n={karolar.length}>
+          {#each karolar as e (e.etiket)}<button role="menuitem" data-dalga onclick={() => yap(e)}><Ikon ad={e.ikon} boyut={22} /><span>{e.etiket}</span></button>{/each}
+        </div>
+      {/if}
+      {#each satirlar as e (e.etiket)}
+        <button class="satir" role="menuitem" data-dalga class:tehlike={e.tehlike} onclick={() => yap(e)}>
+          <Ikon ad={e.ikon} boyut={20} /><span class="et">{e.etiket}</span>
+        </button>
+      {/each}
+    </div>
   </div>
-</div>
+</UstKat>
 
 <style>
   /* Keep below AltSayfa (30/31) so a sheet opened from the menu always rises cleanly above the closing menu. */
@@ -150,7 +153,7 @@
   :global([data-sekil="yatay"]) .genis .govde > :not(.satir) { grid-column: 1 / -1; }
   :global([data-sekil="yatay"]) .genis .karolar button { min-height: 3.25rem; }
   :global([data-sekil="yatay"]) .genis .ust { align-self: flex-start; width: min(22rem, 100%); }
-  .kart { background: var(--yuzey-ust); border-radius: 1.75rem; box-shadow: var(--kat-2); }
+  .kart { background: var(--yuzey-ust); border-radius: 1rem; box-shadow: var(--kat-2); }
   .ust { flex: none; padding: .25rem .5rem; }
   .govde { min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 8px; display: grid; grid-template-columns: minmax(0, 1fr); }
   .baslik { padding: 6px 10px 10px; border-bottom: 1px solid var(--kenar-ince); margin-bottom: 4px; min-width: 0; }
@@ -160,9 +163,9 @@
   .kim small { flex: none; margin-left: auto; color: var(--yazi-2); font-variant-numeric: tabular-nums; }
   .ne { font-size: .875rem; line-height: 1.4; color: var(--yazi-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .karolar { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 4px; padding-bottom: 6px; }
-  .karolar button { position: relative; overflow: hidden; min-height: 4.25rem; padding: 8px 2px; display: grid; align-content: center; justify-items: center; gap: 4px; border-radius: 1.25rem; background: var(--ton); color: var(--ton-ustu); }
+  .karolar button { position: relative; overflow: hidden; min-height: 4.25rem; padding: 8px 2px; display: grid; align-content: center; justify-items: center; gap: 4px; border-radius: .75rem; background: var(--ton); color: var(--ton-ustu); }
   .karolar span { max-width: 100%; font-size: min(.75rem, 13px); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .satir { position: relative; overflow: hidden; width: 100%; min-height: 3rem; display: flex; align-items: center; gap: .875rem; padding: .25rem .75rem; border-radius: 1.25rem; text-align: left; font-size: .9375rem; line-height: 1.3; color: var(--yazi); }
+  .satir { position: relative; overflow: hidden; width: 100%; min-height: 3rem; display: flex; align-items: center; gap: .875rem; padding: .25rem .75rem; border-radius: .75rem; text-align: left; font-size: .9375rem; line-height: 1.3; color: var(--yazi); }
   .satir :global(svg) { color: var(--yazi-2); flex: none; }
   .et { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .tehlike, .tehlike :global(svg) { color: var(--hata); }

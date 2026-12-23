@@ -416,9 +416,9 @@
     transition: background-color var(--sure-hizli) var(--egri-cikis);
   }
   @media (hover: hover) {
-    .gonderen-satir:hover, .yanit-kutu:hover, .okuyan-satir:hover { background: var(--yuzey-3); }
+    .gonderen-satir:hover, .yanit-kutu:hover, .okuyan-satir:hover { background: var(--uzerine-2); }
   }
-  .gonderen-satir:active, .yanit-kutu:active, .okuyan-satir:active { background: var(--yuzey-3); }
+  .gonderen-satir:active, .yanit-kutu:active, .okuyan-satir:active { background: var(--basili-2); }
   .gonderen-metin { flex: 1; min-width: 0; display: grid; gap: 2px; }
   .gonderen-metin strong { font-size: .9375rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .gonderen-metin .alt { font-size: .75rem; color: var(--yazi-2); overflow-wrap: anywhere; }

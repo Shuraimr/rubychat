@@ -3,20 +3,27 @@
 // Hızlı geçiş: arama düğmesini basılı tut, açılan listenin üstünde kaydır, bir sohbette bırak. `hizliGecis` o düğmenin eylemidir;
 // HizliGecis.svelte (App'te bir kez) listeyi çizer. Kıpırdatmadan bırakmak listeyi açık bırakır; normal menü gibi de çalışır.
 import { titret } from "../dokunma";
-import { gezinme } from "./gezinme.svelte";
+import { gezinme, type BenAlt } from "./gezinme.svelte";
+import { kabuk } from "./kabuk.svelte";
+
+/** What the card holds: chats and last searches ("Ara"), or the settings most used ("Profil") · Kartta ne var: sohbetler ve son aramalar ("Ara") ya da en çok açılan ayarlar ("Profil") */
+export type HizliTur = "ara" | "profil";
 
 class HizliGecis {
   acik = $state(false);
+  tur = $state<HizliTur>("ara");
   /** Button rectangle the popup hangs on · Listenin asıldığı düğme dikdörtgeni */
-  yer = $state({ sag: 0, ust: 0, alt: 0 });
+  yer = $state({ sag: 0, ust: 0, alt: 0, sol: null as number | null });
   /** The finger that opened it is still down: the scrim must not take its events · Açan parmak hâlâ basılı: perde onun olaylarını almamalı */
   basili = $state(false);
   asagi = $state(false);
   secili = $state<string | null>(null);
   #katman = 0;
 
-  ac(r: DOMRect) {
-    this.yer = { sag: Math.max(12, innerWidth - r.right - 4), ust: r.top, alt: r.bottom };
+  ac(r: DOMRect, tur: HizliTur) {
+    this.tur = tur;
+    // Beside the upright dock of a landscape phone, otherwise above or below the button · Yatay telefonun dik dock'unda yanında, başka yerde düğmenin üstünde ya da altında
+    this.yer = { sag: Math.max(12, innerWidth - r.right - 4), ust: r.top, alt: r.bottom, sol: gezinme.yatay ? r.right + 12 : null };
     this.asagi = r.top < innerHeight / 2;
     this.secili = null;
     this.acik = true;
@@ -29,14 +36,19 @@ class HizliGecis {
   kapat() {
     if (this.#katman) gezinme.katmanKapat(this.#katman);
   }
+  /** `id` is what the row carries: "oda:…", "ara:…" or "ayar:…" · `id` satırın taşıdığıdır: "oda:…", "ara:…" ya da "ayar:…" */
   git(id: string) {
     this.kapat();
-    if (id !== gezinme.acikOdaId) gezinme.odaAc(id);
+    const i = id.indexOf(":");
+    const deger = id.slice(i + 1);
+    if (id.startsWith("ayar:")) gezinme.benAltAc(deger as BenAlt);
+    else if (id.startsWith("ara:")) kabuk.aramaAc?.(deger);
+    else if (deger !== gezinme.acikOdaId) gezinme.odaAc(deger);
   }
 }
 export const hizli = new HizliGecis();
 
-export function hizliGecis(node: HTMLElement) {
+export function hizliGecis(node: HTMLElement, tur: HizliTur = "ara") {
   let z: ReturnType<typeof setTimeout> | undefined;
   let kimlik = -1;
   let bx = 0;
@@ -47,7 +59,14 @@ export function hizliGecis(node: HTMLElement) {
   node.style.touchAction = "none";
   node.setAttribute("data-kaydirma-yok", "");
 
-  const altindaki = (x: number, y: number) => document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-hizli]")?.dataset.hizli ?? null;
+  // Only the height counts above or below the button: a thumb sliding up drifts sideways, and leaving the card's edge must not lose the row.
+  // Düğmenin üstünde ya da altında yalnızca yükseklik sayılır: yukarı kayan başparmak yana kaçar, kartın kenarından çıkmak satırı kaybettirmemeli.
+  const altindaki = (hamX: number, y: number) => {
+    let x = hamX;
+    const k = hizli.yer.sol === null ? document.querySelector("[data-hizli-kart]")?.getBoundingClientRect() : undefined;
+    if (k) x = Math.max(k.left + 16, Math.min(k.right - 16, x));
+    return document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-hizli]")?.dataset.hizli ?? null;
+  };
   const bas = (e: PointerEvent) => {
     if (kimlik !== -1 || (e.pointerType === "mouse" && e.button !== 0)) return;
     kimlik = e.pointerId;
@@ -58,7 +77,7 @@ export function hizliGecis(node: HTMLElement) {
       acildi = yut = true;
       hizli.basili = true;
       titret("agir");
-      hizli.ac(node.getBoundingClientRect());
+      hizli.ac(node.getBoundingClientRect(), tur);
       try {
         node.setPointerCapture(kimlik);
       } catch {

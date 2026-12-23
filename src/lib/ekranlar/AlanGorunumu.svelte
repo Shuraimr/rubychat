@@ -12,6 +12,7 @@
   import { onDestroy, untrack } from "svelte";
   import { alanIcerigi, alandanCikar, alanOneCikar, alanYetkim, odaBaglantisi } from "../api/komutlar";
   import type { AlanIcerigi, AlanOgesi, AlanYetkim } from "../api/tipler";
+  import Aciklama from "../bilesenler/Aciklama.svelte";
   import AlanaOdaEkle from "../bilesenler/AlanaOdaEkle.svelte";
   import AlanSatiri from "../bilesenler/AlanSatiri.svelte";
   import Avatar from "../bilesenler/Avatar.svelte";
@@ -331,7 +332,7 @@
           {@const eylem = eylemi(alan)}
           {@const neden = GIRIS_NEDENI[eylem]}
           <div class="onizleme-kart">
-            <p>{alan.konu ?? t("alanlar.katilmadin")}</p>
+            {#if alan.konu?.trim()}<Aciklama metin={alan.konu} />{:else}<p>{t("alanlar.katilmadin")}</p>{/if}
             {#if neden}<p>{t(neden)}</p>{/if}
             {#if !girilemez(eylem)}
               <button type="button" class="buton birincil" onclick={() => void katil(alan)} disabled={!!odayaGir.suren[alan.id]}>
@@ -341,7 +342,7 @@
             {/if}
           </div>
         {:else if icerik.alan?.konu}
-          <p class="konu">{icerik.alan.konu}</p>
+          <div class="konu"><Aciklama metin={icerik.alan.konu} satir={3} /></div>
         {/if}
 
         {#if gorunenGruplar.length > 0}
@@ -414,8 +415,8 @@
     :global([data-sekil="yatay"]) .liste-ic { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; column-gap: 4px; max-width: none; padding: 0; }
     :global([data-sekil="yatay"]) .liste-ic > :is(.konu, .onizleme-kart, .grup-baslik), :global([data-sekil="yatay"]) .liste-ic > :global(.bos) { grid-column: 1 / -1; }
   }
-  .konu { padding: 4px 16px 8px; font-size: .875rem; line-height: 1.45; color: var(--yazi-2); }
-  .onizleme-kart { margin: 4px 16px 8px; padding: 16px; border-radius: 1.5rem; background: var(--yuzey-2); border: 1px solid var(--kenar-ince); display: grid; gap: 12px; }
+  .konu { padding: 4px 16px 8px; }
+  .onizleme-kart { margin: 4px 16px 8px; padding: 16px; border-radius: 1rem; background: var(--yuzey-2); border: 1px solid var(--kenar-ince); display: grid; gap: 12px; }
   .onizleme-kart p { font-size: .875rem; color: var(--yazi-2); }
 
   /* Phone horizontal scrollable chip bar (44px target height) · Telefonda yatay kaydırılabilir çip sırası (44px yükseklik) */
@@ -425,7 +426,7 @@
   }
   .eylem-satiri::-webkit-scrollbar { display: none; }
   .eylem-cip {
-    flex: none; min-height: 44px; padding: 0 14px; border-radius: 22px;
+    flex: none; min-height: 44px; padding: 0 14px; border-radius: .75rem;
     display: inline-flex; align-items: center; gap: 8px;
     background: var(--yuzey-2); color: var(--yazi); font-size: .875rem; font-weight: 600; white-space: nowrap;
   }
@@ -434,13 +435,13 @@
   /* Wide-screen header action buttons: 44px icon buttons in narrow sidebar, labelled pills when container is wide · Geniş ekran başlık düğmeleri: dar sütunda 44px simge, geniş alanda etiketli */
   .baslik-butonlar { display: flex; align-items: center; gap: 4px; }
   .baslik-eylem {
-    min-width: 44px; min-height: 44px; padding: 0 10px; border-radius: 22px;
+    min-width: 44px; min-height: 44px; padding: 0 10px; border-radius: .75rem;
     display: inline-flex; align-items: center; justify-content: center; gap: 6px;
     color: var(--yazi); font-size: .8125rem; font-weight: 600; white-space: nowrap;
   }
   .baslik-eylem.tonlu { background: var(--ton); color: var(--ton-ustu); }
   @media (hover: hover) {
-    .baslik-eylem:not(.tonlu):hover { background: var(--yuzey-3); }
+    .baslik-eylem:not(.tonlu):hover { background: var(--uzerine-2); }
   }
   .baslik-eylem .etiket { display: none; }
   @container (min-width: 560px) {

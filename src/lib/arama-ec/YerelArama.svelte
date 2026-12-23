@@ -775,7 +775,7 @@
   .paylas-bolum { display: grid; gap: 8px; }
   .bolum-baslik { font-family: var(--yazi-tipi); font-size: .8125rem; font-weight: 600; color: var(--yazi-2); }
   .uygulama { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 12px; border-radius: 12px; background: var(--yuzey-2); }
-  .ana { width: 100%; min-height: 48px; padding: 0 16px; border-radius: 14px; background: var(--vurgu); color: var(--vurgu-ustu); font-weight: 600; white-space: nowrap; }
+  .ana { width: 100%; min-height: 48px; padding: 0 16px; border-radius: 14px; background: var(--vurgu); color: var(--vurgu-ustu); --odak-renk: currentColor; --odak-ic: -4px; font-weight: 600; white-space: nowrap; }
   .ana.tehlike { background: var(--hata); color: var(--zemin); }
   .dipnot { text-align: center; }
 </style>

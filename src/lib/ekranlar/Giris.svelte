@@ -164,7 +164,7 @@
   .alan-hata { margin-top: -6px; }
   .sunucu-satir { font-size: .875rem; color: var(--yazi-2); display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
   .sunucu-satir button { min-height: 44px; padding: 0 4px; color: var(--yazi); font-weight: 600; }
-  .buyuk { height: 56px; border-radius: 28px; font-size: 1rem; }
+  .buyuk { height: 56px; border-radius: .75rem; font-size: 1rem; }
   .tonlu-yuzey { background: var(--yuzey-2); color: var(--yazi); }
   .kayit { align-self: center; min-height: 48px; padding: 0 16px; color: var(--vurgu); font-weight: 600; font-size: .9375rem; }
   .ayrinti-kutu { width: 100%; text-align: left; padding: 8px 12px; border-radius: 16px; background: color-mix(in srgb, var(--hata) 12%, var(--zemin)); }

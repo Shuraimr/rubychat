@@ -75,6 +75,7 @@
     ekranPaylas: '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 14V8M9 11l3-3 3 3"/>',
     sesler: '<path d="M4 9v6h4l5 4V5L8 9ZM16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/>',
     sesYok: '<path d="M4 9v6h4l5 4V5L8 9ZM17 9l5 6M22 9l-5 6"/>',
+    satirlar: '<path d="M4 6h16M4 10.5h16M4 15h16M4 19.5h9"/>',
     tamEkran: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
     pencere: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/>',
     anket: '<path d="M3 3v18h18"/><path d="M7 16v-5M12 16V8M17 16v-3"/>',

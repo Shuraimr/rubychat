@@ -28,7 +28,10 @@ export const trOda = {
 
   // Creating · Oluşturma
   "olustur.uzun": "Oluşturma uzun sürüyor. Sunucu bitirince listende görünür.",
-  "olustur.dizinYok": "Oluşturulamadı. Sunucun Keşfet'te listelemeye izin vermiyor olabilir; o seçeneği kapatıp yeniden dene.",
+  "olustur.dizinYok": "Sunucun odaların Keşfet'te listelenmesine izin vermiyor.",
+  "olustur.listelemeden": "Listelemeden oluştur",
+  "olustur.adresDolu": "#{adres} adresi başkasının. Oluşturmak için başka bir adres seç.",
+  "olustur.adresKullan": "#{adres} adresini kullan",
 
   // Inviting · Davet
   "davet.tanidik": "Konuştuğun kişiler",
@@ -146,6 +149,19 @@ export const trOda = {
   "olay.gecmis.davet": "Yeni gelenler davet edildikten sonrasını görür",
   "olay.gecmis.katilim": "Yeni gelenler katıldıktan sonrasını görür",
   "olay.gecmis.diger": "Geçmişi kimlerin göreceği değişti",
+  "ayar.odaRenkleri": "Oda renkleri",
+  "ayar.odaRenkleriAlt": "Üstteki oda butonu oda fotoğrafının renklerini alır",
   "ayar.gelenGiden": "Gelen gidenleri göster",
   "ayar.gelenGidenAlt": "Katılanlar, ayrılanlar ve davetler sohbetin içinde küçük bir satır olur",
+  "oda.kaydedilmemis": "{n} değişiklik kaydedilmedi",
+  "oda.geriAl": "Geri al",
+  "oda.acik": "Açık",
+  "oda.kapali": "Kapalı",
+  "oda.degisiklikOnay": "Değişiklikler kaydedilsin mi?",
+  "oda.degisiklikAlt": "Bunlar herkes için hemen geçerli olur.",
+  "oda.disariAcilir": "Bundan sonra davet edilmeyenler de girebilir ya da yazılanları okuyabilir.",
+  "oda.onayla": "Onayla",
+  "oda.birak": "Kaydedilmemiş değişiklikler var",
+  "oda.birakAlt": "Şimdi çıkarsan yaptığın değişiklikler silinir.",
+  "oda.birakEylem": "Kaydetmeden çık",
 } as const;

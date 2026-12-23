@@ -10,6 +10,8 @@ import { createServer } from "vite";
 
 // The words are tested in Turkish, whatever the computer speaks · Sözler, bilgisayarın dili ne olursa olsun Türkçe denenir
 globalThis.localStorage = { getItem: (ad) => (ad === "rubychat.dil" ? "tr" : null), setItem() {}, removeItem() {}, key: () => null, length: 0 };
+// The layout state asks the window for its width as it loads · Düzen durumu yüklenirken pencereye genişliğini sorar
+globalThis.matchMedia ??= () => ({ matches: false, addEventListener() {}, removeEventListener() {} });
 
 const vite = await createServer({
   root: fileURLToPath(new URL("..", import.meta.url)),

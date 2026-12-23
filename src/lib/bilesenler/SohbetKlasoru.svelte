@@ -5,7 +5,7 @@
   Hangi sohbetler, hangi sırayla: bkz. `klasorSec`. Kapalıyken neyin okunmadığını yine "Sohbetler"in üstündeki sayı söyler.
 -->
 <script lang="ts">
-  import { tick } from "svelte";
+  import { tick, untrack } from "svelte";
   import { duzen } from "../durum/duzen.svelte";
   import { gezinme } from "../durum/gezinme.svelte";
   import { klasorSec, odalar } from "../durum/odalar.svelte";
@@ -20,7 +20,10 @@
 
   let {
     adet,
+    gizli = false,
   }: {
+    /** The full chat list stands right beside the strip: the same chats are not shown twice · Tam sohbet listesi şeridin hemen yanında: aynı sohbetler iki kez gösterilmez */
+    gizli?: boolean;
     /** How many chats fit on the strip · Şeride kaç sohbet sığar */
     adet: number;
   } = $props();
@@ -34,16 +37,17 @@
     duzen.cekmeceKapat();
     // Leave Explore when picking a recent chat so the room column shows it right away.
     // Son odalardan birini seçince Keşfet'ten çık; oda sütunu hemen odayı göstersin.
-    gezinme.odaAc(id, gezinme.sekme !== "kesfet");
+    // The settings cover the room's half, so choosing a room leaves them too. · Ayarlar oda yarısını örter; oda seçmek onlardan da çıkarır.
+    gezinme.odaAc(id, gezinme.sekme !== "kesfet" && gezinme.sekme !== "ben");
   }
 
   // The buttons below slide to their new places instead of jumping. Only `transform` moves: the page is laid out once.
   // Alttaki düğmeler yeni yerlerine sıçramak yerine kayar. Yalnızca `transform` oynar: sayfa bir kez dizilir.
-  async function degis() {
+  async function kaydir(degistir?: () => void) {
     const alttakiler: HTMLElement[] = [];
     for (let e = kap?.nextElementSibling; e; e = e.nextElementSibling) alttakiler.push(e as HTMLElement);
     const onceki = alttakiler.map((e) => e.getBoundingClientRect().top);
-    tercihler.yaz("sohbetKlasoru", !acik);
+    degistir?.();
     await tick();
     const sure = sureMs("--sure-orta");
     if (sure <= 0) return;
@@ -55,6 +59,15 @@
       waapiOynat(e, [{ transform: `translate3d(0, ${fark[i]}px, 0)` }, { transform: "none" }], { duration: sure, easing: egri("--egri-ac"), fill: "backwards" }, "transform");
     });
   }
+
+  const degis = () => kaydir(() => tercihler.yaz("sohbetKlasoru", !acik));
+  // Runs before the page changes, so the old places can still be read · Sayfa değişmeden önce çalışır; eski yerler hâlâ okunabilir
+  let oncekiGizli: boolean | null = null;
+  $effect.pre(() => {
+    const g = gizli;
+    if (oncekiGizli !== null && oncekiGizli !== g) untrack(() => void kaydir());
+    oncekiGizli = g;
+  });
 
   function tepsiGir(node: Element) {
     const el = node as HTMLElement;
@@ -80,7 +93,7 @@
 </script>
 
 {#if sohbetVar}
-  <div class="klasor" bind:this={kap}>
+  <div class="klasor" class:gizli bind:this={kap}>
     <button
       class="ac"
       type="button"
@@ -114,6 +127,7 @@
 {/if}
 
 <style>
+  .klasor.gizli { display: none; }
   .klasor {
     position: relative;
     flex: none;
@@ -135,8 +149,8 @@
   }
   /* Easier to hit than it looks · Göründüğünden kolay basılır */
   .ac::before { content: ""; position: absolute; inset: -2px -14px -6px; }
-  @media (hover: hover) { .ac:hover { background: var(--yuzey-3); color: var(--yazi); } }
-  .ac:active { background: var(--yuzey-3); }
+  @media (hover: hover) { .ac:hover { background: var(--uzerine); color: var(--yazi); } }
+  .ac:active { background: var(--basili); }
   .ok { display: inline-flex; transition: transform var(--sure-orta) var(--egri-ac); }
   .ok.acik { transform: rotate(180deg); }
 
@@ -144,7 +158,7 @@
     display: grid;
     gap: 2px;
     padding: 4px;
-    border-radius: 18px;
+    border-radius: .75rem;
     background: var(--yuzey-2);
   }
   .oda {
@@ -163,8 +177,8 @@
     border-radius: 10px !important;
     font-size: 15px !important;
   }
-  @media (hover: hover) { .oda:hover { background: var(--yuzey-3); } }
-  .oda:active { background: var(--yuzey-3); }
+  @media (hover: hover) { .oda:hover { background: var(--uzerine); } }
+  .oda:active { background: var(--basili); }
   .oda.secili { background: var(--ton); }
   /* The open chat also has its mark on the strip's edge · Açık sohbetin şeridin kenarında da işareti var */
   .oda.secili::before {
@@ -177,7 +191,6 @@
     border-radius: 0 2px 2px 0;
     background: var(--vurgu);
   }
-  .oda:focus-visible, .ac:focus-visible { outline-offset: -2px; }
   /* Top-right corner, so the chat's letter stays readable · Sağ üst köşe; sohbetin harfi okunur kalsın */
   .oda-rozet { position: absolute; right: -2px; top: -2px; display: inline-flex; }
   .oda-rozet :global(.rozet) { min-width: 18px; height: 18px; padding: 0 5px; font-size: .6875rem; box-shadow: 0 0 0 2px var(--yuzey-2); }

@@ -75,6 +75,7 @@
   import { dikkatIster, odalar } from "../durum/odalar.svelte";
   import { oturum } from "../durum/oturum.svelte";
   import { menuCik, menuGir, perdeCik, perdeGir } from "../gecis";
+  import { fareOynadi } from "../fareOynadi";
   import { t, type Anahtar } from "../i18n";
   import { klavye } from "../klavyeKisayol.svelte";
   import { matrisBaglantiCoz } from "../matrisBaglanti";
@@ -144,10 +145,10 @@
   });
   const aktifKipBilgi = $derived(KIPLER.find((x) => x.id === kip) ?? KIPLER[0]);
 
+  const birak = () => void (klavye.palet = false);
+
   onMount(() => {
-    katman = gezinme.katmanAc(() => {
-      klavye.palet = false;
-    });
+    katman = gezinme.katmanAc(birak);
     const mq = window.matchMedia(ONIZLEME_ESIK);
     genisEkran = mq.matches;
     const guncelle = (e: MediaQueryListEvent) => (genisEkran = e.matches);
@@ -670,6 +671,7 @@
   style:transform-origin={konum?.kok}
   in:menuGir|global
   out:menuCik|global
+  onintrostart={(e) => (katman = gezinme.katmanTazele(katman, birak, e))}
 >
   <div class="alan">
     <Ikon ad="ara" boyut={20} />
@@ -701,7 +703,8 @@
         <span>{t("palet.onizlemeDugme")}</span>
       </button>
     {/if}
-    <kbd>Esc</kbd>
+    <!-- Same height as "Önizle", and it really closes: it reads like a button · "Önizle" ile aynı boy ve gerçekten kapatır: düğme gibi duruyor -->
+    <button type="button" class="genislet-dugme kapat" aria-label={t("eylem.kapat")} onmousedown={(e) => e.preventDefault()} onclick={() => gezinme.katmanKapat(katman)}>Esc</button>
   </div>
 
   <div class="kipler" role="tablist" aria-label={t("palet.kipler")} bind:this={sekmeSerit}>
@@ -735,7 +738,7 @@
           role="option"
           aria-selected={sira === 0}
           tabindex="-1"
-          onpointermove={() => (sira = 0)}
+          onpointermove={(e) => { if (fareOynadi(e)) sira = 0; }}
           onclick={baglantiyiAc}
         >
           <span class="komut-ikon"><Ikon ad="baglanti" boyut={18} /></span>
@@ -756,7 +759,7 @@
             role="option"
             aria-selected={idx === sira}
             tabindex="-1"
-            onpointermove={() => (sira = idx)}
+            onpointermove={(e) => { if (fareOynadi(e)) sira = idx; }}
             onclick={() => void git(o.id)}
           >
             <Avatar harf={o.avatarHarf} mxc={o.avatarMxc} boyut={36} anahtar={sohbetRenk(o)} />
@@ -778,7 +781,7 @@
             role="option"
             aria-selected={idx === sira}
             tabindex="-1"
-            onpointermove={() => (sira = idx)}
+            onpointermove={(e) => { if (fareOynadi(e)) sira = idx; }}
             onclick={() => alanAc(a)}
           >
             <Avatar harf={a.avatarHarf} mxc={a.avatarMxc} boyut={36} anahtar={a.id} />
@@ -810,7 +813,7 @@
               role="option"
               aria-selected={idx === sira}
               tabindex="-1"
-              onpointermove={() => (sira = idx)}
+              onpointermove={(e) => { if (fareOynadi(e)) sira = idx; }}
               onclick={() => mesajaGit(m)}
             >
               <Avatar harf={o?.avatarHarf ?? "#"} mxc={o?.avatarMxc ?? null} boyut={34} anahtar={o ? sohbetRenk(o) : m.odaId} />
@@ -839,7 +842,7 @@
             role="option"
             aria-selected={idx === sira}
             tabindex="-1"
-            onpointermove={() => (sira = idx)}
+            onpointermove={(e) => { if (fareOynadi(e)) sira = idx; }}
             onclick={() => komutCalistir(k)}
           >
             <span class="komut-ikon"><Ikon ad={k.ikon} boyut={18} /></span>
@@ -926,7 +929,10 @@
   </div>
 
   <div class="altlik">
-    <span>{t("palet.ipucu")}</span>
+    {#each t("palet.ipucu").split(" · ") as parca (parca)}
+      {@const bosluk = parca.indexOf(" ")}
+      <span class="tus"><kbd>{parca.slice(0, bosluk)}</kbd>{parca.slice(bosluk + 1)}</span>
+    {/each}
   </div>
 </div>
 
@@ -936,7 +942,7 @@
   .palet {
     position: fixed; z-index: 47; top: min(12vh, 96px); left: 50%; translate: -50% 0;
     width: min(560px, calc(100vw - 32px)); max-height: min(600px, 76vh);
-    display: flex; flex-direction: column; border-radius: 1.5rem;
+    display: flex; flex-direction: column; border-radius: 1rem;
     background: var(--yuzey-2); box-shadow: var(--kat-2); overflow: hidden;
   }
   .palet.genis { width: min(920px, calc(100vw - 32px)); }
@@ -945,8 +951,8 @@
 
   .alan {
     flex: none; display: flex; align-items: center; gap: .625rem;
-    height: 3.5rem; padding: 0 1rem 0 1.125rem;
-    color: var(--yazi-2); border-bottom: 1px solid var(--kenar-ince);
+    height: 3.5rem; padding: 0 .75rem 0 1.25rem;
+    color: var(--yazi-2);
   }
   input { flex: 1; min-width: 0; height: 100%; background: none; border: 0; outline: none; color: var(--yazi); font-size: 1rem; }
   input::placeholder { color: var(--yazi-2); }
@@ -962,17 +968,17 @@
   .genislet-dugme.acik { background: var(--ton); color: var(--ton-ustu); }
 
   .kipler {
-    flex: none; display: flex; align-items: center; gap: .25rem;
-    padding: .375rem .75rem; overflow-x: auto; scrollbar-width: none;
-    border-bottom: 1px solid var(--kenar-ince); background: var(--yuzey-1);
+    flex: none; display: flex; align-items: center; gap: .125rem;
+    padding: 0 .5rem .5rem; overflow-x: auto; scrollbar-width: none;
+    border-bottom: 1px solid var(--kenar-ince);
   }
   .kipler::-webkit-scrollbar { display: none; }
   .kip {
     flex: none; display: inline-flex; align-items: center; gap: .375rem;
-    height: 2rem; padding: 0 .5625rem; border-radius: .75rem;
+    height: 2rem; padding: 0 .625rem; border-radius: .75rem;
     font-size: .8125rem; font-weight: 500; color: var(--yazi-2); white-space: nowrap;
   }
-  .kip:hover { color: var(--yazi); background: var(--yuzey-3); }
+  .kip:hover { color: var(--yazi); background: var(--uzerine); }
   .kip.aktif { background: var(--ton); color: var(--ton-ustu); font-weight: 600; }
   .kip-sayi {
     font-size: .6875rem; font-weight: 700; line-height: 1;
@@ -1084,12 +1090,13 @@
   .oniz-ozet .bos { padding: 0; }
 
   .altlik {
-    flex: none; padding: .4375rem 1rem; border-top: 1px solid var(--kenar-ince);
-    background: var(--yuzey-1); font-size: .75rem; color: var(--yazi-2);
+    flex: none; display: flex; flex-wrap: wrap; gap: .25rem 1rem; padding: .5rem 1.25rem; border-top: 1px solid var(--kenar-ince);
+    font-size: .75rem; color: var(--yazi-2);
   }
+  .tus { display: inline-flex; align-items: center; gap: .375rem; }
 
   @media (max-width: 759px) {
-    .genislet-dugme, .onizleme { display: none; }
+    .genislet-dugme:not(.kapat), .onizleme { display: none; }
     .palet.genis { width: min(560px, calc(100vw - 32px)); }
     .palet.capali.genis { width: min(560px, calc(100vw - 16px)); }
     .palet.genis .liste { flex: 1; max-width: none; }

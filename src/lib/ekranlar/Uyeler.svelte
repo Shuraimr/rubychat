@@ -89,7 +89,7 @@
   }
 </script>
 
-<div class="ekran" in:kayGir|global out:kayCik|global use:geriKaydir={{ etkin: () => gezinme.katmanUstteMi(katman), geri: () => gezinme.katmanKapat(katman) }}>
+<div class="ekran" in:kayGir|global out:kayCik|global onintrostart={(e) => (katman = gezinme.katmanTazele(katman, () => onkapat(), e))} use:geriKaydir={{ etkin: () => gezinme.katmanUstteMi(katman), geri: () => gezinme.katmanKapat(katman) }}>
   <Baslik baslik={t("uyeler.baslik")} sayi={katilmis.length} geri={() => gezinme.katmanKapat(katman)} {kenar} />
   <div class="hapler" role="group" aria-label={t("uyeler.baslik")}>
     <button type="button" class="hap" class:aktif={sekme === "tumu"} onclick={() => (sekme = "tumu")}>{t("uyeler.tumu")}</button>
@@ -207,10 +207,10 @@
   }
   .hap {
     flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 2.75rem; padding: 0 .875rem;
-    border-radius: 1.375rem; background: var(--yuzey-2); font-size: .875rem; font-weight: 500; white-space: nowrap;
+    border-radius: .75rem; background: var(--yuzey-2); font-size: .875rem; font-weight: 500; white-space: nowrap;
     transition: background-color var(--sure-hizli) var(--egri-cikis);
   }
-  @media (hover: hover) { .hap:not(.aktif):hover { background: var(--yuzey-3); } }
+  @media (hover: hover) { .hap:not(.aktif):hover { background: var(--uzerine-2); } }
   .hap.aktif { background: color-mix(in srgb, var(--vurgu) 18%, var(--zemin)); color: var(--vurgu); font-weight: 600; }
   .sayi { color: var(--yazi-2); font-weight: 400; }
   .hap.aktif .sayi { color: inherit; }

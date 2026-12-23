@@ -226,10 +226,14 @@ pub async fn cikartma_paketine_ekle(
     let boyut = veri.len();
     let yukleme = client.media().upload(&mime, veri, None).await?;
 
-    let tur = GlobalAccountDataEventType::from("im.ponies.user_emotes");
-    let mevcut: Value = match client.account().account_data_raw(tur.clone()).await {
-        Ok(Some(ham)) => ham.deserialize_as_unchecked::<Value>().unwrap_or_else(|_| json!({})),
-        _ => json!({}),
+    // Asked from the server, not the local store: the store lags one sync behind, and writing from an old copy would drop the sticker added
+    // just before. If it cannot be read, nothing is written, so a pack is never emptied by a bad connection.
+    // Yerel depodan değil sunucudan sorulur: depo bir eşitleme geriden gelir, eski kopyadan yazmak az önce eklenen çıkartmayı silerdi.
+    // Okunamazsa hiçbir şey yazılmaz; kötü bağlantı bir paketi asla boşaltmaz.
+    let tur = GlobalAccountDataEventType::from(super::paketler::KISISEL_PAKET);
+    let mevcut: Value = match client.account().fetch_account_data(tur.clone()).await? {
+        Some(ham) => ham.deserialize_as_unchecked::<Value>()?,
+        None => json!({}),
     };
     let mut icerik = if mevcut.is_object() { mevcut } else { json!({}) };
     if icerik.get("images").and_then(|i| i.as_object()).is_none() {
@@ -251,6 +255,9 @@ pub async fn cikartma_paketine_ekle(
     });
     let ham: Raw<_> = Raw::from_json(serde_json::value::to_raw_value(&icerik).map_err(|e| Hata::Diger(e.to_string()))?);
     client.account().set_account_data_raw(tur, ham).await?;
+    if let Some(ben) = client.user_id() {
+        super::paketler::paketimi_hatirla(ben.as_str(), &kod, icerik);
+    }
     Ok(kod)
 }
 
@@ -323,25 +330,4 @@ pub async fn eposta_sil(durum: State<'_, AppState>, adres: String) -> Sonuc<()> 
     let client = durum.client().await?;
     client.account().delete_3pid(&adres, Medium::Email, None).await?;
     Ok(())
-}
-
-/// Deactivates the account for good (legacy servers; needs the password). `veriyi_sil` asks the server to erase the data too.
-/// The UI puts a strong confirmation in front of this. · Hesabı kalıcı kapatır (eski sunucular; şifre ister). `veriyi_sil` sunucudan veriyi de silmesini ister.
-/// Arayüz bunun önüne güçlü bir onay koyar.
-#[tauri::command]
-pub async fn hesap_kapat(durum: State<'_, AppState>, parola: String, veriyi_sil: bool) -> Sonuc<()> {
-    let client = durum.client().await?;
-    let Some(kullanici) = client.user_id().map(|u| u.to_string()) else { return Err(Hata::OturumYok) };
-    let hesap = client.account();
-    match hesap.deactivate(None, None, veriyi_sil).await {
-        Ok(_) => Ok(()),
-        Err(e) => {
-            let Some(bilgi) = e.as_uiaa_response() else { return Err(e.into()) };
-            let yanit = onay::parola_yaniti(&kullanici, parola, bilgi);
-            hesap.deactivate(None, Some(yanit), veriyi_sil).await.map(|_| ()).map_err(|e2| match e2.as_uiaa_response() {
-                Some(b) => onay::parola_sonrasi(b),
-                None => e2.into(),
-            })
-        }
-    }
 }

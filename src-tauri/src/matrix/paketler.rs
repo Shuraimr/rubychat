@@ -33,7 +33,9 @@ use crate::{
 };
 
 const ODA_TURLERI: [&str; 2] = ["m.room.image_pack", "im.ponies.room_emotes"];
-const KULLANICI_TURLERI: [&str; 2] = ["m.image_pack", "im.ponies.user_emotes"];
+/// Where the stickers I make are written · Yaptığım çıkartmaların yazıldığı yer
+pub(crate) const KISISEL_PAKET: &str = "im.ponies.user_emotes";
+const KULLANICI_TURLERI: [&str; 2] = ["m.image_pack", KISISEL_PAKET];
 const ODA_LISTESI_TURLERI: [&str; 2] = ["m.image_pack.rooms", "im.ponies.emote_rooms"];
 
 fn ham_json(o: &RawAnySyncOrStrippedState) -> Option<Value> {
@@ -134,6 +136,32 @@ async fn oda_paket_olaylari(oda: &Room) -> Vec<(String, Value)> {
     sonuc
 }
 
+/// My pack as I last wrote it: (user, shortcode just added, content). The local store learns of it only with the next sync, so until then
+/// the picker would not show the sticker just made. Dropped as soon as the store has it.
+/// Paketimin en son yazdığım hâli: (kullanıcı, yeni eklenen kısa kod, içerik). Yerel depo bunu ancak sonraki eşitlemede öğrenir; o zamana dek
+/// seçici az önce yapılan çıkartmayı göstermezdi. Depoya geldiği an bırakılır.
+static SON_YAZDIGIM: std::sync::Mutex<Option<(String, String, Value)>> = std::sync::Mutex::new(None);
+
+pub(crate) fn paketimi_hatirla(kullanici: &str, kod: &str, icerik: Value) {
+    *SON_YAZDIGIM.lock().unwrap_or_else(|e| e.into_inner()) = Some((kullanici.to_owned(), kod.to_owned(), icerik));
+}
+
+/// The stored content, or the one I just wrote when the store does not have it yet · Depodaki içerik ya da depoda henüz yoksa az önce yazdığım
+fn guncel_paketim(kullanici: &str, depodaki: Option<Value>) -> Option<Value> {
+    let mut son = SON_YAZDIGIM.lock().unwrap_or_else(|e| e.into_inner());
+    match son.as_ref() {
+        Some((kim, kod, icerik)) if kim == kullanici => {
+            if depodaki.as_ref().and_then(|d| d.get("images")).and_then(|i| i.get(kod)).is_some() {
+                *son = None;
+                depodaki
+            } else {
+                Some(icerik.clone())
+            }
+        }
+        _ => depodaki,
+    }
+}
+
 /// All packs usable in `oda_id`: its own room packs, my personal pack, and the room packs I enabled elsewhere.
 /// `oda_id` odasında kullanılabilen bütün paketler: odanın kendi paketleri, kişisel paketim ve başka yerde açtığım oda paketleri.
 #[tauri::command]
@@ -150,14 +178,18 @@ pub async fn emoji_paketleri(durum: State<'_, AppState>, oda_id: String) -> Sonu
         }
     }
 
+    let kullanici = client.user_id().map(|u| u.to_string()).unwrap_or_default();
     for tur in KULLANICI_TURLERI {
-        if let Ok(Some(ham)) = client.account().account_data_raw(GlobalAccountDataEventType::from(tur)).await {
-            if let Ok(icerik) = ham.deserialize_as_unchecked::<Value>() {
-                if let Some(p) = paket_coz("kullanici", sec("Kendi paketim", "My stickers"), &icerik) {
-                    paketler.push(p);
-                    break;
-                }
-            }
+        let depodaki = match client.account().account_data_raw(GlobalAccountDataEventType::from(tur)).await {
+            Ok(Some(ham)) => ham.deserialize_as_unchecked::<Value>().ok(),
+            _ => None,
+        };
+        let icerik = if tur == KISISEL_PAKET { guncel_paketim(&kullanici, depodaki) } else { depodaki };
+        let Some(p) = icerik.and_then(|i| paket_coz("kullanici", sec("Kendi paketim", "My stickers"), &i)) else { continue };
+        // Some clients write the same pack under both names: shown once · Bazı istemciler aynı paketi iki adla da yazar: bir kez gösterilir
+        let gorulen = |g: &PaketGorseli| paketler.iter().filter(|x: &&GorselPaketi| x.kaynak == "kullanici").any(|x| x.gorseller.iter().any(|y| y.mxc == g.mxc));
+        if !p.gorseller.iter().all(gorulen) {
+            paketler.push(p);
         }
     }
 

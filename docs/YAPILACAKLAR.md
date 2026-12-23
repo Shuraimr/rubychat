@@ -42,6 +42,14 @@ Aşağısı kullanıcının ilk telefon testinden (2026-11-22) kalan eski liste.
 
 İlk telefon denemesinden sonra kullanıcının bulduğu sorunlar. Sırayla, her adım telefonda denenerek ilerlenecek.
 
+## Karar bekleyen fikirler
+- **Geliştirici ayarları** (kullanıcının fikri, 2026-12-23): Hakkında'da maskota birkaç kez dokununca teşekkürün yanında "Geliştirici ayarlarını açmak ister misin?" diye sorulsun.
+  İşe yarayan ama son kullanıcının ihtiyacı olmayan bazı ayarlar normal ayarlardan gizlenip oraya taşınsın. Hangileri olacağına kullanıcı karar verecek; o zamana dek kodlanmaz.
+
+- **Yan yana birden çok sohbet** (kullanıcının isteği, 2026-12-23; biçimi onay bekliyor, sonra önce Figma): geniş pencerede oda alanı bölünür. Arka uç birden çok açık
+  çizelgeyi zaten taşıyor (`AppState.zamanlar`); arayüzde `durum/zaman.svelte.ts` ve `durum/yazma.svelte.ts` tek örnek, bölme başına örnek olmaları gerekiyor
+  (kullananlar: Oda, YazmaAlani, Cizelge, OdaIciArama, Goruntuleyici). Okundu bilgisi yalnızca odaktaki bölmeden gider.
+
 ## 1. Çökme ve kırık akışlar — KODDA DÜZELTİLDİ (2026-11-23), telefonda doğrulanacak
 - Düzeltildi: seçiciden boş dönünce çökme, medya ekranı kapanmıyordu (gezinme `#geriGit`), profil her girişte yükleniyordu (önbellek), Matrix avatarı (`ben` DTO'sunda `avatar_mxc`), çıkışta "destroyed mutex" çökmesi, matrix.org girişinde yanlış "sertifika iptal edildi" (CertificateVerifier.kt).
 - Doğrulanmadı: fotoğraf gönderme.
@@ -82,3 +90,8 @@ Ayrıntı: `docs/MIMARI.md` "Aramalar: Element Call". Kullanıcının yapması g
 - Linux: `gst-inspect-1.0 nicesrc` (yoksa `libnice-gstreamer1`); WebRTC/ses ve `getDisplayMedia` denemesi; Wayland + X11.
 - Android: ses (ahize/hoparlör/Bluetooth), kilit ekranı/arka plan, mikrofon ve kamera izni akışı, "Kapat" bildirim eylemi, Bluetooth için BLUETOOTH_CONNECT çalışma anı izni (şimdilik istenmiyor).
 - Eksik: uygulama arka plandayken gelen DM araması için sistem bildirimi/zil (yalnızca uygulama içi şerit + titreşim var); `m.rtc.notification` zili; EC adresini Ayarlar'dan değiştirme (sabit: `ec.rs` `EC_YEDEK_URL`); EC 0.28.x ↔ matrix-sdk 0.19.1 yetki uyumsuzluğu (`rtc_livekit_*`) gerçek aramada izlenmeli.
+
+## 3.0 için çizilecek, onay bekleyen (2026-12-23)
+- [ ] Yan yana sohbet: bütün bölmeler için tek yazma kutusu; üstündeki anahtar "her sohbetin yazısı ayrı kalsın" (açıkken geçilen sohbet kendi taslağıyla açılır).
+- [ ] Aramalar ikiye iner: genel arama (liste altı + Ctrl+Boşluk aynı pencere; komutlar `>` ile) ve sohbette ara (bilgisayarda düğmenin altında, telefonda altta).
+- [ ] Güncellemeler sayfasının üstünde sürüm tanıtımı (yeni yıl teması, hafif kar), "yeni sürümde neler geldi" turu, sürüme dağ adı.

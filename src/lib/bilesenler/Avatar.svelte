@@ -20,10 +20,13 @@
   const renk = $derived(anahtar ? kisiRenk(anahtar) : null);
   const url = $derived(avatarUrl(mxc, boyut));
   let hatali = $state(false);
+  // Shown once it is here: a picture on its way (or never coming) drew an empty frame over the letter · Gelince görünür: yoldaki ya da hiç gelmeyecek resim harfin üstüne boş çerçeve çiziyordu
+  let geldi = $state(false);
   // A new image gets a fresh chance. · Yeni resim yeni bir şans alır.
   $effect(() => {
     url;
     hatali = false;
+    geldi = false;
   });
 </script>
 
@@ -38,7 +41,7 @@
   aria-hidden="true"
 >
   {harf}
-  {#if url && !hatali}<img src={url} alt="" loading="lazy" draggable="false" onerror={() => (hatali = true)} />{/if}
+  {#if url && !hatali}<img src={url} alt="" loading="lazy" draggable="false" class:geldi onload={() => (geldi = true)} onerror={() => (hatali = true)} />{/if}
 </span>
 
 <style>
@@ -54,5 +57,6 @@
     font-weight: 600;
     font-family: var(--baslik-tipi);
   }
-  img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: var(--yuzey-2); }
+  img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: var(--yuzey-2); opacity: 0; }
+  img.geldi { opacity: 1; }
 </style>

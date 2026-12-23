@@ -80,9 +80,9 @@
     transition: background-color var(--sure-hizli) var(--egri-cikis);
   }
   @media (hover: hover) {
-    .kisi:hover { background: var(--yuzey-2); }
+    .kisi:hover { background: var(--uzerine); }
   }
-  .kisi:active { background: var(--yuzey-3); }
+  .kisi:active { background: var(--basili); }
   .ad { flex: 1; min-width: 0; font-size: .9375rem; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .saat { flex: none; font-size: .75rem; color: var(--yazi-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .bos { margin: 0; padding: 12px 4px; font-size: .875rem; color: var(--yazi-2); text-align: center; }

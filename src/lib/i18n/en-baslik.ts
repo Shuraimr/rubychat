@@ -31,5 +31,4 @@ export const enBaslik: Record<keyof typeof trBaslik, string> = {
   "klavye.kKisiler": "Show / hide people panel",
   "klavye.kSolaGec": "Focus room list or room",
   "klavye.kSagaGec": "Focus room or people panel",
-  "klavye.kPanelSatir": "Move row in people panel",
 };

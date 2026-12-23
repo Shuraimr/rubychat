@@ -46,5 +46,5 @@
   }
   .simge { display: inline-flex; flex: none; opacity: .75; }
   .metin { flex: 1; min-width: 0; padding: .625rem 0; line-height: 1.35; max-height: 6.5rem; overflow-y: auto; }
-  .eylem { flex: none; max-width: 45%; min-height: 2.75rem; padding: 0 .75rem; border-radius: 1.5rem; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+  .eylem { flex: none; max-width: 45%; min-height: 2.75rem; padding: 0 .75rem; border-radius: .75rem; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 </style>

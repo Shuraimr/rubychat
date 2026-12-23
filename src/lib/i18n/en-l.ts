@@ -81,10 +81,11 @@ export const enL = {
   "kurulumRaporu.eylemDuzelt": "Fix",
 
   // Explore: rubychat space card & room preview · Keşfet: rubychat alan kartı ve oda önizleme
-  "rubychatAlan.meta": "Space · {oda} rooms · {uye} members",
+  "rubychatAlan.meta": "{oda} rooms · {uye} members",
   "rubychatAlan.metaOda": "Space · {oda} rooms",
   "rubychatAlan.metaUye": "Space · {uye} members",
-  "rubychatAlan.aciklama": "The community for this app: announcements, release notes, bug reports and help.",
+  "rubychatAlan.baslik": "The official rubychat community",
+  "rubychatAlan.aciklama": "Software, games and anything else on your mind. Come and join us.",
   "rubychatAlan.katil": "Join space",
   "rubychatAlan.ac": "Open space",
   "rubychatAlan.kapat": "Dismiss card",
@@ -94,7 +95,7 @@ export const enL = {
 
   // Settings bottom: about rubychat · Ayarlar en alt: rubychat hakkında
   "benHakkinda.bolum": "About rubychat",
-  "benHakkinda.alt": "Open-source Matrix client · AGPL-3.0",
+  "benHakkinda.alt": "Open source · AGPL-3.0",
   "benHakkinda.aciklama": "Built for the rubyyard community; works with any Matrix server. Its code, releases and issue tracker live on GitHub.",
   "benHakkinda.github": "GitHub",
   "benHakkinda.turuIzle": "Replay tour",

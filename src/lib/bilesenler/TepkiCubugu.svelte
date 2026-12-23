@@ -27,7 +27,7 @@
     max-width: 2.75rem;
     min-height: 44px;
     height: 2.75rem;
-    border-radius: 1.375rem;
+    border-radius: .75rem;
     display: inline-flex;
     align-items: center;
     justify-content: center;

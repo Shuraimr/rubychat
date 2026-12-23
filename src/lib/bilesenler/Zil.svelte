@@ -112,7 +112,7 @@
     flex: none;
     width: 44px;
     height: 44px;
-    border-radius: 22px;
+    border-radius: .75rem;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -126,12 +126,12 @@
   }
   @media (hover: hover) {
     .zil:not(.acik):hover {
-      background: var(--yuzey-3);
+      background: var(--uzerine-2);
       color: var(--yazi);
     }
   }
   .zil:active {
-    background: var(--yuzey-3);
+    background: var(--basili-2);
   }
   .zil.acik:active {
     opacity: .82;
@@ -148,7 +148,7 @@
     min-width: 18px;
     height: 18px;
     padding: 0 5px;
-    font-size: .6875rem;
+    font-size: var(--ray-yazi);
     box-shadow: 0 0 0 2px var(--zemin);
     pointer-events: none;
   }
@@ -166,7 +166,7 @@
     color: var(--yazi-2);
   }
   .ray-oge.kompakt {
-    min-height: 46px;
+    min-height: 50px;
     gap: 2px;
   }
   .hap {
@@ -177,31 +177,21 @@
     align-items: center;
     justify-content: center;
   }
-  .kompakt .hap {
-    height: 28px;
-  }
   .zemin-hap {
     position: absolute;
     inset: 0;
-    border-radius: 16px;
+    border-radius: 10px;
     background: var(--ton);
     opacity: 0;
-    transform: scaleX(.5);
-    transition: transform var(--sure-orta) var(--egri-ac), opacity var(--sure-orta) var(--egri-cikis);
-  }
-  .kompakt .zemin-hap {
-    border-radius: 14px;
-    inset: 0 4px;
+    transition: opacity var(--sure-hizli) linear;
   }
   .aktif .zemin-hap {
     opacity: 1;
-    transform: scaleX(1);
   }
   @media (hover: hover) {
     .ray-oge:not(.aktif):hover .zemin-hap {
       opacity: 1;
-      transform: scaleX(1);
-      background: var(--yuzey-3);
+      background: var(--uzerine);
     }
   }
   .ray-oge .simge {
@@ -211,7 +201,7 @@
     color: var(--ton-ustu);
   }
   .etiket {
-    font-size: .6875rem;
+    font-size: var(--ray-yazi);
     line-height: 1.33;
     max-width: 100%;
     text-align: center;

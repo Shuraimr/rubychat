@@ -138,23 +138,24 @@
   }
   .kart-iskelet {
     padding: 12px;
-    border-radius: 18px;
+    border-radius: .75rem;
     background: var(--yuzey-2);
     border: 1px solid var(--kenar-ince);
     display: grid;
     gap: 8px;
   }
   .kart-avatar {
-    width: 50px;
-    height: 50px;
-    border-radius: 13px;
+    width: 44px;
+    height: 44px;
+    border-radius: 11px;
     background: var(--yuzey-3);
   }
   .kart-dugme-yer {
     height: 44px;
-    width: 100%;
+    width: 5.5rem;
+    justify-self: end;
     margin-top: 4px;
-    border-radius: 14px;
+    border-radius: .625rem;
     background: var(--yuzey-3);
   }
   .cip-serit {
@@ -202,6 +203,6 @@
     flex: none;
     width: 72px;
     height: 44px;
-    border-radius: 22px;
+    border-radius: .75rem;
   }
 </style>

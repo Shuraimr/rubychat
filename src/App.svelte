@@ -26,7 +26,9 @@
   import BaglantiOnay from "./lib/bilesenler/BaglantiOnay.svelte";
   import OdaKesfet from "./lib/bilesenler/OdaKesfet.svelte";
   import OdaOnizlemeSayfasi from "./lib/bilesenler/OdaOnizlemeSayfasi.svelte";
+  import Baslangic from "./lib/bilesenler/Baslangic.svelte";
   import BosDurum, { hataCoz } from "./lib/bilesenler/BosDurum.svelte";
+  import KartManzarasi from "./lib/bilesenler/KartManzarasi.svelte";
   import { matrisBaglanti, matrisBaglantiBaslat } from "./lib/durum/matrisBaglanti.svelte";
   import { kabuk } from "./lib/durum/kabuk.svelte";
   import { sohbetChipleri } from "./lib/durum/sohbetChipleri.svelte";
@@ -50,7 +52,7 @@
   import Ikon from "./lib/bilesenler/Ikon.svelte";
   import { duzen } from "./lib/durum/duzen.svelte";
   import { klavye, klavyeBaslat } from "./lib/klavyeKisayol.svelte";
-  import { cekmeceCik, cekmeceGir, perdeCik, perdeGir, sekmeGir } from "./lib/gecis";
+  import { cekmeceCik, cekmeceGir, perdeCik, perdeGir, sekmeGir, menuCik, menuGir } from "./lib/gecis";
   import Ray from "./lib/bilesenler/Ray.svelte";
   import Alanlar from "./lib/ekranlar/Alanlar.svelte";
   import Giris from "./lib/ekranlar/Giris.svelte";
@@ -77,6 +79,7 @@
   import { onYukle } from "./lib/durum/onYukle.svelte";
   import { zamanHazir } from "./lib/api/olaylar";
   import { zaman } from "./lib/durum/zaman.svelte";
+  import { altAd } from "./lib/benAlt";
   import { t } from "./lib/i18n";
   import { hataBildir } from "./lib/mesaj/eylemler";
   import { arkaPlanAyarla, bildirimSistemiBaslat } from "./lib/bildirim-sistem";
@@ -88,13 +91,40 @@
   const dockGorunur = $derived(!gezinme.genis && !gezinme.acikOdaId && !gezinme.benAlt && !gezinme.odaAyar && !kabuk.aramaOdakta);
   // Selected directory room preview shown in the desktop room column while on the Explore tab.
   // Keşfet sekmesindeyken masaüstü oda sütununda gösterilen seçili dizin odası önizlemesi.
-  let kesfetSecili = $state<{ oda: BulunanOda; sunucu: string } | null>(null);
+  let kesfetSecili = $state<{ oda: BulunanOda; sunucu: string; dizin: readonly BulunanOda[] } | null>(null);
   const kesfetAcik = $derived(gezinme.sekme === "kesfet");
-  const doluListe = $derived(duzen.kompakt && !kesfetAcik && !gezinme.acikOdaId && !gezinme.odaAyar);
-  // Holds the list mounted across the single render between wide→compact transition and duzen's effect settling.
-  // Geniş→kompakt geçişiyle duzen etkisinin oturması arasındaki tek karede listeyi takılı tutar.
-  let kompaktGecisTut = $state(false);
-  const cekmeceAcik = $derived(duzen.kompakt && (duzen.cekmece || kompaktGecisTut) && !kesfetAcik && !doluListe);
+  // Settings, side by side: the list of pages stays on the left and the chosen page fills the right (user, 2026-12-23).
+  // Ayarlar, yan yana: sayfaların listesi solda kalır, seçilen sayfa sağı doldurur (kullanıcı, 2026-12-23).
+  const ayarAcik = $derived(gezinme.genis && gezinme.sekme === "ben");
+  // The settings cover the room's half, so a full-size call there shrinks to its bar first. · Ayarlar oda yarısını örter; oradaki tam boy arama önce çubuğuna küçülür.
+  $effect(() => {
+    if (ayarAcik) untrack(() => arama.ekranAcik && arama.ekranKapat());
+  });
+  /** Explore and the settings keep their column in every wide layout · Keşfet ve ayarlar sütununu her geniş düzende korur */
+  const sabitSutun = $derived(kesfetAcik || ayarAcik);
+  const kesfetTam = $derived(kesfetAcik && gezinme.genis && tercihler.d.kesfetTam);
+  // The room opened by itself beside the list must not pop up over the gallery when that is enlarged · Listenin yanında kendiliğinden açılan oda, galeri büyütülünce üstüne fırlamamalı
+  // `pre`: before the page is drawn, or the card would flash in and out · `pre`: sayfa çizilmeden önce; yoksa kart bir an görünüp kaybolur
+  $effect.pre(() => {
+    if (kesfetTam) untrack(() => (kesfetSecili = null));
+  });
+  /** Not the room itself: going to a similar room must not open a second layer · Odanın kendisi değil: benzer odaya geçmek ikinci katman açmamalı */
+  const kesfetKartAcik = $derived(kesfetTam && !!kesfetSecili);
+  // Over the full-screen gallery the chosen room is a layer of its own: Esc and back close it first.
+  // Tam ekran galerinin üstünde seçilen oda ayrı bir katmandır: Esc ve geri önce onu kapatır.
+  $effect(() => {
+    if (!kesfetKartAcik) return;
+    const k = untrack(() => gezinme.katmanAc(() => void (kesfetSecili = null)));
+    return () => gezinme.katmanBirak(k);
+  });
+  /** Moves the focus into the card and gives it back to the chosen room afterwards · Odağı karta taşır, sonra seçilen odaya geri verir */
+  function odakla(el: HTMLElement) {
+    const once = document.activeElement as HTMLElement | null;
+    el.focus({ preventScroll: true });
+    return { destroy: () => once?.isConnected && once.focus({ preventScroll: true }) };
+  }
+  const doluListe = $derived(duzen.kompakt && !sabitSutun && !gezinme.acikOdaId && !gezinme.odaAyar);
+  const cekmeceAcik = $derived(duzen.kompakt && duzen.cekmece && !sabitSutun && !doluListe);
   // Skip the scrim outro when leaving compact mode so it never dims the restored rail and list column.
   // Kompakt kipten çıkarken perde çıkış animasyonunu atla; geri gelen ray ve liste sütununu karartmasın.
   const cekmecePerdeCik = (n: Element) => (duzen.kompakt ? perdeCik(n) : { duration: 0 });
@@ -104,46 +134,18 @@
   $effect(() => {
     if (cekmeceAcik && listeSutunu) cekmeceGir(listeSutunu);
   });
-
-  let oncekiKompaktPre = untrack(() => duzen.kompakt);
-  let oncekiListeAcikPre = untrack(() => gezinme.genis && !duzen.kompakt && !duzen.listeGizli);
-  $effect.pre(() => {
-    const genis = gezinme.genis;
-    const kompakt = duzen.kompakt;
-    const dolu = doluListe;
-    const listeAcik = genis && !kompakt && !duzen.listeGizli;
-    // Wide → compact while a Ben sub-page (e.g. Appearance) is open in the left panel: keep the panel mounted as a drawer.
-    // Sol panelde bir Ben alt sayfası (ör. Görünüm) açıkken geniş → kompakt geçişi: paneli çekmece olarak takılı tut.
-    if (genis && !oncekiKompaktPre && kompakt && oncekiListeAcikPre && !kesfetAcik && !dolu && untrack(() => gezinme.benAlt)) {
-      kompaktGecisTut = true;
-    }
-    oncekiKompaktPre = kompakt;
-    oncekiListeAcikPre = listeAcik;
+  // The hidden list comes back with the same small move · Gizlenen liste aynı küçük hareketle geri gelir
+  let listeGizliydi = untrack(() => duzen.listeGizli);
+  $effect(() => {
+    const gizli = duzen.listeGizli;
+    if (listeGizliydi && !gizli && gezinme.genis && !duzen.kompakt && listeSutunu) cekmeceGir(listeSutunu);
+    listeGizliydi = gizli;
   });
 
   let oncekiGenis = untrack(() => gezinme.genis);
-  let oncekiCekmece = untrack(() => cekmeceAcik);
   $effect(() => {
     const genis = gezinme.genis;
-    const kompakt = duzen.kompakt;
-    const cekmece = cekmeceAcik;
-    const dolu = doluListe;
-    const tut = kompaktGecisTut;
-
     untrack(() => {
-      if (tut) {
-        kompaktGecisTut = false;
-        if (genis && kompakt && !kesfetAcik && !dolu && gezinme.benAlt) {
-          duzen.cekmeceAc();
-        }
-      }
-
-      // Closing the compact drawer while a Ben sub-page is open inside it must also release the hidden benAlt layer.
-      // İçinde Ben alt sayfası açık olan kompakt çekmece kapanınca gizli benAlt katmanı da bırakılmalı.
-      if (genis && kompakt && oncekiCekmece && !cekmece && !dolu && !kesfetAcik && gezinme.benAlt) {
-        gezinme.benAltKapat();
-      }
-
       // Wide desktop → phone: register the open room's back layer and align the dock indicator.
       // Geniş masaüstü → telefon: açık odanın geri katmanını kaydet ve dock göstergesini hizala.
       if (oncekiGenis && !genis) {
@@ -159,7 +161,6 @@
     });
 
     oncekiGenis = genis;
-    oncekiCekmece = cekmece;
   });
 
   // A tapped notification. An invitation has no conversation yet, so the requests open instead. After a cold start the room list may
@@ -401,19 +402,20 @@
             <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
             <div class="cekmece-perde" onclick={() => duzen.cekmeceKapat()} in:perdeGir out:cekmecePerdeCik></div>
           {/if}
-        {:else if !duzen.listeGizli || kesfetAcik}
+        {:else if !duzen.listeGizli || sabitSutun}
           <Ray />
         {/if}
-        {#if duzen.kompakt ? kesfetAcik || cekmeceAcik || doluListe : !duzen.listeGizli || kesfetAcik}
+        {#if duzen.kompakt ? sabitSutun || cekmeceAcik || doluListe : !duzen.listeGizli || sabitSutun}
           <section
             class="liste-sutunu"
             bind:this={listeSutunu}
             out:cekmeceCik
             class:cekmece={cekmeceAcik}
             class:sohbet-cekmece={cekmeceAcik && gezinme.sekme === "sohbetler"}
-            class:dolu={doluListe}
-            class:kesfet-sabit={duzen.kompakt && kesfetAcik}
-            class:kesfet-genis={!duzen.kompakt && kesfetAcik}
+            class:dolu={kesfetTam}
+            class:kesfet-sabit={duzen.kompakt && kesfetAcik && !kesfetTam}
+            class:kesfet-genis={!duzen.kompakt && kesfetAcik && !kesfetTam}
+            class:ayar-sutunu={ayarAcik}
           >
             {#if cekmeceAcik}
               <button
@@ -434,7 +436,7 @@
                 {:else if gezinme.sekme === "alanlar"}
                   <Alanlar />
                 {:else if gezinme.sekme === "kesfet"}
-                  <OdaKesfet gomulu seciliId={kesfetSecili?.oda.odaId ?? null} onsec={(oda, sunucu) => (kesfetSecili = { oda, sunucu })} />
+                  <OdaKesfet gomulu seciliId={kesfetSecili?.oda.odaId ?? null} onsec={(oda, sunucu, dizin) => (kesfetSecili = { oda, sunucu, dizin })} />
                 {:else}
                   <Tembel ad="ben">{#snippet iskelet()}<AyarIskeleti kartlar={[4, 4, 3]} />{/snippet}</Tembel>
                 {/if}
@@ -442,32 +444,38 @@
             {/key}
           </section>
         {/if}
-        <section class="oda-sutunu" class:yok={doluListe}>
-          {#if kesfetAcik && kesfetSecili}
+        <section class="oda-sutunu" class:yok={kesfetTam}>
+          {#if kesfetAcik && kesfetSecili && !kesfetTam}
             {#key kesfetSecili.oda.odaId}
-              <OdaOnizlemeSayfasi
-                gomulu
-                oda={kesfetSecili.oda}
-                mesgul={!!odayaGir.suren[kesfetSecili.oda.odaId]}
-                onkatil={() => {
-                  if (kesfetSecili) void bulunanaGir(kesfetSecili.oda, kesfetSecili.sunucu);
-                }}
-                onkapat={() => (kesfetSecili = null)}
-              />
+              {@render kesfetOnizleme(kesfetSecili)}
             {/key}
           {:else if gezinme.acikOdaId}
-            {#key gezinme.acikOdaId}<Oda odaId={gezinme.acikOdaId} />{/key}
-          {:else}
+            <!-- Under the settings the room keeps its place and a half-written message, but takes no focus. · Ayarların altında oda yerini ve yarım mesajı korur ama odak almaz. -->
+            <div class="oda-yuva" inert={ayarAcik}>{#key gezinme.acikOdaId}<Oda odaId={gezinme.acikOdaId} />{/key}</div>
+          {:else if !ayarAcik && !kesfetAcik}
+            <Baslangic />
+          {:else if !ayarAcik}
             <!-- Explore has its own invitation: there is no chat list on the left there · Keşfet'in kendi daveti var: orada solda sohbet listesi yok -->
             <div class="bos">
-              <BosDurum maskot="selam" baslik={t(kesfetAcik ? "kesfet.sec" : "oda.sec")} metin={t(kesfetAcik ? "kesfet.secAlt" : "oda.secAlt")} />
+              {#if tercihler.d.surumManzarasi}<KartManzarasi sayfa rakun />{/if}
+              <BosDurum maskot={tercihler.d.surumManzarasi ? undefined : "selam"} baslik={t("kesfet.sec")} metin={t("kesfet.secAlt")} />
             </div>
           {/if}
           {#if gezinme.odaAyar}
             {#key gezinme.odaAyar.odaId}<Tembel ad="odaAyarlari" hedef={gezinme.odaAyar}>{#snippet iskelet()}<AyarIskeleti />{/snippet}</Tembel>{/key}
           {/if}
+          {#if ayarAcik}
+            {@const sayfa = altAd(gezinme.benAlt ?? "profil")}
+            <div class="ayar-paneli">{#key sayfa}<div class="sekme-icerik" in:sekmeGir><Tembel ad={sayfa}>{#snippet iskelet()}<AyarIskeleti />{/snippet}</Tembel></div>{/key}</div>
+          {/if}
           {#if arama.gorunur && arama.ekranAcik}<Tembel ad="arama" />{/if}
         </section>
+        {#if kesfetTam && kesfetSecili}
+          <!-- Full-screen Explore: the room is a card over the dimmed gallery, which keeps its columns and its place · Tam ekran Keşfet: oda, kararan galerinin üstünde bir karttır; galeri sütunlarını ve yerini korur -->
+          <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+          <div class="kesfet-perde" onclick={() => (kesfetSecili = null)} in:perdeGir out:perdeCik></div>
+          <div class="kesfet-kart" role="dialog" aria-label={kesfetSecili.oda.ad ?? t("ray.kesfet")} tabindex="-1" use:odakla in:menuGir out:menuCik>{@render kesfetOnizleme(kesfetSecili)}</div>
+        {/if}
       </div>
     {:else}
       <!-- Phone: the list stays underneath (moves 25% left); the room slides in over it from the right and a swipe to the right closes it.
@@ -529,18 +537,38 @@
 <GuncellemeSayfasi />
 <Bildirim />
 
+{#snippet kesfetOnizleme(k: { oda: BulunanOda; sunucu: string; dizin: readonly BulunanOda[] })}
+  <OdaOnizlemeSayfasi
+    gomulu
+    oda={k.oda}
+    dizin={k.dizin}
+    onsec={(oda) => (kesfetSecili = { ...k, oda })}
+    mesgul={!!odayaGir.suren[k.oda.odaId]}
+    onkatil={() => {
+      void bulunanaGir(k.oda, k.sunucu);
+    }}
+    onkapat={kesfetTam ? () => (kesfetSecili = null) : undefined}
+  />
+{/snippet}
+
 <style>
   .acilmadi { height: 100%; display: grid; place-content: center; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
   .uygulama { height: 100%; display: flex; flex-direction: column; min-height: 0; }
+  /* Layers of a wide window, all measured against each other: room 0–15 · room pages (info, members, settings) and the app settings 20–22 ·
+     list drawer 23–24 · strip and its "new" menu 25–26 · requests 27 · context menus 28 · sheets 30. Menus and sheets are drawn outside this
+     window (UstKat.svelte), so no column can keep them under another one.
+     Geniş pencerenin katmanları, hepsi birbirine göre: oda 0–15 · oda sayfaları (bilgi, üyeler, ayarlar) ve uygulama ayarları 20–22 ·
+     liste çekmecesi 23–24 · şerit ve "yeni" menüsü 25–26 · istekler 27 · bağlam menüleri 28 · alt sayfalar 30. Menüler ve alt sayfalar bu
+     pencerenin dışında çizilir (UstKat.svelte); hiçbir sütun onları ötekinin altında tutamaz. */
   .kabuk { --serit-en: max(76px, 4.75rem); position: relative; flex: 1; min-height: 0; display: flex; overflow: hidden; }
   .liste-sutunu { position: relative; width: 360px; flex: none; min-width: 0; min-height: 0; overflow: hidden; border-right: 1px solid var(--kenar-ince); background: var(--zemin); display: flex; flex-direction: column; }
   @media (min-width: 1180px) { .liste-sutunu { width: 380px; } }
   /* Compact: the list slides over the room beside the strip; without a room it takes the room's place. · Kompakt: liste şeridin yanında odanın üstüne gelir; oda yoksa onun yerini alır. */
-  .liste-sutunu.cekmece { position: absolute; z-index: 5; top: 0; bottom: 0; left: var(--serit-en, 76px); width: min(380px, calc(100% - var(--serit-en, 76px) - 32px)); border: 1px solid color-mix(in srgb, var(--kenar) 65%, transparent); border-left: 0; border-radius: 0 1.25rem 1.25rem 0; box-shadow: var(--kat-2); }
+  .liste-sutunu.cekmece { position: absolute; z-index: 24; top: 0; bottom: 0; left: var(--serit-en, 76px); width: min(380px, calc(100% - var(--serit-en, 76px) - 32px)); border: 1px solid color-mix(in srgb, var(--kenar) 65%, transparent); border-left: 0; border-radius: 0 1.25rem 1.25rem 0; box-shadow: var(--kat-2); }
   /* Drawer close button sits on the right side of the drawer header; leave space so header actions never collide. */
   /* Çekmece kapatma düğmesi çekmece başlığının sağında durur; başlık eylemleriyle çakışmaması için yer bırakılır. */
-  .cekmece-kapat { position: absolute; z-index: 4; top: calc(env(safe-area-inset-top) + .75rem); right: .75rem; width: 44px; height: 44px; border-radius: 22px; display: inline-flex; align-items: center; justify-content: center; background: var(--yuzey-2); color: var(--yazi-2); }
-  @media (hover: hover) { .cekmece-kapat:hover { background: var(--yuzey-3); color: var(--yazi); } }
+  .cekmece-kapat { position: absolute; z-index: 4; top: calc(env(safe-area-inset-top) + .75rem); right: .75rem; width: 44px; height: 44px; border-radius: .75rem; display: inline-flex; align-items: center; justify-content: center; background: var(--yuzey-2); color: var(--yazi-2); }
+  @media (hover: hover) { .cekmece-kapat:hover { background: var(--uzerine-2); color: var(--yazi); } }
   .cekmece-kapat:active { background: var(--yuzey-3); }
   .liste-sutunu.cekmece :global(header.ust), .liste-sutunu.cekmece :global(header.baslik) { padding-right: calc(.75rem + 44px + 8px); }
   :global([data-yogunluk="kompakt"]) .liste-sutunu.sohbet-cekmece > .cekmece-kapat { top: calc(env(safe-area-inset-top) + .5rem); }
@@ -551,13 +579,26 @@
   /* Wide Explore: the directory is a card gallery, so it gets room for 3 columns; the room preview still opens on the right.
      Geniş Keşfet: dizin bir kart galerisi, bu yüzden 3 sütunluk yer alır; oda önizlemesi yine sağda açılır. */
   .liste-sutunu.kesfet-genis { width: clamp(380px, 44vw, 640px); }
-  .cekmece-perde { position: absolute; z-index: 4; inset: 0; background: color-mix(in srgb, var(--zemin) 55%, transparent); }
+  /* Settings: the names of the pages need no more than this · Ayarlar: sayfa adlarına bu kadarı yeter */
+  .liste-sutunu.ayar-sutunu { width: clamp(15rem, 28vw, 19rem); }
+  .oda-yuva { display: contents; }
+  .ayar-paneli { position: absolute; inset: 0; z-index: 22; display: flex; flex-direction: column; background: var(--zemin); }
+  /* The list beside it is the way back · Geri dönüş yolu yanındaki listedir */
+  .ayar-paneli :global(.baslik > .geri) { display: none; }
+  .cekmece-perde { position: absolute; z-index: 23; inset: 0; background: color-mix(in srgb, var(--zemin) 55%, transparent); }
   .oda-sutunu.yok { display: none; }
   .oda-sutunu { position: relative; flex: 1; min-width: 0; min-height: 0; overflow: hidden; display: flex; flex-direction: column; background: var(--zemin); }
+  .kesfet-perde { position: absolute; z-index: 1; inset: 0 0 0 var(--serit-en); background: rgb(0 0 0 / .45); }
+  /* As tall as what it holds; anchored by its top, so late messages only lengthen it downwards · İçindeki kadar uzun; üstünden sabit, geç gelen mesajlar onu yalnızca aşağı uzatır */
+  .kesfet-kart {
+    position: absolute; z-index: 2; top: min(12%, 7rem); left: var(--serit-en); right: 0; margin-inline: auto; width: min(32rem, calc(100% - var(--serit-en) - 2rem)); max-height: calc(100% - 2 * min(12%, 7rem));
+    display: flex; flex-direction: column; overflow: hidden; outline: none; background: var(--yuzey-1); transform-origin: center top;
+    border: 1px solid color-mix(in srgb, var(--kenar) 65%, transparent); border-radius: 1rem; box-shadow: var(--kat-2);
+  }
   .telefon { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
   /* No z-index on purpose: a stacking context here would trap the context menu's highlighted message under its own scrim. */
   /* Bilerek z-index yok: burada bir yığın bağlamı, bağlam menüsünün vurgulu mesajını kendi perdesinin altında hapseder. */
-  .oda-katman { touch-action: pan-y; box-shadow: -8px 0 24px rgb(0 0 0 / .25); position: absolute; inset: 0; background: var(--zemin); display: flex; flex-direction: column; }
+  .oda-katman { touch-action: pan-y; box-shadow: var(--kat-sayfa); position: absolute; inset: 0; background: var(--zemin); display: flex; flex-direction: column; }
   .ekran { position: relative; flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; transition: transform var(--sure-ekran) var(--egri-ac); }
   .ekran[inert] :global(*) { animation-play-state: paused !important; }
   .ekran.itildi { transform: translate3d(-25%, 0, 0); }
@@ -565,5 +606,5 @@
   /* Landscape phone: the dock stands on the left edge, so the pages keep that side free instead of the bottom. px like the dock itself.
      Yatay telefon: dock sol kenarda dikilir; sayfalar alttan değil o yandan yer bırakır. Dock'un kendisi gibi px. */
   .ekran.yatay { --dock-yer: calc(12px + env(safe-area-inset-bottom)); padding: 0 env(safe-area-inset-right) 0 calc(80px + env(safe-area-inset-left)); --pay-sol: 0px; --pay-sag: 0px; }
-  .bos { flex: 1; display: flex; align-items: center; justify-content: center; }
+  .bos { position: relative; isolation: isolate; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding-bottom: clamp(5rem, 20vh, 11rem); }
 </style>

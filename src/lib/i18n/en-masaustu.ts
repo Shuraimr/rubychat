@@ -2,7 +2,6 @@
 // İngilizce metinler: 2026-12-17 masaüstü turu (sohbetten önce profil önizlemesi, tembel ekranlar, klasör gezinmesi).
 export const enMasaustu = {
   "profil.buyut": "Enlarge profile picture",
-  "profil.kucult": "Shrink profile picture",
   "profil.istekGonder": "Send message request",
   "profil.sohbetiAc": "Open chat",
   "profil.istekAciklama": "Sending a request invites them to an encrypted chat. What you write waits there until they accept.",

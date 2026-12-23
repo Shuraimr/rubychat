@@ -51,5 +51,5 @@ export const enH = {
   "palet.komutKlavyeYardim": "Show keyboard shortcuts",
   "palet.komutIstekler": "Invitations and requests",
   "palet.komutAzAnimasyon": "Reduce animations",
-  "palet.ipucu": "Tab mode · ↑↓ select · Enter open · Esc close",
+  "palet.ipucu": "Tab mode · ↑↓ select · Enter open",
 };

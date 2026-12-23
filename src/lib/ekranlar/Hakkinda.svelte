@@ -23,12 +23,19 @@
   import { acilisOrtalamasi } from "../durum/onYukle.svelte";
   import { t } from "../i18n";
 
-  // Vendored icon packs and their license texts (public/lisanslar) · Alınan simge paketleri ve lisans metinleri (public/lisanslar)
-  const LISANSLAR = [
-    { dosya: "material", ad: "Material Symbols", tur: "Apache-2.0 · Google" },
-    { dosya: "unicode", ad: "Unicode Emoji + CLDR", tur: "Unicode-DFS-2016" },
-  ];
+  const DEPO = "https://github.com/Shuraimr/rubychat";
+  // `dosya`: the licence text comes with the app (public/lisanslar); otherwise the row opens the project's own page.
+  // `dosya`: lisans metni uygulamayla gelir (public/lisanslar); değilse satır projenin kendi sayfasını açar.
+  const ESERLER = [
+    { ad: "rubychat", ne: "hakkinda.neUygulama", tur: "AGPL-3.0+", adres: `${DEPO}/blob/main/LICENSE` },
+    { ad: "matrix-rust-sdk", ne: "hakkinda.neMatrix", tur: "Apache-2.0", adres: "https://github.com/matrix-org/matrix-rust-sdk" },
+    { ad: "Element Call 0.28.2", ne: "hakkinda.neArama", tur: "AGPL-3.0", adres: "https://github.com/element-hq/element-call" },
+    { ad: "Inter, Space Grotesk, Atkinson, Maple Mono", ne: "hakkinda.neYazi", tur: "OFL-1.1", adres: "https://openfontlicense.org" },
+    { ad: "Material Symbols", ne: "hakkinda.neSimge", tur: "Apache-2.0", dosya: "material" },
+    { ad: "Unicode Emoji + CLDR", ne: "hakkinda.neEmoji", tur: "Unicode-DFS", dosya: "unicode" },
+  ] as const;
 
+  let tesekkur = $state(0);
   let kenar = $state(false);
   let lisansHedef = $state<{ dosya: string; ad: string } | null>(null);
   let lisansMetni = $state<string | null>(null);
@@ -90,54 +97,55 @@
   <Baslik baslik={t("ayar.hakkinda")} geri={() => gezinme.benAltKapat()} {kenar} />
   <div class="ay-icerik ay-iki" onscroll={(e) => (kenar = e.currentTarget.scrollTop > 0)}>
     <div class="ust ay-tam">
-      <Maskot poz="selam" boyut={132} />
+      <!-- Tapping the mascot thanks the person: it hugs its gem and says so · Maskota dokununca teşekkür eder: taşına sarılır ve söyler -->
+      <button type="button" class="maskot-dugme" class:sevindi={tesekkur > 0} aria-label={t("hakkinda.maskot")} onclick={() => (tesekkur += 1)}>
+        {#key tesekkur}<span class="zipla"><Maskot poz={tesekkur > 0 ? "sarilan" : "selam"} boyut={132} /></span>{/key}
+      </button>
+      <div class="soz" role="status">{#if tesekkur > 0}<p>{t("hakkinda.tesekkur")}</p>{/if}</div>
       <h2>rubychat</h2>
       <p class="ay-not">{t("ayar.hakkindaAlt")}</p>
+      {#if surum}<span class="surum">{t("ayar.surum")} {surum}</span>{/if}
     </div>
 
     <section class="ay-bolum">
       <h2>{t("ayarlar.bolumBilgi")}</h2>
       <div class="ay-kart">
+        <button type="button" class="ay-satir dugme" data-dalga onclick={() => gezinme.benAltAc("guncellemeler")}>
+          <span class="ay-simge"><Ikon ad="indir" boyut={20} /></span>
+          <span class="ay-metin"><strong>{t("hakkinda.yenilikler")}</strong><span>{t("hakkinda.yeniliklerAlt")}</span></span>
+          <Ikon ad="sagOk" boyut={20} />
+        </button>
+        <button type="button" class="ay-satir dugme" data-dalga onclick={() => baglantiAc(DEPO)}>
+          <span class="ay-simge"><Ikon ad="baglanti" boyut={20} /></span>
+          <span class="ay-metin"><strong>{t("ayar.github")}</strong><span>github.com/Shuraimr/rubychat</span></span>
+          <Ikon ad="sagOk" boyut={20} />
+        </button>
+        <button type="button" class="ay-satir dugme" data-dalga onclick={() => baglantiAc(`${DEPO}/issues`)}>
+          <span class="ay-simge"><Ikon ad="bilgi" boyut={20} /></span>
+          <span class="ay-metin"><strong>{t("hakkinda.sorun")}</strong><span>{t("hakkinda.sorunAlt")}</span></span>
+          <Ikon ad="sagOk" boyut={20} />
+        </button>
         {#if olcum.hazir !== null || olcum.soguk !== null}
           <div class="ay-satir">
             <span class="ay-simge"><Ikon ad="saat" boyut={20} /></span>
             <span class="ay-metin"><strong>{t("ayar.odaAcilisi")}</strong><span>{t("ayar.odaAcilisiAlt", { hazir: olcum.hazir ?? "–", soguk: olcum.soguk ?? "–" })}</span></span>
           </div>
         {/if}
-        {#if surum}
-          <div class="ay-satir">
-            <span class="ay-simge"><Ikon ad="bilgi" boyut={20} /></span>
-            <span class="ay-metin"><strong>{t("ayar.surum")}</strong></span>
-            <span class="deger mono">{surum}</span>
-          </div>
-        {/if}
-        <button type="button" class="ay-satir dugme" data-dalga onclick={() => baglantiAc("https://github.com/Shuraimr/rubychat")}>
-          <span class="ay-simge"><Ikon ad="baglanti" boyut={20} /></span>
-          <span class="ay-metin"><strong>{t("ayar.github")}</strong><span>github.com/Shuraimr/rubychat</span></span>
-          <Ikon ad="sagOk" boyut={20} />
-        </button>
       </div>
     </section>
 
     <section class="ay-bolum">
       <h2>{t("ayar.lisanslar")}</h2>
-      <div class="ay-kart govde lisans">
-        <p>{t("ayar.lisansUygulama")}</p>
-        <p>{t("ayar.lisansYazi")}</p>
-        <p>{t("ayar.lisansSdk")}</p>
-        <p>{t("ayar.lisansEc")}</p>
-        <p>{t("ayar.lisansSimgeler")}</p>
-        <div class="lisans-liste">
-          {#each LISANSLAR as l (l.dosya)}
-            <button type="button" class="lisans-baglanti" data-dalga onclick={() => void lisansYukle(l.dosya, l.ad)}>
-              <strong>{l.ad}</strong><span>{l.tur}</span>
-            </button>
-          {/each}
-        </div>
-        <button type="button" class="ec-kaynak" data-dalga onclick={() => baglantiAc("https://github.com/element-hq/element-call")}>
-          github.com/element-hq/element-call
-        </button>
+      <!-- One line per work: what it is, and its licence · Her eser bir satır: ne olduğu ve lisansı -->
+      <div class="ay-kart">
+        {#each ESERLER as e (e.ad)}
+          <button type="button" class="ay-satir dugme eser" data-dalga onclick={() => ("dosya" in e ? void lisansYukle(e.dosya, e.ad) : baglantiAc(e.adres))}>
+            <span class="ay-metin"><strong>{e.ad}</strong><span>{t(e.ne)}</span></span>
+            <span class="tur">{e.tur}</span>
+          </button>
+        {/each}
       </div>
+      <p class="ay-not">{t("hakkinda.lisansNot")}</p>
     </section>
   </div>
 </div>
@@ -165,13 +173,18 @@
   .lisans-metin { margin: 0; font-family: var(--mono-tipi); font-size: .75rem; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--yazi-2); user-select: text; -webkit-user-select: text; }
   .lisans-iskelet { display: grid; gap: 10px; padding: 6px 0; }
   .lisans-satir { height: 12px; border-radius: 6px; }
+  .ay-bolum { align-self: start; }
   .ust { display: grid; justify-items: center; gap: 4px; text-align: center; padding-top: 8px; }
   .ust h2 { font-size: 1.5rem; }
-  .lisans-liste { display: grid; gap: .25rem; }
-  .lisans-baglanti { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem .75rem; min-height: 2.75rem; padding: .25rem .5rem; margin: 0 -.5rem; border-radius: .75rem; align-items: center; color: var(--vurgu); text-decoration: none; text-align: left; }
-  @media (hover: hover) { .lisans-baglanti:hover { background: var(--yuzey-3); } }
-  .lisans-baglanti span { color: var(--yazi-2); font-size: .8125rem; }
-  .lisans { gap: .625rem; font-size: .875rem; color: var(--yazi-2); line-height: 1.5; }
-  .lisans p { margin: 0; }
-  .ec-kaynak { justify-self: start; min-height: 44px; color: var(--vurgu); font-size: .875rem; text-align: left; }
+  .maskot-dugme { position: relative; isolation: isolate; border-radius: 2rem; line-height: 0; }
+  /* Under the keyboard ring · Klavye halkasının altında */
+  .maskot-dugme .zipla { position: relative; z-index: -1; }
+  .sevindi .zipla { display: inline-block; animation: zipla var(--sure-yay-uzun) var(--egri-yay); }
+  @keyframes zipla { from { transform: translateY(6px) scale(.94); } }
+  .soz p { position: relative; margin: 6px 0 8px; padding: .625rem 1rem; max-width: 20rem; border-radius: 1.125rem; background: var(--ton); color: var(--ton-ustu); font-size: .9375rem; font-weight: 600; line-height: 1.4; animation: soz-gel var(--sure-orta) var(--egri-cikis); }
+  /* Its point looks up at the mascot · Ucu maskota bakar */
+  .soz p::before { content: ""; position: absolute; top: -5px; left: calc(50% - 6px); width: 12px; height: 12px; border-radius: 3px; background: inherit; transform: rotate(45deg); }
+  @keyframes soz-gel { from { opacity: 0; transform: translateY(-6px); } }
+  .surum { margin-top: 8px; padding: .125rem .625rem; border: 1px solid var(--kenar); border-radius: 1rem; color: var(--yazi-2); font-size: .8125rem; font-variant-numeric: tabular-nums; }
+  .eser .tur { flex: none; color: var(--yazi-2); font-family: var(--mono-tipi); font-size: .75rem; }
 </style>

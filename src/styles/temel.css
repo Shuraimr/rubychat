@@ -5,7 +5,20 @@
    hides its bar still says so itself (`scrollbar-width: none`).
    Kaydırma çubukları: ince, yazının kendi grisinde, yatağı yok. Yereli masaüstünde her listenin yanında kalın, açık bir çubuktu. Çubuğunu
    gizleyen şerit bunu yine kendisi söyler (`scrollbar-width: none`). */
-* { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--yazi-2) 40%, transparent) transparent; }
+@media not (pointer: fine) { * { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--yazi-2) 40%, transparent) transparent; } }
+/* For a mouse the bar is drawn here: a slim line without end arrows that thickens under the pointer. Setting `scrollbar-width` on the page
+   would switch this drawing off, so engines that cannot draw it are the only ones that get it.
+   Fare için çubuk burada çizilir: uç okları olmayan ince bir çizgi, imleç üstüne gelince kalınlaşır. Sayfaya `scrollbar-width` vermek bu
+   çizimi kapatırdı; onu yalnızca böyle çizemeyen motorlar alır. */
+@media (pointer: fine) {
+  ::-webkit-scrollbar { width: 10px; height: 10px; background: transparent; }
+  ::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+  ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+  ::-webkit-scrollbar-thumb { min-height: 40px; min-width: 40px; border: 3px solid transparent; border-radius: 5px; background: color-mix(in srgb, var(--yazi-2) 32%, transparent) content-box; }
+  ::-webkit-scrollbar-thumb:hover { border-width: 2px; background-color: color-mix(in srgb, var(--yazi-2) 55%, transparent); }
+  ::-webkit-scrollbar-thumb:active { border-width: 2px; background-color: color-mix(in srgb, var(--yazi-2) 75%, transparent); }
+  @supports not selector(::-webkit-scrollbar) { * { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--yazi-2) 32%, transparent) transparent; } }
+}
 /* Root size follows Görünüm › Yazı boyutu; and the Android font size (--sistem-olcegi, written by ayarlar.svelte.ts; the WebView's own text zoom is off, it would scale letters but not boxes). */
 /* Kök boyut Görünüm › Yazı boyutu'nu izler; ve Android yazı boyutunu (--sistem-olcegi, ayarlar.svelte.ts yazar; WebView'in kendi yazı büyütmesi kapalı, harfleri büyütüp kutuları büyütmezdi). */
 html { height: 100%; margin: 0; font-size: min(calc(16px * var(--yazi-olcegi) * var(--sistem-olcegi, 1)), 6.4vw); -webkit-text-size-adjust: 100%; }
@@ -34,12 +47,24 @@ input[type="search"]::-webkit-search-results-button,
 input[type="search"]::-webkit-search-results-decoration { -webkit-appearance: none; appearance: none; display: none; }
 button, input, textarea { font: inherit; color: inherit; }
 button { background: none; border: 0; padding: 0; cursor: pointer; }
+/* Hover tints fade in instead of snapping; any rule of its own wins over this · Üzerine gelme tonu birden değil belirerek gelir; öğenin kendi kuralı bunu geçer */
+:where(button, a, [role="button"], [role="option"], [role="menuitem"]) { transition: background-color var(--sure-hizli) linear; }
 /* Selected text in the app's own colour, on every surface · Seçili metin uygulamanın kendi renginde, her yüzeyde */
 ::selection { background: color-mix(in srgb, var(--vurgu) 38%, transparent); }
 button:disabled { cursor: default; }
 h1, h2, h3, h4, h5, h6, p { margin: 0; }
 h1, h2 { font-family: var(--baslik-tipi); }
-:focus-visible { outline: 2px solid var(--vurgu); outline-offset: 2px; }
+/* The keyboard ring has ONE place: the control's own edge, inside it, along its own corners. Drawn outside, it was wider than the row, met the
+   neighbour 2px away and was cut by it (user, 2026-12-24). A control that is filled with the accent asks for a ring in its text colour, a
+   little further in: --odak-renk, --odak-ic. `npm test` and the stress run both refuse a ring that leaves its control.
+   Klavye halkasının TEK yeri var: öğenin kendi kenarı, içeriden, kendi köşeleri boyunca. Dışarı çizilince satırdan geniş oluyor, 2 piksel
+   ötedeki komşusuna çarpıp kesiliyordu (kullanıcı, 2026-12-24). Vurguyla dolu öğe, yazısının renginde ve biraz daha içeride bir halka
+   ister: --odak-renk, --odak-ic. Öğesinden taşan halkayı hem `npm test` hem zorlama denemesi geri çevirir. */
+:focus-visible { outline: 2px solid var(--odak-renk, var(--vurgu)); outline-offset: var(--odak-ic, -2px); }
+/* A small button is exactly as large as it looks, so its ring and hover fit it; only a finger gets 44px around it.
+   Küçük düğme tam göründüğü kadardır; halkası ve üzerine gelme tonu ona oturur. Çevresindeki 44px yalnızca parmak içindir. */
+.kucuk-hedef { position: relative; }
+@media (pointer: coarse) { .kucuk-hedef::before { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%); } }
 a { color: var(--vurgu); }
 
 /* ---- Type scale (design section 1) · Yazı ölçeği (tasarım bölüm 1) ---- */
@@ -54,35 +79,37 @@ a { color: var(--vurgu); }
 .simge-dugme {
   width: 2.75rem; min-width: 44px; height: 2.75rem; min-height: 44px; border-radius: 50%; flex: none;
   display: inline-flex; align-items: center; justify-content: center;
-  color: var(--yazi); transition: opacity var(--sure-hizli) var(--egri-cikis);
+  color: var(--yazi); transition: opacity var(--sure-hizli) var(--egri-cikis), background-color var(--sure-hizli) linear;
 }
 .simge-dugme:disabled { opacity: .38; }
-@media (hover: hover) { .simge-dugme:not(:disabled):hover { background: var(--yuzey-3); } }
+@media (hover: hover) { .simge-dugme:not(.tonlu, .vurgulu, :disabled):hover { background: var(--uzerine); } }
 /* Press feedback: one surface tone up on every tappable control. · Basma geri bildirimi: her dokunulur denetimde bir üst yüzey tonu. */
-.simge-dugme:not(.vurgulu):not(.tonlu):not(:disabled):active { background: var(--yuzey-3); }
+.simge-dugme:not(.vurgulu):not(.tonlu):not(:disabled):active { background: var(--basili); }
 .simge-dugme.tonlu:not(:disabled):active, .simge-dugme.vurgulu:not(:disabled):active, .buton:not(:disabled):active { opacity: .82; }
 .simge-dugme.tonlu { background: var(--ton); color: var(--ton-ustu); }
 .simge-dugme.vurgulu { background: var(--vurgu); color: var(--vurgu-ustu); }
+:is(.simge-dugme.vurgulu, .buton.birincil, .buton.tehlike) { --odak-renk: currentColor; --odak-ic: -4px; }
 .simge-dugme.kirmizi { color: var(--hata); }
 
 .buton {
-  white-space: nowrap; min-width: 0; max-width: 100%; min-height: 3rem; width: 100%; padding: .5rem 1.25rem; border-radius: 1.5rem; font-weight: 600; font-size: .9375rem; line-height: 1.3; text-align: center;
+  white-space: nowrap; min-width: 0; max-width: 100%; min-height: 3rem; width: 100%; padding: .5rem 1.25rem; border-radius: .75rem; font-weight: 600; font-size: .9375rem; line-height: 1.3; text-align: center;
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   overflow: hidden; text-overflow: ellipsis;
   transition: opacity var(--sure-hizli) var(--egri-cikis), background-color var(--sure-hizli) var(--egri-cikis);
 }
 .buton.birincil { background: var(--vurgu); color: var(--vurgu-ustu); }
 .buton.tonlu { background: var(--ton); color: var(--ton-ustu); }
-.buton.cizgili { border: 1px solid var(--kenar); color: var(--yazi); }
-.buton.cizgili:not(:disabled):active { background: var(--yuzey-3); opacity: 1; }
+.buton.cizgili { border: 1px solid var(--kenar); background: var(--cizgili-zemin, none); color: var(--yazi); }
+.buton.cizgili:not(:disabled):active { background: color-mix(in srgb, var(--yazi) 12%, var(--cizgili-zemin, transparent)); opacity: 1; }
 .buton.metin { color: var(--vurgu); }
-.buton.metin:not(:disabled):active { background: var(--yuzey-3); opacity: 1; }
+.buton.metin:not(:disabled):active { background: color-mix(in srgb, currentColor 16%, transparent); opacity: 1; }
 .buton.tehlike { background: var(--hata); color: var(--zemin); }
 .buton.kirmizi { color: var(--hata); }
 .buton.kucuk { width: auto; min-height: 2.75rem; padding: 0 1rem; font-size: .875rem; }
 @media (hover: hover) {
   .buton.birincil:not(:disabled):hover, .buton.tonlu:not(:disabled):hover, .buton.tehlike:not(:disabled):hover { opacity: .9; }
-  .buton.cizgili:not(:disabled):hover, .buton.metin:not(:disabled):hover { background: var(--yuzey-3); }
+  .buton.cizgili:not(:disabled, :active):hover { background: color-mix(in srgb, var(--yazi) 6%, var(--cizgili-zemin, transparent)); }
+  .buton.metin:not(:disabled, :active):hover { background: color-mix(in srgb, currentColor 9%, transparent); }
 }
 .buton:disabled { opacity: .38; }
 /* Cancel | act at the end of a form: two halves; a long label takes the room it needs, and what then no longer fits is stacked with the
@@ -144,17 +171,23 @@ a { color: var(--vurgu); }
 .alan-hata-eylem .buton { width: auto; min-height: 2.75rem; padding: 0 .75rem; font-size: .8125rem; }
 
 /* ---- Status labels and counters (design section 4) · Durum etiketleri ve sayaçlar (tasarım bölüm 4) ---- */
-/* A label is a thin outline and a word in the status colour: no dot, no icon, no fill (user decision), so it never looks like a button.
-   Etiket, durum renginde ince bir çizgi ve bir sözcüktür: nokta, simge, dolgu yok (kullanıcı kararı); böylece düğmeye benzemez. */
+/* A status is a filled seal and a word, without a capsule (user, 2026-12-23: the outlined label looked flat).
+   Durum, dolu bir mühür ve bir sözcüktür; kapsülü yok (kullanıcı, 2026-12-23: çerçeveli etiket dümdüz duruyordu). */
+/* A trait (role, "space", "open"): a small quiet tag filled with a breath of its own colour.
+   Özellik (rol, "alan", "açık"): kendi renginden hafifçe dolu, küçük ve sakin bir etiket. */
 .cip {
-  flex: none; display: inline-flex; align-items: center; min-height: 1.375rem; padding: 0 .5rem; border-radius: 1rem;
-  border: 1px solid color-mix(in srgb, currentColor 50%, transparent);
-  font-size: .75rem; font-weight: 500; line-height: 1.2; white-space: nowrap; color: var(--yazi-2);
+  flex: none; display: inline-flex; align-items: center; gap: .25rem; max-width: 100%; padding: .1875rem .5rem; border-radius: .375rem;
+  background: color-mix(in srgb, currentColor 11%, transparent); color: var(--yazi-2);
+  font-size: .75rem; font-weight: 600; line-height: 1.25; white-space: nowrap;
 }
-.cip.tamam { color: var(--cozum); }
-.cip.bekliyor { color: var(--bekliyor); }
-.cip.hata { color: var(--hata); }
 .cip.ton { color: var(--vurgu); }
+/* A state (verified, ready, waiting, blocked): a filled seal and its word, no capsule. The outlined pill looked empty (user, 2026-12-23).
+   Durum (doğrulandı, hazır, bekliyor, engelli): dolu bir mühür ve sözü, kapsül yok. Çerçeveli hap boş duruyordu (kullanıcı, 2026-12-23). */
+.cip:is(.tamam, .bekliyor, .hata) { --muhur: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m23 12-2.44-2.78.34-3.68-3.61-.82-1.89-3.18L12 3 8.6 1.54 6.71 4.72l-3.61.81.34 3.68L1 12l2.44 2.78-.34 3.69 3.61.82 1.89 3.18L12 21l3.4 1.46 1.89-3.18 3.61-.82-.34-3.68L23 12zm-13 5-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z'/%3E%3C/svg%3E"); padding: 0; background: none; font-size: .8125rem; }
+.cip:is(.tamam, .bekliyor, .hata)::before { content: ""; flex: none; width: 1.125rem; height: 1.125rem; background: currentColor; -webkit-mask: var(--muhur) center / contain no-repeat; mask: var(--muhur) center / contain no-repeat; }
+.cip.tamam { color: var(--cozum); }
+.cip.bekliyor:is(.bekliyor) { color: var(--bekliyor); --muhur: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2C6.480 2 2 6.480 2 12s4.480 10 10 10 10-4.480 10-10S17.520 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z'/%3E%3C/svg%3E"); }
+.cip.hata:is(.hata) { color: var(--hata); --muhur: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2C6.470 2 2 6.470 2 12s4.470 10 10 10 10-4.470 10-10S17.530 2 12 2zm5 13.590L15.590 17 12 13.410 8.410 17 7 15.590 10.590 12 7 8.410 8.410 7 12 10.590 15.590 7 17 8.410 13.410 12z'/%3E%3C/svg%3E"); }
 /* Counter badge: accent = unread, grey = muted · Sayaç rozeti: vurgu = okunmamış, gri = sessiz */
 .rozet {
   flex: none; min-width: 1.375rem; height: 1.375rem; padding: 0 .4375rem; border-radius: .6875rem;
@@ -176,6 +209,41 @@ a { color: var(--vurgu); }
 /* Dalga hedefleri ve basma geri bildirimi lib/dokunma.ts'te; bu kurallar dalgayı kırpar ve box-shadow'u canlandırmadan basma katmanını uygular. */
 [data-dalga] { position: relative; overflow: hidden; }
 [data-basili] { box-shadow: inset 0 0 0 999px color-mix(in srgb, var(--yazi) 8%, transparent); }
+/* Rail and dock items: pressing and the keyboard ring follow the pill around the icon, never the bare rectangle of the button.
+   Ray ve dock öğeleri: basma tonu ve klavye halkası simgenin çevresindeki hapı izler, düğmenin çıplak dikdörtgenini değil. */
+button[data-basili]:has(> .hap > .zemin-hap) { box-shadow: none; }
+button[data-basili]:has(> .hap > .zemin-hap) > .hap > .zemin-hap { opacity: 1; box-shadow: inset 0 0 0 99px color-mix(in srgb, var(--yazi) 8%, transparent); }
+button[data-basili]:not(.aktif):has(> .hap > .zemin-hap) > .hap > .zemin-hap { background: color-mix(in srgb, var(--yazi) 8%, transparent); }
+/* A picture or a pill that fills the control is painted over the control's own ring; there the ring is a layer on top of it.
+   Öğeyi dolduran resim ya da hap, öğenin kendi halkasının üstüne boyanır; orada halka onun üstünde ayrı bir katmandır. */
+button:focus-visible:has(> .hap > .zemin-hap, > .avatar:only-child) { outline: none; }
+button:focus-visible > :is(.hap:has(> .zemin-hap), .avatar:only-child)::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; outline: 2px solid var(--vurgu); outline-offset: -2px;
+}
+button:focus-visible > .hap:has(> .zemin-hap)::after { border-radius: 10px; }
+/* A file picker is an invisible input over a button-like label; the label shows the ring · Dosya seçici, düğme gibi duran bir etiketin üstünde görünmez bir girdidir; halkayı etiket gösterir */
+:where(label:has(> input[type="file"]:focus-visible)) { outline: 2px solid var(--vurgu); outline-offset: -2px; }
+input[type="range"] { border-radius: .75rem; }
+/* Registered so the room button's colours can flow into each other (OdaRengi.svelte) · Oda butonunun renkleri birbirine akabilsin diye tanımlı (OdaRengi.svelte) */
+@property --r1 { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --r2 { syntax: "<color>"; inherits: true; initial-value: transparent; }
+/* Changing chats in a wide window: the colours on the header button flow (OdaRengi); the messages only take the edge off the cut with a short,
+   faint fade. Nothing moves, the name does not animate, and going quickly from chat to chat plays nothing: repeated, it tired the eye (user, 2026-12-23).
+   Geniş pencerede sohbet değişimi: üst butonun renkleri akar (OdaRengi); mesajlar yalnızca kısa ve hafif bir solmayla gelir. Hiçbir şey kaymaz, ad
+   oynamaz, sohbetten sohbete hızlı geçişte hiçbiri oynamaz: üst üste tekrar edince gözü yoruyordu (kullanıcı, 2026-12-23). */
+.kabuk .oda:not([data-hizli]) .zaman-sarmal { animation: oda-gel var(--sure-hizli) linear; }
+.kabuk .oda[data-hizli] .oda-rengi path { animation: none; }
+@keyframes oda-gel { from { opacity: .6; } }
+/* Separate panels (Settings › Appearance › Panels): instead of meeting at a hairline, the panels are rounded cards on a tinted ground.
+   Ayrık paneller (Ayarlar › Görünüm › Paneller): ince çizgide birleşmek yerine paneller, tonlu zeminde köşesi yuvarlak kartlardır. */
+:root[data-panel-birlesim="ayrik"] .kabuk { --panel-ara: 8px; --panel-kose: 16px; gap: var(--panel-ara); padding: var(--panel-ara); background: color-mix(in srgb, var(--vurgu) 16%, var(--zemin)); }
+:root[data-panel-birlesim="ayrik"] .kabuk > :is(.ray, .serit, .liste-sutunu) { border: 0; border-radius: var(--panel-kose); }
+:root[data-panel-birlesim="ayrik"] .kabuk > .liste-sutunu.cekmece { top: var(--panel-ara); bottom: var(--panel-ara); left: calc(var(--serit-en, 76px) + var(--panel-ara) * 2); }
+:root[data-panel-birlesim="ayrik"] .kabuk > .oda-sutunu { border-radius: var(--panel-kose); }
+:root[data-panel-birlesim="ayrik"] .kabuk > .oda-sutunu:has(> .oda-yuva) { background: none; }
+:root[data-panel-birlesim="ayrik"] .kabuk .oda { gap: var(--panel-ara); background: none; }
+:root[data-panel-birlesim="ayrik"] .kabuk .oda > .oda-govde { border-radius: var(--panel-kose); background: var(--sohbet-zemin, var(--zemin)); }
+:root[data-panel-birlesim="ayrik"] .kabuk .oda > [data-kisiler-paneli] { border: 0; border-radius: var(--panel-kose); overflow: hidden; }
 /* Calm tonal skeleton placeholder (no gradient sweep or idle loop); shown only after a 400ms wait. */
 /* Sakin tonlu iskelet yer tutucu (gradyan taraması ya da boşta döngü yok); yalnızca 400ms beklemeden sonra gösterilir. */
 .parilti { background: var(--yuzey-2); }
@@ -195,10 +263,10 @@ code, kbd, pre, .mono { font-family: var(--mono-tipi); }
 .ay-not { font-size: .8125rem; line-height: 1.45; color: var(--yazi-2); padding: 0 1rem; }
 .ay-kart { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; min-width: 0; }
 .ay-kart:not(.govde) > * { background: var(--yuzey-2); border-radius: .25rem; }
-.ay-kart:not(.govde) > :first-child { border-top-left-radius: 1.5rem; border-top-right-radius: 1.5rem; }
-.ay-kart:not(.govde) > :last-child { border-bottom-left-radius: 1.5rem; border-bottom-right-radius: 1.5rem; }
+.ay-kart:not(.govde) > :first-child { border-top-left-radius: 1rem; border-top-right-radius: 1rem; }
+.ay-kart:not(.govde) > :last-child { border-bottom-left-radius: 1rem; border-bottom-right-radius: 1rem; }
 /* One tile with free content · Serbest içerikli tek karo */
-.ay-kart.govde { gap: .75rem; padding: 1rem; border-radius: 1.5rem; background: var(--yuzey-2); }
+.ay-kart.govde { gap: .75rem; padding: 1rem; border-radius: 1rem; background: var(--yuzey-2); }
 .ay-kart > .ay-not { padding: 1rem; }
 .ay-satir {
   display: flex; align-items: center; gap: 1rem; min-height: 4.25rem; padding: .625rem 1rem;
@@ -212,9 +280,9 @@ code, kbd, pre, .mono { font-family: var(--mono-tipi); }
 .ay-satir:disabled { opacity: .5; }
 .ay-satir.tehlike > .ay-metin strong, .ay-satir.tehlike > svg { color: var(--hata); }
 @media (hover: hover) {
-  button.ay-satir:not(:disabled):hover, .ay-satir.dugme:not(:disabled):hover { background: var(--yuzey-3); }
+  button.ay-satir:not(:disabled):hover, .ay-satir.dugme:not(:disabled):hover { background: var(--uzerine-2); }
 }
-button.ay-satir:not(:disabled):active, .ay-satir.dugme:not(:disabled):active { background: var(--yuzey-3); }
+button.ay-satir:not(:disabled):active, .ay-satir.dugme:not(:disabled):active { background: var(--basili-2); }
 /* Text with a label or a button at its end. What no longer fits beside the text (large text, a long word) drops under it and stays in the
    text's column; put straight into the row it would land under the icon.
    Sonunda etiket ya da düğme olan metin. Yanına sığmayan (büyük yazı, uzun sözcük) metnin altına iner ve metnin sütununda kalır; doğrudan
@@ -265,22 +333,14 @@ button.ay-satir:not(:disabled):active, .ay-satir.dugme:not(:disabled):active { b
 .ay-iskelet-satir.kisa { height: .6875rem; width: 55%; }
 .ay-tam { grid-column: 1 / -1; }
 
-/* Wide screens (>760px container, e.g. wide desktop room column or full-width settings): readable centered column + surface-1 section frames. */
-/* Geniş ekranlar (>760px kap, ör. geniş masaüstü oda sütunu ya da tam en ayarlar): okunur ortalı sütun + yüzey-1 bölüm kapları. */
+/* Wide screens (>760px container, e.g. wide desktop room column or full-width settings): readable centered column. The groups are cards already; a frame around each made a box in a box. */
+/* Geniş ekranlar (>760px kap, ör. geniş masaüstü oda sütunu ya da tam en ayarlar): okunur ortalı sütun. Gruplar zaten kart; her birine çerçeve kutu içinde kutu yapıyordu. */
 @container (min-width: 760px) {
   .ay-icerik {
     padding: 1.25rem max(1.5rem, calc((100% - 45rem) / 2)) calc(2rem + env(safe-area-inset-bottom));
     gap: 1.25rem;
   }
-  .ay-bolum {
-    padding: 1rem;
-    border-radius: 1.5rem;
-    background: var(--yuzey-1);
-    border: 1px solid var(--kenar-ince);
-    gap: .625rem;
-  }
-  .ay-bolum > h2 { padding: 0 .375rem; }
-  .ay-bolum > .ay-not { padding: .125rem .375rem 0; }
+  .ay-bolum { gap: .625rem; }
 }
 /* Extra-wide screens (>920px container): two balanced columns for pages that opt into .ay-iki. */
 /* Ekstra geniş ekranlar (>920px kap): .ay-iki kullanan sayfalar için iki dengeli sütun. */
@@ -309,17 +369,36 @@ button.ay-satir:not(:disabled):active, .ay-satir.dugme:not(:disabled):active { b
    No permanent will-change: closed cards must not pin idle GPU layers.
    Açılır kart (ek menüsü, emoji seçici, "Yeni"): sayfada hazır durur; açılmak yalnızca opaklık + dönüşümdür ve yarıda geri alınabilir.
    Kalıcı will-change yok: kapalı kartlar boşta GPU katmanı tutmamalı. */
-.acilir { contain: layout style; pointer-events: none; opacity: 0; transform: translate3d(0, 6px, 0) scale(.95); transition: opacity var(--sure-cikis) linear, transform var(--sure-cikis) var(--egri-cikis); background: var(--menu-zemin); border: 1px solid color-mix(in srgb, var(--kenar) 65%, transparent); border-radius: 1.25rem; box-shadow: var(--kat-2); }
+.acilir { contain: layout style; pointer-events: none; opacity: 0; transform: translate3d(0, 6px, 0) scale(.95); transition: opacity var(--sure-cikis) linear, transform var(--sure-cikis) var(--egri-cikis); background: var(--menu-zemin); border: 1px solid color-mix(in srgb, var(--kenar) 65%, transparent); border-radius: .75rem; box-shadow: var(--kat-2); }
 .acilir.acik { pointer-events: auto; opacity: 1; transform: none; transition: opacity var(--sure-hizli) linear, transform var(--sure-menu) var(--egri-ac); }
 .acilir-satir { width: 100%; min-height: 3rem; padding: .375rem .875rem; display: flex; align-items: center; gap: .875rem; border-radius: .875rem; text-align: left; font-size: .9375rem; line-height: 1.3; font-weight: 500; color: var(--yazi); }
 .acilir-satir:active { background: var(--yuzey-2); }
 .acilir-satir > svg { flex: none; color: var(--yazi-2); }
 .acilir-satir > span { min-width: 0; overflow-wrap: anywhere; }
-@media (hover: hover) { .acilir-satir:hover { background: var(--yuzey-2); } }
+@media (hover: hover) { .acilir-satir:hover { background: var(--uzerine); } }
 /* Parts of one menu: a quiet word and a hairline. The icons stay one size and one colour; the words tell them apart. · Bir menünün bölümleri: sessiz bir sözcük ve ince bir çizgi. Simgeler tek boy, tek renktir; onları ayıran sözlerdir. */
 .acilir-bolum { padding: .5rem .875rem .25rem; font-size: .75rem; font-weight: 600; line-height: 1.3; color: var(--yazi-2); }
 .acilir-ayrac { height: 1px; margin: .375rem .875rem; background: var(--kenar); }
 
-/* Keyboard shortcuts: the selected message · Klavye kısayolları: seçili mesaj */
-.zaman .satir[data-imlec]::after { content: ""; position: absolute; left: 0; top: 2px; bottom: 2px; width: 3px; border-radius: 2px; background: var(--vurgu); pointer-events: none; }
-.zaman .satir[data-imlec] { background: color-mix(in srgb, var(--vurgu) 12%, transparent); border-radius: 12px; }
+/* The selected message (keyboard) and the one just jumped to: the bubble takes the accent tone, in its own shape with its tail. No band
+   across the row, no line at the edge. What has no bubble (stickers) gets a ring.
+   Seçili mesaj (klavye) ve az önce varılan mesaj: balon, kendi biçimi ve kuyruğuyla vurgu tonunu alır. Satır boyunca bant, kenarda çizgi
+   yok. Balonu olmayan (çıkartma) halka alır. */
+.zaman .satir:is([data-imlec], [data-vardi="geldi"]) .balon { --balon-bg: var(--ton); }
+.zaman .satir.kendi:is([data-imlec], [data-vardi="geldi"]) .balon { --balon-bg: color-mix(in srgb, var(--vurgu) 34%, var(--giden-bg, var(--giden-dolgu))); }
+/* Keyboard selection has to be found at a glance: the bubble gets an accent ring. Its neighbours stay where they are; pushing them away
+   opened the joined bubbles of one person and squeezed the gaps after them.
+   Klavye seçimi ilk bakışta bulunmalı: balon vurgu renginde halka alır. Komşuları yerinde kalır; itilince bir kişinin bitişik
+   balonları açılıyor, sonraki aralar daralıyordu. */
+/* One even ring that follows the corners. Four chained drop-shadows added up diagonally: thick, square corners, and the filter redrew the
+   text too. The tail lies outside the box, so its edge is drawn by itself, in the same thickness.
+   Köşeleri izleyen, her yerde eşit tek halka. Zincirlenmiş dört gölge çaprazda toplanıyordu: kalın, köşeli uçlar; filtre yazıyı da yeniden
+   çiziyordu. Kuyruk kutunun dışında kaldığı için kenarı ayrıca, aynı kalınlıkta çizilir. */
+.zaman .satir[data-imlec] .balon { box-shadow: 0 0 0 .09375em var(--vurgu); }
+.zaman .satir[data-imlec] .balon:is(.tek, .son):not(.medyali)::before {
+  content: ""; position: absolute; left: -.5em; bottom: -.125em; width: 1.5em; height: 1.5em; background: var(--vurgu); pointer-events: none;
+  -webkit-mask: var(--kuyruk-halka) no-repeat center / 100% 100%; mask: var(--kuyruk-halka) no-repeat center / 100% 100%;
+}
+.zaman .satir[data-imlec] .balon.kendi:is(.tek, .son):not(.medyali)::before { left: auto; right: -.5em; transform: scaleX(-1); }
+.zaman .satir:is([data-imlec], [data-vardi="geldi"]) .cikartma-kap { outline: 2px solid var(--vurgu); outline-offset: 4px; border-radius: 16px; }
+.zaman .satir[data-vardi="gidiyor"] :is(.balon, .balon::after) { transition: background-color var(--sure-ekran) var(--egri-cikis); }

@@ -9,6 +9,7 @@ import { hataCoz, zamanAsimli } from "../bilesenler/BosDurum.svelte";
 import { t, type Anahtar } from "../i18n";
 import { alanlar } from "./alanlar.svelte";
 import { bildirim } from "./bildirim.svelte";
+import { duzen } from "./duzen.svelte";
 import { gezinme } from "./gezinme.svelte";
 import { istekAc, istekler } from "./istekler.svelte";
 import { odalar } from "./odalar.svelte";
@@ -146,6 +147,8 @@ export async function bulunanaGir(o: BulunanOda, sunucu: string, kapat?: () => v
 export function icerideAc(id: string, ad: string, alan: boolean, olay?: string) {
   if (alan) {
     gezinme.sekmeSec("alanlar");
+    // In a narrow window the list is a closed drawer: without this the space opened where nobody could see it · Dar pencerede liste kapalı bir çekmecedir: bu olmadan alan, kimsenin görmediği yerde açılıyordu
+    duzen.listeGoster();
     alanlar.ac(id, ad);
   } else if (olay) atlama.git(id, olay);
   else gezinme.odaAc(id);

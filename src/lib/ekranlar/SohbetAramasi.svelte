@@ -18,10 +18,10 @@
   import { titret } from "../dokunma";
   import SohbetSatiri from "../bilesenler/SohbetSatiri.svelte";
   import YeniMenusu, { type YeniSayfa } from "../bilesenler/YeniMenusu.svelte";
-  import { gezinme } from "../durum/gezinme.svelte";
+  import { gezinme, KAL } from "../durum/gezinme.svelte";
   import { kabuk } from "../durum/kabuk.svelte";
   import { odalar } from "../durum/odalar.svelte";
-  import { sonAramaEkle, sonAramalariOku, sonAramalariTemizle, sorguAyir } from "../durum/sonAramalar";
+  import { sonAramaEkle, sonAramalariOku, sonAramaSil, sonAramalariTemizle, sorguAyir } from "../durum/sonAramalar";
   import { t, type Anahtar } from "../i18n";
 
   let { dock = false, onsec }: { dock?: boolean; onsec?: (sayfa: YeniSayfa) => void } = $props();
@@ -56,7 +56,7 @@
     yeniKatman = gezinme.katmanAc(() => {
       // On Escape/back while showing an inline form, return to the menu first instead of dismissing the card.
       // Gömülü formdayken Escape/geri tuşu kartı kapatmak yerine önce menüye döner.
-      if (!zorlaKapat && yeniMenu?.geriAl()) return false;
+      if (!zorlaKapat && yeniMenu?.geriAl()) return KAL;
       zorlaKapat = false;
       yeniKatman = 0;
       yeniAcik = false;
@@ -141,8 +141,9 @@
   /** The dock's "Ara": open and focus in the same tap (Android shows the keyboard only then). · Dock'taki "Ara": aynı dokunuşta aç ve odakla (Android klavyeyi yalnızca o zaman gösterir). */
   $effect(() => {
     if (!dock) return;
-    kabuk.aramaAc = () => {
+    kabuk.aramaAc = (metin) => {
       flushSync(aramaAc);
+      if (metin) ham = metin;
       alan?.focus();
     };
     return () => (kabuk.aramaAc = null);
@@ -196,7 +197,10 @@
           <div class="bolum-baslik"><span>{t("sohbetler.sonAramalar")}</span><button onclick={() => (sonlar = sonAramalariTemizle())}>{t("sohbetler.sonAramaTemizle")}</button></div>
           <div class="ay-kart kenarli">
             {#each sonlar as s (s)}
-              <button class="son" data-dalga onclick={() => sonSec(s)}><Ikon ad="saat" boyut={20} /><span>{s}</span></button>
+              <div class="son-satir">
+                <button class="son" data-dalga onclick={() => sonSec(s)}><Ikon ad="saat" boyut={20} /><span>{s}</span></button>
+                <button class="simge-dugme" aria-label={t("sohbetler.sonAramaSil", { s })} onclick={() => (sonlar = sonAramaSil(s))}><Ikon ad="kapat" boyut={18} /></button>
+              </div>
             {/each}
           </div>
         {:else}
@@ -220,7 +224,7 @@
 <!-- Transparent list scrim while the New menu is open so clicking a chat row closes the menu without opening the chat. -->
 <!-- Yeni menüsü açıkken liste üstünde saydam perde: bir sohbet satırına tıklamak sohbeti açmadan menüyü kapatır. -->
 {#if !dock && yeniAcik}
-  <button bind:this={yeniPerde} class="yeni-perde" type="button" aria-label={t("dock.yeniKapat")} data-bas="yok" onclick={yeniKapat}></button>
+  <button bind:this={yeniPerde} class="yeni-perde" type="button" tabindex="-1" aria-label={t("dock.yeniKapat")} data-bas="yok" onclick={yeniKapat}></button>
 {/if}
 
 <!-- Bottom bar: ONLY the search pill + the round "+" button; a fixed bottom bar (data-alt-cubuk) while visible. -->
@@ -263,7 +267,7 @@
 </div>
 
 <style>
-  .hap { flex: none; display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem; padding: 0 .875rem; border-radius: 1.25rem; background: var(--yuzey-2); font-size: .875rem; font-weight: 500; color: var(--yazi); }
+  .hap { flex: none; display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem; padding: 0 .875rem; border-radius: .75rem; background: var(--yuzey-2); font-size: .875rem; font-weight: 500; color: var(--yazi); }
   .hap.aktif { background: color-mix(in srgb, var(--vurgu) 18%, var(--zemin)); color: var(--vurgu); font-weight: 600; }
   /* Search results panel · Arama sonuç paneli */
   .arama-paneli { position: absolute; inset: 0; z-index: 3; contain: layout style; background: var(--zemin); display: flex; flex-direction: column; animation: belir var(--sure-orta) var(--egri-ac); }
@@ -281,7 +285,9 @@
   .k-ad { max-width: 100%; font-size: .75rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .kenarli { margin: 0 .75rem; }
   .ipucu { padding: .75rem 1rem; font-size: .875rem; line-height: 1.5; color: var(--yazi-2); }
-  .son { position: relative; overflow: hidden; width: 100%; min-height: 3.5rem; padding: 0 1rem; display: flex; align-items: center; gap: 1rem; text-align: left; color: var(--yazi); }
+  .son-satir { display: flex; align-items: center; padding-right: .375rem; }
+  .son-satir .simge-dugme { flex: none; color: var(--yazi-2); }
+  .son { position: relative; overflow: hidden; flex: 1; min-width: 0; min-height: 3.5rem; padding: 0 1rem; display: flex; align-items: center; gap: 1rem; text-align: left; color: var(--yazi); }
   .son span { min-width: 0; overflow-wrap: anywhere; }
   .son :global(svg) { color: var(--yazi-2); }
 
@@ -290,7 +296,7 @@
   .alt-cubuk.aramada { flex-wrap: wrap; row-gap: .5rem; }
   .kapsamlar { pointer-events: auto; flex: 0 0 calc(100% + 1.5rem); margin: 0 -.75rem; padding: 0 .75rem; box-sizing: border-box; display: flex; gap: .5rem; overflow-x: auto; scrollbar-width: none; animation: belir var(--sure-orta) var(--egri-ac); }
   .cip-k { flex: none; min-height: 2.75rem; padding: 0 1rem 0 .75rem; display: inline-flex; align-items: center; gap: .5rem; border-radius: .875rem; background: var(--yuzey-3); color: var(--yazi-2); font-size: .875rem; font-weight: 500; }
-  .cip-k.secili { background: var(--ton); color: var(--ton-ustu); border-radius: 1.375rem; }
+  .cip-k.secili { background: var(--ton); color: var(--ton-ustu); border-radius: .75rem; }
   .alt-cubuk.gizli { transform: translate3d(0, calc(100% + 1rem), 0); opacity: 0; }
   .alt-cubuk.gizli > * { pointer-events: none; }
   .yeni-perde { position: absolute; inset: 0; z-index: 3; background: transparent; }
@@ -299,18 +305,18 @@
      2026-12-17). So "new chat" is a rounded-square pencil (compose, not attach) and the search field is outlined, not filled.
      Açık bir odanın yanında bu çubuk yazma alanının kendi yuvarlak "+"sı ve hapının yanında duruyordu: yan yana iki aynı ikili
      (kullanıcı, 2026-12-17). Bu yüzden "yeni sohbet" köşeli kalemdir (ekle değil, yaz) ve arama alanı dolgulu değil çerçevelidir. */
-  .fab { width: 48px; height: 48px; border-radius: 16px; display: inline-flex; align-items: center; justify-content: center; background: var(--vurgu); color: var(--vurgu-ustu); box-shadow: var(--kat-2); transition: opacity var(--sure-hizli) var(--egri-cikis); }
+  .fab { width: 48px; height: 48px; border-radius: 16px; display: inline-flex; align-items: center; justify-content: center; background: var(--vurgu); color: var(--vurgu-ustu); --odak-renk: currentColor; --odak-ic: -4px; box-shadow: var(--kat-2); transition: opacity var(--sure-hizli) var(--egri-cikis); }
   .fab:active { opacity: .82; }
   .cevir { display: inline-flex; transition: transform var(--sure-orta) var(--egri-ac); }
   .fab.acik .cevir { animation: fab-don var(--sure-orta) var(--egri-ac); }
   @keyframes fab-don { from { transform: rotate(-90deg); opacity: 0; } }
-  .arama-hapi { background: var(--zemin); box-shadow: inset 0 0 0 1px var(--kenar); pointer-events: auto; flex: 1; min-width: 0; min-height: 3rem; display: flex; align-items: center; border-radius: 1.5rem; overflow: hidden; view-transition-name: arama-hapi; }
+  .arama-hapi { background: var(--zemin); box-shadow: inset 0 0 0 1px var(--kenar); pointer-events: auto; flex: 1; min-width: 0; min-height: 3rem; display: flex; align-items: center; border-radius: .75rem; overflow: hidden; view-transition-name: arama-hapi; }
   .arama-hapi.odakta { box-shadow: inset 0 0 0 2px var(--vurgu); }
-  .ara-simge { flex: none; width: 3rem; min-height: 3rem; display: inline-flex; align-items: center; justify-content: center; color: var(--yazi-2); }
+  .ara-simge { flex: none; width: 3rem; min-height: 3rem; border-radius: inherit; display: inline-flex; align-items: center; justify-content: center; color: var(--yazi-2); }
   .arama-hapi input { flex: 1; min-width: 0; min-height: 3rem; padding-right: .875rem; background: none; border: 0; outline: none; color: var(--yazi); font-size: 1rem; text-overflow: ellipsis; }
   .arama-hapi input.dolu { padding-right: 0; }
   .arama-hapi input::placeholder { color: var(--yazi-2); }
-  .temizle { flex: none; width: 2.75rem; height: 2.75rem; display: inline-flex; align-items: center; justify-content: center; color: var(--yazi-2); }
+  .temizle { flex: none; width: 2.75rem; height: 2.75rem; border-radius: .75rem; display: inline-flex; align-items: center; justify-content: center; color: var(--yazi-2); }
   /* The FAB scales away via transform + opacity only (no per-frame margin animation). · Arama sırasında FAB yalnızca transform + opacity ile kaybolur (kare başına margin animasyonu yok). */
   .fab-yer { pointer-events: auto; flex: none; display: inline-flex; transition: transform var(--sure-orta) var(--egri-ac), opacity var(--sure-cikis) linear; }
   .fab-yer.gizli-fab { transform: scale(.3); opacity: 0; margin-left: -3.75rem; pointer-events: none; }
@@ -320,7 +326,7 @@
     --yuzen-parlak: color-mix(in srgb, var(--yazi) 12%, transparent);
     --yuzen-ic: color-mix(in srgb, var(--yazi) 5%, transparent);
     min-height: 3.5rem;
-    border-radius: 1.75rem;
+    border-radius: 1rem;
     background: var(--panel-zemin-3);
     border: 1px solid color-mix(in srgb, var(--kenar) 65%, transparent);
     box-shadow: inset 0 1px 0 var(--yuzen-parlak), inset 0 0 0 1px var(--yuzen-ic), var(--kat-1), var(--kat-2);

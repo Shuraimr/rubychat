@@ -157,6 +157,7 @@
   .dugme.aktif { background: var(--ton); color: var(--ton-ustu); }
   .dugme.kirmizi { background: var(--hata); color: var(--zemin); }
   .dugme.yesil { background: var(--cozum); color: var(--zemin); }
+  .dugme:is(.kirmizi, .yesil, .aktif) { --odak-renk: currentColor; --odak-ic: -4px; }
   .dugme.kirmizi:active, .dugme.yesil:active { opacity: .85; }
   /* Landscape phone: the call screen is short, so avatar and controls sit side by side. · Yatay telefon: arama ekranı kısa; avatar ile kontroller yan yana durur. */
   @media (max-height: 500px) {

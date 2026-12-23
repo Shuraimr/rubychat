@@ -178,8 +178,17 @@ export function capaKonumla(
 
   const ox = Math.round(Math.max(0, Math.min(w, (r.left + r.right) / 2 - sol)));
 
-  // Neither side has room: the card moves up over its button as far as it needs, still beside it. · İki yanda da yer yok: kart gerektiği kadar düğmesinin üstüne kayar, yine onun yanındadır.
   const enUst = Math.max(altKalan, ustKalan) < RAHAT_YUKSEKLIK ? vh - KENAR_PAY - Math.min(RAHAT_YUKSEKLIK, vh - KENAR_PAY * 2) : Infinity;
+  // Neither above nor below has room: the card stands to the right or left of its button, so the button stays in sight. Only where the
+  // window is too narrow for that does it move up over the button.
+  // Ne altta ne üstte yer var: kart düğmesinin sağında ya da solunda durur, düğme görünür kalır. Yalnızca pencere buna da yetmeyecek kadar darsa düğmenin üstüne kayar.
+  if (enUst < r.bottom + KENAR_PAY) {
+    const sagda = r.right + KENAR_PAY + w <= vw - KENAR_PAY;
+    if (sagda || r.left - KENAR_PAY - w >= KENAR_PAY) {
+      const ust = Math.max(KENAR_PAY, Math.min(r.top, enUst));
+      return { sol: sagda ? r.right + KENAR_PAY : r.left - KENAR_PAY - w, ust, maxYukseklik: Math.max(EN_AZ_YUKSEKLIK, vh - ust - KENAR_PAY), kok: `${sagda ? "left" : "right"} top` };
+    }
+  }
   if (asagi || enUst !== Infinity) {
     const ust = Math.max(KENAR_PAY, Math.min(r.bottom + KENAR_PAY, vh - KENAR_PAY - EN_AZ_YUKSEKLIK, enUst));
     const maxYukseklik = Math.max(EN_AZ_YUKSEKLIK, vh - ust - KENAR_PAY);

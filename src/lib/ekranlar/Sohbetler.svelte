@@ -231,7 +231,7 @@
         <header class="ust" inert={katGizli}>
           <span class="basliklar">
             <h1>{t("sohbetler.baslik")}</h1>
-            {#if odalar.ilkListeGeldi}<span class="ozet" class:var={odalar.okunmamisOda > 0}>{odalar.okunmamisOda > 0 ? t("sohbetler.ozetOkunmamis", { o: odalar.okunmamisOda, n: odalar.suz("tumu").length }) : t("sohbetler.ozet", { n: odalar.suz("tumu").length })}</span>{/if}
+            {#if odalar.ilkListeGeldi}<span class="ozet">{#if odalar.okunmamisOda > 0}<b>{t("sohbetler.ozetYeni", { n: odalar.okunmamisOda })}</b>{" · "}{/if}{t("sohbetler.ozet", { n: odalar.suz("tumu").length })}</span>{/if}
           </span>
           <span class="ust-eylemler">
             <!-- Bell stays here only on phones; wide layouts keep it in the rail/strip. · Zil burada yalnızca telefonda durur; geniş düzenlerde rayda/şerittedir. -->
@@ -372,41 +372,29 @@
   .kompakt .ust { opacity: 0; pointer-events: none; }
   .perde { position: absolute; z-index: 2; top: 0; left: 0; right: 0; height: calc(env(safe-area-inset-top) + 5rem); background: linear-gradient(var(--zemin) 70%, color-mix(in srgb, var(--zemin) 70%, transparent) 86%, transparent); pointer-events: none; }
   .ust { height: 4.25rem; display: flex; align-items: center; gap: 12px; padding: 0 .75rem 0 1rem; transition: opacity var(--sure-orta) var(--egri-cikis); }
-  .basliklar { flex: 1; min-width: 0; display: grid; }
+  .basliklar { flex: 1; min-width: 0; display: grid; gap: 2px; }
   h1 { min-width: 0; font-family: var(--baslik-tipi); font-size: 1.625rem; line-height: 1.2; font-weight: 700; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .ozet { font-size: .8125rem; line-height: 1.35; color: var(--yazi-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .ozet.var { color: var(--vurgu); font-weight: 500; }
+  /* Only what waits is in colour; the total stays quiet · Yalnızca bekleyen renkli; toplam sessiz kalır */
+  .ozet b { color: var(--vurgu); font-weight: 600; }
   .tepsi-satir { display: flex; align-items: center; min-width: 0; }
-  /* Tabs that run under the edit button fade out instead of being cut. · Düzenle düğmesinin altına giren sekmeler kesilmek yerine solar. */
-  .tepsi-satir > :global(.sekmeler) { flex: 1; min-width: 0; padding-right: 20px; mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
+  .tepsi-satir > :global(.sekme-kap) { flex: 1; min-width: 0; }
   /* A thin rule separates "edit" from the folders so it does not read as one more folder. · İnce bir çizgi "düzenle"yi klasörlerden ayırır; bir klasör daha gibi okunmasın. */
-  .klasor-duzenle { position: relative; flex: none; width: 44px; height: 44px; margin: 4px 4px 4px 0; border-radius: 22px; display: inline-flex; align-items: center; justify-content: center; color: var(--yazi-2); }
+  .klasor-duzenle { position: relative; flex: none; width: 44px; height: 44px; margin: 4px 4px 4px 0; border-radius: .75rem; display: inline-flex; align-items: center; justify-content: center; color: var(--yazi-2); }
   .klasor-duzenle::before { content: ""; position: absolute; left: -2px; top: 12px; bottom: 12px; width: 1px; background: var(--kenar-ince); }
-  .klasor-duzenle:active { background: var(--yuzey-3); }
-  @media (hover: hover) { .klasor-duzenle:hover { color: var(--yazi); background: color-mix(in srgb, var(--yuzey-3) 60%, transparent); } }
+  .klasor-duzenle:active { background: var(--basili); }
+  @media (hover: hover) { .klasor-duzenle:hover { color: var(--yazi); background: var(--uzerine); } }
   .ust-eylemler { flex: none; display: inline-flex; align-items: center; gap: 8px; }
   .klasor-bolgesi { position: relative; }
-  .tepsi { margin: 0 12px 8px; overflow: hidden; border-radius: 28px; background: var(--panel-zemin); box-shadow: var(--kat-2); transition: opacity var(--sure-orta) var(--egri-cikis), transform var(--sure-orta) var(--egri-ac); }
+  .tepsi { margin: 0 12px 8px; overflow: hidden; border-radius: 1rem; background: var(--panel-zemin); box-shadow: var(--kat-2); transition: opacity var(--sure-orta) var(--egri-cikis), transform var(--sure-orta) var(--egri-ac); }
   /* The sync strip is the tray's lower storey. · Eşitleme şeridi tepsinin alt katıdır. */
   .tepsi :global(.serit) { border-bottom: 0; border-top: 1px solid var(--kenar-ince); }
 
-  /* Phone floating translucent header + folder panels: detached from edges, 1px bright inner rim, layered shadows, no blur. */
-  /* Telefon yüzen yarı saydam başlık + klasör panelleri: kenarlardan ayrık, 1px iç parlak çizgi, katmanlı gölge, bulanıklık yok. */
+  /* Phone floating translucent header + folder panels: detached from edges, one thin line, layered shadows, no blur. */
+  /* Telefon yüzen yarı saydam başlık + klasör panelleri: kenarlardan ayrık, tek ince çizgi, katmanlı gölge, bulanıklık yok. */
   .tepe.yuzen {
-    --yuzen-parlak: color-mix(in srgb, var(--yazi) 12%, transparent);
-    --yuzen-ic: color-mix(in srgb, var(--yazi) 5%, transparent);
     padding: calc(env(safe-area-inset-top) + 8px) 12px 6px;
     pointer-events: none;
-  }
-  @media (prefers-color-scheme: light) {
-    :global(:root:not([data-tema="koyu"])) .tepe.yuzen {
-      --yuzen-parlak: color-mix(in srgb, var(--yuzey-ust) 90%, transparent);
-      --yuzen-ic: color-mix(in srgb, var(--yuzey-ust) 60%, transparent);
-    }
-  }
-  :global(:root[data-tema="acik"]) .tepe.yuzen {
-    --yuzen-parlak: color-mix(in srgb, var(--yuzey-ust) 90%, transparent);
-    --yuzen-ic: color-mix(in srgb, var(--yuzey-ust) 60%, transparent);
   }
   .tepe.yuzen.kompakt { transform: translate3d(0, calc(-1 * var(--ust-kay, 3.875rem)), 0); }
   .tepe.yuzen .ust-sar { padding-bottom: 6px; }
@@ -434,10 +422,11 @@
   .tepe.yuzen .tepsi {
     pointer-events: auto;
     margin: 0;
-    border-radius: 24px;
+    border-radius: 1rem;
     background: var(--panel-zemin);
-    border: 1px solid color-mix(in srgb, var(--kenar) 65%, transparent);
-    box-shadow: inset 0 1px 0 var(--yuzen-parlak), inset 0 0 0 1px var(--yuzen-ic), var(--kat-1), var(--kat-2);
+    /* One thin line; three stacked rims read as a thick grey frame · Tek ince çizgi; üst üste üç kenar kalın gri bir çerçeve gibi duruyordu */
+    border: 1px solid var(--kenar-ince);
+    box-shadow: var(--kat-1), var(--kat-2);
   }
   .esitleme-sar { pointer-events: auto; }
   .esitleme-sar :global(.serit) { margin-top: 6px; border-radius: 16px; border: 1px solid color-mix(in srgb, var(--kenar) 55%, transparent); box-shadow: var(--kat-1); }
@@ -454,11 +443,11 @@
 
   .sayfa { flex: 1; min-height: 0; display: flex; flex-direction: column; container-type: inline-size; }
   .sayfa.alan { padding-top: var(--tepe-yer); }
-  .izin-karti { margin: 0 .75rem .5rem; padding: .75rem .5rem .75rem 1rem; display: flex; align-items: center; gap: .75rem; background: var(--yuzey-2); border-radius: 1.5rem; }
+  .izin-karti { margin: 0 .75rem .5rem; padding: .75rem .5rem .75rem 1rem; display: flex; align-items: center; gap: .75rem; background: var(--yuzey-2); border-radius: 1rem; }
   .izin-simge { flex: none; width: 2.5rem; height: 2.5rem; border-radius: 50%; display: grid; place-items: center; background: var(--ton); color: var(--ton-ustu); }
   .izin-metin { flex: 1; min-width: 0; display: grid; gap: 2px; font-size: .875rem; }
   .izin-metin small { color: var(--yazi-2); font-size: .8125rem; }
-  .izin-ac { flex: none; min-width: 3.5rem; min-height: 2.75rem; padding: 0 1rem; border-radius: 1.375rem; background: var(--vurgu); color: var(--vurgu-ustu); font-weight: 600; }
+  .izin-ac { flex: none; min-width: 3.5rem; min-height: 2.75rem; padding: 0 1rem; border-radius: .75rem; background: var(--vurgu); color: var(--vurgu-ustu); --odak-renk: currentColor; --odak-ic: -4px; font-weight: 600; }
   .liste { contain: layout style; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-top: var(--tepe-yer); scroll-padding: var(--tepe-yer) 0 var(--dock-yer, 96px); }
   /* Landscape phone: two columns, read like a page (newest top left, next to it the second). Cards and states span both. In rem, so
      that with large text one readable column stays one.
@@ -474,7 +463,7 @@
   :global([data-yogunluk="kompakt"]) .tepe.yuzen .tepsi { margin: 0; }
   :global([data-yogunluk="kompakt"]) .iskelet { min-height: var(--liste-satir-boy); padding: 0 .75rem; }
   .alt-bosluk { flex: none; height: var(--dock-yer, 4.75rem); }
-  .istek-karti { width: calc(100% - 1.5rem); margin: 0 .75rem .5rem; min-height: 4rem; padding: .625rem 1rem; display: flex; align-items: center; gap: .75rem; text-align: left; background: var(--ton); color: var(--ton-ustu); border-radius: 1.5rem; }
+  .istek-karti { width: calc(100% - 1.5rem); margin: 0 .75rem .5rem; min-height: 4rem; padding: .625rem 1rem; display: flex; align-items: center; gap: .75rem; text-align: left; background: var(--ton); color: var(--ton-ustu); border-radius: 1rem; }
   .istek-karti small { color: inherit; opacity: .85; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .yuzler { display: flex; flex: none; }
   /* Each face keeps its own colour and its whole letter; a light ring tells it from its neighbour and from the card, whose tones are as dark. · Her yüz kendi rengini ve bütün harfini korur; açık bir halka onu komşusundan ve tonu kendisi kadar koyu olan karttan ayırır. */

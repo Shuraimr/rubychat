@@ -81,7 +81,7 @@
     // Geri tuşu yığınının temiz çözülmesi için oda bilgisini kapatmadan önce bu katmanı bırak.
     if (katman) {
       gezinme.katmanBirak(katman);
-      katman = 0;
+      katman = -1; // gone, not "never opened" · gitti, "hiç açılmadı" değil
     }
     onGit();
     void mesajaGit(buOda, olayId);
@@ -92,6 +92,7 @@
   class="ekran"
   in:kayGir|global
   out:kayCik|global
+  onintrostart={(e) => (katman = gezinme.katmanTazele(katman, () => onkapat(), e))}
   use:geriKaydir={{ etkin: () => gezinme.katmanUstteMi(katman), geri: () => gezinme.katmanKapat(katman) }}
 >
   <Baslik baslik={t("odaBilgi.sabitMesajlar")} geri={() => gezinme.katmanKapat(katman)} {kenar} />
@@ -184,9 +185,9 @@
     transition: background-color var(--sure-hizli) var(--egri-cikis);
   }
   @media (hover: hover) {
-    .kart:hover { background: var(--yuzey-3); }
+    .kart:hover { background: var(--uzerine-2); }
   }
-  .kart:active { background: var(--yuzey-3); }
+  .kart:active { background: var(--basili-2); }
   .ust {
     display: flex;
     align-items: center;

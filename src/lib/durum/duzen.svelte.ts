@@ -35,10 +35,10 @@ class Duzen {
         void this.kompakt;
         untrack(() => this.cekmeceKapat());
       });
-      // Explore uses a permanent directory column in compact mode, so close any open drawer and drop its layer.
-      // Keşfet kompakt kipte kalıcı dizin sütunu kullanır; açık çekmeceyi kapatıp katmanını bırak.
+      // Explore and the settings use a permanent column in compact mode, so close any open drawer and drop its layer.
+      // Keşfet ve ayarlar kompakt kipte kalıcı sütun kullanır; açık çekmeceyi kapatıp katmanını bırak.
       $effect(() => {
-        if (gezinme.sekme === "kesfet") untrack(() => this.cekmeceKapat());
+        if (gezinme.sekme === "kesfet" || gezinme.sekme === "ben") untrack(() => this.cekmeceKapat());
       });
       // Register a layer only while the People panel is an overlay (tablet / narrow desktop). · Kişiler paneli yalnızca kaplama iken katman kaydet (tablet / dar masaüstü).
       $effect(() => {
@@ -62,7 +62,7 @@ class Duzen {
   cekmeceAc() {
     // Without a room/settings the list already fills the window, and Explore is a permanent column.
     // Oda/ayar yokken liste zaten pencereyi doldurur; Keşfet ise kalıcı sütundur.
-    if (this.cekmece || gezinme.sekme === "kesfet" || (!gezinme.acikOdaId && !gezinme.odaAyar)) return;
+    if (this.cekmece || gezinme.sekme === "kesfet" || gezinme.sekme === "ben" || (!gezinme.acikOdaId && !gezinme.odaAyar)) return;
     // Two overlays on both sides of the room at once is never wanted: the People overlay gives way to the list drawer.
     // Odanın iki yanında aynı anda iki kaplama hiç istenmez: Kişiler kaplaması liste çekmecesine yer açar.
     if (this.kisilerKaplama) this.kisilerKapat();
@@ -89,7 +89,7 @@ class Duzen {
   degistir() {
     if (!gezinme.genis) return;
     if (this.kompakt) {
-      if (gezinme.sekme === "kesfet") {
+      if (gezinme.sekme === "kesfet" || gezinme.sekme === "ben") {
         gezinme.sekmeSec("sohbetler");
         this.cekmeceAc();
         return;

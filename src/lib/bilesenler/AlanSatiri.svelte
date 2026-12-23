@@ -86,15 +86,17 @@
 </div>
 
 <style>
-  .satir { content-visibility: auto; contain-intrinsic-size: auto var(--liste-satir-boy, 4.5rem); contain: layout style; display: flex; align-items: center; gap: 4px; padding-right: 12px; }
+  .satir { content-visibility: auto; contain-intrinsic-size: auto var(--liste-satir-boy, 4.5rem); contain: layout style; display: flex; align-items: center; gap: 4px; padding-right: 8px; }
   .satir.menulu { padding-right: 6px; }
   .govde {
-    flex: 1; min-width: 0; min-height: var(--liste-satir-boy, 4.5rem); padding: var(--liste-satir-py, .5rem) .5rem var(--liste-satir-py, .5rem) var(--liste-satir-px, 1rem); display: flex; align-items: center; gap: var(--liste-satir-ara, .75rem); text-align: left;
+    /* The same inset card as a chat row · Sohbet satırıyla aynı içerlek kart */
+    margin-left: 8px; border-radius: 12px;
+    flex: 1; min-width: 0; min-height: var(--liste-satir-boy, 4.5rem); padding: var(--liste-satir-py, .5rem) .5rem var(--liste-satir-py, .5rem) calc(var(--liste-satir-px, 1rem) - 8px); display: flex; align-items: center; gap: var(--liste-satir-ara, .75rem); text-align: left;
     transition: background-color var(--sure-hizli) var(--egri-cikis);
   }
   .govde:disabled { cursor: default; }
-  @media (hover: hover) { .acilabilir .govde:hover { background: var(--yuzey-3); } }
-  .acilabilir .govde:active { background: var(--yuzey-3); }
+  @media (hover: hover) { .acilabilir .govde:hover { background: var(--uzerine-zemin); } }
+  .acilabilir .govde:active { background: var(--yuzey-2); }
   .govde :global(svg) { color: var(--yazi-2); flex: none; }
   .orta { flex: 1; min-width: 0; display: grid; gap: 2px; }
   .ust { display: flex; align-items: center; gap: 6px; min-width: 0; }

@@ -109,6 +109,7 @@
   .e { flex: 1; min-height: 44px; font-weight: 600; font-size: .875rem; white-space: nowrap; }
   .cikar { background: var(--yuzey-3); color: var(--yazi); }
   .yasakla { background: var(--hata); color: var(--zemin); }
+  .on, .satir { border-radius: inherit; }
   .on { position: relative; display: flex; align-items: center; background: var(--yuzey-2); touch-action: pan-y; transition: transform var(--sure-orta) var(--egri-ac); }
   .on.suruk { transition: none; }
   .sag { flex: none; padding-right: 1rem; }
@@ -116,8 +117,8 @@
     flex: 1; min-width: 0; min-height: 4.25rem; padding: .5rem 1rem; display: flex; align-items: center; gap: .875rem; text-align: left;
     transition: background-color var(--sure-hizli) var(--egri-cikis);
   }
-  @media (hover: hover) { .satir:hover { background: var(--yuzey-3); } }
-  .satir:active { background: var(--yuzey-3); }
+  @media (hover: hover) { .satir:hover { background: var(--uzerine); } }
+  .satir:active { background: var(--basili); }
   .orta { flex: 1; min-width: 0; display: grid; gap: 2px; }
   strong { font-size: 1rem; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   small { font-size: .8125rem; color: var(--yazi-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -20,7 +20,7 @@ use std::{
 use base64::Engine;
 use matrix_sdk::{
     encryption::verification::{SasVerification, VerificationRequestState},
-    room::MessagesOptions,
+    room::{power_levels::RoomPowerLevelChanges, MessagesOptions},
     ruma::{
         api::client::{
             push::get_pushrules_all,
@@ -597,6 +597,46 @@ async fn ayarlar(app: &AppHandle, d: &mut Defter, o: &Odalar, mehmet: &Kisi) {
     d.bak("artık yazabiliyor", oda.send(RoomMessageEventContent::text_plain("oldu")).await.is_ok());
 }
 
+/// Every setting of the room screen, one at a time: written, then read back the way the screen reads it.
+/// Oda ekranındaki her ayar, tek tek: yazılır, sonra ekranın okuduğu yoldan geri okunur.
+async fn her_ayar(app: &AppHandle, d: &mut Defter, o: &Odalar) {
+    let yeni = YeniOda { ad: "Ayar odası".into(), katilim: "davet".into(), ..Default::default() };
+    let Some(oda) = d.al("ayar odası kuruldu", olusturma::oda_olustur(durum(app), yeni).await) else { return };
+    let katilim = |k: &str| AyarDegisikligi { katilim: Some(k.into()), ..Default::default() };
+    let gecmis = |g: &str| AyarDegisikligi { gecmis: Some(g.into()), ..Default::default() };
+    let alana = |istek_de: bool| AyarDegisikligi { katilim_alani: Some(o.alan.clone()), istek_de, ..katilim("alan") };
+    type Oku = fn(&alan_yonetimi::OdaAyarlari) -> bool;
+    let adimlar: [(&str, AyarDegisikligi, Oku); 15] = [
+        ("isteyen katılabilir", katilim("istek"), |a| a.katilim == "istek"),
+        ("alan üyeleri katılabilir", alana(false), |a| a.katilim == "alan" && a.katilim_alani.is_some() && !a.istek_de),
+        ("alan dışındakiler isteyebilir", alana(true), |a| a.katilim == "alan" && a.istek_de),
+        ("herkese açık", katilim("acik"), |a| a.katilim == "acik"),
+        ("Keşfet'te listeli", AyarDegisikligi { dizinde: Some(true), ..Default::default() }, |a| a.dizinde),
+        ("Keşfet'ten çıktı", AyarDegisikligi { dizinde: Some(false), ..Default::default() }, |a| !a.dizinde),
+        ("geçmişi herkes görür", gecmis("herkes"), |a| a.gecmis == "herkes"),
+        ("geçmişi katılanlar görür", gecmis("katilim"), |a| a.gecmis == "katilim"),
+        ("geçmişi üyeler görür", gecmis("uyeler"), |a| a.gecmis == "uyeler"),
+        ("aramaya yalnız yetkililer", AyarDegisikligi { aramalar: Some(false), ..Default::default() }, |a| !a.aramalar),
+        ("aramaya herkes", AyarDegisikligi { aramalar: Some(true), ..Default::default() }, |a| a.aramalar),
+        ("yalnız yetkililer davet eder", AyarDegisikligi { uye_davet: Some(false), ..Default::default() }, |a| !a.uye_davet),
+        ("üyeler davet eder", AyarDegisikligi { uye_davet: Some(true), ..Default::default() }, |a| a.uye_davet),
+        // What the Save button sends when several were changed · Birkaçı birden değişince Kaydet'in yolladığı
+        (
+            "hepsi tek kayıtta",
+            AyarDegisikligi { gecmis: Some("davet".into()), duyuru: Some(true), aramalar: Some(false), uye_davet: Some(false), ..katilim("davet") },
+            |a| a.katilim == "davet" && a.gecmis == "davet" && a.duyuru && !a.aramalar && !a.uye_davet,
+        ),
+        ("şifreleme açıldı", AyarDegisikligi { sifrele: true, ..Default::default() }, |a| a.sifreli),
+    ];
+    for (ne, istek, tamam) in adimlar {
+        if d.al(&format!("ayar yazıldı: {ne}"), alan_yonetimi::oda_ayarlarini_yaz(durum(app), oda.clone(), istek).await).is_some() {
+            let a = alan_yonetimi::oda_ayarlari(durum(app), oda.clone()).await;
+            d.bak(&format!("geri okundu: {ne}"), a.is_ok_and(|a| tamam(&a)));
+        }
+    }
+    d.al("ayar odasından ayrıldım", uyeler::oda_ayril(durum(app), oda).await);
+}
+
 async fn uye_isleri(app: &AppHandle, d: &mut Defter, o: &Odalar, mehmet: &Kisi) {
     let kim = mehmet.id().to_string();
     let oda = o.kediler.clone();
@@ -795,6 +835,69 @@ async fn gec_kalan_komutlar(app: &AppHandle, ekran: &Ekran, d: &mut Defter, ayse
     d.bak("oda yine açık, yeni mesaj göründü", olana_dek(|| async { ekran.sayilar(&id).last() == Some(&2) }).await);
     d.al("kendi kapat komutu", komutlar::odayi_kapat(durum(app), id.clone(), sonra).await);
     d.bak("oda kapandı", komutlar::geri_sayfala(durum(app), id.clone(), 10).await.is_err());
+}
+
+/// A room that was never opened: its last messages must be here before the user taps it · Hiç açılmamış oda: dokunulmadan önce son mesajları burada olmalı
+async fn arka_doldurma(app: &AppHandle, d: &mut Defter, mehmet: &Kisi) {
+    let oda = mehmet.oda_kur("Unutulan", JoinRule::Public, false).await;
+    let baska = mehmet.oda_kur("Öndeki", JoinRule::Public, false).await;
+    let id = oda.room_id().to_string();
+    for n in 1..=60 {
+        yolla(&oda, n).await;
+    }
+    for o in [&oda, &baska] {
+        d.al("odaya katıldım", alanlar::alana_katil(durum(app), o.room_id().to_string(), vec![SUNUCU_ADI.into()]).await);
+    }
+    let Ok(client) = durum(app).client().await else { return d.bak("istemci yok", false) };
+    d.bak("oda bende", olana_dek(|| async { client.get_room(oda.room_id()).is_some() }).await);
+    let Some(benim) = client.get_room(oda.room_id()) else { return };
+    let once = super::onyukle::yereldeki(&benim).await;
+    d.bak(&format!("başta yerelde az mesaj var ({once})"), once < 40);
+    // Behind the ones kept warm · Sıcak tutulanların arkasında
+    let mut liste = vec![baska.room_id().to_string(); 12];
+    liste.push(id);
+    d.al("liste verildi", super::onyukle::odalari_hazirla(app.clone(), durum(app), liste, true).await);
+    d.bak("açılmadan son mesajları indi", olana_dek(|| async { super::onyukle::yereldeki(&benim).await >= 40 }).await);
+}
+
+/// One refused entry used to hold every later message of its room, for weeks and across restarts · Geri çevrilen tek kayıt, odanın sonraki
+/// bütün mesajlarını haftalarca ve yeniden başlatmalara rağmen tutuyordu
+async fn takilan_gonderim(app: &AppHandle, ekran: &Ekran, d: &mut Defter, ayse: &Kisi) {
+    let oda = ayse.oda_kur("Takılan", JoinRule::Public, false).await;
+    let id = oda.room_id().to_string();
+    d.al("odaya katıldım", alanlar::alana_katil(durum(app), id.clone(), vec![SUNUCU_ADI.into()]).await);
+    d.al("oda açıldı", komutlar::odayi_ac(app.clone(), durum(app), id.clone(), acilis()).await);
+    let Ok(client) = durum(app).client().await else { return d.bak("istemci yok", false) };
+    let Some(benim) = client.get_room(oda.room_id()) else { return d.bak("oda bende yok", false) };
+
+    // The server takes the same reaction only once; the second one has no row to show the refusal on.
+    // Sunucu aynı tepkiyi yalnızca bir kez alır; ikincisinin, geri çevrildiğini gösterecek satırı yoktur.
+    let olay = EventId::parse(yolla(&oda, 1).await).expect("olay kimliği");
+    for _ in 0..2 {
+        let tepki = ReactionEventContent::new(Annotation::new(olay.clone(), "👍".into()));
+        d.bak("tepki kuyruğa girdi", benim.send_queue().send(tepki.into()).await.is_ok());
+    }
+    d.al("arkasından yazdım", yaz(app, &id, "tepkinin arkasında").await);
+    d.bak("geri çevrilen tepki mesajı tutmadı", olana_dek(|| ayse.okudu(&id, "tepkinin arkasında")).await);
+
+    // Refused, then allowed · Önce yasak, sonra serbest
+    let izin = |n: i64| RoomPowerLevelChanges { events_default: Some(n), ..Default::default() };
+    d.bak("Ayşe odayı susturdu", oda.apply_power_level_changes(izin(50)).await.is_ok());
+    d.al("yasakken yazdım", yaz(app, &id, "yasakken").await);
+    d.bak("gönderilemedi görünüyor", ekran.satir(&id, |o| o["metin"] == "yasakken", |o| o["durum"] == "hata").await);
+    d.bak("Ayşe odayı açtı", oda.apply_power_level_changes(izin(0)).await.is_ok());
+    super::kuyruk::eskileri_dene(&client).await;
+    client.send_queue().set_enabled(true).await;
+    d.bak("açılışta yeniden denendi, gitti", olana_dek(|| ayse.okudu(&id, "yasakken")).await);
+
+    // Too long for the server: stays marked until it is deleted, then the rest goes · Sunucuya uzun: silinene dek işaretli kalır, sonra gerisi gider
+    let uzun = "u".repeat(70_000);
+    d.al("çok uzun yazdım", yaz(app, &id, &uzun).await);
+    d.al("bir de kısa", yaz(app, &id, "kısası").await);
+    d.bak("uzun olan işaretlendi", ekran.satir(&id, |o| o["metin"] == uzun.as_str(), |o| o["durum"] == "hata").await);
+    let oge = ekran.oku(&id, |l| l.ogeler.values().find(|o| o["metin"] == uzun.as_str()).map(|o| yazi(&o["id"]))).unwrap_or_default();
+    d.al("uzunu sildim", super::medya::gonderimi_iptal(&durum(app), &client, &id, &oge).await);
+    d.bak("kısası gitti", olana_dek(|| ayse.okudu(&id, "kısası")).await);
 }
 
 async fn tasinan_oda(app: &AppHandle, ekran: &Ekran, d: &mut Defter, ayse: &Kisi) {
@@ -1117,12 +1220,15 @@ async fn hepsi(app: &AppHandle, ekran: &Ekran, sunucu: &str, d: &mut Defter) {
     alan_isleri(app, d, &o, &ayse, &mehmet).await;
     kesif_ve_baglanti(app, d, &o).await;
     ayarlar(app, d, &o, &mehmet).await;
+    her_ayar(app, d, &o).await;
     uye_isleri(app, d, &o, &mehmet).await;
     ozel_sohbet(app, ekran, d, &ayse).await;
     mesaj_isleri(app, ekran, d, &o, &ayse, &mehmet).await;
     let uzun = mesaj_yukleme(app, ekran, d, &mehmet).await;
     kopma(app, ekran, d, &mut kablo, &uzun).await;
     gec_kalan_komutlar(app, ekran, d, &ayse).await;
+    arka_doldurma(app, d, &mehmet).await;
+    takilan_gonderim(app, ekran, d, &ayse).await;
     tasinan_oda(app, ekran, d, &ayse).await;
     engel_ve_taslak(app, d, &o, &ben, &mehmet).await;
     hesaplar(app, d, &o, &giris).await;

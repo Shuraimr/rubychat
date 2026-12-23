@@ -8,7 +8,7 @@
   import { onDestroy } from "svelte";
   import { titret } from "../dokunma";
   import { duzen } from "../durum/duzen.svelte";
-  import { gezinme, type Sekme } from "../durum/gezinme.svelte";
+  import { gezinme, KAL, type Sekme } from "../durum/gezinme.svelte";
   import { odalar } from "../durum/odalar.svelte";
   import { oturum } from "../durum/oturum.svelte";
   import { sifreleme } from "../durum/sifreleme.svelte";
@@ -20,13 +20,13 @@
   import YeniMenusu from "./YeniMenusu.svelte";
   import Zil from "./Zil.svelte";
 
-  // What the strip holds besides the folder takes about 460px; every chat needs 46px of the rest.
-  // Şeridin klasör dışında taşıdıkları yaklaşık 460px tutar; kalandan her sohbet 46px ister.
+  // What the strip holds besides the folder takes about 490px; every chat needs 46px of the rest.
+  // Şeridin klasör dışında taşıdıkları yaklaşık 490px tutar; kalandan her sohbet 46px ister.
   let boy = $state(0);
-  const klasorAdet = $derived(Math.max(2, Math.min(6, Math.floor((boy - 460) / 46))));
+  const klasorAdet = $derived(Math.max(2, Math.min(6, Math.floor((boy - 490) / 46))));
   const harf = $derived((oturum.ben?.kullaniciId ?? "#").replace(/^@/, "").charAt(0).toUpperCase() || "#");
   /** The list area is what the user looks at · Kullanıcının baktığı yer liste alanı */
-  const acik = $derived(duzen.cekmece || (!gezinme.acikOdaId && !gezinme.odaAyar));
+  const acik = $derived(duzen.cekmece || (!gezinme.acikOdaId && !gezinme.odaAyar) || gezinme.sekme === "ben");
 
   let seritEl: HTMLElement | undefined = $state();
   let yeniDugme: HTMLButtonElement | undefined = $state();
@@ -52,7 +52,7 @@
     yeniKatman = gezinme.katmanAc(() => {
       // On Escape/back while showing an inline form, return to the menu first instead of dismissing the card.
       // Gömülü formdayken Escape/geri tuşu kartı kapatmak yerine önce menüye döner.
-      if (!zorlaKapat && yeniMenu?.geriAl()) return false;
+      if (!zorlaKapat && yeniMenu?.geriAl()) return KAL;
       zorlaKapat = false;
       yeniKatman = 0;
       yeniAcik = false;
@@ -75,14 +75,7 @@
   }
 
   function gorunumAc() {
-    // Tapping Appearance again while it is open in the drawer closes the drawer.
-    // Çekmecede Görünüm zaten açıkken tekrar basmak çekmeceyi kapatır.
-    if (duzen.cekmece && gezinme.benAlt === "gorunum") {
-      duzen.cekmeceKapat();
-      return;
-    }
     gezinme.benAltAc("gorunum");
-    duzen.cekmeceAc();
   }
 </script>
 
@@ -132,7 +125,7 @@
       </span>
       <span class="etiket">{t("gezinme.sohbetler")}</span>
     </button>
-    <SohbetKlasoru adet={klasorAdet} />
+    <SohbetKlasoru adet={klasorAdet} gizli={acik && gezinme.sekme === "sohbetler" && !gezinme.benAlt} />
 
     <button
       class="oge"
@@ -193,8 +186,9 @@
         title={t("profil.baslik")}
         onclick={() => ac("ben")}
       >
-        <span class="hap avatar-hap">
-          <Avatar {harf} boyut={26} mxc={oturum.profil?.avatarMxc ?? null} />
+        <span class="hap">
+          <span class="zemin-hap"></span>
+          <span class="yuz"><Avatar {harf} boyut={26} mxc={oturum.profil?.avatarMxc ?? null} /></span>
           {#if sifreleme.noktaVar}<span class="nokta" role="img" aria-label={t("guvenlik.baslik")}></span>{/if}
         </span>
         <span class="etiket">{t("profil.baslik")}</span>
@@ -206,7 +200,7 @@
 <!-- Mounted outside <nav class="serit"> so scrolling never clips the menu and sheets escape the strip's stacking context. -->
 <!-- <nav class="serit"> dışında bağlanır; kaydırma menüyü kırpmaz ve açılan sayfalar şeridin yığın bağlamına hapsolmaz. -->
 {#if yeniAcik}
-  <button class="yeni-perde" type="button" aria-label={t("dock.yeniKapat")} data-bas="yok" onclick={yeniKapat}></button>
+  <button class="yeni-perde" type="button" tabindex="-1" aria-label={t("dock.yeniKapat")} data-bas="yok" onclick={yeniKapat}></button>
 {/if}
 <div class="yeni-menu-kap" style:top="{yeniUst}px" style:--ust="{yeniUst}px">
   <YeniMenusu bind:this={yeniMenu} acik={yeniAcik} onkapat={yeniKapat} konum="sag" />
@@ -215,7 +209,7 @@
 <style>
   .serit {
     position: relative;
-    z-index: 6;
+    z-index: 25;
     width: var(--serit-en, 76px);
     flex: none;
     min-height: 0;
@@ -251,8 +245,8 @@
     transition: opacity var(--sure-hizli) var(--egri-cikis);
   }
   .ara-dugme.aktif { background: var(--ton); color: var(--ton-ustu); }
-  @media (hover: hover) { .ara-dugme:not(.aktif):hover { background: var(--yuzey-3); color: var(--yazi); } }
-  .ara-dugme:active { background: var(--yuzey-3); }
+  @media (hover: hover) { .ara-dugme:not(.aktif):hover { background: var(--uzerine-2); color: var(--yazi); } }
+  .ara-dugme:active { background: var(--basili-2); }
 
   .yeni-dugme {
     flex: none;
@@ -263,6 +257,8 @@
     place-items: center;
     background: var(--vurgu);
     color: var(--vurgu-ustu);
+    --odak-renk: currentColor;
+    --odak-ic: -4px;
     margin-bottom: 8px;
     transition: opacity var(--sure-hizli) var(--egri-cikis);
   }
@@ -273,7 +269,7 @@
   .oge {
     flex: none;
     width: 100%;
-    min-height: 46px;
+    min-height: 50px;
     padding: 0 2px;
     display: flex;
     flex-direction: column;
@@ -285,27 +281,25 @@
   .hap {
     position: relative;
     width: 56px;
-    height: 28px;
+    height: 32px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
   }
   .zemin-hap {
     position: absolute;
-    inset: 0 4px;
-    border-radius: 14px;
+    inset: 0;
+    border-radius: 10px;
     background: var(--ton);
     opacity: 0;
-    transform: scaleX(.5);
-    transition: transform var(--sure-orta) var(--egri-ac), opacity var(--sure-orta) var(--egri-cikis);
+    transition: opacity var(--sure-hizli) linear;
   }
-  .aktif .zemin-hap { opacity: 1; transform: scaleX(1); }
-  @media (hover: hover) { .oge:not(.aktif):hover .zemin-hap { opacity: 1; transform: scaleX(1); background: var(--yuzey-3); } }
-  .simge { position: relative; display: inline-flex; }
+  .aktif .zemin-hap { opacity: 1; }
+  @media (hover: hover) { .oge:not(.aktif):hover .zemin-hap { opacity: 1; background: var(--uzerine); } }
+  .simge, .yuz { position: relative; display: inline-flex; }
   .aktif .simge { color: var(--ton-ustu); }
-  .avatar-hap { height: 28px; }
   .etiket {
-    font-size: .6875rem;
+    font-size: var(--ray-yazi);
     line-height: 1.2;
     max-width: 100%;
     text-align: center;
@@ -326,8 +320,6 @@
     box-sizing: content-box;
   }
 
-  .oge:focus-visible, .ara-dugme:focus-visible, .yeni-dugme:focus-visible { outline-offset: -2px; }
-
   .bosluk { flex: 1; min-height: 4px; }
   .alt {
     flex: none;
@@ -335,13 +327,13 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 2px;
+    gap: 4px;
   }
 
   .yeni-perde {
     position: fixed;
     inset: 0;
-    z-index: 6;
+    z-index: 25;
     background: transparent;
   }
   .yeni-menu-kap {
@@ -349,7 +341,7 @@
     left: 0;
     width: var(--serit-en, 76px);
     height: 0;
-    z-index: 7;
+    z-index: 26;
     pointer-events: none;
   }
 </style>

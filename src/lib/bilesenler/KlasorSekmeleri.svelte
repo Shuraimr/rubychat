@@ -61,14 +61,29 @@
     else if (g.x + g.w + pay > serit.scrollLeft + serit.clientWidth) serit.scrollLeft = g.x + g.w + pay - serit.clientWidth;
   });
 
+  // Arrows for the mouse: one on each side that hides folders. Touch screens slide the strip itself, so they never see them.
+  // Fare için oklar: hangi yanda gizli klasör varsa orada biri. Dokunmatik ekran şeridin kendisini kaydırdığından okları hiç görmez.
+  let solda = $state(false);
+  let sagda = $state(false);
+  function kenarlar() {
+    if (!serit) return;
+    solda = serit.scrollLeft > 4;
+    sagda = serit.scrollLeft + serit.clientWidth < serit.scrollWidth - 4;
+  }
+  /** On to the folders just out of sight, keeping one that was seen as a landmark · Hemen dışarıda kalan klasörlere; görünenlerden biri iz olarak kalır */
+  function okla(yon: 1 | -1) {
+    serit?.scrollBy({ left: yon * serit.clientWidth * 0.65, behavior: hareketVar() ? "smooth" : "auto" });
+  }
+
   function olc() {
+    kenarlar();
     olculer = sekmeler.map((x) => ({ x: dugmeler[x.id]?.offsetLeft ?? 0, w: dugmeler[x.id]?.offsetWidth ?? 0 }));
     const d = dugmeler[secili];
     if (!d) return;
     // Bring the selected tab fully into view. · Seçili sekmeyi tamamen görünüme getir.
     if (serit) {
-      const sol = d.offsetLeft - 16;
-      const sag = d.offsetLeft + d.offsetWidth + 16;
+      const sol = d.offsetLeft - 40;
+      const sag = d.offsetLeft + d.offsetWidth + 40;
       const yumusak = hareketVar();
       if (sol < serit.scrollLeft) serit.scrollTo({ left: Math.max(0, sol), behavior: yumusak ? "smooth" : "auto" });
       else if (sag > serit.scrollLeft + serit.clientWidth) serit.scrollTo({ left: sag - serit.clientWidth, behavior: yumusak ? "smooth" : "auto" });
@@ -141,8 +156,9 @@
   });
 </script>
 
+<div class="sekme-kap" class:solda class:sagda>
 <!-- svelte-ignore a11y_interactive_supports_focus (pointer handlers only drag-scroll the strip; the tabs inside are the focusable controls) -->
-<div class="sekmeler" class:surukluyor role="tablist" aria-label={t("sohbetler.suzgec")} bind:this={serit} onpointerdown={basla} onpointermove={oyna} onpointerup={birak} onpointercancel={birak}>
+<div class="sekmeler" class:surukluyor role="tablist" aria-label={t("sohbetler.suzgec")} bind:this={serit} onscroll={kenarlar} onpointerdown={basla} onpointermove={oyna} onpointerup={birak} onpointercancel={birak}>
   <span class="gosterge" class:hazir={gosterge.hazir} style:transform="translate3d({gosterge.x}px, 0, 0)" style:width="{gosterge.w}px" aria-hidden="true"></span>
   {#each sekmeler as s, i (s.id)}
     <button class="sekme" class:aktif={secili === s.id} style:--yakin={yakinlik(i)} role="tab" aria-selected={secili === s.id} bind:this={dugmeler[s.id]} onclick={() => sec(s.id)} use:uzunBasma={{ ac: () => duzenle?.(), etkin: !!duzenle, sure: 450 }}>
@@ -152,16 +168,35 @@
     </button>
   {/each}
 </div>
+<!-- Only for the mouse; keyboard and screen readers reach the tabs themselves · Yalnızca fare için; klavye ve ekran okuyucu sekmelerin kendisine ulaşır -->
+{#if solda}<button type="button" class="ok sol" tabindex="-1" aria-hidden="true" onclick={() => okla(-1)}><Ikon ad="sagOk" boyut={18} /></button>{/if}
+{#if sagda}<button type="button" class="ok sag" tabindex="-1" aria-hidden="true" onclick={() => okla(1)}><Ikon ad="sagOk" boyut={18} /></button>{/if}
+</div>
 
 <style>
+  .sekme-kap { --sol-pay: 0px; --sag-pay: 0px; position: relative; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); }
+  /* Folders fade out where more of them follow · Devamı olan yanda klasörler solar */
+  .sekme-kap.solda { --sol-pay: 20px; }
+  .sekme-kap.sagda { --sag-pay: 20px; }
+  .sekme-kap:is(.solda, .sagda) .sekmeler { mask-image: linear-gradient(to right, transparent var(--ok-yeri-sol, 0px), #000 calc(var(--ok-yeri-sol, 0px) + var(--sol-pay)), #000 calc(100% - var(--ok-yeri-sag, 0px) - var(--sag-pay)), transparent calc(100% - var(--ok-yeri-sag, 0px))); }
+  .ok { display: none; }
+  @media (hover: hover) and (pointer: fine) {
+    .sekme-kap.solda { --ok-yeri-sol: 30px; }
+    .sekme-kap.sagda { --ok-yeri-sag: 30px; }
+    .ok { position: absolute; top: 50%; width: 28px; height: 36px; margin-top: -18px; border-radius: .625rem; display: inline-flex; align-items: center; justify-content: center; color: var(--yazi-2); }
+    .ok:hover { background: var(--uzerine); color: var(--yazi); }
+    .ok.sol { left: 4px; }
+    .ok.sol :global(svg) { transform: scaleX(-1); }
+    .ok.sag { right: 2px; }
+  }
   .sekmeler { position: relative; display: flex; align-items: center; gap: 2px; padding: 4px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; contain: content; }
   .sekmeler::-webkit-scrollbar { display: none; }
   .sekmeler.surukluyor { cursor: grabbing; user-select: none; }
   /* The pill: a tonal rounded rectangle behind the selected tab; no permanent will-change so idle layers stay free. */
   /* Hap: seçili sekmenin arkasında tonlu yuvarlak dikdörtgen; boşta katman tutulmasın diye kalıcı will-change yok. */
-  .gosterge { contain: layout style; position: absolute; left: 0; top: 4px; bottom: 4px; border-radius: 24px; background: var(--ton); pointer-events: none; opacity: 0; }
+  .gosterge { contain: layout style; position: absolute; left: 0; top: 4px; bottom: 4px; border-radius: .75rem; background: var(--ton); pointer-events: none; opacity: 0; }
   .gosterge.hazir { opacity: 1; transition: opacity var(--sure-hizli) var(--egri-cikis); }
-  .sekme { position: relative; flex: none; display: inline-flex; align-items: center; gap: .375rem; min-height: max(44px, 2.75rem); padding: 0 1rem; border-radius: 24px; font-size: .9375rem; font-weight: 500; color: var(--yazi-2); white-space: nowrap; }
+  .sekme { position: relative; flex: none; display: inline-flex; align-items: center; gap: .375rem; min-height: max(44px, 2.75rem); padding: 0 .9375rem; border-radius: .75rem; font-size: .9375rem; font-weight: 500; color: var(--yazi-2); white-space: nowrap; }
   /* Label colour follows the pill: --yakin (0..1) mixes the muted and the on-tone colour. Weight stays fixed so widths never jump mid-swipe. */
   /* Yazı rengi hapı izler: --yakin (0..1) soluk renkle ton-üstü rengi karıştırır. Kalınlık sabit kalır; kaydırma ortasında genişlik zıplamaz. */
   .sekme { color: color-mix(in srgb, var(--ton-ustu) calc(var(--yakin, 0) * 100%), var(--yazi-2)); }

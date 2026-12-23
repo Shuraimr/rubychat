@@ -21,6 +21,7 @@
 
 <style>
   .cubuk {
+    --odak-renk: currentColor; --odak-ic: -4px;
     flex: none; width: 100%; box-sizing: border-box; min-height: calc(44px + env(safe-area-inset-top)); padding-top: env(safe-area-inset-top);
     display: flex; align-items: center; gap: 10px; padding-left: calc(16px + env(safe-area-inset-left)); padding-right: calc(16px + env(safe-area-inset-right));
     /* dark text on the green status colour (page background colour = dark in dark theme, light in light theme) */

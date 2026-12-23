@@ -16,12 +16,16 @@ export interface TercihDeger {
   enterGonder: boolean;
   /** Lines for people coming and going inside the chat (odaOlaylari.ts) · Sohbetin içinde gelen giden satırları (odaOlaylari.ts) */
   gelenGiden: boolean;
+  /** The colours of the room's picture on its button in the chat header (OdaRengi.svelte) · Sohbetin üst çubuğundaki oda butonunda oda resminin renkleri (OdaRengi.svelte) */
+  odaRenkleri: boolean;
   baglantiOnizleme: OnizlemeKipi;
   sifreliOnizle: boolean;
   resimKalitesi: ResimKalitesi;
   bildirimAcik: boolean;
   bildirimOnizleme: boolean;
   bildirimTitresim: boolean;
+  /** The bell's panel shows messages whole instead of two lines · Zil paneli mesajları iki satır yerine bütün gösterir */
+  bildirimTamMetin: boolean;
   /** keep the sync alive in the background (Android foreground service) · eşitlemeyi arka planda canlı tut (Android ön plan servisi) */
   arkaPlan: boolean;
   /** desktop: start hidden at login (autostart through the background portal) · masaüstü: oturum açılınca gizli başla (arka plan portalıyla otomatik başlatma) */
@@ -35,6 +39,12 @@ export interface TercihDeger {
   sohbetKlasoru: boolean;
   /** Right-side People panel open on desktop/tablet · Masaüstü/tablette sağdaki Kişiler paneli açık */
   kisilerPaneli: boolean;
+  /** Explore fills the window; a chosen room opens over its right side · Keşfet pencereyi doldurur; seçilen oda sağ tarafının üstünde açılır */
+  kesfetTam: boolean;
+  /** The release's scenery on empty pages, the About card and the splash · Boş sayfalarda, Hakkında kartında ve açılışta sürümün manzarası */
+  surumManzarasi: boolean;
+  /** Explore shows whole descriptions in larger text · Keşfet açıklamaları kısaltmadan, daha büyük yazıyla gösterir */
+  kesfetUzun: boolean;
   /** Modeless Ctrl keyboard shortcuts (lib/klavyeKisayol.svelte.ts) · Kipsiz Ctrl klavye kısayolları */
   ctrlKisayol: boolean;
   /** One-line shortcut hint strip above the composer when a message is selected · Mesaj seçiliyken yazma alanının üstünde tek satırlık kısayol ipucu */
@@ -64,9 +74,9 @@ export interface TercihDeger {
 }
 
 const VARSAYILAN: TercihDeger = {
-  titresim: true, saat24: true, enterGonder: true, gelenGiden: true, baglantiOnizleme: "hepsi", sifreliOnizle: false, resimKalitesi: "standart",
-  bildirimAcik: true, bildirimOnizleme: true, bildirimTitresim: true, arkaPlan: true, acilistaBaslat: false,
-  klipyAnahtar: "", kompakt: "otomatik", listeGizli: false, sohbetKlasoru: true, kisilerPaneli: false, ctrlKisayol: false, kisayolIpucuAcik: false,
+  titresim: true, saat24: true, enterGonder: true, gelenGiden: true, odaRenkleri: true, baglantiOnizleme: "hepsi", sifreliOnizle: false, resimKalitesi: "standart",
+  bildirimAcik: true, bildirimOnizleme: true, bildirimTitresim: true, bildirimTamMetin: false, arkaPlan: true, acilistaBaslat: false,
+  klipyAnahtar: "", kompakt: "otomatik", listeGizli: false, sohbetKlasoru: true, kisilerPaneli: false, kesfetTam: false, surumManzarasi: true, kesfetUzun: false, ctrlKisayol: false, kisayolIpucuAcik: false,
   guncellemeOtomatik: true, guncellemeBeta: false, guncellemeAtlanan: null,
   turGoruldu: false, raporGosterildi: false, rubychatKartiKapali: false,
   gizlilikUstveriSil: true, gizlilikDosyaAdiGizle: true, gizlilikGizliOkundu: false, gizlilikYaziyorKapat: false, gizlilikCevrimiciGizle: false,
@@ -78,7 +88,7 @@ function oku(): TercihDeger {
   try {
     const ham = localStorage.getItem(ANAHTAR);
     const h = JSON.parse(ham ?? "{}") as Record<string, unknown>;
-    for (const k of ["titresim", "saat24", "enterGonder", "gelenGiden", "sifreliOnizle", "bildirimAcik", "bildirimOnizleme", "bildirimTitresim", "arkaPlan", "acilistaBaslat", "listeGizli", "sohbetKlasoru", "kisilerPaneli", "ctrlKisayol", "kisayolIpucuAcik", "guncellemeOtomatik", "guncellemeBeta", "raporGosterildi", "rubychatKartiKapali", "gizlilikUstveriSil", "gizlilikDosyaAdiGizle", "gizlilikGizliOkundu", "gizlilikYaziyorKapat", "gizlilikCevrimiciGizle"] as const) {
+    for (const k of ["titresim", "saat24", "enterGonder", "gelenGiden", "odaRenkleri", "sifreliOnizle", "bildirimAcik", "bildirimOnizleme", "bildirimTitresim", "bildirimTamMetin", "arkaPlan", "acilistaBaslat", "listeGizli", "sohbetKlasoru", "kisilerPaneli", "kesfetTam", "surumManzarasi", "kesfetUzun", "ctrlKisayol", "kisayolIpucuAcik", "guncellemeOtomatik", "guncellemeBeta", "raporGosterildi", "rubychatKartiKapali", "gizlilikUstveriSil", "gizlilikDosyaAdiGizle", "gizlilikGizliOkundu", "gizlilikYaziyorKapat", "gizlilikCevrimiciGizle"] as const) {
       if (typeof h[k] === "boolean") g[k] = h[k] as boolean;
     }
     if (typeof h.turGoruldu === "boolean") {

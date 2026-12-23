@@ -235,12 +235,12 @@
   }
   @media (hover: hover) {
     .gec:hover {
-      background: var(--yuzey-2);
+      background: var(--uzerine);
       color: var(--yazi);
     }
   }
   .gec:active {
-    background: var(--yuzey-3);
+    background: var(--basili);
   }
 
   .gorunum {
@@ -316,6 +316,7 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    border-radius: .75rem;
   }
   .nokta-ic {
     display: block;

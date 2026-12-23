@@ -5,16 +5,19 @@
 // Ctrl+Space (oda paleti) ve Ctrl+B (listeyi göster / gizle) hep çalışır; gerisi Ben › Klavye kısayolları'nı izler.
 // Normal kip Vim tuşları yazma alanı veya girdilerdeki yazıyı asla yemez; Esc yazma alanından Normal kipe çıkar.
 import { mount, tick, unmount, untrack } from "svelte";
+import { odaBildirimModuYaz, odaSesiniAc } from "./api/komutlar";
 import type { ZamanOgesi } from "./api/tipler";
 import KlavyeDurum from "./bilesenler/KlavyeDurum.svelte";
 import { bildirim } from "./durum/bildirim.svelte";
+import { ayarlar } from "./durum/ayarlar.svelte";
 import { duzen } from "./durum/duzen.svelte";
 import { gezinme } from "./durum/gezinme.svelte";
-import { odalar } from "./durum/odalar.svelte";
+import { dikkatIster, odalar } from "./durum/odalar.svelte";
 import { oturum } from "./durum/oturum.svelte";
 import { tercihler } from "./durum/tercihler.svelte";
+import { hareketVar } from "./hareket";
 import { t, type Anahtar } from "./i18n";
-import { gercekOlay, iletilebilir } from "./mesaj/eylemler";
+import { gercekOlay, hataBildir, iletilebilir } from "./mesaj/eylemler";
 
 /** What the open room offers to the keyboard · Açık odanın klavyeye sundukları */
 export interface OdaKlavye {
@@ -26,6 +29,8 @@ export interface OdaKlavye {
   enYeniId: () => string | null;
   /** Every loaded message, oldest first; only some of them are on the page · Yüklü bütün mesajlar, en eski başta; yalnızca bir kısmı sayfada */
   olayIdleri: () => string[];
+  /** The first message of the "new messages" line · "Yeni mesajlar" çizgisinin ilk mesajı */
+  ilkYeniId: () => string | null;
   aramaAcik: () => boolean;
   sabitleyebilir: () => boolean;
   /** Open in-room search; optional prefilled query and Vim mode flag · Oda içi aramayı aç; isteğe bağlı ön sorgu ve Vim kipi bayrağı */
@@ -49,7 +54,7 @@ export interface OdaKlavye {
 
 export type KomutBaglami = "genel" | "liste" | "mesaj";
 export type KlavyeKipi = "normal" | "yazma" | "ara" | "komut";
-export type YardimGrubu = "gezinme" | "mesajlar" | "sohbetler" | "komut" | "genel";
+export type YardimGrubu = "her" | "ayar" | "gezinme" | "mesajlar" | "sohbetler" | "komut";
 
 export interface Komut {
   id: string;
@@ -111,6 +116,8 @@ function ziyaretOku(): string[] {
 
 /** Per-room jump-origin stack (event ids) for Ctrl+O · Ctrl+O için oda başına atlama kökeni yığını (olay kimlikleri) */
 const atlamaYigini = new Map<string, string[]>();
+/** What Ctrl+O came back from, for Ctrl+I · Ctrl+O'nun geri döndüğü yerler, Ctrl+I için */
+const ileriYigini = new Map<string, string[]>();
 
 class Klavye {
   palet = $state(false);
@@ -220,7 +227,66 @@ function hareketIptal() {
     kareKilidi = 0;
   }
   bekleyenHareket = null;
+  kaydirmaDurdur();
 }
+
+// ---- Gliding: keys add to one distance that is worked off frame by frame ----
+// Held keys feed the same glide, so ten steps are one movement and not ten jumps. The distance is relative: rows drawn above meanwhile may move
+// the view without disturbing it.
+// ---- Süzülme: tuşlar, kare kare tüketilen tek bir mesafeye eklenir ----
+// Basılı tutulan tuş aynı süzülmeyi besler; on adım on sıçrama değil tek harekettir. Mesafe görelidir: bu sırada yukarıda çizilen satırlar
+// görünümü kaydırsa da onu bozmaz.
+const SUZULME_MS = 55;
+let suzulenKutu: HTMLElement | null = null;
+let suzulmeKalan = 0;
+let suzulmeKare = 0;
+let suzulmeAn = 0;
+
+function kaydirmaDurdur() {
+  if (suzulmeKare) cancelAnimationFrame(suzulmeKare);
+  suzulmeKare = 0;
+  suzulmeKalan = 0;
+}
+
+function suzul(simdi: number) {
+  suzulmeKare = 0;
+  const kutu = suzulenKutu;
+  if (!kutu?.isConnected) return kaydirmaDurdur();
+  // The real time since the last frame: on a slow computer the view keeps up with the selection. · Son kareden beri geçen gerçek süre: yavaş bilgisayarda görünüm seçimin gerisinde kalmaz.
+  const gecen = Math.max(4, simdi - suzulmeAn);
+  suzulmeAn = simdi;
+  // Whole pixels, at least one: WebKit keeps no fractions, smaller steps would never arrive. · Tam piksel, en az bir: WebKit küsurat tutmaz, daha küçük adım hiç varmazdı.
+  const pay = Math.round(suzulmeKalan * (1 - Math.exp(-gecen / SUZULME_MS)));
+  const adim = Math.abs(suzulmeKalan) <= 1 ? suzulmeKalan : pay || Math.sign(suzulmeKalan);
+  const once = kutu.scrollTop;
+  kutu.scrollTop = once + adim;
+  // The end of the list: nothing left to glide over · Listenin sonu: süzülecek yer kalmadı
+  if (Math.abs(kutu.scrollTop - once) < 0.5) return kaydirmaDurdur();
+  suzulmeKalan -= adim;
+  if (Math.abs(suzulmeKalan) < 0.5) return kaydirmaDurdur();
+  suzulmeKare = requestAnimationFrame(suzul);
+}
+
+function kaydirmaEkle(kutu: HTMLElement, fark: number) {
+  if (Math.abs(fark) < 0.5) return;
+  if (suzulenKutu !== kutu) {
+    kaydirmaDurdur();
+    suzulenKutu = kutu;
+  }
+  if (!hareketVar()) {
+    kutu.scrollTop += fark;
+    return;
+  }
+  suzulmeKalan += fark;
+  if (!suzulmeKare) {
+    suzulmeAn = performance.now();
+    suzulmeKare = requestAnimationFrame(suzul);
+  }
+}
+
+/** How far the content still has to move: subtract it from a measured place to know where it will be.
+ *  İçeriğin daha ne kadar kayacağı: ölçülen yerden çıkarınca varacağı yer bulunur. */
+const kalanYol = (kutu: HTMLElement) => (suzulenKutu === kutu ? suzulmeKalan : 0);
 
 function hareketPlanla(tur: HareketTuru, adim: number, tekrar: boolean, yazmaOdagiKoru = false) {
   // Flush an unrelated queued motion first so switching targets never drops steps.
@@ -268,6 +334,7 @@ export function konumKaydet(odaId: string, hedefOlayId?: string) {
     yigin = [];
     atlamaYigini.set(odaId, yigin);
   }
+  ileriYigini.delete(odaId);
   if (yigin.at(-1) === mevcut) return;
   yigin.push(mevcut);
   if (yigin.length > MAKS_ATLAMA) yigin.splice(0, yigin.length - MAKS_ATLAMA);
@@ -490,6 +557,323 @@ function panelOynat(adim: number) {
   if (hedefIdx !== i) odakla(l[hedefIdx]);
 }
 
+// ---- Moving about the whole window: h j k l step to the neighbour on that side, with Shift from one panel to the next ----
+// ---- Bütün pencerede gezinme: h j k l o yandaki komşuya, Shift ile bir panelden ötekine geçer ----
+type Yon = "h" | "j" | "k" | "l";
+const YON_OKU: Record<Yon, string> = { h: "ArrowLeft", j: "ArrowDown", k: "ArrowUp", l: "ArrowRight" };
+/** What can be stepped on. Text fields are left out: standing in one, j and k would be typed. · Üstüne gelinebilenler. Metin alanları dışarıda: içindeyken j ve k yazıya dönerdi. */
+const DURAK_SECICI = 'button, a[href], summary, select, input, [tabindex="0"], [role="tab"], [role="radio"], [role="switch"], [role="option"]';
+
+function duraklar(kap: HTMLElement): HTMLElement[] {
+  return [...kap.querySelectorAll<HTMLElement>(DURAK_SECICI)].filter(
+    (e: HTMLElement) => !(metinAlani as (x: Element) => boolean)(e) && !e.matches(":disabled, [aria-disabled='true'], [type='file']") && !e.closest("[inert], [aria-hidden='true']") && e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && e.getClientRects().length > 0,
+  );
+}
+
+/** The nearest stop on that side: distance counts, being off the line counts more · O yandaki en yakın durak: uzaklık sayılır, hizadan sapmak daha çok */
+function komsuDurak(kap: HTMLElement, aktif: HTMLElement, yon: Yon): HTMLElement | null {
+  const a = aktif.getBoundingClientRect();
+  const yatay = yon === "h" || yon === "l";
+  const isaret = yon === "l" || yon === "j" ? 1 : -1;
+  let enIyi: HTMLElement | null = null;
+  let enAz = Infinity;
+  for (const e of duraklar(kap)) {
+    if (e === aktif || e.contains(aktif) || aktif.contains(e)) continue;
+    const r = e.getBoundingClientRect();
+    const ileri = yatay ? (r.left + r.right - a.left - a.right) / 2 : (r.top + r.bottom - a.top - a.bottom) / 2;
+    if (ileri * isaret < 4) continue;
+    // Sideways only within the same row · Yana yalnızca aynı satırda
+    const ayri = yatay ? Math.max(0, r.top - a.bottom, a.top - r.bottom) : Math.max(0, r.left - a.right, a.left - r.right);
+    if (yatay && ayri > 0) continue;
+    const sapma = yatay ? Math.abs(r.top + r.bottom - a.top - a.bottom) / 2 : Math.abs(r.left - a.left);
+    const puan = Math.abs(ileri) + ayri * 4 + sapma * 0.2;
+    if (puan < enAz) {
+      enAz = puan;
+      enIyi = e;
+    }
+  }
+  return enIyi;
+}
+
+type BolgeAdi = "serit" | "liste" | "sayfa" | "tepe" | "oda" | "kisiler";
+interface Bolge {
+  ad: BolgeAdi;
+  el: HTMLElement;
+}
+
+/** The panels on screen from left to right; the room's header stands above its messages · Ekrandaki paneller soldan sağa; odanın başlığı mesajların üstünde durur */
+function bolgeler(): Bolge[] {
+  const bul = (ad: BolgeAdi, secici: string): Bolge[] => {
+    const el = [...document.querySelectorAll<HTMLElement>(secici)].find((e) => !e.closest("[inert]") && gorunur(e));
+    return el ? [{ ad, el }] : [];
+  };
+  const sayfa = bul("sayfa", ".kabuk .ayar-paneli");
+  const odaS = odaSayfasi();
+  const orta: Bolge[] = sayfa.length ? sayfa : odaS ? [{ ad: "sayfa", el: odaS }] : klavye.oda ? bul("oda", ".oda .oda-govde") : bul("sayfa", ".kabuk .oda-sutunu");
+  const cekmece = duzen.cekmece;
+  return [...bul("serit", ".kabuk > .serit, .kabuk > .ray, .serit, .ray"), ...bul("liste", ".liste-sutunu"), ...(cekmece ? [] : orta), ...(cekmece || odaS || sayfa.length ? [] : bul("kisiler", "[data-kisiler-paneli]"))];
+}
+
+function simdikiBolge(b: Bolge[]): number {
+  const odak = document.activeElement;
+  const i = b.findIndex((x) => x.el.contains(odak));
+  if (i >= 0) return i;
+  return b.findIndex((x) => x.ad === "oda" || x.ad === "sayfa");
+}
+
+function bolgeyeGir(b: Bolge) {
+  hareketIptal();
+  if (b.ad === "oda") {
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    // Say where you are at once · Nerede olduğun hemen görünsün
+    if (!klavye.seciliId) hareketPlanla("mesaj", -1, false);
+    return;
+  }
+  klavye.secimBirak();
+  const d = duraklar(b.el);
+  // A page is read from its top; in the rail and the lists you land on what is open · Sayfa baştan okunur; menüde ve listede açık olanın üstüne gelinir
+  const secili = b.ad === "sayfa" ? undefined : d.find((e) => e.matches('.secili, .aktif, [aria-current="page"], [aria-current="true"]'));
+  const satir = b.ad === "liste" ? d.find(listeSatiriMi) : b.ad === "kisiler" ? d.find((e) => e.matches("[data-kisi-satir]")) : undefined;
+  odakla((b.ad === "liste" ? (d.find((e) => listeSatiriMi(e) && e.classList.contains("secili")) ?? satir) : satir) ?? secili ?? d[0] ?? null);
+}
+
+/** Shift + h / l: the panel on that side; Shift + k / j: the room's header, and back · Shift + h / l: o yandaki panel; Shift + k / j: odanın başlığı ve dönüşü */
+function paneleGec(yon: Yon) {
+  const b = bolgeler();
+  const i = simdikiBolge(b);
+  if (yon === "h" || yon === "l") {
+    const hedef = i < 0 ? b[0] : b[i + (yon === "l" ? 1 : -1)];
+    if (hedef) bolgeyeGir(hedef);
+    return;
+  }
+  const oda = b.find((x) => x.ad === "oda");
+  if (!oda || b[i] !== oda) return;
+  const tepe = oda.el.querySelector<HTMLElement>(".tepe");
+  if (yon === "k" && tepe) {
+    klavye.secimBirak();
+    odakla(duraklar(tepe)[0] ?? null);
+  } else if (yon === "j") {
+    if (tepe?.contains(document.activeElement)) bolgeyeGir(oda);
+    else void yazmayaGec();
+  }
+}
+
+/** The page is laid over the room: keys meant for messages rest · Odanın üstünde ayar sayfası var: mesaj tuşları dinlenir */
+const ayarAcik = () => !!document.querySelector(".kabuk .ayar-paneli");
+
+/** Settings (the app's own, or a room's page): the letters rest there and the same steps need Ctrl. A letter pressed by accident must not move
+ *  the focus among switches (user, 2026-12-24).
+ *  Ayarlar (uygulamanınki ya da bir odanın sayfası): harfler orada dinlenir, aynı adımlar Ctrl ister. Yanlışlıkla basılan bir harf odağı
+ *  anahtarların arasında gezdirmemeli (kullanıcı, 2026-12-24). */
+function ayarlarda(): boolean {
+  if (ayarAcik()) return true;
+  if (!odaSayfasi()) return false;
+  const b = bolgeler();
+  return b[simdikiBolge(b)]?.ad === "sayfa";
+}
+
+/** Ctrl keys on a settings page; true when the key is spent · Ayar sayfasındaki Ctrl tuşları; tuş harcandıysa true */
+function ayarTusu(e: KeyboardEvent): boolean {
+  if (e.shiftKey) return false;
+  const tus = e.key.toLowerCase();
+  if (tus in YON_OKU) {
+    e.preventDefault();
+    klavye.bekleyenTemizle();
+    durakOynat(tus as Yon, 1);
+    return true;
+  }
+  if (tus === "f") {
+    e.preventDefault();
+    const panel = durakBolgesi();
+    if (!e.repeat && panel && !alanaGec(panel, true)) bolgeler().some((b) => b.el !== panel && b.ad !== "oda" && alanaGec(b.el, true));
+    return true;
+  }
+  // The chat behind the page must not jump to its end · Sayfanın arkasındaki sohbet sonuna atlamamalı
+  if (tus === "g") {
+    e.preventDefault();
+    return true;
+  }
+  return false;
+}
+
+/** The panel you stand in when it is not the messages or the chat list, which have their own motions; otherwise null.
+ *  İçinde durduğun panel; mesajlar ve sohbet listesi kendi hareketlerini kullandığından onlarda null. */
+function durakBolgesi(): HTMLElement | null {
+  const b = bolgeler();
+  const x = b[simdikiBolge(b)];
+  if (!x || x.ad === "oda") return null;
+  if (x.ad === "liste" && duraklar(x.el).some(listeSatiriMi)) return null;
+  return x.el;
+}
+
+/** The box that scrolls around the focused stop, or the largest one in the panel · Odaktaki durağı kaydıran kutu, yoksa paneldeki en büyüğü */
+function kaydiranKutu(kap: HTMLElement): HTMLElement | null {
+  const kayar = (e: HTMLElement) => e.scrollHeight > e.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(e).overflowY);
+  const odak = document.activeElement;
+  for (let e = odak instanceof HTMLElement && kap.contains(odak) ? odak : kap; e && e !== document.body; e = e.parentElement as HTMLElement) if (kayar(e)) return e;
+  return [...kap.querySelectorAll<HTMLElement>("*")].filter(kayar).sort((a, b) => b.clientHeight - a.clientHeight)[0] ?? null;
+}
+
+/** One step down or up. Where only text follows, the page scrolls instead, so everything can be read without the mouse.
+ *  Bir adım aşağı ya da yukarı. Önünde yalnızca yazı varsa sayfa kayar; böylece her şey faresiz okunur. */
+function dikeyAdim(kap: HTMLElement, aktif: HTMLElement, yon: "j" | "k") {
+  const hedef = komsuDurak(kap, aktif, yon);
+  const kutu = kaydiranKutu(kap);
+  if (!kutu) return void (hedef && odakla(hedef));
+  const k = kutu.getBoundingClientRect();
+  const ileri = yon === "j" ? 1 : -1;
+  /** How far outside the view: > 0 ahead, < 0 left behind · Görünen yerin ne kadar dışında: > 0 ileride, < 0 geride */
+  const dista = (e: HTMLElement) => {
+    const y = e.getBoundingClientRect();
+    if (!kutu.contains(e)) return 0;
+    if (y.top > k.bottom) return (y.top - k.bottom) * ileri;
+    return y.bottom < k.top ? (y.bottom - k.top) * ileri : 0;
+  };
+  const sinir = kutu.clientHeight * 0.3;
+  if (dista(aktif) > 0) {
+    if (dista(aktif) > sinir) kaydirmaEkle(kutu, 80 * ileri);
+    else odakla(aktif);
+    return;
+  }
+  if (hedef && dista(hedef) < 0) {
+    // The view was scrolled away by hand: carry on from what is seen · Görünüm elle kaydırılmış: görünenden sürdür
+    const gorulen = duraklar(kap).filter((e) => kutu.contains(e) && dista(e) === 0);
+    if (gorulen.length) return void odakla(ileri > 0 ? gorulen[0] : gorulen[gorulen.length - 1]);
+  }
+  if (hedef && dista(hedef) <= sinir) odakla(hedef);
+  else kaydirmaEkle(kutu, 80 * ileri);
+}
+
+/** Half a page in a panel: the stop about that far away, or just the scroll · Panelde yarım sayfa: o uzaklıktaki durak, yoksa yalnızca kaydırma */
+function durakYarimSayfa(kap: HTMLElement, yon: number) {
+  const kutu = kaydiranKutu(kap);
+  const aktif = document.activeElement;
+  if (!kutu) return durakUca(kap, yon > 0);
+  const yol = kutu.clientHeight * 0.5 * Math.abs(yon);
+  let e = aktif instanceof HTMLElement && kutu.contains(aktif) ? aktif : null;
+  const bas = e?.getBoundingClientRect().top ?? 0;
+  for (let i = 0; e && i < 60; i++) {
+    const s = komsuDurak(kap, e, yon > 0 ? "j" : "k");
+    if (!s || !kutu.contains(s) || Math.abs(s.getBoundingClientRect().top - bas) > yol) break;
+    e = s;
+  }
+  if (e && e !== aktif) odakla(e);
+  else kaydirmaEkle(kutu, yol * Math.sign(yon));
+}
+
+/** First or last stop of a panel, with its page at that end · Panelin ilk ya da son durağı; sayfası da o uca gider */
+function durakUca(kap: HTMLElement, son: boolean, sira?: number | null) {
+  const d = duraklar(kap);
+  odakla((sira ? d[Math.min(d.length, sira) - 1] : son ? d[d.length - 1] : d[0]) ?? null);
+  if (!sira) {
+    const kutu = kaydiranKutu(kap);
+    if (kutu) kutu.scrollTop = son ? kutu.scrollHeight : 0;
+  }
+}
+
+/** The text field of a panel nearest to where you stand · Paneldeki, durduğun yere en yakın yazı alanı */
+function alanaGec(kap: HTMLElement, yalnizArama = false): boolean {
+  const alanlar = [...kap.querySelectorAll<HTMLElement>('input, textarea, [contenteditable="true"]')].filter(
+    (e) => metinAlani(e) && gorunur(e) && !e.matches(":disabled, [readonly]") && (!yalnizArama || e.matches('[type="search"], [role="searchbox"], [role="combobox"]')),
+  );
+  const odak = document.activeElement;
+  const y = odak && kap.contains(odak) ? odak.getBoundingClientRect().top : 0;
+  const uzak = (e: HTMLElement) => Math.abs(e.getBoundingClientRect().top - y);
+  return odakla(alanlar.sort((a, b) => uzak(a) - uzak(b))[0] ?? null);
+}
+
+/** h j k l where messages are not meant: true when the key was used · Mesajların kastedilmediği yerde h j k l: tuş kullanıldıysa true */
+function durakOynat(yon: Yon, n: number): boolean {
+  const b = bolgeler();
+  const i = simdikiBolge(b);
+  const bolge = b[i];
+  const aktif = document.activeElement;
+  if (!bolge || !(aktif instanceof HTMLElement)) return false;
+  const yatay = yon === "h" || yon === "l";
+  if (bolge.ad === "oda") {
+    const tepe = aktif.closest<HTMLElement>(".oda .tepe");
+    if (yatay && tepe) odakla(komsuDurak(tepe, aktif, yon));
+    else if (yatay) paneleGec(yon);
+    // j and k always mean the messages here, also after a click in the header · j ve k burada hep mesajlardır, başlıkta bir şeye tıklandıktan sonra da
+    else {
+      aktif.blur();
+      return false;
+    }
+    return true;
+  }
+  if (!bolge.el.contains(aktif)) {
+    if (yatay) paneleGec(yon);
+    else bolgeyeGir(bolge);
+    return true;
+  }
+  if (aktif instanceof HTMLInputElement && aktif.type === "range" && yatay) {
+    if (yon === "l") aktif.stepUp(n);
+    else aktif.stepDown(n);
+    aktif.dispatchEvent(new Event("input", { bubbles: true }));
+    aktif.dispatchEvent(new Event("change", { bubbles: true }));
+    return true;
+  }
+  // Rows of a list keep their own step (they know rows not drawn yet), unless it has nowhere to go · Liste satırları kendi adımını kullanır; gidecek yeri kalmadıysa buradan sürer
+  if (!yatay && (bolge.ad === "kisiler" || (bolge.ad === "liste" && listeSatiriMi(aktif)))) {
+    if (bolge.ad === "kisiler") panelOynat(yon === "j" ? n : -n);
+    else listeOynat(yon === "j" ? n : -n);
+    if (document.activeElement !== aktif) return true;
+  }
+  if (!yatay) {
+    for (let k = 0; k < Math.min(n, 99); k++) dikeyAdim(bolge.el, (document.activeElement as HTMLElement | null) ?? aktif, yon);
+    return true;
+  }
+  let e = aktif;
+  for (let k = 0; k < n; k++) e = komsuDurak(bolge.el, e, yon) ?? e;
+  if (e !== aktif) odakla(e);
+  else paneleGec(yon);
+  return true;
+}
+
+/** Menus and dialogs: the same letters as the arrow keys; what does not listen to arrows is stepped through · Menü ve pencereler: aynı harfler ok tuşu yerine; ok dinlemeyende duraklar gezilir */
+function katmandaTus(e: KeyboardEvent, katman: HTMLElement) {
+  if (DEGISKEN_TUSLAR.has(e.key)) return;
+  const aktif = document.activeElement;
+  // A card opened from the settings follows their rule: only Ctrl with h j k l · Ayarlardan açılan kart oranın kuralına uyar: yalnızca Ctrl ile h j k l
+  const ayarda = ayarAcik() || !!odaSayfasi();
+  if (e.ctrlKey !== ayarda || (ayarda && !(e.key.toLowerCase() in YON_OKU))) return;
+  if (metinAlani(aktif)) return;
+  // The same keys as everywhere else: o acts, gg / G go to the ends, / searches · Her yerdeki tuşların aynısı: o yapar, gg / G uçlara gider, / arar
+  const onek = klavye.bekleyen;
+  klavye.bekleyenTemizle();
+  if (e.key === "g" && !e.repeat) {
+    e.preventDefault();
+    if (onek === "g") durakUca(katman, false);
+    else klavye.bekleyen = "g";
+    return;
+  }
+  if (e.key === "G") {
+    e.preventDefault();
+    return durakUca(katman, true);
+  }
+  if (e.key === "/" && alanaGec(katman, true)) return e.preventDefault();
+  if (e.key === "o" && !e.repeat && aktif instanceof HTMLElement && katman.contains(aktif) && aktif.matches(DURAK_SECICI)) {
+    e.preventDefault();
+    return aktif.click();
+  }
+  if (e.shiftKey || !(e.key.toLowerCase() in YON_OKU)) return;
+  e.preventDefault();
+  const yon = e.key.toLowerCase() as Yon;
+  const kaynak = aktif instanceof HTMLElement && aktif !== katman && katman.contains(aktif) ? aktif : null;
+  const ok = new KeyboardEvent("keydown", { key: YON_OKU[yon], code: YON_OKU[yon], bubbles: true, cancelable: true, repeat: e.repeat });
+  (kaynak ?? katman).dispatchEvent(ok);
+  if (ok.defaultPrevented) return;
+  // A card just opened starts below its title bar · Yeni açılan kart başlık çubuğunun altından başlar
+  const ilk = duraklar(katman);
+  const komsu = kaynak ? komsuDurak(katman, kaynak, yon) : (ilk.find((d) => !d.closest("header")) ?? ilk[0] ?? null);
+  // Nothing further left: back to the card this one came from · Solda başka bir şey yok: bunun geldiği karta dön
+  if (yon === "h" && !e.repeat && (!komsu || !kaynak || komsu.matches("[data-geri]"))) {
+    const geri = katman.querySelector<HTMLElement>("[data-geri]");
+    if (geri) return geri.click();
+  }
+  odakla(komsu);
+}
+
 function solaGec() {
   // The right People panel always closes before the left list opens: both sides open at once crowded the room (user, 2026-12-17).
   // From inside the panel, h steps one column (to the composer); from anywhere else the same press closes the panel and goes to the list.
@@ -637,17 +1021,43 @@ function ortayaEnYakinSatir(l: HTMLElement[], hedefY: number): HTMLElement {
   return l[lo];
 }
 
-function satiraKaydir(e: HTMLElement, kutuArg?: HTMLElement) {
-  const kutu = kutuArg ?? klavye.oda?.kutu();
-  if (!kutu) return;
-  // Floating header, composer and the optional hint strip sit over the list: stay between them. · Yüzen başlık, yazma alanı ve isteğe bağlı ipucu şeridi listenin üstündedir: aralarında kal.
+/** The part of the box that header and composer leave free, with a little air so the next message is already in sight.
+ *  Kutunun başlık ve yazma alanından kalan kısmı; sonraki mesaj şimdiden görünsün diye biraz payla. */
+function gorunurBant(kutu: HTMLElement): { ust: number; alt: number } {
   const [tepe, altPay] = kutuPaylari(kutu);
   const kr = kutu.getBoundingClientRect();
   const ust = kr.top + tepe + 8;
   const alt = kr.bottom - altPay - 8;
+  const pay = Math.min(72, Math.max(0, (alt - ust) * 0.12));
+  return { ust: ust + pay, alt: alt - pay };
+}
+
+/** Brings a row into the free part; one taller than it shows the end one comes from · Satırı boş kısma getirir; oradan uzunu, gelinen uçtan gösterir */
+function satiraKaydir(e: HTMLElement, kutuArg?: HTMLElement, yon: 1 | -1 = 1) {
+  const kutu = kutuArg ?? klavye.oda?.kutu();
+  if (!kutu) return;
+  const { ust, alt } = gorunurBant(kutu);
+  const kalan = kalanYol(kutu);
   const r = e.getBoundingClientRect();
-  if (r.top < ust) kutu.scrollTop -= ust - r.top;
-  else if (r.bottom > alt) kutu.scrollTop += r.bottom - alt;
+  const rUst = r.top - kalan;
+  const rAlt = r.bottom - kalan;
+  if (r.height > alt - ust) kaydirmaEkle(kutu, yon > 0 ? rUst - ust : rAlt - alt);
+  else if (rUst < ust) kaydirmaEkle(kutu, rUst - ust);
+  else if (rAlt > alt) kaydirmaEkle(kutu, rAlt - alt);
+}
+
+/** A message longer than the screen is read before it is left: true when the step went into it · Ekrandan uzun mesaj geçilmeden önce okunur: adım onun içinde atıldıysa true */
+function uzunIcinde(satir: HTMLElement, kutu: HTMLElement, yon: 1 | -1): boolean {
+  const { ust, alt } = gorunurBant(kutu);
+  const yer = alt - ust;
+  const r = satir.getBoundingClientRect();
+  if (r.height <= yer) return false;
+  const kalan = kalanYol(kutu);
+  const disarida = yon > 0 ? r.bottom - kalan - alt : ust - (r.top - kalan);
+  // Out of sight altogether (scrolled away with the mouse): step as usual · Bütünüyle görünmez (fareyle uzaklaşılmış): her zamanki gibi adımla
+  if (disarida < 4 || r.top - kalan > alt || r.bottom - kalan < ust) return false;
+  kaydirmaEkle(kutu, Math.min(yer * 0.5, disarida) * yon);
+  return true;
 }
 
 function imlecOynat(adim: number) {
@@ -661,6 +1071,7 @@ function imlecOynat(adim: number) {
     // O(1) DOM walk from the selected row: zero querySelectorAll, zero array allocation, instant scroll on boundaries.
     // Seçili satırdan O(1) DOM yürüyüşü: querySelectorAll yok, dizi ayırma yok, sınırlarda anlık kaydırma.
     const yon: 1 | -1 = adim >= 0 ? 1 : -1;
+    if (Math.abs(adim) === 1 && uzunIcinde(mevcut, kutu, yon)) return;
     let kalan = Math.abs(adim);
     let su = mevcut;
     let tasti = false;
@@ -675,14 +1086,17 @@ function imlecOynat(adim: number) {
     }
     hedef = su;
     if (tasti) {
-      // Instant scroll at the bottom/top edge so held j/k never queues smooth scroll animations.
-      // Alt/üst sınırda anlık kaydırma; basılı tutulan j/k yumuşak kaydırma kuyruğu oluşturmasın.
-      if (yon > 0) kutu.scrollTop = kutu.scrollHeight;
-      else kutu.scrollTop = Math.max(0, kutu.scrollTop - 240);
+      // At the edge of what is drawn: go on towards it so more gets drawn, but keep the selected row on screen.
+      // Çizilenin sınırında: daha fazlası çizilsin diye o yana ilerle, ama seçili satır ekranda kalsın.
+      if (yon > 0) kaydirmaEkle(kutu, kutu.scrollHeight - kutu.clientHeight - kutu.scrollTop - kalanYol(kutu));
+      else {
+        const pay = gorunurBant(kutu).alt - (su.getBoundingClientRect().bottom - kalanYol(kutu));
+        if (pay > 0) kaydirmaEkle(kutu, -Math.min(240, pay));
+      }
     } else {
       // Read layout and adjust scroll BEFORE mutating reactive `seciliId` so no read-after-write reflow occurs.
       // Okuma-sonrası-yazma yeniden düzenini önlemek için reaktif `seciliId` değişmeden ÖNCE kaydırmayı ayarla.
-      satiraKaydir(hedef, kutu);
+      satiraKaydir(hedef, kutu, yon);
     }
   } else {
     const l = mesajSatirlari();
@@ -702,6 +1116,8 @@ function imlecOynat(adim: number) {
 
 function basaGit(hedefSira: number | null) {
   hareketIptal();
+  const panel = durakBolgesi();
+  if (panel) return durakUca(panel, false, hedefSira);
   if (listedeMi()) {
     const l = odaSatirlari();
     if (l.length === 0) return;
@@ -726,6 +1142,8 @@ function siradakiMesaj(sira: number) {
 
 function sonaGit(hedefSira: number | null) {
   hareketIptal();
+  const panel = durakBolgesi();
+  if (panel) return durakUca(panel, true, hedefSira);
   if (listedeMi()) {
     const l = odaSatirlari();
     if (l.length === 0) return;
@@ -743,6 +1161,8 @@ function sonaGit(hedefSira: number | null) {
 }
 
 function yarimSayfa(yon: number) {
+  const panel = durakBolgesi();
+  if (panel) return durakYarimSayfa(panel, yon);
   if (listedeMi()) {
     const l = odaSatirlari();
     if (l.length === 0) return;
@@ -758,14 +1178,14 @@ function yarimSayfa(yon: number) {
   const [tepe, altPay] = kutuPaylari(kutu);
   const alt = altPay || 76;
   const gorunurYuk = Math.max(120, kutu.clientHeight - tepe - alt);
-  kutu.scrollTop += Math.round(gorunurYuk * 0.5) * yon;
+  kaydirmaEkle(kutu, Math.round(gorunurYuk * 0.5) * yon);
   // Keep selection anchored to the row closest to the new viewport centre via O(log N) binary search.
   // Seçimi O(log N) ikili aramayla yeni görünür alanın ortasına en yakın satırda tut.
   const l = mesajSatirlari();
   if (l.length === 0) return;
   const kr = kutu.getBoundingClientRect();
   const orta = (kr.top + tepe + kr.bottom - alt) / 2;
-  const enYakin = ortayaEnYakinSatir(l, orta);
+  const enYakin = ortayaEnYakinSatir(l, orta + kalanYol(kutu));
   seciliSatirRef = enYakin;
   klavye.seciliId = enYakin.dataset.olayId ?? null;
 }
@@ -789,9 +1209,10 @@ function satiriHizala(yer: "orta" | "ust" | "alt") {
   const ust = kr.top + tepe + 8;
   const alt = kr.bottom - (altPay || 76) - 8;
   const r = satir.getBoundingClientRect();
-  if (yer === "orta") kutu.scrollTop += (r.top + r.bottom) / 2 - (ust + alt) / 2;
-  else if (yer === "ust") kutu.scrollTop += r.top - ust;
-  else kutu.scrollTop += r.bottom - alt;
+  kaydirmaDurdur();
+  if (yer === "orta") kaydirmaEkle(kutu, (r.top + r.bottom) / 2 - (ust + alt) / 2);
+  else if (yer === "ust") kaydirmaEkle(kutu, r.top - ust);
+  else kaydirmaEkle(kutu, r.bottom - alt);
 }
 
 function aramaAdimla(yon: -1 | 1, tekrar: number) {
@@ -835,14 +1256,64 @@ function mesajEylemi(yap: (oge: ZamanOgesi, oda: OdaKlavye) => void) {
   yap(oge, oda);
 }
 
-function geriDon() {
+/** Ctrl+O back, Ctrl+I forward again through the places jumped from · Atlanan yerlerde Ctrl+O geri, Ctrl+I yeniden ileri */
+function atlamadaGez(yon: -1 | 1) {
   const oda = klavye.oda;
   if (!oda || odaSayfasi()) return;
-  const yigin = atlamaYigini.get(oda.odaId);
-  const hedef = yigin?.pop();
+  const kaynak = yon < 0 ? atlamaYigini : ileriYigini;
+  const karsi = yon < 0 ? ileriYigini : atlamaYigini;
+  const hedef = kaynak.get(oda.odaId)?.pop();
   if (!hedef) return;
-  klavye.secimBirak();
+  const mevcut = oda.konum();
+  if (mevcut && mevcut !== hedef) karsi.set(oda.odaId, [...(karsi.get(oda.odaId) ?? []), mevcut].slice(-MAKS_ATLAMA));
+  hareketIptal();
+  klavye.seciliId = hedef;
   oda.olayaAtla(hedef);
+}
+
+/** J / K: the first message of the next or previous day · J / K: sonraki ya da önceki günün ilk mesajı */
+function gunAtla(adim: number) {
+  const oda = klavye.oda;
+  const kutu = oda?.kutu();
+  if (!oda || !kutu || odaSayfasi()) return;
+  const gunler = [...kutu.querySelectorAll<HTMLElement>(".gun")].flatMap((g) => g.querySelector<HTMLElement>(".satir[data-olay-id]") ?? []);
+  if (gunler.length === 0) return;
+  const cizgi = gorunurBant(kutu).ust + kalanYol(kutu);
+  const satir = imlecSatiri();
+  const yer = satir ? satir.getBoundingClientRect().top : cizgi;
+  const sonrakiler = gunler.findIndex((g) => g.getBoundingClientRect().top > yer + 2);
+  const oncekiler = gunler.filter((g) => g.getBoundingClientRect().top < yer - 2).length - 1;
+  if (adim > 0 && sonrakiler < 0) return sonaGit(null);
+  const hedef = gunler[Math.min(gunler.length - 1, Math.max(0, adim > 0 ? sonrakiler + adim - 1 : oncekiler + adim + 1))];
+  seciliSatirRef = hedef;
+  klavye.seciliId = hedef.dataset.olayId ?? null;
+  // Its date stands above it: leave room · Tarihi üstünde durur: yer bırak
+  kaydirmaEkle(kutu, hedef.getBoundingClientRect().top - cizgi - 40);
+}
+
+function mesajaAtla(id: string | null | undefined) {
+  const oda = klavye.oda;
+  if (!oda || !id || odaSayfasi()) return;
+  hareketIptal();
+  konumKaydet(oda.odaId, id);
+  klavye.seciliId = id;
+  oda.olayaAtla(id);
+}
+
+/** Opens what the message holds: picture, file, link, poll · Mesajın taşıdığını açar: resim, dosya, bağlantı, anket */
+function icerigiAc() {
+  hareketBosalt();
+  if (odaSayfasi()) return;
+  imlecSatiri()?.querySelector<HTMLElement>(".balon :is(button, a[href]):not(.gonderen, .alinti, .tekrar, :disabled)")?.click();
+}
+
+/** The next chat that waits for me, looking onwards from the open one · Açık olandan ileriye doğru, beni bekleyen sonraki sohbet */
+function okunmamisaGec() {
+  const l = odalar.suz("tumu");
+  const i = l.findIndex((o) => o.id === gezinme.acikOdaId);
+  const hedef = [...l.slice(i + 1), ...l.slice(0, Math.max(0, i))].find(dikkatIster);
+  if (hedef) gezinme.odaAc(hedef.id);
+  else bildirim.goster(t("klavye.okunmamisYok"), 2000, { tur: "bilgi" });
 }
 
 function sayacAl(): number {
@@ -857,6 +1328,9 @@ export const KOMUT_SATIRI: readonly SatirKomutu[] = [
   { ad: "ayarlar", etiket: "klavye.vKomutAyarlar", takma: ["ayar", "settings", "set"] },
   { ad: "yeni", etiket: "klavye.vKomutYeni", takma: ["new"] },
   { ad: "ara", ek: " <metin>", etiket: "klavye.vKomutAra", takma: ["search", "bul"] },
+  { ad: "sustur", etiket: "klavye.vKomutSustur", takma: ["mute", "sessiz"] },
+  { ad: "tema", ek: " <koyu|acik|sistem>", etiket: "klavye.vKomutTema", takma: ["theme"] },
+  { ad: "kisiler", etiket: "klavye.kKisiler", takma: ["people", "uyeler"] },
   { ad: "yardim", etiket: "klavye.vKomutYardim", takma: ["help", "h"] },
 ];
 
@@ -869,7 +1343,7 @@ export function komutCalistir(ham: string) {
   const arg = bosluk < 0 ? "" : temiz.slice(bosluk + 1).trim();
 
   if (ad === "q" || ad === "quit" || ad === "kapat") {
-    if (gezinme.benAlt) gezinme.benAltKapat();
+    if (gezinme.benAlt) gezinme.genis ? gezinme.sekmeSec("sohbetler") : gezinme.benAltKapat();
     else if (gezinme.acikOdaId) gezinme.odaKapat();
     return;
   }
@@ -899,6 +1373,28 @@ export function komutCalistir(ham: string) {
     }
     if (arg) klavye.sonArama.set(oda.odaId, arg);
     oda.ara(arg || undefined, true);
+    return;
+  }
+  if (ad === "sustur" || ad === "mute" || ad === "sessiz") {
+    const oda = odalar.liste.find((o) => o.id === gezinme.acikOdaId);
+    if (!oda) {
+      bildirim.goster(t("klavye.komutOdaYok"), 2500, { tur: "bilgi" });
+      return;
+    }
+    const sessizdi = oda.sessiz;
+    const is: Promise<unknown> = sessizdi ? odaSesiniAc(oda.id) : odaBildirimModuYaz(oda.id, "sessiz");
+    void is.then(() => bildirim.goster(t(sessizdi ? "klavye.sesiAcildi" : "klavye.susturuldu"), 2500, { tur: "tamam" }), hataBildir);
+    return;
+  }
+  if (ad === "tema" || ad === "theme") {
+    const istenen = katla(arg);
+    const tema = { koyu: "koyu", dark: "koyu", acik: "acik", light: "acik", sistem: "sistem", system: "sistem" }[istenen] as "koyu" | "acik" | "sistem" | undefined;
+    if (tema) ayarlar.gorunumYaz("tema", tema);
+    else gezinme.benAltAc("gorunum");
+    return;
+  }
+  if (ad === "kisiler" || ad === "people" || ad === "uyeler") {
+    kisilerPaneliDegistir();
     return;
   }
   if (ad === "yardim" || ad === "help" || ad === "h") {
@@ -1092,7 +1588,22 @@ export const KOMUTLAR: readonly Komut[] = [
     run: (tekrar = false) => {
       if (!tekrar) {
         hareketIptal();
-        geriDon();
+        atlamadaGez(-1);
+      }
+    },
+  },
+  {
+    id: "ileriGit",
+    key: "Ctrl+I",
+    context: "genel",
+    etiket: "klavye.kIleriGit",
+    ctrl: true,
+    shift: false,
+    tus: "i",
+    run: (tekrar = false) => {
+      if (!tekrar) {
+        hareketIptal();
+        atlamadaGez(1);
       }
     },
   },
@@ -1226,6 +1737,7 @@ export const KOMUTLAR: readonly Komut[] = [
   },
   {
     id: "sabitle",
+    vimKey: "p",
     key: "Ctrl+S",
     context: "mesaj",
     etiket: "klavye.kSabitle",
@@ -1241,6 +1753,7 @@ export const KOMUTLAR: readonly Komut[] = [
   },
   {
     id: "ilet",
+    vimKey: "f",
     key: "Ctrl+Shift+F",
     context: "mesaj",
     etiket: "klavye.kIlet",
@@ -1255,6 +1768,7 @@ export const KOMUTLAR: readonly Komut[] = [
   },
   {
     id: "profil",
+    vimKey: "P",
     key: "Ctrl+P",
     context: "mesaj",
     etiket: "klavye.kProfil",
@@ -1285,6 +1799,7 @@ export const KOMUTLAR: readonly Komut[] = [
   },
   {
     id: "menu",
+    vimKey: "m",
     key: "Ctrl+Enter",
     context: "mesaj",
     etiket: "klavye.kMenu",
@@ -1307,46 +1822,65 @@ export const KOMUTLAR: readonly Komut[] = [
 
 // ---- Grouped shortcut catalogue for "?" help & KlavyeAyarlari · "?" yardımı ve KlavyeAyarlari için gruplu kısayol kataloğu ----
 export const YARDIM_GRUPLARI: readonly { id: YardimGrubu; ad: Anahtar }[] = [
+  { id: "her", ad: "klavye.grupHer" },
+  { id: "ayar", ad: "klavye.grupAyar" },
   { id: "gezinme", ad: "klavye.grupGezinme" },
   { id: "mesajlar", ad: "klavye.grupMesajlar" },
   { id: "sohbetler", ad: "klavye.grupSohbetler" },
   { id: "komut", ad: "klavye.grupKomut" },
-  { id: "genel", ad: "klavye.grupGenel" },
 ];
 
 export const YARDIM_OGELERI: readonly YardimOgesi[] = [
-  // Gezinme · Navigation
-  { id: "v-jk", grup: "gezinme", tuslar: [["j"], ["k"], ["Ctrl", "J"], ["Ctrl", "K"]], etiket: "klavye.vHareket", anahtarlar: "asagi yukari down up next prev" },
-  { id: "v-sayac", grup: "gezinme", tuslar: [["5", "j"], ["5", "k"]], etiket: "klavye.vSayac", anahtarlar: "sayi onek count repeat 5j 3k" },
-  { id: "v-ggg", grup: "gezinme", tuslar: [["g", "g"], ["G"]], etiket: "klavye.vBasaSona", anahtarlar: "bas son top bottom oldest newest gg G" },
-  { id: "v-yarim", grup: "gezinme", tuslar: [["Ctrl", "D"], ["Ctrl", "U"]], etiket: "klavye.vYarimSayfa", anahtarlar: "half page scroll kaydir" },
-  { id: "v-zzzt", grup: "gezinme", tuslar: [["z", "z"], ["z", "t"]], etiket: "klavye.vHizala", anahtarlar: "center top ortala ust zz zt zb" },
-  { id: "v-ara", grup: "gezinme", tuslar: [["/"], ["Ctrl", "F"]], etiket: "klavye.vAra", anahtarlar: "search find bul oda" },
-  { id: "v-nn", grup: "gezinme", tuslar: [["n"], ["N"]], etiket: "klavye.vAraAdim", anahtarlar: "next prev match eslesme" },
+  // Where you read and choose · Okuyup seçtiğin yerler
+  { id: "v-jk", grup: "her", tuslar: [["j"], ["k"], ["↓"], ["↑"]], etiket: "klavye.vHareket", anahtarlar: "asagi yukari down up next prev" },
+  { id: "v-yan", grup: "her", tuslar: [["h"], ["l"]], etiket: "klavye.vYan", anahtarlar: "left right menu sol sag" },
+  { id: "v-panel", grup: "her", tuslar: [["H"], ["L"]], etiket: "klavye.vPanel", anahtarlar: "shift panel focus odak" },
+  { id: "v-yap", grup: "her", tuslar: [["Enter"], ["o"]], etiket: "klavye.vYap", anahtarlar: "sec space open ac" },
+  { id: "v-ggg", grup: "her", tuslar: [["g", "g"], ["G"]], etiket: "klavye.vBasaSona", anahtarlar: "bas son top bottom oldest newest gg G home end" },
+  { id: "v-yarim", grup: "her", tuslar: [["Ctrl", "D"], ["Ctrl", "U"]], etiket: "klavye.vYarimSayfa", anahtarlar: "half page scroll kaydir space" },
+  { id: "v-ara", grup: "her", tuslar: [["/"]], etiket: "klavye.vAra", anahtarlar: "search find bul oda" },
+  { id: "g-yazma", grup: "her", tuslar: [["i"]], etiket: "klavye.vYazma", anahtarlar: "insert composer focus gi a" },
+  { id: "g-esc", grup: "her", tuslar: [["Esc"]], etiket: "klavye.vEsc", anahtarlar: "escape normal mode exit cancel" },
+  { id: "v-sayac", grup: "her", tuslar: [["5", "j"]], etiket: "klavye.vSayac", anahtarlar: "sayi onek count repeat 5j 3k" },
+  { id: "g-yardim", grup: "her", tuslar: [["?"], ["Ctrl", "/"]], etiket: "klavye.vYardim", anahtarlar: "help shortcuts" },
+
+  // Settings: the same steps, with Ctrl · Ayarlar: aynı adımlar, Ctrl ile
+  { id: "a-jk", grup: "ayar", tuslar: [["Ctrl", "J"], ["Ctrl", "K"]], etiket: "klavye.aHareket", anahtarlar: "asagi yukari down up next prev ayar settings" },
+  { id: "a-yan", grup: "ayar", tuslar: [["Ctrl", "H"], ["Ctrl", "L"]], etiket: "klavye.aYan", anahtarlar: "left right panel ayar settings sol sag" },
+  { id: "a-yap", grup: "ayar", tuslar: [["Enter"]], etiket: "klavye.aYap", anahtarlar: "toggle ayar anahtar switch on off ac kapat space" },
+
+  // Moving in a chat · Sohbette gezinme
+  { id: "v-ilkyeni", grup: "gezinme", tuslar: [["u"]], etiket: "klavye.vIlkYeni", anahtarlar: "unread okunmamis yeni" },
   { id: "v-enyeni", grup: "gezinme", tuslar: [["Ctrl", "G"]], etiket: "klavye.kEnYeni", anahtarlar: "bottom latest" },
-  { id: "v-geri", grup: "gezinme", tuslar: [["Ctrl", "O"]], etiket: "klavye.kGeriDon", anahtarlar: "jump back atla" },
+  { id: "v-gun", grup: "gezinme", tuslar: [["g", "j"], ["g", "k"]], etiket: "klavye.vGun", anahtarlar: "day gun tarih" },
+  { id: "v-alinti", grup: "gezinme", tuslar: [["g", "r"]], etiket: "klavye.vAlinti", anahtarlar: "reply quote yanit alinti" },
+  { id: "v-nn", grup: "gezinme", tuslar: [["n"], ["N"]], etiket: "klavye.vAraAdim", anahtarlar: "next prev match eslesme" },
+  { id: "v-geri", grup: "gezinme", tuslar: [["Ctrl", "O"], ["Ctrl", "I"]], etiket: "klavye.kGeriDon", anahtarlar: "jump back forward atla ileri" },
+  { id: "v-zzzt", grup: "gezinme", tuslar: [["z", "z"], ["z", "t"]], etiket: "klavye.vHizala", anahtarlar: "center top ortala ust zz zt zb" },
+  { id: "v-tepe", grup: "gezinme", tuslar: [["K"], ["J"]], etiket: "klavye.vTepe", anahtarlar: "header composer baslik yazma" },
+  { id: "v-yazarken", grup: "gezinme", tuslar: [["Ctrl", "J"], ["Ctrl", "K"]], etiket: "klavye.vYazarken", anahtarlar: "typing yazarken mesaj sec" },
 
   // Mesajlar · Messages
+  { id: "m-ac", grup: "mesajlar", tuslar: [["o"], ["Enter"]], etiket: "klavye.vIcerikAc", anahtarlar: "open image file link resim dosya baglanti" },
   { id: "m-yanit", grup: "mesajlar", tuslar: [["r"], ["Ctrl", "R"]], etiket: "klavye.kYanit", anahtarlar: "reply" },
   { id: "m-kopya", grup: "mesajlar", tuslar: [["y"], ["Ctrl", "Y"]], etiket: "klavye.vKopyala", anahtarlar: "yank copy pano clipboard" },
   { id: "m-duzenle", grup: "mesajlar", tuslar: [["e"], ["Ctrl", "E"]], etiket: "klavye.vDuzenle", anahtarlar: "edit" },
   { id: "m-sil", grup: "mesajlar", tuslar: [["d", "d"], ["Ctrl", "Shift", "D"]], etiket: "klavye.vSilOnay", anahtarlar: "delete remove onay dd" },
   { id: "m-tepki", grup: "mesajlar", tuslar: [["+"], ["Ctrl", "T"]], etiket: "klavye.kTepki", anahtarlar: "react emoji" },
-  { id: "m-sabitle", grup: "mesajlar", tuslar: [["Ctrl", "S"]], etiket: "klavye.kSabitle", anahtarlar: "pin" },
-  { id: "m-ilet", grup: "mesajlar", tuslar: [["Ctrl", "Shift", "F"]], etiket: "klavye.kIlet", anahtarlar: "forward" },
-  { id: "m-profil", grup: "mesajlar", tuslar: [["Ctrl", "P"]], etiket: "klavye.kProfil", anahtarlar: "sender profile user" },
-  { id: "m-menu", grup: "mesajlar", tuslar: [["Ctrl", "Enter"]], etiket: "klavye.kMenu", anahtarlar: "context actions" },
+  { id: "m-sabitle", grup: "mesajlar", tuslar: [["p"], ["Ctrl", "S"]], etiket: "klavye.kSabitle", anahtarlar: "pin" },
+  { id: "m-ilet", grup: "mesajlar", tuslar: [["f"], ["Ctrl", "Shift", "F"]], etiket: "klavye.kIlet", anahtarlar: "forward" },
+  { id: "m-profil", grup: "mesajlar", tuslar: [["P"], ["Ctrl", "P"]], etiket: "klavye.kProfil", anahtarlar: "sender profile user" },
+  { id: "m-menu", grup: "mesajlar", tuslar: [["m"], ["Ctrl", "Enter"]], etiket: "klavye.kMenu", anahtarlar: "context actions" },
 
   // Sohbetler · Chats
   { id: "s-palet", grup: "sohbetler", herZaman: true, tuslar: [["Ctrl", "Space"]], etiket: "klavye.kPalet", anahtarlar: "palette quick switch oda" },
   { id: "s-liste", grup: "sohbetler", herZaman: true, tuslar: [["Ctrl", "B"]], etiket: "klavye.kListe", anahtarlar: "sidebar panel toggle" },
   { id: "s-kisiler", grup: "sohbetler", herZaman: true, tuslar: [["Ctrl", "Shift", "L"]], etiket: "klavye.kKisiler", anahtarlar: "people members panel kisiler uyeler" },
-  { id: "s-sonraki", grup: "sohbetler", tuslar: [["g", "t"], ["L"], ["Ctrl", "Shift", "J"]], etiket: "klavye.kSonrakiOda", anahtarlar: "next chat tab gt" },
-  { id: "s-onceki", grup: "sohbetler", tuslar: [["g", "T"], ["H"], ["Ctrl", "Shift", "K"]], etiket: "klavye.kOncekiOda", anahtarlar: "prev chat tab gT" },
+  { id: "s-sonraki", grup: "sohbetler", tuslar: [["g", "t"], ["Ctrl", "Shift", "J"]], etiket: "klavye.kSonrakiOda", anahtarlar: "next chat tab gt" },
+  { id: "s-onceki", grup: "sohbetler", tuslar: [["g", "T"], ["Ctrl", "Shift", "K"]], etiket: "klavye.kOncekiOda", anahtarlar: "prev chat tab gT" },
+  { id: "s-okunmamis", grup: "sohbetler", tuslar: [["g", "u"]], etiket: "klavye.vOkunmamis", anahtarlar: "unread next okunmamis" },
   { id: "s-odak", grup: "sohbetler", tuslar: [["Ctrl", "H"]], etiket: "klavye.kSolaGec", anahtarlar: "list focus room panel left" },
   { id: "s-saga", grup: "sohbetler", tuslar: [["Ctrl", "L"]], etiket: "klavye.kSagaGec", anahtarlar: "room people panel focus right kisiler" },
-  { id: "s-panel-satir", grup: "sohbetler", tuslar: [["j"], ["k"]], etiket: "klavye.kPanelSatir", anahtarlar: "people panel row kisiler" },
-  { id: "s-ac", grup: "sohbetler", tuslar: [["Enter"]], etiket: "klavye.kListeAc", anahtarlar: "open room" },
 
   // Komut satırı · Command line
   { id: "c-ac", grup: "komut", tuslar: [[":"]], etiket: "klavye.vKomutAc", anahtarlar: "command ex colon" },
@@ -1354,12 +1888,10 @@ export const YARDIM_OGELERI: readonly YardimOgesi[] = [
   { id: "c-ayar", grup: "komut", tuslar: [[":ayarlar"]], etiket: "klavye.vKomutAyarlar", anahtarlar: "settings preferences" },
   { id: "c-yeni", grup: "komut", tuslar: [[":yeni"]], etiket: "klavye.vKomutYeni", anahtarlar: "new chat sohbet" },
   { id: "c-ara", grup: "komut", tuslar: [[":ara metin"]], etiket: "klavye.vKomutAra", anahtarlar: "search query" },
+  { id: "c-sustur", grup: "komut", tuslar: [[":sustur"]], etiket: "klavye.vKomutSustur", anahtarlar: "mute sessiz" },
+  { id: "c-tema", grup: "komut", tuslar: [[":tema koyu"]], etiket: "klavye.vKomutTema", anahtarlar: "theme dark light acik" },
+  { id: "c-kisiler", grup: "komut", tuslar: [[":kisiler"]], etiket: "klavye.kKisiler", anahtarlar: "people members" },
   { id: "c-yardim", grup: "komut", tuslar: [[":yardim"]], etiket: "klavye.vKomutYardim", anahtarlar: "help" },
-
-  // Genel · General
-  { id: "g-yazma", grup: "genel", tuslar: [["g", "i"], ["i"]], etiket: "klavye.vYazma", anahtarlar: "insert composer focus gi" },
-  { id: "g-esc", grup: "genel", tuslar: [["Esc"]], etiket: "klavye.vEsc", anahtarlar: "escape normal mode exit cancel" },
-  { id: "g-yardim", grup: "genel", tuslar: [["?"], ["Ctrl", "/"]], etiket: "klavye.vYardim", anahtarlar: "help shortcuts" },
 ];
 
 /** Commands usable for a given selected message (drives the hint strip from the single table). · Seçili mesaj için kullanılabilir komutlar (ipucu şeridini tek tablodan sürer). */
@@ -1418,6 +1950,21 @@ function normalTus(e: KeyboardEvent, listede: boolean): boolean {
         void yazmayaGec();
         return true;
       }
+      if (e.key === "u") {
+        e.preventDefault();
+        okunmamisaGec();
+        return true;
+      }
+      if (e.key === "r") {
+        e.preventDefault();
+        mesajEylemi((o) => mesajaAtla(o.yanit?.olayId));
+        return true;
+      }
+      if (e.key === "j" || e.key === "k") {
+        e.preventDefault();
+        gunAtla(e.key === "j" ? n : -n);
+        return true;
+      }
       return true;
     }
     if (lider === "d") {
@@ -1461,16 +2008,99 @@ function normalTus(e: KeyboardEvent, listede: boolean): boolean {
   const sayacStr = klavye.sayac;
   const n = Math.max(1, parseInt(sayacStr, 10) || 1);
 
+  // With a button focused, Enter, Space and the arrows belong to it. · Bir düğme odaktayken Enter, boşluk ve oklar onundur.
+  const odakBos = !document.activeElement || document.activeElement === document.body;
+  // Messages are meant when nothing else holds the focus in an open room · Açık odada odak başka yerde değilse mesajlar kastedilir
+  const mesajda = !!klavye.oda && !odaSayfasi() && !ayarAcik() && odakBos;
+  const eylem = (id: string) => {
+    e.preventDefault();
+    klavye.bekleyenTemizle();
+    if (!e.repeat) KOMUTLAR.find((k) => k.id === id)?.run(false);
+    return true;
+  };
+
+  // On another page the chat behind it must not react · Başka bir sayfadayken arkadaki sohbet kıpırdamamalı
+  if ("unNmpPfyre+".includes(e.key) && (ayarAcik() || odaSayfasi())) {
+    klavye.bekleyenTemizle();
+    return false;
+  }
+
   switch (e.key) {
+    case "ArrowDown":
+    case "ArrowUp":
+      if (!listede && !paneldeMi() && !odakBos) return false;
+      e.preventDefault();
+      klavye.bekleyenTemizle();
+      if (!mesajda && durakOynat(e.key === "ArrowDown" ? "j" : "k", n)) return true;
+      hareketPlanla(paneldeMi() ? "panel" : listede ? "liste" : "mesaj", e.key === "ArrowDown" ? n : -n, e.repeat);
+      return true;
+    case "PageDown":
+    case "PageUp":
+      e.preventDefault();
+      klavye.bekleyenTemizle();
+      hareketPlanla("yarim", (e.key === "PageDown" ? 2 : -2) * n, e.repeat);
+      return true;
+    case " ":
+      if (!odakBos) return false;
+      e.preventDefault();
+      klavye.bekleyenTemizle();
+      hareketPlanla("yarim", e.shiftKey ? -n : n, e.repeat);
+      return true;
+    case "Home":
+    case "End":
+      e.preventDefault();
+      klavye.bekleyenTemizle();
+      if (!e.repeat) (e.key === "Home" ? basaGit : sonaGit)(null);
+      return true;
+    case "H":
+    case "J":
+    case "K":
+    case "L":
+      e.preventDefault();
+      klavye.bekleyenTemizle();
+      if (!e.repeat) paneleGec(e.key.toLowerCase() as Yon);
+      return true;
+    case "h":
+    case "l":
+      e.preventDefault();
+      klavye.bekleyenTemizle();
+      hareketBosalt();
+      durakOynat(e.key, n);
+      return true;
+    case "u":
+      e.preventDefault();
+      klavye.bekleyenTemizle();
+      if (!e.repeat && !listede) mesajaAtla(klavye.oda?.ilkYeniId());
+      return true;
+    case "Enter":
+    case "o":
+      if (e.key === "Enter" && !odakBos) return false;
+      e.preventDefault();
+      klavye.bekleyenTemizle();
+      if (e.repeat) return true;
+      if (listede && listeSatiriMi(document.activeElement)) listeyiAc();
+      else if (!mesajda) (document.activeElement as HTMLElement | null)?.click();
+      else icerigiAc();
+      return true;
+    case "p":
+      return eylem("sabitle");
+    case "f":
+      return eylem("ilet");
+    case "P":
+      return eylem("profil");
+    case "m":
+      return eylem("menu");
     case "j":
       e.preventDefault();
       klavye.bekleyenTemizle();
-      hareketPlanla(paneldeMi() ? "panel" : listede ? "liste" : "mesaj", n, e.repeat);
+      if (!mesajda && durakOynat("j", n)) return true;
+      hareketPlanla("mesaj", n, e.repeat);
       return true;
     case "k":
       e.preventDefault();
       klavye.bekleyenTemizle();
-      hareketPlanla(paneldeMi() ? "panel" : listede ? "liste" : "mesaj", -n, e.repeat);
+      if (!mesajda && durakOynat("k", n)) return true;
+      hareketPlanla("mesaj", -n, e.repeat);
       return true;
     case "G":
       e.preventDefault();
@@ -1478,26 +2108,17 @@ function normalTus(e: KeyboardEvent, listede: boolean): boolean {
       klavye.bekleyenTemizle();
       sonaGit(sayacStr ? n : null);
       return true;
-    case "H":
-      e.preventDefault();
-      klavye.bekleyenTemizle();
-      hareketPlanla("oda", -n, e.repeat, false);
-      return true;
-    case "L":
-      e.preventDefault();
-      klavye.bekleyenTemizle();
-      hareketPlanla("oda", n, e.repeat, false);
-      return true;
-    case "/":
+    case "/": {
       e.preventDefault();
       if (e.repeat) return true;
       klavye.bekleyenTemizle();
-      if (paneldeMi()) {
-        odakla(panelKapsami()?.querySelector<HTMLElement>('input[type="search"]') ?? null);
-      } else if (klavye.oda && !odaSayfasi()) {
+      const panel = durakBolgesi();
+      if (panel) alanaGec(panel, true) || bolgeler().some((b) => b.el !== panel && b.ad !== "oda" && alanaGec(b.el, true));
+      else if (klavye.oda && !odaSayfasi()) {
         klavye.oda.ara(undefined, true);
       }
       return true;
+    }
     case "n":
       e.preventDefault();
       klavye.bekleyenTemizle();
@@ -1520,10 +2141,14 @@ function normalTus(e: KeyboardEvent, listede: boolean): boolean {
       klavye.yardim = true;
       return true;
     case "i":
+    case "a":
       e.preventDefault();
       if (e.repeat) return true;
       klavye.bekleyenTemizle();
-      void yazmayaGec();
+      if (ayarAcik() || odaSayfasi()) {
+        const kap = durakBolgesi();
+        if (kap) alanaGec(kap);
+      } else void yazmayaGec();
       return true;
     case "y":
       e.preventDefault();
@@ -1599,8 +2224,9 @@ function tus(e: KeyboardEvent) {
     return;
   }
 
-  // 4. Never intercept while a dialog / menu is open (Esc and the dialog's own handlers stay in charge). · Pencere / menü açıkken asla yakalama (Esc ve pencerenin kendi işleyicileri yönetir).
-  if (ustKatman()) return;
+  // 4. An open dialog / menu stays in charge; h j k l only stand in for its arrow keys. · Açık pencere / menü kendi işini yönetir; h j k l yalnızca onun ok tuşlarının yerine geçer.
+  const katman = ustKatman();
+  if (katman) return katmandaTus(e, katman);
 
   // 5. Esc: leave composer into Normal mode → cancel pending count/leader → close in-room search → clear selection → fall through to gezinme.
   //    Esc: yazma alanından Normal kipe çık → bekleyen sayı/öneki iptal et → oda içi aramayı kapat → seçimi bırak → gezinme'ye devret.
@@ -1611,6 +2237,13 @@ function tus(e: KeyboardEvent) {
       e.preventDefault();
       aktif.blur();
       klavye.bekleyenTemizle();
+      return;
+    }
+    // In a settings field too, Esc first ends the typing; the page closes with the next one · Ayarlardaki alanda da Esc önce yazmayı bitirir; sayfa bir sonrakinde kapanır
+    if (metinAlani(aktif) && aktif.closest(".ayar-paneli, .oda .ekran")) {
+      e.preventDefault();
+      const kap = durakBolgesi();
+      if (!kap || !odakla(komsuDurak(kap, aktif, "j") ?? komsuDurak(kap, aktif, "k"))) aktif.blur();
       return;
     }
     if (klavye.bekleyen || klavye.sayac) {
@@ -1641,6 +2274,11 @@ function tus(e: KeyboardEvent) {
   // Keep @mention autocomplete in YazmaAlani in charge while it is open. · YazmaAlani'ndaki @bahsetme listesi açıkken önceliği onda tut.
   const bahisAcik = !!document.getElementById("bahis-listesi");
   const listede = listedeMi();
+
+  // Settings: no letters without Ctrl; the named keys (arrows, Enter, Home…) stay · Ayarlar: Ctrl'süz harf yok; adlı tuşlar (oklar, Enter, Home…) kalır
+  const ayarda = ayarlarda();
+  if (ayarda && !e.ctrlKey && e.key.length === 1 && e.key !== " ") return klavye.bekleyenTemizle();
+  if (ayarda && e.ctrlKey && ayarTusu(e)) return;
 
   // 6. List context (when list side has focus): Ctrl+J/K and Enter. · Liste bağlamı (liste tarafı odaktayken): Ctrl+J/K ve Enter.
   if (listede) {
@@ -1675,7 +2313,7 @@ function tus(e: KeyboardEvent) {
     // Prevent browser defaults (Print, Reload, Save, etc.) while the feature is on, even without a selection.
     // Özellik açıkken seçim olmasa da tarayıcı varsayılanlarını (Yazdır, Yenile, Kaydet vb.) engelle.
     e.preventDefault();
-    if (!bahisAcik && !e.repeat) mesaj.run(false);
+    if (!bahisAcik && !ayarda && !e.repeat) mesaj.run(false);
   }
 }
 
@@ -1708,6 +2346,7 @@ export function klavyeBaslat(): () => void {
   };
   const odakCikti = () => queueMicrotask(odakDegisti);
   const tiklama = () => {
+    kaydirmaDurdur();
     if (klavye.bekleyen || klavye.sayac) klavye.bekleyenTemizle();
     planla();
   };
@@ -1748,8 +2387,16 @@ export function klavyeBaslat(): () => void {
 
   window.addEventListener("keydown", tus);
   window.addEventListener("focusin", odakDegisti, true);
+  // A focused field that is taken out of the page sends no focusout: after each key, look where the focus really is.
+  // Sayfadan çıkarılan odaklı alan focusout göndermez: her tuştan sonra odağın gerçekten nerede olduğuna bakılır.
+  const tustanSonra = (e: KeyboardEvent) => {
+    if (!e.repeat) requestAnimationFrame(odakDegisti);
+  };
+  window.addEventListener("keydown", tustanSonra, true);
   window.addEventListener("focusout", odakCikti, true);
   window.addEventListener("pointerdown", tiklama, true);
+  // The wheel takes over from a glide · Tekerlek süzülmeyi devralır
+  window.addEventListener("wheel", kaydirmaDurdur, { capture: true, passive: true });
   durumuYenile();
 
   const bitir = $effect.root(() => {
@@ -1784,8 +2431,10 @@ export function klavyeBaslat(): () => void {
     gozlemci.disconnect();
     window.removeEventListener("keydown", tus);
     window.removeEventListener("focusin", odakDegisti, true);
+    window.removeEventListener("keydown", tustanSonra, true);
     window.removeEventListener("focusout", odakCikti, true);
     window.removeEventListener("pointerdown", tiklama, true);
+    window.removeEventListener("wheel", kaydirmaDurdur, true);
     bitir();
     void unmount(durumBilesen);
   };

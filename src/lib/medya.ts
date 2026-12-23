@@ -21,7 +21,8 @@ export function avatarUrl(mxc: string | null | undefined, boyut: number): string
 export function gorselUrl(mxc: string | null | undefined, boyut: number): string | null {
   const m = mxc?.match(/^mxc:\/\/([^/]+)\/([^/?#]+)$/);
   if (!m) return null;
-  const px = Math.min(512, Math.ceil((boyut * 2) / 48) * 48);
+  // Only the full-screen viewer asks for more than 512 · 512'den büyüğünü yalnızca tam ekran görüntüleyici ister
+  const px = Math.min(1024, Math.ceil((boyut * 2) / 48) * 48);
   // `o=1` asks the backend to SCALE (keep the ratio) instead of cropping to a square · `o=1` arka uçtan kare kırpmak yerine ÖLÇEKLEMESİNİ (oranı korumasını) ister
   return `${KOK}/${m[1]}/${m[2]}?b=${px}&o=1`;
 }

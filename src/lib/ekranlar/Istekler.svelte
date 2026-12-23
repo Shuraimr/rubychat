@@ -62,7 +62,7 @@
   }
 </script>
 
-<div class="ekran" in:kayGir|global out:kayCik|global use:geriKaydir={{ etkin: () => gezinme.katmanUstteMi(katman), geri: () => gezinme.katmanKapat(katman) }}>
+<div class="ekran" in:kayGir|global out:kayCik|global onintrostart={(e) => (katman = gezinme.katmanTazele(katman, () => onkapat(), e))} use:geriKaydir={{ etkin: () => gezinme.katmanUstteMi(katman), geri: () => gezinme.katmanKapat(katman) }}>
   <Baslik baslik={t("istek.baslik")} geri={() => gezinme.katmanKapat(katman)} {kenar} />
   <div class="icerik" onscroll={(e) => (kenar = e.currentTarget.scrollTop > 0)}>
     {#if ilkYukleme}
@@ -159,12 +159,12 @@
 </div>
 
 <style>
-  .ekran { position: fixed; inset: 0; z-index: 22; display: flex; flex-direction: column; background: var(--zemin); touch-action: pan-y; }
+  .ekran { position: fixed; inset: 0; z-index: 27; display: flex; flex-direction: column; background: var(--zemin); touch-action: pan-y; }
   .icerik { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px calc(16px + var(--pay-sag)) calc(24px + env(safe-area-inset-bottom)) calc(16px + var(--pay-sol)); display: grid; grid-template-columns: minmax(0, 40rem); justify-content: center; grid-auto-rows: max-content; align-content: start; gap: 20px; }
   section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
   h2 { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 0 4px; font-family: var(--yazi-tipi); font-size: .875rem; font-weight: 600; color: var(--vurgu); }
   .tek { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .davet { padding: 16px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; border-radius: 1.75rem; background: var(--yuzey-2); }
+  .davet { padding: 16px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; border-radius: 1rem; background: var(--yuzey-2); }
   .ust { display: flex; align-items: center; gap: 14px; }
   .metin { min-width: 0; display: grid; }
   .metin strong { font-size: 1.0625rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -178,15 +178,15 @@
      İki yanıt bir arada kalır; dar ekranda adı yemek yerine altına iner. */
   .ay-yan > .ay-metin.kisi { flex-basis: 7rem; }
   .yanit { display: inline-flex; gap: 8px; }
-  .yuvarlak { flex: none; width: 44px; height: 44px; border-radius: 22px; display: inline-flex; align-items: center; justify-content: center; background: var(--yuzey-3); color: var(--yazi-2); }
-  .yuvarlak.evet { background: var(--vurgu); color: var(--vurgu-ustu); }
+  .yuvarlak { flex: none; width: 44px; height: 44px; border-radius: .75rem; display: inline-flex; align-items: center; justify-content: center; background: var(--yuzey-3); color: var(--yazi-2); }
+  .yuvarlak.evet { background: var(--vurgu); color: var(--vurgu-ustu); --odak-renk: currentColor; --odak-ic: -4px; }
   .yuvarlak:disabled, .geri-cek:disabled { opacity: .38; }
   .bekliyor { display: inline-flex; align-items: center; gap: 4px; color: var(--bekliyor) !important; }
-  .geri-cek { flex: none; min-height: 44px; padding: 0 16px; border-radius: 22px; background: var(--yuzey-3); font-size: .875rem; font-weight: 600; white-space: nowrap; }
+  .geri-cek { flex: none; min-height: 44px; padding: 0 16px; border-radius: .75rem; background: var(--yuzey-3); font-size: .875rem; font-weight: 600; white-space: nowrap; }
   .iskelet-davet { gap: 14px; }
   .isk-av { width: 56px; height: 56px; border-radius: 16px; flex: none; }
   .isk-metin { flex: 1; min-width: 0; display: grid; gap: 8px; }
   .isk-ad { height: 14px; border-radius: 7px; }
   .isk-alt { height: 11px; width: 42%; border-radius: 6px; }
-  .isk-dugme { flex: 1 1 7.5rem; height: 48px; border-radius: 24px; }
+  .isk-dugme { flex: 1 1 7.5rem; height: 48px; border-radius: .75rem; }
 </style>

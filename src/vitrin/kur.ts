@@ -33,7 +33,7 @@ import { odaKomut, odaSistemiKur } from "./ek-odalar";
 import { bildirimYolla, vitrinGuncelleme, vitrinKurulum } from "./ek-bildirim";
 
 /** `&surum=0.2.0-beta.1` shows the app as that version. · `&surum=0.2.0-beta.1` uygulamayı o sürümmüş gibi gösterir. */
-const SURUM = new URLSearchParams(location.search).get("surum") ?? "0.2.0";
+const SURUM = new URLSearchParams(location.search).get("surum") ?? "3.0.0";
 
 const SIFRELEME_HAZIR: SifrelemeDurumu = {
   caprazImza: "hazir",
@@ -559,7 +559,6 @@ function isleyici(komut: string, payload?: InvokeArgs): unknown {
     case "yedek_ayarla":
     case "sifre_degistir":
     case "eposta_sil":
-    case "hesap_kapat":
     case "cihaz_girisi_iptal":
     case "kayit_penceresi_ac":
     case "kayit_penceresi_kapat":

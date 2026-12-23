@@ -2,12 +2,14 @@
   Ben › Hesap. What you can do depends on the server:
    - OIDC server (matrix.org + MAS): password, e-mail, sessions and deactivation exist ONLY on the provider's account page. The rows below open it
      with the right `action=` in a browser tab over the app (disAc.ts).
-   - Legacy server (password + UIA): the same things are done natively (change password, e-mail addresses with confirmation, deactivate with strong confirmation).
+   - Legacy server (password + UIA): the same things are done natively (change password, e-mail addresses with confirmation).
+   - Deactivation is never done here: after the name is typed, the server's own page opens.
   Plus a "Sunucu bilgisi" card (name, spec versions, sliding sync, OIDC). Rust side: src-tauri/src/matrix/profil.rs (`hesap_bilgisi` ...).
   Ben › Hesap. Yapabileceklerin sunucuya göre değişir:
    - OIDC sunucusu (matrix.org + MAS): şifre, e-posta, oturumlar ve hesap kapatma YALNIZCA sağlayıcının hesap sayfasındadır. Aşağıdaki satırlar onu
      doğru `action=` ile uygulamanın üstünde tarayıcı sekmesinde açar (disAc.ts).
-   - Eski sunucu (şifre + UIA): aynı şeyler yerel yapılır (şifre değiştir, onaylı e-posta kaldırma, güçlü onayla hesap kapat).
+   - Eski sunucu (şifre + UIA): aynı şeyler yerel yapılır (şifre değiştir, onaylı e-posta kaldırma).
+   - Hesap kapatma burada hiç yapılmaz: ad yazıldıktan sonra sunucunun kendi sayfası açılır.
   Ayrıca "Sunucu bilgisi" kartı (ad, spec sürümleri, sliding sync, OIDC). Rust tarafı: src-tauri/src/matrix/profil.rs (`hesap_bilgisi` ...).
 -->
 <script lang="ts" module>
@@ -22,7 +24,7 @@
 
 <script lang="ts">
   import { onDestroy, onMount, untrack } from "svelte";
-  import { epostaSil, epostalarListele, hesapBilgisi, hesapKapat, sifreDegistir } from "../api/komutlar";
+  import { epostaSil, epostalarListele, hesapBilgisi, sifreDegistir } from "../api/komutlar";
   import AltSayfa from "../bilesenler/AltSayfa.svelte";
   import Baslik from "../bilesenler/Baslik.svelte";
   import BosDurum, { hataCoz, zamanAsimli, type FormHata } from "../bilesenler/BosDurum.svelte";
@@ -99,14 +101,15 @@
     { ikon: "cihaz", ad: "hesap.oturumlar", alt: "hesap.oturumlarAltWeb", eylem: destekli("org.matrix.devices_list", "org.matrix.sessions_list") },
     { ikon: "cop", ad: "hesap.kapat", alt: "hesap.kapatAltWeb", eylem: "org.matrix.account_deactivate", tehlike: true },
   ]);
-  function webAc(eylem: string | null) {
-    const u = eylemAdresi(eylem);
+  function webAc(u: string | null) {
     // The provider forbids framing (ERR_BLOCKED_BY_RESPONSE), so the page opens in a browser tab over the app. · Sağlayıcı çerçevelenmeyi yasaklar; sayfa uygulamanın üstünde tarayıcı sekmesinde açılır.
     if (u) disariAc(u, "sekme").catch(() => bildirim.goster(t("baglanti.acilamadi"), 4000, { tur: "hata" }));
   }
 
   // ---- Legacy native flows · Eski sunucu yerel akışları ----
   let sifreAcik = $state(false);
+  // First the question (server's page or here), then the form in the same card · Önce soru (sunucunun sayfası mı, burası mı), sonra aynı kartta form
+  let sifreBurada = $state(false);
   let eski = $state("");
   let yeni = $state("");
   let yeni2 = $state("");
@@ -116,10 +119,7 @@
   let silinenEposta = $state<string | null>(null);
   let epostaOnay = $state<string | null>(null);
   let kapatAcik = $state(false);
-  let kapatParola = $state("");
   let kapatOnay = $state("");
-  let kapatSil = $state(false);
-  let kapatHata = $state<FormHata | null>(null);
 
   const kullanici = $derived((oturum.ben?.kullaniciId ?? "").replace(/^@/, "").split(":")[0]);
 
@@ -172,29 +172,22 @@
     }
   }
 
-  async function hesabiKapat() {
-    if (mesgul) return;
-    kapatHata = null;
-    if (kapatOnay.trim() !== kullanici) {
-      kapatHata = { metin: t("ayarlar.hataOnayEslesmiyor", { ad: kullanici }), tekrarlanabilir: false };
-      return;
-    }
-    if (!kapatParola) {
-      kapatHata = { metin: t("ayarlar.hataSifreBos"), tekrarlanabilir: false };
-      return;
-    }
-    mesgul = true;
-    try {
-      await zamanAsimli(hesapKapat(kapatParola, kapatSil));
-      if (kapandi) return;
-      kapatAcik = false;
-      // The account is gone: the local session is no use any more. · Hesap gitti: yerel oturumun artık işi yok.
-      await oturum.cikis();
-    } catch (e) {
-      if (!kapandi) kapatHata = hataCoz(e);
-    } finally {
-      mesgul = false;
-    }
+  // rubychat never deactivates an account itself: it asks for the name, then hands over to the server the account lives on. A server without
+  // an account page gets its own site opened; the sheet says so, because nobody can promise what that site offers.
+  // rubychat hesabı hiçbir zaman kendisi kapatmaz: adı yazdırır, sonra hesabın durduğu sunucuya devreder. Hesap sayfası olmayan sunucunun
+  // kendi sitesi açılır; orada ne olduğunu kimse garanti edemeyeceği için kart bunu söyler.
+  const alanAdi = $derived((oturum.ben?.kullaniciId ?? "").split(":")[1] ?? "");
+  const siteAdresi = $derived(eylemAdresi("org.matrix.profile") ?? (alanAdi ? `https://${alanAdi}` : null));
+  const kapatAdresi = $derived(eylemAdresi("org.matrix.account_deactivate") ?? siteAdresi);
+  const kapatHazir = $derived(!!kullanici && kapatOnay.trim().replace(/^@/, "") === kullanici && !!kapatAdresi);
+  function kapatSor() {
+    kapatOnay = "";
+    kapatAcik = true;
+  }
+  function kapatmayaGit() {
+    if (!kapatHazir || !kapatAdresi) return;
+    kapatAcik = false;
+    webAc(kapatAdresi);
   }
 </script>
 
@@ -228,7 +221,7 @@
               <p class="ay-not">{t("hesap.webYok")}</p>
             {:else}
               {#each oidcSatirlari as s (s.ad)}
-                <button type="button" class="ay-satir dugme" class:tehlike={s.tehlike} data-dalga onclick={() => webAc(s.eylem)}>
+                <button type="button" class="ay-satir dugme" class:tehlike={s.tehlike} data-dalga onclick={() => (s.tehlike ? kapatSor() : webAc(eylemAdresi(s.eylem)))}>
                   <span class="ay-simge"><Ikon ad={s.ikon} boyut={20} /></span>
                   <span class="ay-metin"><strong>{t(s.ad)}</strong><span>{t(s.alt)}</span></span>
                   <Ikon ad="sagOk" boyut={20} />
@@ -236,7 +229,7 @@
               {/each}
             {/if}
           {:else}
-            <button type="button" class="ay-satir dugme" data-dalga onclick={() => { sifreHata = null; sifreAcik = true; }}>
+            <button type="button" class="ay-satir dugme" data-dalga onclick={() => { sifreHata = null; sifreBurada = false; sifreAcik = true; }}>
               <span class="ay-simge"><Ikon ad="anahtar" boyut={20} /></span>
               <span class="ay-metin"><strong>{t("hesap.sifre")}</strong><span>{t("hesap.sifreAlt")}</span></span>
               <Ikon ad="sagOk" boyut={20} />
@@ -296,13 +289,13 @@
         </div>
       </section>
 
-      {#if !bilgi.oidc}
+      {#if !bilgi.oidc || !bilgi.hesapUrl}
         <section class="ay-bolum ay-tam">
           <h2>{t("ayarlar.bolumTehlike")}</h2>
           <div class="ay-kart">
-            <button type="button" class="ay-satir dugme tehlike" data-dalga onclick={() => { kapatHata = null; kapatAcik = true; }}>
+            <button type="button" class="ay-satir dugme tehlike" data-dalga onclick={kapatSor}>
               <span class="ay-simge"><Ikon ad="cop" boyut={20} /></span>
-              <span class="ay-metin"><strong>{t("hesap.kapat")}</strong><span>{t("hesap.kapatAlt")}</span></span>
+              <span class="ay-metin"><strong>{t("hesap.kapat")}</strong><span>{t("hesap.kapatAltWeb")}</span></span>
               <Ikon ad="sagOk" boyut={20} />
             </button>
           </div>
@@ -314,6 +307,15 @@
 
 {#if sifreAcik}
   <AltSayfa baslik={t("hesap.sifre")} onkapat={() => !mesgul && (sifreAcik = false)}>
+    {#if !sifreBurada}
+      <div class="form">
+        <p class="kapat-metin">{t(bilgi?.hesapUrl ? "hesap.sifreSor" : "hesap.sifreSorSite", { sunucu: alanAdi })}</p>
+        <div class="form-eylem">
+          <button type="button" class="buton cizgili" onclick={() => (sifreBurada = true)}>{t("hesap.sifreBurada")}</button>
+          <button type="button" class="buton birincil" disabled={!siteAdresi} onclick={() => { sifreAcik = false; webAc(siteAdresi); }}>{t("hesap.kapatDugme")}</button>
+        </div>
+      </div>
+    {:else}
     <form class="form" onsubmit={(e) => { e.preventDefault(); void sifreKaydet(); }} novalidate>
       <label class="alan">
         <span class="etiket">{t("hesap.eskiSifre")}</span>
@@ -344,37 +346,22 @@
         </button>
       </div>
     </form>
+    {/if}
   </AltSayfa>
 {/if}
 
 {#if kapatAcik}
-  <AltSayfa baslik={t("hesap.kapat")} onkapat={() => !mesgul && (kapatAcik = false)}>
-    <form class="form" onsubmit={(e) => { e.preventDefault(); void hesabiKapat(); }} novalidate>
+  <AltSayfa baslik={t("hesap.kapat")} onkapat={() => (kapatAcik = false)}>
+    <form class="form" onsubmit={(e) => { e.preventDefault(); kapatmayaGit(); }} novalidate>
+      <p class="kapat-metin">{t(bilgi?.hesapUrl ? "hesap.kapatYonlendir" : "hesap.kapatYonlendirSite", { sunucu: alanAdi })}</p>
       <p class="uyari-metin">{t("hesap.kapatUyari")}</p>
-      <label class="onay-satir"><input type="checkbox" bind:checked={kapatSil} disabled={mesgul} /><span>{t("hesap.veriyiSil")}</span></label>
       <label class="alan">
         <span class="etiket">{t("hesap.kapatOnayYer", { ad: kullanici })}</span>
-        <span class="alan-kutu"><input type="text" bind:value={kapatOnay} disabled={mesgul} autocomplete="off" autocapitalize="off" oninput={() => (kapatHata = null)} /></span>
+        <span class="alan-kutu"><input type="text" bind:value={kapatOnay} autocomplete="off" autocapitalize="off" spellcheck="false" /></span>
       </label>
-      <label class="alan">
-        <span class="etiket">{t("giris.sifre")}</span>
-        <span class="alan-kutu"><input type="password" bind:value={kapatParola} disabled={mesgul} autocomplete="current-password" oninput={() => (kapatHata = null)} /></span>
-      </label>
-      {#if kapatHata}
-        <div class="alan-hata-kutu" role="alert">
-          <span class="alan-hata-metin"><Ikon ad="uyari" boyut={16} /><span>{kapatHata.metin}</span></span>
-          {#if kapatHata.tekrarlanabilir}
-            <div class="alan-hata-eylem">
-              <button type="button" class="buton metin" disabled={mesgul} onclick={() => void hesabiKapat()}>{t("eylem.yenidenDene")}</button>
-            </div>
-          {/if}
-        </div>
-      {/if}
       <div class="form-eylem">
-        <button type="button" class="buton cizgili" disabled={mesgul} onclick={() => (kapatAcik = false)}>{t("eylem.iptal")}</button>
-        <button type="submit" class="buton tehlike" disabled={mesgul || kapatOnay.trim() !== kullanici || !kapatParola}>
-          {#if mesgul}<span class="yuklenme"></span>{/if}{t("hesap.kapatDugme")}
-        </button>
+        <button type="button" class="buton cizgili" onclick={() => (kapatAcik = false)}>{t("eylem.iptal")}</button>
+        <button type="submit" class="buton tehlike" disabled={!kapatHazir}>{t("hesap.kapatDugme")}</button>
       </div>
     </form>
   </AltSayfa>
@@ -395,6 +382,5 @@
   .mono { font-family: var(--mono-tipi); overflow-wrap: anywhere; }
   .form { display: grid; gap: 12px; }
   .uyari-metin { color: var(--hata); font-size: .9375rem; line-height: 1.5; }
-  .onay-satir { display: flex; align-items: center; gap: .75rem; min-height: 2.75rem; font-size: .9375rem; }
-  .onay-satir input { width: 1.5rem; height: 1.5rem; flex: none; accent-color: var(--vurgu); }
+  .kapat-metin { font-size: .9375rem; line-height: 1.5; }
 </style>

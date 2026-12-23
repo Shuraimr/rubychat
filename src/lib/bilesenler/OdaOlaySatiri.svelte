@@ -53,9 +53,6 @@
 <style>
   /* No bubble: nobody said this. It keeps its em sizes, so the chat zoom moves it along. · Balon yok: bunu kimse söylemedi. Ölçüleri em, sohbet ölçeğiyle büyür. */
   .olay { contain: layout style; display: grid; justify-items: center; font-size: .75em; line-height: 1.45; color: var(--yazi-2); text-align: center; }
-  /* The faces of those who read reach 10px below their own box; this line must not lie under that touch area.
-     Okuyan yüzlerin dokunma alanı kendi kutusundan 10px aşağı taşar; bu satır onun altında kalmasın. */
-  :global([data-olay-id]:has(.okuyanlar)) + .olay { margin-top: 10px; }
   .baslik { display: inline-flex; align-items: center; justify-content: center; max-width: min(100%, 44em); padding: .75em 1em .5em; border-radius: 1em; font: inherit; color: inherit; }
   button.baslik { min-height: 44px; transition: background-color var(--sure-hizli) var(--egri-cikis); }
   @media (hover: hover) { button.baslik:hover { color: var(--yazi); } }

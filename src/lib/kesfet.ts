@@ -270,8 +270,6 @@ export const KONULAR: readonly KonuTanimi[] = [
       "piano",
       "synth",
       "sentez",
-      "elektronik",
-      "electronic",
       "hiphop",
       "sarki",
       "song",
@@ -612,6 +610,19 @@ export function alanlariSec(odalar: readonly BulunanOda[]): BulunanOda[] {
     .sort((a, b) => b.uyeSayisi - a.uyeSayisi);
 }
 
+/** Rooms on the same topics, most shared topics first · Aynı konulardaki odalar; ortak konusu çok olan önce */
+export function benzerSec(odalar: readonly BulunanOda[], oda: BulunanOda, sinir: number): BulunanOda[] {
+  const konular = new Set(odaKonulari(oda));
+  if (konular.size === 0) return [];
+  return odalar
+    .filter((o) => o.odaId !== oda.odaId)
+    .map((o) => ({ o, ortak: odaKonulari(o).filter((k) => konular.has(k)).length }))
+    .filter((x) => x.ortak > 0)
+    .sort((a, b) => b.ortak - a.ortak || b.o.uyeSayisi - a.o.uyeSayisi)
+    .slice(0, sinir)
+    .map((x) => x.o);
+}
+
 /** Best display name for a directory entry. · Dizin öğesi için en uygun görünen ad. */
 export function odaAdi(oda: BulunanOda): string {
   return oda.ad ?? oda.adres ?? oda.odaId;
@@ -625,4 +636,9 @@ export function odaHarfi(ad: string): string {
 /** Locale-aware member/room count formatter (compact above 10,000). · Yerel ayara duyarlı üye/oda sayısı biçimleyici (10.000 üstünde kısaltılır). */
 export function sayiBicimle(n: number): string {
   return new Intl.NumberFormat(yerel, { notation: n >= 10000 ? "compact" : "standard" }).format(n);
+}
+
+/** The server a room lives on, read from its address or id (new room ids carry none) · Odanın bulunduğu sunucu; adresinden ya da kimliğinden okunur (yeni oda kimlikleri taşımaz) */
+export function odaSunucusu(oda: Pick<BulunanOda, "adres" | "odaId">): string | null {
+  return (oda.adres ?? oda.odaId).split(":").slice(1).join(":") || null;
 }

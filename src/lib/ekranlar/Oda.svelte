@@ -14,6 +14,11 @@
   sahiplik ve odanın yetki düzeylerine bağlı. Hiçbir şey bu ekranı siyah bırakamaz: yükleme hatası, 15 sn zaman aşımı ve her çizim hatası maskotlu hata
   durumuna varır (ekranın tamamı bir <svelte:boundary> içindedir).
 -->
+<script module lang="ts">
+  /** When the last chat was opened (ms) · Son sohbetin açıldığı an (ms) */
+  let sonAcilis = -Infinity;
+</script>
+
 <script lang="ts">
   import { panoyaYaz } from "../pano";
   import { medyaKaydet } from "../api/komutlar";
@@ -75,7 +80,10 @@
   import { Cizelge, gercekMi } from "../durum/cizelge.svelte";
   import { t, type Anahtar } from "../i18n";
   import { gunEtiketi } from "../zaman-bicim";
+  import { tercihler } from "../durum/tercihler.svelte";
+  import OdaRengi from "../bilesenler/OdaRengi.svelte";
   import SohbetZemini from "../bilesenler/SohbetZemini.svelte";
+  import { harfRenkleri, resimRenkleri, type RenkCifti } from "../odaRenk";
 
   let { odaId }: { odaId: string } = $props();
 
@@ -217,6 +225,23 @@
   let aktifOlay = $state<string | null>(null);
   let aramaSorgu = $state("");
   const gorunum = $derived(sohbetGorunumu.al(odaId));
+  // Colours of the room's picture, for the room's own button in the header only; the messages keep a plain ground.
+  // Oda resminin renkleri, yalnızca üst çubuktaki oda butonu için; mesajların zemini sade kalır.
+  let resimdenRenk = $state<{ mxc: string; renk: RenkCifti | null } | null>(null);
+  const renkMxc = $derived(tercihler.d.odaRenkleri ? (bilgi?.avatarMxc ?? null) : null);
+  $effect(() => {
+    const mxc = renkMxc;
+    if (!mxc) return;
+    let gecerli = true;
+    void resimRenkleri(mxc).then((renk) => gecerli && (resimdenRenk = { mxc, renk }));
+    return () => (gecerli = false);
+  });
+  const odaRenkleri = $derived.by<RenkCifti | null>(() => {
+    if (!bilgi || !tercihler.d.odaRenkleri) return null;
+    if (!renkMxc) return harfRenkleri(bilgi.karsiKullanici ?? bilgi.id);
+    // Until the picture is read nothing is shown, so the colour never jumps. · Resim okunana dek bir şey gösterilmez; renk hiç zıplamaz.
+    return resimdenRenk?.mxc === renkMxc ? resimdenRenk.renk : null;
+  });
 
   // ---- Context menu: only actions that really work · Bağlam menüsü: yalnızca gerçekten çalışan eylemler ----
   let menu = $state<{ x: number; y: number; oge: ZamanOgesi } | null>(null);
@@ -343,6 +368,7 @@
         return null;
       },
       olayIdleri: () => zaman.ogeler.flatMap((o) => (o.tur === "oda_olayi" ? [] : (o.olayId ?? []))),
+      ilkYeniId: () => zaman.ogeler.find((o) => o.id === cizelge.yeniKilit)?.olayId ?? null,
       aramaAcik: () => aramaAcik,
       sabitleyebilir: () => zaman.sabitleyebilir,
       ara: (metin?: string, vim = false) => {
@@ -541,9 +567,29 @@
       },
     };
   }
+
+  // Opened soon after the last chat: the person is flicking through, so no entrance plays · Önceki sohbetin hemen ardından açıldı: kişi hızla geziyor, giriş oynamaz
+  const simdi = performance.now();
+  const hizliGecildi = simdi - sonAcilis < 900;
+  sonAcilis = simdi;
+
+  // A side panel opening or closing gives the messages a new width in one step; they come in softly on it, so nobody sees the words being
+  // squeezed into their new lines.
+  // Yan panelin açılıp kapanması mesajlara tek adımda yeni genişlik verir; yeni hâliyle yumuşakça gelirler, yazıların yeni satırlarına
+  // sıkıştığı görülmez.
+  let sarmal: HTMLElement | undefined = $state();
+  let sonYerlesim: string | null = null;
+  $effect(() => {
+    const y = `${duzen.kisilerAcik && !duzen.kisilerKaplama}|${duzen.listeGizli}`;
+    const once = sonYerlesim;
+    sonYerlesim = y;
+    const sure = sureMs("--sure-ekran");
+    if (once === null || once === y || !sarmal || !gezinme.genis || sure === 0) return;
+    sarmal.animate([{ opacity: 0.2 }, { opacity: 1 }], { duration: sure, easing: "linear" });
+  });
 </script>
 
-<div class="oda" data-oda-zemin={gorunum.zemin} class:itildi={bilgiAcik || uyelerAcik} style="{gorunumStili(gorunum)};--tepe-yer:{cizelge.tepe}px;--yazma-yer:{aramaAcik ? 0 : cizelge.alt}px">
+<div class="oda" data-hizli={hizliGecildi ? "" : undefined} data-oda-zemin={gorunum.zemin} class:itildi={bilgiAcik || uyelerAcik} style="{gorunumStili(gorunum)}--tepe-yer:{cizelge.tepe}px;--yazma-yer:{aramaAcik ? 0 : cizelge.alt}px">
 <svelte:boundary onerror={(e) => console.error("oda çizimi başarısız", e)}>
   <div class="oda-govde">
   <!-- Floating header: wide screens = single two-storey polished card (C); phone = three separated capsules over messages (B). -->
@@ -558,12 +604,14 @@
     {#if gezinme.genis}
       <div class="kart">
         <header class="ust">
+          <button class="simge-dugme geri kapa" aria-label={t("basla.don")} title={t("basla.don")} onclick={() => gezinme.odaKapat()}><Ikon ad="geri" boyut={20} /></button>
           {#if duzen.listeGizli}
             <button class="simge-dugme geri" data-zil-hedef="yanPanel" use:zilNabiz aria-label={t("klavye.listeAc")} title="{t("klavye.listeAc")} (Ctrl+B)" onclick={() => duzen.degistir()}><Ikon ad="yanPanel" /></button>
           {/if}
           <!-- Tap = room info, long press = customize sheet (both tactile) · Dokun = oda bilgisi, uzun bas = özelleştir sayfası (ikisi de dokunsal) -->
           {#if bilgi}
             <button class="kimlik" aria-label={t("oda.bilgiAc")} onclick={() => (bilgiAcik = true)} use:uzunBasma={{ ac: () => (ozellestirAcik = true) }}>
+              {#if odaRenkleri}<OdaRengi renkler={odaRenkleri} />{/if}
               <Avatar harf={bilgi.avatarHarf} mxc={bilgi.avatarMxc} boyut={40} anahtar={bilgi.karsiKullanici ?? bilgi.id} />
               <span class="adlar">
                 <span class="ad-satir"><span class="ad">{bilgi.ad}</span>{#if bilgi.sifreli}<span class="kilit" role="img" aria-label={t("oda.sifreli")}><Ikon ad="kilit" boyut={14} /></span>{/if}</span>
@@ -621,6 +669,7 @@
         {#if bilgi}
           {#if dmMi}
             <button class="kapsul kapsul-kimlik" aria-label={t("oda.bilgiAc")} onclick={() => (bilgiAcik = true)} use:uzunBasma={{ ac: () => (ozellestirAcik = true) }}>
+              {#if odaRenkleri}<OdaRengi renkler={odaRenkleri} />{/if}
               <Avatar harf={bilgi.avatarHarf} mxc={bilgi.avatarMxc} boyut={32} anahtar={bilgi.karsiKullanici ?? bilgi.id} />
               <span class="adlar">
                 <span class="ad-satir"><span class="ad">{bilgi.ad}</span>{#if bilgi.sifreli}<span class="kilit" role="img" aria-label={t("oda.sifreli")}><Ikon ad="kilit" boyut={13} /></span>{/if}</span>
@@ -632,26 +681,23 @@
                  Grup oda kapsülü: solda oda kimliği, sağda en çok 3 küçük avatar + sayı gösteren üyeler düğmesi. -->
             <div class="kapsul kapsul-oda">
               <button type="button" class="kapsul-kimlik-ic" aria-label={t("oda.bilgiAc")} onclick={() => (bilgiAcik = true)} use:uzunBasma={{ ac: () => (ozellestirAcik = true) }}>
+                {#if odaRenkleri}<OdaRengi renkler={odaRenkleri} />{/if}
                 <Avatar harf={bilgi.avatarHarf} mxc={bilgi.avatarMxc} boyut={32} anahtar={bilgi.karsiKullanici ?? bilgi.id} />
                 <span class="adlar">
                   <span class="ad-satir"><span class="ad">{bilgi.ad}</span>{#if bilgi.sifreli}<span class="kilit" role="img" aria-label={t("oda.sifreli")}><Ikon ad="kilit" boyut={13} /></span>{/if}</span>
                   {#if zaman.yazanlar.length > 0}
                     <span class="alt"><span class="alt-yaziyor" role="status">{yazanMetni}</span></span>
-                  {:else if cevrimiciSayi > 0}
-                    <span class="alt"><span class="cevrimici"><i class="cevrimici-nokta" aria-hidden="true"></i>{t("baslik.cevrimici", { n: cevrimiciSayi })}</span></span>
+                  {:else}
+                    {@render altSatir()}
                   {/if}
                 </span>
               </button>
-              <span class="kapsul-ayrac" aria-hidden="true"></span>
-              <button
-                type="button"
-                class="kapsul-uyeler"
-                aria-label={t("oda.uyelerAc", { n: bilgi.uyeSayisi })}
-                onclick={() => (uyelerAcik = true)}
-              >
-                {@render yuzler(18)}
-                <span class="kapsul-uye-sayi">{bilgi.uyeSayisi}</span>
-              </button>
+              <!-- Alone in the room a lone figure with "1" said nothing; inviting is what is left to do. · Odada tek başınayken "1" yazan tek figür bir şey söylemiyordu; yapılacak iş davettir. -->
+              {#if bilgi.uyeSayisi > 1}
+                <button type="button" class="kapsul-uyeler" aria-label={t("oda.uyelerAc", { n: bilgi.uyeSayisi })} onclick={() => (uyelerAcik = true)}>{@render yuzler(24)}</button>
+              {:else if zaman.davetEdebilir}
+                <button type="button" class="kapsul-uyeler" aria-label={t("uyeler.davetEt")} onclick={() => (davetAcik = true)}><Ikon ad="kisiEkle" boyut={20} /></button>
+              {/if}
             </div>
           {/if}
         {:else}
@@ -682,7 +728,7 @@
   </div>
 
   <SohbetZemini resim={gorunum.resim} resimAnahtari={odaId} karart={gorunum.karart} />
-  <div class="zaman-sarmal">
+  <div class="zaman-sarmal" bind:this={sarmal}>
     <div class="zaman" class:tarihli={cizelge.tarihGorunur} bind:this={cizelge.kutu} onscroll={cizelge.kaydirildi}>
       <div class="sutun">
         {#if zaman.hata}
@@ -927,6 +973,8 @@
      Yalnızca odanın kendisi kayar (gövde + kişiler paneli). Oda bilgisinden açılan alt sayfalar ve pencereler de .oda'nın çocuğudur;
      position: fixed'dirler ve onları itmek alt sayfayı kesik, perdeyi ekranın yarısında bırakıyordu. */
   .oda > :global(:is(.oda-govde, [data-kisiler-paneli])) { transition: transform var(--sure-ekran) var(--egri-ac); }
+  /* At a fractional screen scale the edge pixel of the covered chat showed beside the page over it · Kesirli ekran ölçeğinde örtülen sohbetin kenar pikseli üstündeki sayfanın yanından görünüyordu */
+  .oda.itildi > :global(.oda-govde) { clip-path: inset(0 0 0 calc(25% + 2px)); }
   .oda.itildi > :global(:is(.oda-govde, [data-kisiler-paneli])) { transform: translate3d(-25%, 0, 0); }
   .oda { position: relative; overflow: hidden; flex: 1; min-height: 0; display: flex; flex-direction: row; min-width: 0; height: 100%; background: var(--sohbet-zemin, var(--zemin)); }
   .oda-govde { position: relative; overflow: hidden; flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; height: 100%; }
@@ -934,7 +982,7 @@
      translucent `--panel-zemin` so messages scroll smoothly underneath. Phone keeps its three separated floating capsules. */
   /* Masaüstü / tablet başlığı: üst kenara yapışık düz çubuk (kenar boşluğu, yuvarlatma, gölge yok), altta 1px ince çizgi,
      mesajlar altından aksın diye `--panel-zemin`. Telefon üç ayrık yüzen kapsülünü korur. */
-  .tepe { position: absolute; z-index: 3; top: 0; left: 0; right: 0; padding: 0; pointer-events: none; }
+  .tepe { --panel-zemin: color-mix(in srgb, var(--yuzey-2) var(--tepe-oran), transparent); position: absolute; z-index: 3; top: 0; left: 0; right: 0; padding: 0; pointer-events: none; }
   .tepe.telefon { padding: calc(8px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 0 calc(12px + env(safe-area-inset-left)); }
   .kart {
     pointer-events: auto;
@@ -950,9 +998,16 @@
   .kart :global(.serit) { border-bottom: 0; border-top: 1px solid var(--kenar-ince); }
   .ust { min-height: 60px; display: flex; align-items: center; gap: 4px; padding: 6px 12px 6px 10px; }
   .geri { position: relative; }
+  /* A quiet arrow: the corners of the room card beside it, no filled disc
+     Sessiz bir ok: yanındaki oda kartının köşeleri, dolu daire yok */
+  .ust > .kapa { flex: none; width: 2.25rem; min-width: 2.25rem; height: 2.25rem; min-height: 2.25rem; border-radius: .75rem; background: none; color: var(--yazi-2); }
+  .ust > .kapa:global([data-basili]) { box-shadow: none; color: var(--vurgu); }
+  @media (hover: hover) { .ust > .kapa:hover { background: none; color: var(--yazi); } }
+  /* The room's colours are drawn inside this button only: it is their stacking context and it clips them. · Oda renkleri yalnızca bu butonun içine çizilir: yığın bağlamı odur ve taşanı o kırpar. */
+  .kimlik, .kapsul-kimlik, .kapsul-kimlik-ic { position: relative; isolation: isolate; overflow: hidden; }
   .kimlik { flex: 1; min-width: 0; min-height: 44px; padding: 4px 10px 4px 6px; display: flex; align-items: center; gap: .625rem; text-align: left; border-radius: 14px; transition: background-color var(--sure-hizli) var(--egri-cikis); }
   @media (hover: hover) {
-    .kimlik:hover { background: color-mix(in srgb, var(--yazi) 7%, transparent); }
+    .kimlik:hover { background: var(--uzerine); }
   }
   .kimlik:active { background: color-mix(in srgb, var(--yazi) 12%, transparent); }
   .adlar { flex: 1; min-width: 0; display: grid; }
@@ -983,7 +1038,7 @@
     transition: background-color var(--sure-hizli) var(--egri-cikis), color var(--sure-hizli) var(--egri-cikis);
   }
   @media (hover: hover) {
-    .kisiler-dugme:not(.tonlu):hover { background: color-mix(in srgb, var(--yazi) 7%, transparent); }
+    .kisiler-dugme:not(.tonlu):hover { background: var(--uzerine); }
   }
   .kisiler-dugme:not(.tonlu):active { background: color-mix(in srgb, var(--yazi) 12%, transparent); }
   .kisiler-dugme.tonlu { background: var(--ton); color: var(--ton-ustu); --yuz-kenar: var(--ton); }
@@ -996,7 +1051,7 @@
   /* Phone B separated capsules over messages (no background gradient) · Telefon B mesajların üstünde üç ayrık kapsül (zemin geçişi yok) */
   .katil-dugme { flex: none; min-height: 44px; padding: 0 4px; display: inline-flex; align-items: center; }
   .katil-hap {
-    display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px 0 10px; border-radius: 18px;
+    display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px 0 10px; border-radius: .75rem;
     background: var(--cozum); color: var(--zemin); font-weight: 600; font-size: .875rem; white-space: nowrap;
   }
   .katil-sayi { min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; font-size: .75rem; background: color-mix(in srgb, var(--zemin) 18%, transparent); }
@@ -1004,17 +1059,17 @@
   /* Narrow phones: icon only, so the room name keeps its place (the label stays for screen readers). · Dar telefon: yalnız simge, oda adı yerini korur (etiket ekran okuyucuda kalır). */
   @media (max-width: 360px) { .kapsuller .katil-metin { display: none; } .kapsuller .katil-hap { padding: 0 10px; } }
   .katil-dugme:focus-visible { outline: none; }
-  .katil-dugme:focus-visible .katil-hap { outline: 2px solid var(--vurgu); outline-offset: 2px; }
+  .katil-dugme:focus-visible .katil-hap { outline: 2px solid currentColor; outline-offset: -4px; }
   .kapsuller { display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; pointer-events: none; }
   .kapsul {
     pointer-events: auto;
     background: var(--panel-zemin);
     border: 1px solid var(--kenar-ince);
-    border-radius: 24px;
-    height: 46px;
-    min-height: 46px;
+    border-radius: 1rem;
+    height: 48px;
+    min-height: 48px;
   }
-  .kapsul.geri { width: 46px; min-width: 46px; }
+  .kapsul.geri { width: 48px; min-width: 48px; }
   .kapsul.geri { position: relative; }
   .geri-nokta { position: absolute; top: 9px; right: 8px; width: 10px; height: 10px; border-radius: 50%; background: var(--vurgu); box-shadow: 0 0 0 2px var(--yuzey-2); }
   /* The room capsule takes all the room between back and the call (design 10): a short name no longer leaves a hole on the right,
@@ -1052,11 +1107,10 @@
     align-items: center;
     gap: 8px;
     text-align: left;
-    border-radius: 24px 0 0 24px;
+    border-radius: 1rem 0 0 24px;
     transition: background-color var(--sure-hizli) var(--egri-cikis);
   }
   .kapsul-kimlik-ic:active { background: var(--panel-zemin-3); }
-  .kapsul-ayrac { flex: none; width: 1px; height: 22px; background: var(--kenar-ince); }
   /* When the name does not fit, faces give way first (down to one), then the name shortens: the name is what tells the rooms apart.
      Faces that do not fit wrap onto a second line that is cut off.
      Ad sığmazsa önce yüzler yer açar (bire kadar), sonra ad kısalır: odaları ayıran şey addır. Sığmayan yüzler kesilen ikinci satıra iner. */
@@ -1077,16 +1131,15 @@
     transition: background-color var(--sure-hizli) var(--egri-cikis);
   }
   .kapsul-uyeler:active { background: var(--panel-zemin-3); --yuz-kenar: var(--yuzey-3); }
-  .kapsul-uyeler .yuz-yigini { flex: 0 1 auto; flex-wrap: wrap; justify-content: flex-end; height: 21px; overflow: hidden; }
-  .kapsul-uyeler .yuz-oge { border-radius: 6px; border-width: 1.5px; }
+  .kapsul-uyeler .yuz-yigini { flex: 0 1 auto; flex-wrap: wrap; justify-content: flex-end; height: 27px; overflow: hidden; }
+  .kapsul-uyeler .yuz-oge { border-radius: 8px; border-width: 1.5px; }
   .kapsul-uyeler .yuz-oge + .yuz-oge { margin-left: -6px; }
   .kapsul-uyeler :global(.avatar) {
-    width: min(1.125rem, 18px) !important;
-    height: min(1.125rem, 18px) !important;
-    border-radius: 5px !important;
-    font-size: 9px !important;
+    width: 24px !important;
+    height: 24px !important;
+    border-radius: 7px !important;
+    font-size: 11px !important;
   }
-  .kapsul-uye-sayi { font-size: min(.8125rem, 14px); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
   @media (max-width: 360px) {
     .tepe.telefon { padding-left: calc(8px + env(safe-area-inset-left)); padding-right: calc(8px + env(safe-area-inset-right)); }
     .kapsuller { gap: 6px; }
@@ -1099,7 +1152,7 @@
   .telefon-sabit {
     pointer-events: auto;
     margin-top: 6px;
-    border-radius: 18px;
+    border-radius: .75rem;
     background: var(--panel-zemin);
     border: 1px solid var(--kenar-ince);
     overflow: hidden;
@@ -1132,7 +1185,7 @@
     padding: calc(6px + env(safe-area-inset-top)) var(--yan) 0;
   }
   :global([data-sekil="yatay"]) .kapsuller { flex: 1 1 18rem; width: auto; }
-  :global([data-sekil="yatay"]) .telefon-sabit { flex: 1 1 14rem; min-width: 0; margin-top: 0; border-radius: 24px; }
+  :global([data-sekil="yatay"]) .telefon-sabit { flex: 1 1 14rem; min-width: 0; margin-top: 0; border-radius: 1rem; }
   :global([data-sekil="yatay"]) .telefon-esitle { flex: 0 0 100%; margin-top: 0; }
   :global([data-sekil="yatay"]) .telefon-esitle:empty { display: none; }
   .orta { text-align: center; font-size: .8125em; color: var(--yazi-2); padding: .75em; }

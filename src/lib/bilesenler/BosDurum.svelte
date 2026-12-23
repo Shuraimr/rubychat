@@ -43,11 +43,12 @@
    * bir mesaja ve "Yeniden dene" sunulup sunulmayacağına çevirir.
    */
   export function hataCoz(err: unknown): FormHata {
-    if (typeof navigator !== "undefined" && navigator.onLine === false) {
-      return { metin: t("ayarlar.hataAgYok"), tekrarlanabilir: true };
-    }
     const h = (err && typeof err === "object" ? err : {}) as Partial<Hata>;
     const tur = typeof h.tur === "string" ? h.tur : "diger";
+    // Only explains a request that really failed to get through. · Yalnızca gerçekten ulaşamamış bir isteği açıklar.
+    if (tur === "ag" && typeof navigator !== "undefined" && navigator.onLine === false) {
+      return { metin: t("ayarlar.hataAgYok"), tekrarlanabilir: true };
+    }
     const ham = (typeof h.mesaj === "string" ? h.mesaj : typeof err === "string" ? err : "").trim();
     const kucuk = ham.toLowerCase();
 
@@ -87,12 +88,13 @@
 
   /**
    * Guards any backend promise with a client-side timeout so forms never hang forever on a stalled connection.
+   * The system's own "you are offline" is not asked: it says so for a moment while the network changes (and in a Flatpak just after the start),
+   * and by then the request is on its way. The room was created while the form claimed it had failed.
    * Arka uç çağrısını istemci tarafı zaman aşımıyla sarar; kopuk bağlantıda formlar sonsuza dek asılı kalmaz.
+   * Sistemin "çevrimdışısın" sözüne bakılmaz: ağ değişirken (Flatpak'ta açılışın hemen ardından da) bir an öyle der, oysa istek çoktan yoldadır.
+   * Oda kurulurken form başaramadığını söylüyordu.
    */
   export function zamanAsimli<T>(soz: Promise<T>, sureMs = 20_000): Promise<T> {
-    if (typeof navigator !== "undefined" && navigator.onLine === false) {
-      return Promise.reject({ tur: "ag", mesaj: "ag_yok" } satisfies Hata);
-    }
     return new Promise<T>((coz, reddet) => {
       const z = setTimeout(() => {
         reddet({ tur: "ag", mesaj: "zaman_asimi" } satisfies Hata);
@@ -145,6 +147,6 @@
   h2 { font-size: 1.0625rem; font-weight: 600; margin-top: 4px; }
   p { font-size: .875rem; line-height: 1.45; color: var(--yazi-2); max-width: 320px; text-wrap: balance; }
   .buton { width: auto; min-width: 140px; margin-top: 12px; }
-  .ikincil { min-height: 44px; padding: 0 16px; border-radius: 22px; color: var(--vurgu); font-size: .875rem; font-weight: 600; }
-  @media (hover: hover) { .ikincil:hover { background: var(--yuzey-2); } }
+  .ikincil { min-height: 44px; padding: 0 16px; border-radius: .75rem; color: var(--vurgu); font-size: .875rem; font-weight: 600; }
+  @media (hover: hover) { .ikincil:hover { background: var(--uzerine); } }
 </style>

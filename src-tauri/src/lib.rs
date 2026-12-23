@@ -382,7 +382,6 @@ pub fn run() {
             matrix::profil::sifre_degistir,
             matrix::profil::epostalar_listele,
             matrix::profil::eposta_sil,
-            matrix::profil::hesap_kapat,
             guncelleme::uygulama_surumu,
             guncelleme::guncelleme_denetle,
             guncelleme::guncelleme_indir,

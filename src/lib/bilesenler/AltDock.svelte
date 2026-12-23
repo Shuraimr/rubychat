@@ -17,7 +17,7 @@
   import { hareketVar } from "../hareket";
   import { ec } from "../arama-ec/ec.svelte";
   import EcCubuk from "../arama-ec/EcCubuk.svelte";
-  import { titret, uzunBasma } from "../dokunma";
+  import { titret } from "../dokunma";
   import { arama } from "../durum/arama.svelte";
   import { gezinme, type Sekme } from "../durum/gezinme.svelte";
   import { hizli, hizliGecis } from "../durum/hizliGecis.svelte";
@@ -28,7 +28,6 @@
   import { t } from "../i18n";
   import AramaCubugu from "./AramaCubugu.svelte";
   import Avatar from "./Avatar.svelte";
-  import BaglamMenusu, { type MenuEylemi } from "./BaglamMenusu.svelte";
   import Ikon from "./Ikon.svelte";
   import YeniMenusu, { type YeniSayfa } from "./YeniMenusu.svelte";
   import YeniSayfalar from "./YeniSayfalar.svelte";
@@ -171,22 +170,9 @@
       },
     };
   }
-
-  // ---- Long press · Uzun basma ----
-  let menu = $state<{ x: number; y: number; eylemler: MenuEylemi[] } | null>(null);
-  function profilHizli(x: number, y: number) {
-    menu = {
-      x, y,
-      eylemler: [
-        { ikon: "palet", etiket: t("gorunum.baslik"), calistir: () => gezinme.benAltAc("gorunum") },
-        { ikon: "kalkan", etiket: t("guvenlik.baslik"), calistir: () => gezinme.benAltAc("guvenlik") },
-        { ikon: "zil", etiket: t("ayar.bildirimler"), calistir: () => gezinme.benAltAc("bildirimler") },
-      ],
-    };
-  }
 </script>
 
-<button class="perde" class:acik={yeniAcik} inert={!yeniAcik} aria-label={t("dock.yeniKapat")} data-bas="yok" onclick={yeniKapat}></button>
+<button class="perde" class:acik={yeniAcik} inert={!yeniAcik} aria-label={t("dock.yeniKapat")} data-bas="yok" tabindex="-1" onclick={yeniKapat}></button>
 
 <div class="kap" class:dik class:gizli inert={gizli} bind:clientHeight={kapYuk} data-alt-cubuk={gizli ? undefined : ""}>
   <YeniMenusu acik={yeniAcik} onkapat={yeniKapat} konum="orta" onsec={(s) => (sayfa = s)} />
@@ -214,7 +200,7 @@
         <span class="simge"><Ikon ad="ara" boyut={24} /></span>
       </button>
 
-      <button class="oge" class:aktif={yakin === "ben"} aria-current={gezinme.sekme === "ben" ? "page" : undefined} aria-label={t("profil.baslik")} data-bas="yok" onclick={() => dokun("ben")} use:uzunBasma={{ ac: profilHizli }}>
+      <button class="oge" class:aktif={yakin === "ben"} aria-current={gezinme.sekme === "ben" ? "page" : undefined} aria-label={t("profil.baslik")} data-bas="yok" onclick={() => dokun("ben")} use:hizliGecis={"profil"}>
         <span class="simge"><span class="yuz"><Avatar {harf} boyut={26} mxc={oturum.profil?.avatarMxc ?? null} yaricap={10} /></span>
           {#if sifreleme.noktaVar}<span class="nokta" role="img" aria-label={t("guvenlik.baslik")}></span>{/if}
         </span>
@@ -223,7 +209,6 @@
   </div>
 </div>
 
-{#if menu}<BaglamMenusu x={menu.x} y={menu.y} eylemler={menu.eylemler} onkapat={() => (menu = null)} />{/if}
 <YeniSayfalar {sayfa} onkapat={() => (sayfa = null)} />
 
 <style>
@@ -239,7 +224,7 @@
     --yuzen-parlak: color-mix(in srgb, var(--yazi) 12%, transparent);
     --yuzen-ic: color-mix(in srgb, var(--yazi) 5%, transparent);
     position: relative;
-    border-radius: 28px;
+    border-radius: 20px;
     background: var(--panel-zemin);
     border: 1px solid color-mix(in srgb, var(--kenar) 65%, transparent);
     box-shadow: inset 0 1px 0 var(--yuzen-parlak), inset 0 0 0 1px var(--yuzen-ic), var(--kat-1), var(--kat-2);
@@ -255,7 +240,7 @@
     --yuzen-ic: color-mix(in srgb, var(--yuzey-ust) 60%, transparent);
   }
   /* The upper storey (running call) shares the dock's outline · Üst kat (süren arama) dock'un çizgisini paylaşır */
-  .kat { overflow: hidden; border-radius: 28px 28px 0 0; }
+  .kat { overflow: hidden; border-radius: 20px 20px 0 0; }
   .kat :global(.cubuk) { padding-top: 0; min-height: 52px; background: transparent; border-bottom: 1px solid var(--kenar-ince); color: var(--yazi); }
   .kat :global(.cubuk > svg), .kat :global(.don > svg) { color: var(--cozum); }
   .kat :global(.kapat) { color: var(--hata); }
@@ -263,10 +248,10 @@
   .dock { touch-action: none; position: relative; height: 64px; padding: 0 6px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .iz { position: absolute; inset: 0 6px; pointer-events: none; }
   .gosterge { position: absolute; left: 0; top: 14px; width: 20%; height: 36px; display: flex; justify-content: center; }
-  .hap { width: min(60px, 100%); height: 36px; border-radius: 18px; background: var(--ton); }
+  .hap { width: min(60px, 100%); height: 36px; border-radius: 12px; background: var(--ton); }
   .oge { position: relative; min-width: 0; display: flex; align-items: center; justify-content: center; color: var(--yazi-2); -webkit-tap-highlight-color: transparent; }
   /* Material state layer: the same pill as the indicator, only while pressed · Material durum katmanı: göstergeyle aynı hap, yalnızca basılıyken */
-  .oge::before { content: ""; position: absolute; left: 50%; top: 14px; width: min(60px, 100%); height: 36px; border-radius: 18px; transform: translateX(-50%) scaleX(.6); background: currentColor; opacity: 0; transition: opacity var(--sure-yavas) var(--egri-cikis), transform var(--sure-yavas) var(--egri-cikis); }
+  .oge::before { content: ""; position: absolute; left: 50%; top: 14px; width: min(60px, 100%); height: 36px; border-radius: 12px; transform: translateX(-50%); background: currentColor; opacity: 0; transition: opacity var(--sure-yavas) var(--egri-cikis), transform var(--sure-yavas) var(--egri-cikis); }
   .oge:active::before { opacity: .12; transform: translateX(-50%); transition-duration: calc(60ms * var(--hareket)), var(--sure-orta); }
   .simge { position: relative; display: inline-flex; align-items: center; }
   .simge :global(svg) { width: 28px !important; height: 28px !important; }
@@ -274,10 +259,15 @@
   .sayac { font-size: 11px !important; }
   .aktif { color: var(--ton-ustu); }
   .yeni::before { display: none; }
+  /* The keyboard ring takes the shape seen, the pill or the filled button, not the bare column around it · Klavye halkası görünen biçimi alır: hapı ya da dolu düğmeyi; çevresindeki çıplak sütunu değil */
+  .oge:focus-visible { outline: none; }
+  .oge:focus-visible::after { content: ""; position: absolute; left: 50%; top: 14px; width: min(60px, 100%); height: 36px; border-radius: 12px; transform: translateX(-50%); outline: 2px solid var(--vurgu); outline-offset: -2px; pointer-events: none; }
+  .yeni:focus-visible::after { display: none; }
+  .yeni:focus-visible .fab { outline: 2px solid currentColor; outline-offset: -4px; }
   .fab { position: relative; overflow: hidden; width: 52px; height: 48px; border-radius: 16px; display: inline-flex; align-items: center; justify-content: center; background: var(--vurgu); color: var(--vurgu-ustu); }
   .fab::after { content: ""; position: absolute; inset: 0; background: currentColor; opacity: 0; transition: opacity var(--sure-orta) var(--egri-cikis); }
   .yeni:active .fab::after { opacity: .14; transition-duration: calc(60ms * var(--hareket)); }
-  .acik .fab { border-radius: 24px; }
+  .acik .fab { border-radius: 16px; }
   .fab :global(svg) { width: 28px !important; height: 28px !important; }
   .cevir { display: inline-flex; transition: transform var(--sure-yavas) var(--egri-ac); }
   .acik .cevir { transform: rotate(135deg); }
@@ -298,6 +288,6 @@
   .dik .iz { inset: 6px 0; }
   .dik .gosterge { top: 0; width: 100%; height: 20%; align-items: center; }
   .dik .hap { width: 48px; }
-  .dik .oge::before { top: calc(50% - 18px); width: 48px; }
+  .dik .oge::before, .dik .oge:focus-visible::after { top: calc(50% - 18px); width: 48px; }
   .dik .fab { width: 48px; height: 44px; }
 </style>

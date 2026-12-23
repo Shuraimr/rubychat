@@ -13,6 +13,7 @@
   import Ikon from "../bilesenler/Ikon.svelte";
   import OzellestirSayfasi from "../bilesenler/OzellestirSayfasi.svelte";
   import Secici from "../bilesenler/Secici.svelte";
+  import { MediaQuery } from "svelte/reactivity";
   import { tercihler, type Kompakt } from "../durum/tercihler.svelte";
   import {
     ayarlar,
@@ -20,7 +21,7 @@
     SOHBET_OLCEK_MAKS,
     SOHBET_OLCEK_MIN,
     type AzAnimasyon,
-    type PanelSaydamlik,
+    type PanelBirlesim, type PanelSaydamlik,
     type Tema,
     type VurguAdi,
     type YaziBoyutu,
@@ -41,6 +42,10 @@
     { id: "kapali", ad: t("gorunum.panelKapali") },
     { id: "hafif", ad: t("gorunum.panelHafif") },
     { id: "belirgin", ad: t("gorunum.panelBelirgin") },
+  ]);
+  const birlesimler = $derived<{ id: PanelBirlesim; ad: string }[]>([
+    { id: "bitisik", ad: t("gorunum.panelBitisik") },
+    { id: "ayrik", ad: t("gorunum.panelAyrik") },
   ]);
   const temalar = $derived<{ id: Tema; ad: string }[]>([
     { id: "sistem", ad: t("gorunum.sistem") },
@@ -93,6 +98,10 @@
     ayarlar.gorunumYaz("ozelRenk", (e.currentTarget as HTMLInputElement).value);
     ayarlar.gorunumYaz("vurgu", "ozel");
   }
+
+  // Pure black does nothing in the light theme, so it is not offered there · Saf siyah açık temada hiçbir şey yapmaz; orada sunulmaz
+  const sistemKoyu = new MediaQuery("(prefers-color-scheme: dark)");
+  const koyu = $derived(ayarlar.tema === "koyu" || (ayarlar.tema !== "acik" && sistemKoyu.current));
 </script>
 
 <div class="ay-sayfa">
@@ -109,10 +118,17 @@
       <h2>{t("gorunum.tema")}</h2>
       <div class="ay-kart">
         <div class="ay-secici"><Secici secenekler={temalar} deger={ayarlar.tema} sec={(id) => ayarlar.gorunumYaz("tema", id)} etiket={t("gorunum.tema")} /></div>
+        {#if koyu}
         <div class="ay-satir">
           <span class="ay-simge"><Ikon ad="gunes" boyut={20} /></span>
           <div class="ay-metin"><strong>{t("gorunum.amoled")}</strong><span>{t("gorunum.amoledAlt")}</span></div>
           <Anahtar acik={ayarlar.amoled} degis={(v) => ayarlar.gorunumYaz("amoled", v)} etiket={t("gorunum.amoled")} />
+        </div>
+        {/if}
+        <div class="ay-satir">
+          <span class="ay-simge"><Ikon ad="galeri" boyut={20} /></span>
+          <span class="ay-metin"><strong>{t("gorunum.manzara")}</strong><span>{t("gorunum.manzaraAlt")}</span></span>
+          <Anahtar acik={tercihler.d.surumManzarasi} degis={(v) => tercihler.yaz("surumManzarasi", v)} etiket={t("gorunum.manzara")} />
         </div>
       </div>
     </section>
@@ -128,13 +144,13 @@
           {/each}
           <!-- Custom colour: a native colour picker; --vurgu is the chosen colour, the tones are derived from it -->
           <!-- Özel renk: yerel renk seçici; --vurgu seçilen renktir, tonlar ondan türetilir -->
-          <label class="tas ozel" class:secili={ayarlar.vurgu === "ozel"} style:background={ayarlar.ozelRenk}>
+          <label class="tas ozel" class:secili={ayarlar.vurgu === "ozel"} style:background={ayarlar.vurgu === "ozel" ? ayarlar.ozelRenk : undefined}>
             <input type="color" value={ayarlar.ozelRenk} oninput={ozelRenkSec} aria-label={t("gorunum.ozelRenk")} />
             {#if ayarlar.vurgu === "ozel"}<span class="isaret"><Ikon ad="onay" boyut={22} /></span>{:else}<span class="isaret"><Ikon ad="palet" boyut={22} /></span>{/if}
           </label>
         </div>
+        <span class="tas-ad">{taslar.find((x) => x.id === ayarlar.vurgu)?.ad ?? t("gorunum.ozelRenk")}</span>
       </div>
-      <p class="ay-not">{taslar.find((x) => x.id === ayarlar.vurgu)?.ad ?? t("gorunum.ozelRenk")}</p>
     </section>
 
     <!-- Mount below-the-fold appearance sections after the slide-in finishes so frame 0 stays light. -->
@@ -188,6 +204,19 @@
           </button>
         </div>
       </section>
+
+      <!-- Only a wide window has panels side by side · Yan yana panel yalnızca geniş pencerede var -->
+      {#if gezinme.genis}
+        <section class="ay-bolum">
+          <h2>{t("gorunum.panelBirlesim")}</h2>
+          <div class="ay-kart">
+            <div class="ay-secici">
+              <Secici secenekler={birlesimler} deger={ayarlar.panelBirlesim} sec={(id) => ayarlar.gorunumYaz("panelBirlesim", id)} etiket={t("gorunum.panelBirlesim")} />
+            </div>
+          </div>
+          <p class="ay-not">{t("gorunum.panelBirlesimAlt")}</p>
+        </section>
+      {/if}
 
       <section class="ay-bolum">
         <h2>{t("gorunum.panelSaydam")}</h2>
@@ -297,7 +326,7 @@
 {#if sohbetGorunumuAcik}<OzellestirSayfasi onkapat={() => (sohbetGorunumuAcik = false)} />{/if}
 
 <style>
-  .onizleme { display: grid; gap: var(--grup-aralik, .5rem); padding: 1rem; border-radius: 1.5rem; background: var(--yuzey-1); border: 1px solid var(--kenar-ince); }
+  .onizleme { display: grid; gap: var(--grup-aralik, .5rem); padding: 1rem; border-radius: 1rem; background: var(--yuzey-1); border: 1px solid var(--kenar-ince); }
   .gelen, .giden { max-width: 78%; padding: var(--balon-dolgu, .5em .75em); border-radius: var(--balon-r, 1.25em); font-size: .9375em; line-height: var(--sohbet-satir-yukseklik, 1.45); }
   .gelen { background: var(--gelen-dolgu); border-bottom-left-radius: .375em; justify-self: start; }
   .giden { background: var(--giden-dolgu); border-bottom-right-radius: .375em; justify-self: end; }
@@ -311,22 +340,29 @@
   /* Isolated chat-size preview: font-size scales via --sohbet-olcek while surrounding settings keep 1rem. */
   /* Yalıtılmış sohbet boyutu önizlemesi: font-size --sohbet-olcek ile ölçeklenir, çevredeki ayarlar 1rem kalır. */
   .sohbet-ornek { display: grid; gap: var(--grup-aralik, .5em); padding: .75rem; border-radius: 1.125rem; background: var(--zemin); border: 1px solid var(--kenar-ince); font-size: calc(1rem * var(--sohbet-olcek, 1)); overflow: hidden; }
-  .ornek-yazma { margin-top: .25em; padding: .5em .875em; border-radius: 1.5em; background: var(--yuzey-ust); color: var(--yazi-2); font-size: .9375em; line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ornek-yazma { margin-top: .25em; padding: .5em .875em; border-radius: .875em; background: var(--yuzey-ust); color: var(--yazi-2); font-size: .9375em; line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .sifirla { justify-self: end; width: auto; min-height: 2.75rem; padding: 0 .875rem; }
   .secili-ikon { color: var(--vurgu); display: inline-flex; }
   /* Six in a row, or three and three where six do not fit (narrow phone, large text): never five and one.
      Altısı bir sırada; sığmadığı yerde (dar telefon, büyük yazı) üç ve üç: hiçbir zaman beş ve bir değil. */
-  .taslar { display: grid; grid-template-columns: repeat(6, minmax(2.75rem, 1fr)); gap: .625rem .375rem; justify-items: center; }
+  .taslar { display: grid; grid-template-columns: repeat(6, 2.75rem); gap: .5rem; }
   .tas-kart { container: taslar / inline-size; }
-  @container taslar (max-width: 18.3rem) { .taslar { grid-template-columns: repeat(3, minmax(2.75rem, 1fr)); } }
-  /* 44px touch-safe round accent swatches · 44px dokunma güvenli yuvarlak vurgu örnekleri */
-  .tas { position: relative; width: 2.75rem; height: 2.75rem; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: var(--zemin); outline: 2px solid transparent; outline-offset: 3px; transition: transform var(--sure-hizli) var(--egri-cikis); }
-  .tas[aria-checked="true"], .tas.secili { outline-color: var(--yazi); }
+  .ay-kart.tas-kart { gap: .625rem; }
+  .tas-ad { color: var(--yazi-2); font-size: .875rem; }
+  @container taslar (max-width: 18.9rem) { .taslar { grid-template-columns: repeat(3, 2.75rem); } }
+  /* 44px touch-safe swatches with the corners of the buttons around them · 44px dokunma güvenli örnekler, köşeleri çevredeki düğmelerle aynı */
+  .tas { position: relative; width: 2.75rem; height: 2.75rem; border-radius: .75rem; display: inline-flex; align-items: center; justify-content: center; color: var(--zemin); outline: 2px solid transparent; outline-offset: 2px; transition: transform var(--sure-hizli) var(--egri-cikis); }
+  .tas[aria-checked="true"], .tas.secili { outline-color: var(--vurgu); }
   .isaret { display: inline-flex; }
-  .ozel { cursor: pointer; }
+  /* Neutral until chosen: a pale sample colour looked like a sixth gem · Seçilene kadar nötr: soluk örnek renk altıncı taş gibi duruyordu */
+  .ozel { cursor: pointer; background: var(--yuzey-3); }
   .ozel input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; padding: 0; border: 0; }
-  .ozel:focus-within { outline-color: var(--vurgu); }
-  .ozel .isaret { pointer-events: none; color: var(--vurgu-ustu); }
+  /* Chosen = the ring outside, keyboard = the ring inside · Seçili = dıştaki halka, klavye = içteki halka */
+  .tas:focus-visible { outline-color: currentColor; outline-offset: -5px; }
+  .ozel:has(input:focus-visible) { outline-color: var(--yazi); outline-offset: -5px; }
+  .ozel.secili:has(input:focus-visible) { outline-color: var(--vurgu-ustu); }
+  .ozel .isaret { pointer-events: none; color: var(--yazi); }
+  .ozel.secili .isaret { color: var(--vurgu-ustu); }
 
   /* Each row is drawn in its own family so the choice previews itself. · Her satır kendi ailesiyle çizilir; seçenek kendini önizler. */
   [data-f="inter"] { font-family: "Inter", system-ui, sans-serif; }

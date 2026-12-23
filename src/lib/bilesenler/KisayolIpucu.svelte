@@ -53,9 +53,7 @@
 
 {#if gorunur}
   <div class="ipucu" aria-hidden="true" in:gir out:cik>
-    {#if normalde}
-      <span class="kip">{t("klavye.kipNormal")}</span>
-    {/if}
+    <!-- The mode itself is written in the composer above · Kipin kendisi üstteki yazma alanında yazar -->
     {#if klavye.sayac || klavye.bekleyen}
       <span class="bekleyen">{klavye.sayac}{klavye.bekleyen ? `${klavye.bekleyen}…` : ""}</span>
     {/if}
@@ -74,9 +72,9 @@
     flex-wrap: nowrap;
     align-items: center;
     gap: .875rem;
-    height: 1.5rem;
-    margin-top: -.25rem;
-    padding: 0 calc(.75rem + 3.75em) .375rem;
+    /* The composer keeps .5rem under its box; the same again below the keys · Yazma alanı kutusunun altında .5rem bırakır; tuşların altında da aynısı */
+    height: 1.75rem;
+    padding: 0 calc(.75rem + 3.75em) .5rem;
     overflow: hidden;
     white-space: nowrap;
     pointer-events: none;
@@ -85,20 +83,6 @@
     line-height: 1;
   }
   @media (max-width: 600px) { .ipucu { padding-left: .75rem; padding-right: .75rem; } }
-  .kip {
-    flex: none;
-    display: inline-flex;
-    align-items: center;
-    height: 1.25rem;
-    padding: 0 .4375rem;
-    border-radius: .4375rem;
-    background: var(--ton);
-    color: var(--ton-ustu);
-    font-family: var(--mono-tipi);
-    font-size: .6875rem;
-    font-weight: 700;
-    letter-spacing: .04em;
-  }
   .bekleyen {
     flex: none;
     padding: .125rem .375rem;

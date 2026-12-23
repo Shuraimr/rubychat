@@ -91,7 +91,7 @@
     padding: 2px 12px 8px;
     overflow: hidden;
   }
-  .isk-ara { height: 44px; border-radius: 22px; flex: none; }
+  .isk-ara { height: 44px; border-radius: .75rem; flex: none; }
   .isk-serit { display: flex; gap: 8px; flex: none; padding: 2px 0; }
   .isk-sekme { width: 32px; height: 32px; border-radius: 16px; flex: none; }
   .isk-izgara {
