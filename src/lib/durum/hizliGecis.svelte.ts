@@ -59,7 +59,14 @@ export function hizliGecis(node: HTMLElement, tur: HizliTur = "ara") {
   node.style.touchAction = "none";
   node.setAttribute("data-kaydirma-yok", "");
 
-  const altindaki = (x: number, y: number) => document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-hizli]")?.dataset.hizli ?? null;
+  // Only the height counts above or below the button: a thumb sliding up drifts sideways, and leaving the card's edge must not lose the row.
+  // Düğmenin üstünde ya da altında yalnızca yükseklik sayılır: yukarı kayan başparmak yana kaçar, kartın kenarından çıkmak satırı kaybettirmemeli.
+  const altindaki = (hamX: number, y: number) => {
+    let x = hamX;
+    const k = hizli.yer.sol === null ? document.querySelector("[data-hizli-kart]")?.getBoundingClientRect() : undefined;
+    if (k) x = Math.max(k.left + 16, Math.min(k.right - 16, x));
+    return document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-hizli]")?.dataset.hizli ?? null;
+  };
   const bas = (e: PointerEvent) => {
     if (kimlik !== -1 || (e.pointerType === "mouse" && e.button !== 0)) return;
     kimlik = e.pointerId;

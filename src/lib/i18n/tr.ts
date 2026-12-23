@@ -458,7 +458,7 @@ export const tr = {
   "sohbetler.yeniSohbet": "Yeni sohbet",
   "sohbetler.cipEkle": "Klasörleri düzenle",
   "sohbetler.ozet": "{n} sohbet",
-  "sohbetler.ozetOkunmamis": "{o} okunmamış · {n} sohbet",
+  "sohbetler.ozetYeni": "{n} okunmamış",
   "sohbetler.cipBaslik": "Klasörleri düzenle",
   "sohbetler.cipAlt": "Gösterilecek klasörleri seç ve sırala. Tümü hep ilk sırada durur.",
   "sohbetler.yukari": "Yukarı taşı",

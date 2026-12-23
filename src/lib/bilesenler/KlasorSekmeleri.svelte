@@ -194,9 +194,9 @@
   .sekmeler.surukluyor { cursor: grabbing; user-select: none; }
   /* The pill: a tonal rounded rectangle behind the selected tab; no permanent will-change so idle layers stay free. */
   /* Hap: seçili sekmenin arkasında tonlu yuvarlak dikdörtgen; boşta katman tutulmasın diye kalıcı will-change yok. */
-  .gosterge { contain: layout style; position: absolute; left: 0; top: 4px; bottom: 4px; border-radius: 1rem; background: var(--ton); pointer-events: none; opacity: 0; }
+  .gosterge { contain: layout style; position: absolute; left: 0; top: 4px; bottom: 4px; border-radius: .75rem; background: var(--ton); pointer-events: none; opacity: 0; }
   .gosterge.hazir { opacity: 1; transition: opacity var(--sure-hizli) var(--egri-cikis); }
-  .sekme { position: relative; flex: none; display: inline-flex; align-items: center; gap: .375rem; min-height: max(44px, 2.75rem); padding: 0 1rem; border-radius: 1rem; font-size: .9375rem; font-weight: 500; color: var(--yazi-2); white-space: nowrap; }
+  .sekme { position: relative; flex: none; display: inline-flex; align-items: center; gap: .375rem; min-height: max(44px, 2.75rem); padding: 0 .9375rem; border-radius: .75rem; font-size: .9375rem; font-weight: 500; color: var(--yazi-2); white-space: nowrap; }
   /* Label colour follows the pill: --yakin (0..1) mixes the muted and the on-tone colour. Weight stays fixed so widths never jump mid-swipe. */
   /* Yazı rengi hapı izler: --yakin (0..1) soluk renkle ton-üstü rengi karıştırır. Kalınlık sabit kalır; kaydırma ortasında genişlik zıplamaz. */
   .sekme { color: color-mix(in srgb, var(--ton-ustu) calc(var(--yakin, 0) * 100%), var(--yazi-2)); }

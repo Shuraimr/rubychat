@@ -508,7 +508,7 @@ export const en: Record<Anahtar, string> = {
   "sohbetler.yeniSohbet": "New chat",
   "sohbetler.cipEkle": "Edit folders",
   "sohbetler.ozet": "{n} chats",
-  "sohbetler.ozetOkunmamis": "{o} unread · {n} chats",
+  "sohbetler.ozetYeni": "{n} unread",
   "sohbetler.cipBaslik": "Edit folders",
   "sohbetler.cipAlt": "Choose and reorder the folders to show. All always stays first.",
   "sohbetler.yukari": "Move up",
