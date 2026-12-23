@@ -44,7 +44,7 @@
   --hareket: 1;
 
   --yazi-tipi: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --baslik-tipi: "Space Grotesk", "Inter", system-ui, sans-serif;
+  --baslik-tipi: "Baslik Duz", "Space Grotesk", "Inter", system-ui, sans-serif;
   --mono-tipi: "Maple Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   /* Root text scale (Görünüm › Yazı boyutu) · Kök yazı ölçeği (Görünüm › Yazı boyutu) */
   --yazi-olcegi: 1;
