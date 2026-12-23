@@ -612,6 +612,19 @@ export function alanlariSec(odalar: readonly BulunanOda[]): BulunanOda[] {
     .sort((a, b) => b.uyeSayisi - a.uyeSayisi);
 }
 
+/** Rooms on the same topics, most shared topics first · Aynı konulardaki odalar; ortak konusu çok olan önce */
+export function benzerSec(odalar: readonly BulunanOda[], oda: BulunanOda, sinir: number): BulunanOda[] {
+  const konular = new Set(odaKonulari(oda));
+  if (konular.size === 0) return [];
+  return odalar
+    .filter((o) => o.odaId !== oda.odaId)
+    .map((o) => ({ o, ortak: odaKonulari(o).filter((k) => konular.has(k)).length }))
+    .filter((x) => x.ortak > 0)
+    .sort((a, b) => b.ortak - a.ortak || b.o.uyeSayisi - a.o.uyeSayisi)
+    .slice(0, sinir)
+    .map((x) => x.o);
+}
+
 /** Best display name for a directory entry. · Dizin öğesi için en uygun görünen ad. */
 export function odaAdi(oda: BulunanOda): string {
   return oda.ad ?? oda.adres ?? oda.odaId;

@@ -91,8 +91,6 @@ export function vitrinAyarlarHataDenetle(komut: string, arg: Record<string, unkn
     }
     case "sifre_degistir":
       return metinHataEsles(String(arg.eski ?? "")) ?? metinHataEsles(String(arg.yeni ?? ""));
-    case "hesap_kapat":
-      return metinHataEsles(String(arg.parola ?? ""));
     default:
       return null;
   }

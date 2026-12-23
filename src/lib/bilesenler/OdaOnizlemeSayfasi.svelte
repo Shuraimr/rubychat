@@ -11,14 +11,15 @@
   import type { OnizlemeSorunu } from "../durum/matrisBaglanti.svelte";
   import { girilemez, GIRIS_METNI, GIRIS_NEDENI, odaEylemi } from "../durum/odayaGir.svelte";
   import { t } from "../i18n";
-  import { odaSunucusu, sayiBicimle } from "../kesfet";
+  import { benzerSec, odaAdi, odaHarfi, odaSunucusu, sayiBicimle } from "../kesfet";
+  import { kisiRenk } from "../kisiRenk";
   import { panoyaYaz } from "../pano";
   import { goreliZaman } from "../zaman-bicim";
   import Aciklama from "./Aciklama.svelte";
   import AltSayfa from "./AltSayfa.svelte";
   import Avatar from "./Avatar.svelte";
   import BosDurum from "./BosDurum.svelte";
-  import Ikon from "./Ikon.svelte";
+  import Ikon, { type IkonAdi } from "./Ikon.svelte";
 
   let {
     oda,
@@ -27,6 +28,8 @@
     sorun = null,
     mesgul = false,
     gomulu = false,
+    dizin = [],
+    onsec,
     onkatil,
     onkapat,
     onyeniden,
@@ -42,6 +45,9 @@
     mesgul?: boolean;
     /** Render embedded in the room column instead of an AltSayfa modal · AltSayfa penceresi yerine oda sütununda gömülü çiz */
     gomulu?: boolean;
+    /** The directory it was opened from: rooms on the same topic come from it · Açıldığı dizin: aynı konudaki odalar buradan gelir */
+    dizin?: readonly BulunanOda[];
+    onsec?: (oda: BulunanOda) => void;
     onkatil: () => void | Promise<void>;
     onkapat?: () => void;
     onyeniden?: () => void;
@@ -122,13 +128,13 @@
   const dugmeMetin = $derived(t(GIRIS_METNI[eylem]));
   const neden = $derived(GIRIS_NEDENI[eylem]);
   const sunucu = $derived(oda ? odaSunucusu(oda) : null);
-  const bilgiler = $derived.by(() => {
+  const benzerler = $derived(oda && onsec ? benzerSec(dizin, oda, 4) : []);
+  const bilgiler = $derived.by((): [IkonAdi, string][] => {
     if (!oda) return [];
-    const b: [string, string][] = [];
-    if (oda.uyeSayisi > 0) b.push([t("kesfet.uyeler"), sayi(oda.uyeSayisi)]);
-    b.push([t("kesfet.giris"), t(oda.katilim === "acik" ? "kesfet.girisAcik" : oda.katilim === "kapi" ? "kesfet.girisIstek" : "kesfet.girisDavet")]);
-    if (!oda.alan && !mesajYukleniyor) b.push([t("kesfet.gecmis"), t(mesajlar.length > 0 ? "kesfet.gecmisAcik" : "kesfet.gecmisKapali")]);
-    if (sunucu && gomulu) b.push([t("kesfet.sunucu"), sunucu]);
+    const b: [IkonAdi, string][] = [];
+    if (oda.uyeSayisi > 0) b.push(["kisi", t("kesfet.uye", { n: sayi(oda.uyeSayisi) })]);
+    b.push([oda.katilim === "acik" ? "onay" : "kilit", t(oda.katilim === "acik" ? "kesfet.girisAcik" : oda.katilim === "kapi" ? "kesfet.girisIstek" : "kesfet.girisDavet")]);
+    if (!oda.alan) b.push(["saat", t(mesajlar.length > 0 ? "kesfet.gecmisAcik" : "kesfet.gecmisKapali")]);
     return b;
   });
 
@@ -145,17 +151,28 @@
 </script>
 
 {#snippet hakkinda(o: BulunanOda)}
-  <section class="bolum">
-    <h3>{t("kesfet.hakkinda")}</h3>
-    <div class="oniz-kutu">
-      <div class="yazi">
-        {#if o.konu?.trim()}<Aciklama metin={o.konu} satir={8} />{:else}<p class="bos-yazi">{t("kesfet.aciklamaYok")}</p>{/if}
+  {#if o.konu?.trim()}<Aciklama metin={o.konu} satir={8} />{:else}<p class="bos-yazi">{t("kesfet.aciklamaYok")}</p>{/if}
+  <ul class="bilgiler">
+    {#each bilgiler as [simge, yazi] (simge)}<li class:bekler={simge === "saat" && mesajYukleniyor}><Ikon ad={simge} boyut={18} />{yazi}</li>{/each}
+  </ul>
+{/snippet}
+
+{#snippet benzerOdalar()}
+  {#if benzerler.length > 0}
+    <section class="bolum">
+      <h3>{t("kesfet.benzer")}</h3>
+      <div class="oniz-kutu benzer">
+        {#each benzerler as b (b.odaId)}
+          {@const bAd = odaAdi(b)}
+          <button type="button" onclick={() => onsec?.(b)}>
+            <Avatar harf={odaHarfi(bAd)} mxc={b.avatarMxc} boyut={36} anahtar={b.odaId} />
+            <span class="oda-yazi"><b>{bAd}</b>{#if b.konu}<small>{b.konu}</small>{/if}</span>
+            <Ikon ad="sagOk" boyut={18} />
+          </button>
+        {/each}
       </div>
-      <dl>
-        {#each bilgiler as [ad, deger] (ad)}<div><dt>{ad}</dt><dd>{deger}</dd></div>{/each}
-      </dl>
-    </div>
-  </section>
+    </section>
+  {/if}
 {/snippet}
 
 {#snippet icindekiler()}
@@ -203,34 +220,33 @@
 {/snippet}
 
 {#if gomulu && oda}
-  <div class="oniz-gomulu">
-    <button type="button" class="simge-dugme oniz-kapat" aria-label={t("eylem.kapat")} title={t("eylem.kapat")} onclick={() => onkapat?.()}><Ikon ad="kapat" boyut={20} /></button>
-    <div class="oniz-gomulu-ic">
+  <div class="oniz-gomulu" class:sutun={!onkapat}>
+    {#if onkapat}<button type="button" class="simge-dugme oniz-kapat" aria-label={t("eylem.kapat")} title={t("eylem.kapat")} onclick={() => onkapat?.()}><Ikon ad="kapat" boyut={20} /></button>{/if}
+    <!-- The room's own colour runs through its card, as on a person's · Odanın kendi rengi kartına işler; kişi kartındaki gibi -->
+    <section class="kunye" aria-label={ad} style:--kisi="var(--kisi-{kisiRenk(oda.odaId)}-zemin)">
+      <svg class="dalga" viewBox="0 0 400 160" preserveAspectRatio="none" aria-hidden="true"><path d="M0 62c52-34 104-34 160-6s104 30 152 4 66-22 88-16v116H0z" /><path d="M0 104c66-26 118-14 172 2s116 10 160-10 50-12 68-8v72H0z" /></svg>
       <header class="gomulu-ust">
         <Avatar {harf} mxc={oda.avatarMxc} boyut={72} anahtar={oda.odaId} />
         <div class="gomulu-baslik">
           <h2>{ad}</h2>
-          <span class="gomulu-adres">{#if oda.alan}{t("kesfet.alanEtiket")}{adres ? " · " : ""}{/if}{adres ?? ""}</span>
+          {#if adres}<button type="button" class="gomulu-adres kucuk-hedef" aria-label="{t('oda.adresKopyala')}: {adres}" title={t("oda.adresKopyala")} onclick={() => void adresiKopyala()}>{adres}<Ikon ad="kopya" boyut={14} /></button>{/if}
         </div>
       </header>
-      <div class="gomulu-eylemler">
-        <button
-          class="buton {eylem === 'ac' ? 'tonlu' : 'birincil'} gomulu-katil"
-          type="button"
-          disabled={mesgul || yukleniyor || girilemez(eylem)}
-          onclick={() => void onkatil()}
-        >
-          {#if mesgul}<span class="yuklenme"></span>{/if}
-          {dugmeMetin}
-        </button>
-        <button class="buton cizgili gomulu-kopya" type="button" onclick={() => void adresiKopyala()}>
-          <Ikon ad="kopya" boyut={18} />
-          {t("oda.adresKopyala")}
-        </button>
-      </div>
-      {#if neden}<p class="oniz-not">{t(neden)}</p>{/if}
       {@render hakkinda(oda)}
+      <button
+        class="buton {eylem === 'ac' ? 'tonlu' : 'birincil'}"
+        type="button"
+        disabled={mesgul || yukleniyor || girilemez(eylem)}
+        onclick={() => void onkatil()}
+      >
+        {#if mesgul}<span class="yuklenme"></span>{/if}
+        {dugmeMetin}
+      </button>
+      {#if neden}<p class="oniz-not">{t(neden)}</p>{/if}
+    </section>
+    <div class="oniz-gerisi">
       {#if oda.alan}{@render icindekiler()}{:else}{@render sonMesajlar()}{/if}
+      {@render benzerOdalar()}
     </div>
   </div>
 {:else}
@@ -280,25 +296,39 @@
 {/snippet}
 
 <style>
-  .oniz-gomulu { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 2rem 1.5rem; }
+  .oniz-gomulu { position: relative; flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  /* In the room column it is a page: the same card with air around it · Oda sütununda bir sayfadır: aynı kart, çevresinde boşlukla */
+  .sutun { flex: 1; padding: 1.25rem; }
+  .sutun > * { max-width: 38rem; margin-inline: auto; }
+  .sutun > .kunye { border-radius: 1rem; }
+  .sutun > .oniz-gerisi { padding: 1.25rem 0 0; }
+  /* A scrollbar beside it cut a strip off the coloured card · Yanındaki kaydırma çubuğu renkli karttan bir şerit kesiyordu */
+  .oniz-gomulu:not(.sutun) { scrollbar-width: none; }
+  .oniz-gomulu:not(.sutun)::-webkit-scrollbar { display: none; }
   .oniz-kapat { position: absolute; z-index: 1; top: .5rem; right: .5rem; }
-  .oniz-gomulu-ic { width: 100%; max-width: 34rem; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.125rem; }
+  .kunye, .oniz-gerisi { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+  .kunye { position: relative; isolation: isolate; overflow: hidden; padding: 1.25rem; background: color-mix(in srgb, var(--kisi) 34%, var(--yuzey-2)); }
+  .dalga { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; }
+  .dalga path { fill: color-mix(in srgb, var(--kisi) 30%, transparent); }
+  .oniz-gerisi { gap: 1.25rem; padding: 1rem 1.25rem 1.25rem; }
+  .oniz-gerisi:empty, .oniz-gerisi:not(:has(> *)) { display: none; }
   .gomulu-ust { display: flex; align-items: center; gap: 1rem; padding-right: 2rem; }
-  .gomulu-baslik { flex: 1; min-width: 0; display: grid; gap: .25rem; }
+  .gomulu-baslik { flex: 1; min-width: 0; display: grid; gap: .25rem; justify-items: start; }
   .gomulu-baslik h2 { font-family: var(--baslik-tipi); font-size: 1.375rem; font-weight: 700; line-height: 1.25; color: var(--yazi); overflow-wrap: anywhere; }
-  .gomulu-adres { font-size: .875rem; line-height: 1.35; color: var(--yazi-2); overflow-wrap: anywhere; }
-  .gomulu-eylemler { display: flex; flex-wrap: wrap; gap: .5rem; }
-  .gomulu-eylemler > .buton { width: auto; min-height: 44px; }
-  .gomulu-katil { flex: 1 1 9rem; }
-  .gomulu-kopya { flex: 0 1 auto; }
+  .gomulu-adres { display: inline-flex; align-items: center; gap: .375rem; max-width: 100%; border-radius: .375rem; font-family: var(--mono-tipi); font-size: .8125rem; line-height: 1.35; color: var(--yazi-2); text-align: start; overflow-wrap: anywhere; }
+  @media (hover: hover) { .gomulu-adres:hover { color: var(--yazi); } }
+  .bilgiler { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .5rem 1.125rem; }
+  .bilgiler li { display: inline-flex; align-items: center; gap: .4375rem; font-size: .875rem; line-height: 1.35; color: var(--yazi); }
+  .bilgiler li :global(svg) { flex: none; color: var(--yazi-2); }
+  /* Keeps its place until the server has answered · Sunucu yanıtlayana dek yerini tutar */
+  .bilgiler .bekler { visibility: hidden; }
+  .benzer > button { width: 100%; display: flex; align-items: center; gap: .75rem; min-height: 3.25rem; padding: .4375rem .625rem .4375rem .875rem; text-align: start; color: var(--yazi); transition: background-color var(--sure-hizli) var(--egri-cikis); }
+  .benzer > button > :global(svg) { flex: none; color: var(--yazi-2); }
+  @media (hover: hover) { .benzer > button:hover { background: var(--uzerine-2); } }
+  .benzer > button:active { background: var(--basili-2); }
   .bolum { display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; }
   .bolum h3 { font-family: var(--yazi-tipi); font-size: .8125rem; font-weight: 600; color: var(--yazi-2); }
-  .yazi { padding: .75rem .875rem; }
   .bos-yazi { font-size: .875rem; line-height: 1.45; color: var(--yazi-2); }
-  dl { margin: 0; padding: .375rem .875rem; border-top: 1px solid var(--kenar-ince); }
-  dl > div { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding: .3125rem 0; font-size: .875rem; line-height: 1.4; }
-  dt { flex: none; color: var(--yazi-2); }
-  dd { margin: 0; min-width: 0; color: var(--yazi); text-align: end; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
   .odalar { list-style: none; margin: 0; padding: .25rem 0; }
   .odalar li { display: flex; align-items: center; gap: .75rem; padding: .4375rem .875rem; }
   .oda-yazi { flex: 1; min-width: 0; display: grid; }

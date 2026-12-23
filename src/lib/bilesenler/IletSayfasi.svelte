@@ -15,6 +15,7 @@
   import { artanSinir } from "../ertele.svelte";
   import { hataBildir } from "../mesaj/eylemler";
   import { masaustuLinux } from "../pano";
+  import { fareOynadi } from "../fareOynadi";
   import { t } from "../i18n";
   import AltSayfa from "./AltSayfa.svelte";
   import Avatar from "./Avatar.svelte";
@@ -97,7 +98,7 @@
         class:secili={masaustuMu && i === secili}
         data-dalga
         disabled={mesgul}
-        onpointerenter={(e) => { if (e.pointerType === "mouse") secili = i; }}
+        onpointermove={(e) => { if (fareOynadi(e)) secili = i; }}
         onclick={() => void gonder(o.id, o.ad)}
       >
         <Avatar harf={o.avatarHarf} mxc={o.avatarMxc} boyut={40} anahtar={sohbetRenk(o)} />

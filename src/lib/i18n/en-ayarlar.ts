@@ -19,7 +19,6 @@ export const enAyarlar: Record<keyof typeof trAyarlar, string> = {
   "ayarlar.hataKimlikBos": "Enter a user ID (e.g. @user:server).",
   "ayarlar.hataSifreBos": "Enter your current and new password.",
   "ayarlar.hataSifreAyni": "The new password can't be the same as the current one.",
-  "ayarlar.hataOnayEslesmiyor": "Type your username ({ad}) exactly to confirm.",
   "ayarlar.hataCihazAdBos": "Enter a device name.",
   "ayarlar.hataGeriAl": "Undo",
   "ayarlar.degisiklikKaydedildi": "Saved",

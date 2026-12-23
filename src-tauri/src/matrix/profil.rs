@@ -331,24 +331,3 @@ pub async fn eposta_sil(durum: State<'_, AppState>, adres: String) -> Sonuc<()> 
     client.account().delete_3pid(&adres, Medium::Email, None).await?;
     Ok(())
 }
-
-/// Deactivates the account for good (legacy servers; needs the password). `veriyi_sil` asks the server to erase the data too.
-/// The UI puts a strong confirmation in front of this. · Hesabı kalıcı kapatır (eski sunucular; şifre ister). `veriyi_sil` sunucudan veriyi de silmesini ister.
-/// Arayüz bunun önüne güçlü bir onay koyar.
-#[tauri::command]
-pub async fn hesap_kapat(durum: State<'_, AppState>, parola: String, veriyi_sil: bool) -> Sonuc<()> {
-    let client = durum.client().await?;
-    let Some(kullanici) = client.user_id().map(|u| u.to_string()) else { return Err(Hata::OturumYok) };
-    let hesap = client.account();
-    match hesap.deactivate(None, None, veriyi_sil).await {
-        Ok(_) => Ok(()),
-        Err(e) => {
-            let Some(bilgi) = e.as_uiaa_response() else { return Err(e.into()) };
-            let yanit = onay::parola_yaniti(&kullanici, parola, bilgi);
-            hesap.deactivate(None, Some(yanit), veriyi_sil).await.map(|_| ()).map_err(|e2| match e2.as_uiaa_response() {
-                Some(b) => onay::parola_sonrasi(b),
-                None => e2.into(),
-            })
-        }
-    }
-}

@@ -41,6 +41,10 @@ export interface TercihDeger {
   kisilerPaneli: boolean;
   /** Explore fills the window; a chosen room opens over its right side · Keşfet pencereyi doldurur; seçilen oda sağ tarafının üstünde açılır */
   kesfetTam: boolean;
+  /** The release's scenery on empty pages, the About card and the splash · Boş sayfalarda, Hakkında kartında ve açılışta sürümün manzarası */
+  surumManzarasi: boolean;
+  /** Explore shows whole descriptions in larger text · Keşfet açıklamaları kısaltmadan, daha büyük yazıyla gösterir */
+  kesfetUzun: boolean;
   /** Modeless Ctrl keyboard shortcuts (lib/klavyeKisayol.svelte.ts) · Kipsiz Ctrl klavye kısayolları */
   ctrlKisayol: boolean;
   /** One-line shortcut hint strip above the composer when a message is selected · Mesaj seçiliyken yazma alanının üstünde tek satırlık kısayol ipucu */
@@ -72,7 +76,7 @@ export interface TercihDeger {
 const VARSAYILAN: TercihDeger = {
   titresim: true, saat24: true, enterGonder: true, gelenGiden: true, odaRenkleri: true, baglantiOnizleme: "hepsi", sifreliOnizle: false, resimKalitesi: "standart",
   bildirimAcik: true, bildirimOnizleme: true, bildirimTitresim: true, bildirimTamMetin: false, arkaPlan: true, acilistaBaslat: false,
-  klipyAnahtar: "", kompakt: "otomatik", listeGizli: false, sohbetKlasoru: true, kisilerPaneli: false, kesfetTam: false, ctrlKisayol: false, kisayolIpucuAcik: false,
+  klipyAnahtar: "", kompakt: "otomatik", listeGizli: false, sohbetKlasoru: true, kisilerPaneli: false, kesfetTam: false, surumManzarasi: true, kesfetUzun: false, ctrlKisayol: false, kisayolIpucuAcik: false,
   guncellemeOtomatik: true, guncellemeBeta: false, guncellemeAtlanan: null,
   turGoruldu: false, raporGosterildi: false, rubychatKartiKapali: false,
   gizlilikUstveriSil: true, gizlilikDosyaAdiGizle: true, gizlilikGizliOkundu: false, gizlilikYaziyorKapat: false, gizlilikCevrimiciGizle: false,
@@ -84,7 +88,7 @@ function oku(): TercihDeger {
   try {
     const ham = localStorage.getItem(ANAHTAR);
     const h = JSON.parse(ham ?? "{}") as Record<string, unknown>;
-    for (const k of ["titresim", "saat24", "enterGonder", "gelenGiden", "odaRenkleri", "sifreliOnizle", "bildirimAcik", "bildirimOnizleme", "bildirimTitresim", "bildirimTamMetin", "arkaPlan", "acilistaBaslat", "listeGizli", "sohbetKlasoru", "kisilerPaneli", "kesfetTam", "ctrlKisayol", "kisayolIpucuAcik", "guncellemeOtomatik", "guncellemeBeta", "raporGosterildi", "rubychatKartiKapali", "gizlilikUstveriSil", "gizlilikDosyaAdiGizle", "gizlilikGizliOkundu", "gizlilikYaziyorKapat", "gizlilikCevrimiciGizle"] as const) {
+    for (const k of ["titresim", "saat24", "enterGonder", "gelenGiden", "odaRenkleri", "sifreliOnizle", "bildirimAcik", "bildirimOnizleme", "bildirimTitresim", "bildirimTamMetin", "arkaPlan", "acilistaBaslat", "listeGizli", "sohbetKlasoru", "kisilerPaneli", "kesfetTam", "surumManzarasi", "kesfetUzun", "ctrlKisayol", "kisayolIpucuAcik", "guncellemeOtomatik", "guncellemeBeta", "raporGosterildi", "rubychatKartiKapali", "gizlilikUstveriSil", "gizlilikDosyaAdiGizle", "gizlilikGizliOkundu", "gizlilikYaziyorKapat", "gizlilikCevrimiciGizle"] as const) {
       if (typeof h[k] === "boolean") g[k] = h[k] as boolean;
     }
     if (typeof h.turGoruldu === "boolean") {

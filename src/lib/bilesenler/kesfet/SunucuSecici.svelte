@@ -6,7 +6,7 @@
 -->
 <script lang="ts">
   import { t } from "../../i18n";
-  import { sunucuGecerliMi, sunucuTemizle } from "../../kesfet";
+  import { BILINEN_SUNUCULAR, sunucuGecerliMi, sunucuTemizle } from "../../kesfet";
   import AltSayfa from "../AltSayfa.svelte";
   import Ikon from "../Ikon.svelte";
 
@@ -49,6 +49,12 @@
       return [temizSecili, ...adaylar].slice(0, 5);
     }
     return adaylar.slice(0, 5);
+  });
+
+  /** Known public servers not already listed above · Yukarıda zaten yazmayan bilinen sunucular */
+  const bilinenler = $derived.by(() => {
+    const var_ = new Set([...sabitler.map((s) => s.alan), ...gecmis].map((a) => a.toLowerCase()));
+    return BILINEN_SUNUCULAR.filter((s) => !var_.has(s.alan.toLowerCase()));
   });
 
   function uygula(e: SubmitEvent) {
@@ -100,6 +106,19 @@
             >
               <span class="metin"><strong>{s}</strong></span>
               {#if etkin}<span class="isaret"><Ikon ad="onay" boyut={18} /></span>{/if}
+            </button>
+          {/each}
+        </div>
+      </section>
+    {/if}
+
+    {#if bilinenler.length > 0}
+      <section class="bolum" aria-label={t("kesfet.baskaSunucular")}>
+        <h3>{t("kesfet.baskaSunucular")}</h3>
+        <div class="grup">
+          {#each bilinenler as s (s.alan)}
+            <button type="button" class="satir" onclick={() => onsec(s.alan)}>
+              <span class="metin"><strong>{s.alan}</strong><small>{t(s.aciklama)}</small></span>
             </button>
           {/each}
         </div>

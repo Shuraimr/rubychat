@@ -42,6 +42,7 @@
   import { zaman } from "../durum/zaman.svelte";
   import { hataBildir } from "../mesaj/eylemler";
   import { klavye } from "../klavyeKisayol.svelte";
+  import { fareOynadi } from "../fareOynadi";
   import { t } from "../i18n";
   import AnketOlustur from "./AnketOlustur.svelte";
   import AsagiIn from "./AsagiIn.svelte";
@@ -579,7 +580,7 @@
           role="option"
           aria-selected={i === bahisSecili}
           onmousedown={(e) => e.preventDefault()}
-          onpointerenter={(e) => { if (e.pointerType === "mouse") bahisSecili = i; }}
+          onpointermove={(e) => { if (fareOynadi(e)) bahisSecili = i; }}
           onclick={() => bahisSec(o)}
         >
           {#if o.tur === "oda"}

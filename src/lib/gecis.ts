@@ -190,18 +190,6 @@ export function cekmeceCik(node: Element) {
   return { duration: sure };
 }
 
-/** A detail card resting at the right edge: comes in from there, leaves the way it came · Sağ kenarda duran ayrıntı kartı: oradan gelir, geldiği yere gider */
-export function yanKartGir(node: Element) {
-  const sure = sureMs("--sure-sayfa");
-  if (sure > 0) waapiOynat(node, [{ transform: "translate3d(48px, 0, 0)", opacity: 0 }, { opacity: 1, offset: 0.4 }, { transform: "none", opacity: 1 }], { duration: sure, easing: egriOku("--egri-ac"), fill: "backwards" }, "transform, opacity");
-  return { duration: sure };
-}
-export function yanKartCik(node: Element) {
-  const sure = sureMs("--sure-cikis");
-  if (sure > 0) waapiOynat(node, [{ transform: "none", opacity: 1 }, { transform: "translate3d(32px, 0, 0)", opacity: 0 }], { duration: sure, easing: egriOku("--egri-giris"), fill: "forwards" }, "transform, opacity");
-  return { duration: sure };
-}
-
 /** Splash → app: fades while growing a touch, as if walking through it · Açılış → uygulama: hafifçe büyüyerek solar, içinden geçer gibi */
 export function acilisCik(node: Element) {
   const sure = sureMs("--sure-sayfa");

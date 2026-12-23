@@ -75,6 +75,7 @@
   import { dikkatIster, odalar } from "../durum/odalar.svelte";
   import { oturum } from "../durum/oturum.svelte";
   import { menuCik, menuGir, perdeCik, perdeGir } from "../gecis";
+  import { fareOynadi } from "../fareOynadi";
   import { t, type Anahtar } from "../i18n";
   import { klavye } from "../klavyeKisayol.svelte";
   import { matrisBaglantiCoz } from "../matrisBaglanti";
@@ -737,7 +738,7 @@
           role="option"
           aria-selected={sira === 0}
           tabindex="-1"
-          onpointermove={() => (sira = 0)}
+          onpointermove={(e) => { if (fareOynadi(e)) sira = 0; }}
           onclick={baglantiyiAc}
         >
           <span class="komut-ikon"><Ikon ad="baglanti" boyut={18} /></span>
@@ -758,7 +759,7 @@
             role="option"
             aria-selected={idx === sira}
             tabindex="-1"
-            onpointermove={() => (sira = idx)}
+            onpointermove={(e) => { if (fareOynadi(e)) sira = idx; }}
             onclick={() => void git(o.id)}
           >
             <Avatar harf={o.avatarHarf} mxc={o.avatarMxc} boyut={36} anahtar={sohbetRenk(o)} />
@@ -780,7 +781,7 @@
             role="option"
             aria-selected={idx === sira}
             tabindex="-1"
-            onpointermove={() => (sira = idx)}
+            onpointermove={(e) => { if (fareOynadi(e)) sira = idx; }}
             onclick={() => alanAc(a)}
           >
             <Avatar harf={a.avatarHarf} mxc={a.avatarMxc} boyut={36} anahtar={a.id} />
@@ -812,7 +813,7 @@
               role="option"
               aria-selected={idx === sira}
               tabindex="-1"
-              onpointermove={() => (sira = idx)}
+              onpointermove={(e) => { if (fareOynadi(e)) sira = idx; }}
               onclick={() => mesajaGit(m)}
             >
               <Avatar harf={o?.avatarHarf ?? "#"} mxc={o?.avatarMxc ?? null} boyut={34} anahtar={o ? sohbetRenk(o) : m.odaId} />
@@ -841,7 +842,7 @@
             role="option"
             aria-selected={idx === sira}
             tabindex="-1"
-            onpointermove={() => (sira = idx)}
+            onpointermove={(e) => { if (fareOynadi(e)) sira = idx; }}
             onclick={() => komutCalistir(k)}
           >
             <span class="komut-ikon"><Ikon ad={k.ikon} boyut={18} /></span>

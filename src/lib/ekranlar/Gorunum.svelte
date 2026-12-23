@@ -13,6 +13,7 @@
   import Ikon from "../bilesenler/Ikon.svelte";
   import OzellestirSayfasi from "../bilesenler/OzellestirSayfasi.svelte";
   import Secici from "../bilesenler/Secici.svelte";
+  import { MediaQuery } from "svelte/reactivity";
   import { tercihler, type Kompakt } from "../durum/tercihler.svelte";
   import {
     ayarlar,
@@ -97,6 +98,10 @@
     ayarlar.gorunumYaz("ozelRenk", (e.currentTarget as HTMLInputElement).value);
     ayarlar.gorunumYaz("vurgu", "ozel");
   }
+
+  // Pure black does nothing in the light theme, so it is not offered there · Saf siyah açık temada hiçbir şey yapmaz; orada sunulmaz
+  const sistemKoyu = new MediaQuery("(prefers-color-scheme: dark)");
+  const koyu = $derived(ayarlar.tema === "koyu" || (ayarlar.tema !== "acik" && sistemKoyu.current));
 </script>
 
 <div class="ay-sayfa">
@@ -113,10 +118,17 @@
       <h2>{t("gorunum.tema")}</h2>
       <div class="ay-kart">
         <div class="ay-secici"><Secici secenekler={temalar} deger={ayarlar.tema} sec={(id) => ayarlar.gorunumYaz("tema", id)} etiket={t("gorunum.tema")} /></div>
+        {#if koyu}
         <div class="ay-satir">
           <span class="ay-simge"><Ikon ad="gunes" boyut={20} /></span>
           <div class="ay-metin"><strong>{t("gorunum.amoled")}</strong><span>{t("gorunum.amoledAlt")}</span></div>
           <Anahtar acik={ayarlar.amoled} degis={(v) => ayarlar.gorunumYaz("amoled", v)} etiket={t("gorunum.amoled")} />
+        </div>
+        {/if}
+        <div class="ay-satir">
+          <span class="ay-simge"><Ikon ad="galeri" boyut={20} /></span>
+          <span class="ay-metin"><strong>{t("gorunum.manzara")}</strong><span>{t("gorunum.manzaraAlt")}</span></span>
+          <Anahtar acik={tercihler.d.surumManzarasi} degis={(v) => tercihler.yaz("surumManzarasi", v)} etiket={t("gorunum.manzara")} />
         </div>
       </div>
     </section>

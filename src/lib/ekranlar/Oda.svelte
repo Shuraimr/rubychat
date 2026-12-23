@@ -604,6 +604,7 @@
     {#if gezinme.genis}
       <div class="kart">
         <header class="ust">
+          <button class="simge-dugme geri kapa" aria-label={t("basla.don")} title={t("basla.don")} onclick={() => gezinme.odaKapat()}><Ikon ad="geri" boyut={20} /></button>
           {#if duzen.listeGizli}
             <button class="simge-dugme geri" data-zil-hedef="yanPanel" use:zilNabiz aria-label={t("klavye.listeAc")} title="{t("klavye.listeAc")} (Ctrl+B)" onclick={() => duzen.degistir()}><Ikon ad="yanPanel" /></button>
           {/if}
@@ -997,6 +998,12 @@
   .kart :global(.serit) { border-bottom: 0; border-top: 1px solid var(--kenar-ince); }
   .ust { min-height: 60px; display: flex; align-items: center; gap: 4px; padding: 6px 12px 6px 10px; }
   .geri { position: relative; }
+  /* A quiet arrow: the corners of the room card beside it, no filled disc, and the focus ring drawn inside so it does not crowd the card
+     Sessiz bir ok: yanındaki oda kartının köşeleri, dolu daire yok; odak halkası içeriden çizilir, kartı sıkıştırmaz */
+  .ust > .kapa { flex: none; width: 2.25rem; min-width: 2.25rem; height: 2.25rem; min-height: 2.25rem; border-radius: .75rem; background: none; color: var(--yazi-2); }
+  .ust > .kapa:focus-visible { outline: 2px solid var(--vurgu); outline-offset: -2px; }
+  .ust > .kapa:global([data-basili]) { box-shadow: none; color: var(--vurgu); }
+  @media (hover: hover) { .ust > .kapa:hover { background: none; color: var(--yazi); } }
   /* The room's colours are drawn inside this button only: it is their stacking context and it clips them. · Oda renkleri yalnızca bu butonun içine çizilir: yığın bağlamı odur ve taşanı o kırpar. */
   .kimlik, .kapsul-kimlik, .kapsul-kimlik-ic { position: relative; isolation: isolate; overflow: hidden; }
   .kimlik { flex: 1; min-width: 0; min-height: 44px; padding: 4px 10px 4px 6px; display: flex; align-items: center; gap: .625rem; text-align: left; border-radius: 14px; transition: background-color var(--sure-hizli) var(--egri-cikis); }

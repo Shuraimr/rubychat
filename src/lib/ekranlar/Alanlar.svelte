@@ -135,7 +135,7 @@
 <style>
   .alanlar { container-type: inline-size; position: relative; overflow: hidden; flex: 1; min-height: 0; display: flex; flex-direction: column; }
   .kok { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-  .katman { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--zemin); box-shadow: -8px 0 24px rgb(0 0 0 / .25); touch-action: pan-y; }
+  .katman { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--zemin); box-shadow: var(--kat-sayfa); touch-action: pan-y; }
   .kok, .katman { transition: transform var(--sure-ekran) var(--egri-ac); }
   .itildi { transform: translate3d(-25%, 0, 0); }
   .bos-kap { flex: 1; display: flex; align-items: center; justify-content: center; }

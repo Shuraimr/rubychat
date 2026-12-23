@@ -81,10 +81,11 @@ export const trL = {
   "kurulumRaporu.eylemDuzelt": "Düzelt",
 
   // Explore: rubychat space card & room preview · Keşfet: rubychat alan kartı ve oda önizleme
-  "rubychatAlan.meta": "Alan · {oda} oda · {uye} üye",
+  "rubychatAlan.meta": "{oda} oda · {uye} üye",
   "rubychatAlan.metaOda": "Alan · {oda} oda",
   "rubychatAlan.metaUye": "Alan · {uye} üye",
-  "rubychatAlan.aciklama": "Bu uygulamanın topluluğu: duyurular, güncelleme notları, hata bildirimi ve yardım.",
+  "rubychatAlan.baslik": "rubychat resmî topluluğu",
+  "rubychatAlan.aciklama": "Yazılımdan oyuna, aklına gelen her şeyi konuştuğumuz yer. Gel, sen de katıl.",
   "rubychatAlan.katil": "Alana katıl",
   "rubychatAlan.ac": "Alanı aç",
   "rubychatAlan.kapat": "Kartı gizle",
@@ -94,7 +95,7 @@ export const trL = {
 
   // Settings bottom: about rubychat · Ayarlar en alt: rubychat hakkında
   "benHakkinda.bolum": "rubychat hakkında",
-  "benHakkinda.alt": "Açık kaynak Matrix istemcisi · AGPL-3.0",
+  "benHakkinda.alt": "Açık kaynak · AGPL-3.0",
   "benHakkinda.aciklama": "rubyyard topluluğu için yazıldı; her Matrix sunucusuyla çalışır. Kodu, sürümleri ve hata kayıtları GitHub'da.",
   "benHakkinda.github": "GitHub",
   "benHakkinda.turuIzle": "Turu tekrar izle",

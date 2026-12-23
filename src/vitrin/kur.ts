@@ -559,7 +559,6 @@ function isleyici(komut: string, payload?: InvokeArgs): unknown {
     case "yedek_ayarla":
     case "sifre_degistir":
     case "eposta_sil":
-    case "hesap_kapat":
     case "cihaz_girisi_iptal":
     case "kayit_penceresi_ac":
     case "kayit_penceresi_kapat":

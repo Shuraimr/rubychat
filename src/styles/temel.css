@@ -318,22 +318,14 @@ button.ay-satir:not(:disabled):active, .ay-satir.dugme:not(:disabled):active { b
 .ay-iskelet-satir.kisa { height: .6875rem; width: 55%; }
 .ay-tam { grid-column: 1 / -1; }
 
-/* Wide screens (>760px container, e.g. wide desktop room column or full-width settings): readable centered column + surface-1 section frames. */
-/* Geniş ekranlar (>760px kap, ör. geniş masaüstü oda sütunu ya da tam en ayarlar): okunur ortalı sütun + yüzey-1 bölüm kapları. */
+/* Wide screens (>760px container, e.g. wide desktop room column or full-width settings): readable centered column. The groups are cards already; a frame around each made a box in a box. */
+/* Geniş ekranlar (>760px kap, ör. geniş masaüstü oda sütunu ya da tam en ayarlar): okunur ortalı sütun. Gruplar zaten kart; her birine çerçeve kutu içinde kutu yapıyordu. */
 @container (min-width: 760px) {
   .ay-icerik {
     padding: 1.25rem max(1.5rem, calc((100% - 45rem) / 2)) calc(2rem + env(safe-area-inset-bottom));
     gap: 1.25rem;
   }
-  .ay-bolum {
-    padding: 1rem;
-    border-radius: 1rem;
-    background: var(--yuzey-1);
-    border: 1px solid var(--kenar-ince);
-    gap: .625rem;
-  }
-  .ay-bolum > h2 { padding: 0 .375rem; }
-  .ay-bolum > .ay-not { padding: .125rem .375rem 0; }
+  .ay-bolum { gap: .625rem; }
 }
 /* Extra-wide screens (>920px container): two balanced columns for pages that opt into .ay-iki. */
 /* Ekstra geniş ekranlar (>920px kap): .ay-iki kullanan sayfalar için iki dengeli sütun. */
@@ -379,18 +371,19 @@ button.ay-satir:not(:disabled):active, .ay-satir.dugme:not(:disabled):active { b
    yok. Balonu olmayan (çıkartma) halka alır. */
 .zaman .satir:is([data-imlec], [data-vardi="geldi"]) .balon { --balon-bg: var(--ton); }
 .zaman .satir.kendi:is([data-imlec], [data-vardi="geldi"]) .balon { --balon-bg: color-mix(in srgb, var(--vurgu) 34%, var(--giden-bg, var(--giden-dolgu))); }
-/* Keyboard selection has to be found at a glance: the bubble gets an accent ring and its neighbours step back a little, less with distance,
-   so they never touch each other. Only transforms: the list keeps its measure.
-   Klavye seçimi ilk bakışta bulunmalı: balon vurgu renginde halka alır, komşuları azıcık çekilir; uzaklaştıkça az, birbirlerine değmesinler
-   diye. Yalnızca kaydırma: listenin ölçüsü değişmez. */
-/* Drawn from the bubble's own outline, tail included; a plain outline stopped where the tail begins · Balonun kendi çevresinden çizilir, kuyruk dahil; düz çerçeve kuyruğun başladığı yerde kesiliyordu */
-.zaman .satir[data-imlec] .balon { box-shadow: none; filter: drop-shadow(1.5px 0 0 var(--vurgu)) drop-shadow(-1.5px 0 0 var(--vurgu)) drop-shadow(0 1.5px 0 var(--vurgu)) drop-shadow(0 -1.5px 0 var(--vurgu)); }
-.zaman .satir > :is(.kolon, .avatar-yer) { translate: 0 var(--cekil, 0px); }
-.zaman .satir:has(+ .satir[data-imlec]) { --cekil: -5px; }
-.zaman .satir:has(+ .satir + .satir[data-imlec]) { --cekil: -3.5px; }
-.zaman .satir:has(+ .satir + .satir + .satir[data-imlec]) { --cekil: -2px; }
-.zaman .satir[data-imlec] + .satir { --cekil: 5px; }
-.zaman .satir[data-imlec] + .satir + .satir { --cekil: 3.5px; }
-.zaman .satir[data-imlec] + .satir + .satir + .satir { --cekil: 2px; }
+/* Keyboard selection has to be found at a glance: the bubble gets an accent ring. Its neighbours stay where they are; pushing them away
+   opened the joined bubbles of one person and squeezed the gaps after them.
+   Klavye seçimi ilk bakışta bulunmalı: balon vurgu renginde halka alır. Komşuları yerinde kalır; itilince bir kişinin bitişik
+   balonları açılıyor, sonraki aralar daralıyordu. */
+/* One even ring that follows the corners. Four chained drop-shadows added up diagonally: thick, square corners, and the filter redrew the
+   text too. The tail lies outside the box, so its edge is drawn by itself, in the same thickness.
+   Köşeleri izleyen, her yerde eşit tek halka. Zincirlenmiş dört gölge çaprazda toplanıyordu: kalın, köşeli uçlar; filtre yazıyı da yeniden
+   çiziyordu. Kuyruk kutunun dışında kaldığı için kenarı ayrıca, aynı kalınlıkta çizilir. */
+.zaman .satir[data-imlec] .balon { box-shadow: 0 0 0 .09375em var(--vurgu); }
+.zaman .satir[data-imlec] .balon:is(.tek, .son):not(.medyali)::before {
+  content: ""; position: absolute; left: -.5em; bottom: -.125em; width: 1.5em; height: 1.5em; background: var(--vurgu); pointer-events: none;
+  -webkit-mask: var(--kuyruk-halka) no-repeat center / 100% 100%; mask: var(--kuyruk-halka) no-repeat center / 100% 100%;
+}
+.zaman .satir[data-imlec] .balon.kendi:is(.tek, .son):not(.medyali)::before { left: auto; right: -.5em; transform: scaleX(-1); }
 .zaman .satir:is([data-imlec], [data-vardi="geldi"]) .cikartma-kap { outline: 2px solid var(--vurgu); outline-offset: 4px; border-radius: 16px; }
 .zaman .satir[data-vardi="gidiyor"] :is(.balon, .balon::after) { transition: background-color var(--sure-ekran) var(--egri-cikis); }

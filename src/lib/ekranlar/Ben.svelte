@@ -16,7 +16,6 @@
   import HesapListesi from "../bilesenler/HesapListesi.svelte";
   import Ikon from "../bilesenler/Ikon.svelte";
   import KartManzarasi from "../bilesenler/KartManzarasi.svelte";
-  import Maskot from "../bilesenler/Maskot.svelte";
   import { alanlar } from "../durum/alanlar.svelte";
   import { arama } from "../durum/arama.svelte";
   import { ayarlar } from "../durum/ayarlar.svelte";
@@ -150,16 +149,12 @@
 
       <!-- Right under the account, without a heading of its own: it reads as part of the list · Hesabın hemen altında ve başlıksız: listenin parçası gibi okunur -->
       <section class="ay-bolum ay-tam" aria-label={t("benHakkinda.bolum")}>
-        <div class="ay-kart govde hakkinda-kart">
-          <KartManzarasi />
-          <div class="hakkinda-ust">
-            <div class="hakkinda-maskot">
-              <Maskot poz="selam" boyut={40} />
-            </div>
-            <div class="hakkinda-kimlik">
-              <strong>{surum ? `rubychat ${surum}` : "rubychat"}</strong>
-              <span>{t("benHakkinda.alt")}</span>
-            </div>
+        <div class="ay-kart govde hakkinda-kart" class:sade={!tercihler.d.surumManzarasi}>
+          {#if tercihler.d.surumManzarasi}<KartManzarasi rakun />{/if}
+          <div class="hakkinda-ic">
+          <div class="hakkinda-kimlik">
+            <strong>rubychat{#if surum}<span class="surum-no">{surum}</span>{/if}</strong>
+            <span>{t("benHakkinda.alt")}</span>
           </div>
           <p class="hakkinda-metin">{t("benHakkinda.aciklama")}</p>
           <div class="hakkinda-dugmeler">
@@ -174,6 +169,7 @@
           <button class="buton metin tur-tekrar" type="button" onclick={() => { titret("tik"); kurulum.turAc(); }}>
             {t("benHakkinda.turuIzle")}
           </button>
+          </div>
         </div>
       </section>
 
@@ -322,19 +318,15 @@
   .yan :global(.ay-satir[aria-current="page"] > .avatar) { background: var(--vurgu); color: var(--vurgu-ustu); }
   .yan .hakkinda-metin { display: none; }
   .yan .hakkinda-dugmeler > :global(*) { flex-basis: 6rem; }
-  .yan .hakkinda-kart { padding: 1.75rem .75rem .5rem; gap: .625rem; }
+  .yan .hakkinda-ic { padding: .75rem .75rem .375rem; gap: .625rem; }
 
-  /* Own layer for the drawing; the extra top space keeps the snow off the name · Çizim kendi katmanında; üstteki pay karı addan uzak tutar */
-  .ay-kart.hakkinda-kart { position: relative; isolation: isolate; gap: .75rem; background: none; }
-  .ben:not(.yan) .hakkinda-kart { padding-top: 2rem; }
-  .ay-kart.hakkinda-kart { --cizgili-zemin: var(--yuzey-2); }
-  .hakkinda-ust { display: flex; align-items: center; gap: .75rem; }
-  .hakkinda-maskot {
-    flex: none; width: 48px; height: 48px; border-radius: 12px; background: var(--yuzey-1);
-    display: inline-flex; align-items: center; justify-content: center;
-  }
-  .hakkinda-kimlik { flex: 1; min-width: 0; display: grid; gap: 2px; }
-  .hakkinda-kimlik strong { font-family: var(--baslik-tipi); font-size: 1rem; font-weight: 600; color: var(--yazi); }
+  /* The near hill of the drawing is the card's own ground: words and buttons stand on it · Çizimin yakın tepesi kartın kendi zeminidir; yazı ve düğmeler onun üstünde durur */
+  .ay-kart.hakkinda-kart { position: relative; isolation: isolate; display: block; padding: 8.25rem 0 0; background: none; --cizgili-zemin: var(--yuzey-2); }
+  .ay-kart.hakkinda-kart.sade { padding-top: 0; background: var(--yuzey-2); }
+  .hakkinda-ic { display: grid; gap: .75rem; padding: .875rem 1rem .5rem; }
+  .hakkinda-kimlik { min-width: 0; display: grid; gap: 2px; }
+  .hakkinda-kimlik strong { display: flex; align-items: baseline; gap: .5rem; font-family: var(--baslik-tipi); font-size: 1.25rem; line-height: 1.25; font-weight: 700; color: var(--yazi); }
+  .hakkinda-kimlik .surum-no { font-family: var(--yazi-tipi); font-weight: 500; font-variant-numeric: tabular-nums; }
   .hakkinda-kimlik span { font-size: .8125rem; color: var(--yazi-2); }
   .hakkinda-metin { font-size: .875rem; line-height: 1.45; color: var(--yazi-2); }
   .hakkinda-dugmeler { display: flex; flex-wrap: wrap; gap: .5rem; }

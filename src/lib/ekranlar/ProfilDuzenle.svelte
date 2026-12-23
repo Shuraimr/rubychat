@@ -131,27 +131,49 @@
 <div class="ay-sayfa">
   <Baslik baslik={t("profil.baslik")} geri={() => gezinme.benAltKapat()} {kenar} />
   <div class="ay-icerik ay-iki" onscroll={(e) => (kenar = e.currentTarget.scrollTop > 0)}>
-    <!-- What others see · Başkalarının gördüğü -->
-    <div class="onizleme ay-tam">
-      <Avatar {harf} boyut={104} mxc={oturum.profil?.avatarMxc ?? null} />
-      <strong>{oturum.profil?.ad ?? kimlik}</strong>
-      {#if oturum.profil?.ad}<span class="mono alt-kimlik">{kimlik}</span>{/if}
-    </div>
-
-    <section class="ay-bolum">
-      <h2>{t("profil.avatar")}</h2>
-      <div class="ay-kart govde">
-        <div class="eylem-satir">
-          <label class="buton tonlu dosya" class:kilitli={avatarMesgul}>
-            {#if avatarMesgul}<span class="yuklenme"></span>{:else}<Ikon ad="galeri" boyut={20} />{/if}
-            {t("profil.avatarSec")}
-            <input type="file" accept="image/*" disabled={avatarMesgul} onchange={avatarSec} />
-          </label>
-          {#if oturum.profil?.avatarMxc}
-            <button type="button" class="buton cizgili kirmizi" onclick={() => (kaldirOnay = true)} disabled={avatarMesgul}>
-              {t("profil.avatarKaldir")}
-            </button>
+    <!-- One card is both what others see and where it is changed: the picture and the name are edited in place
+         Tek kart hem başkalarının gördüğü hem de değiştirildiği yer: resim ve ad yerinde düzenlenir -->
+    <section class="kimlik-kart ay-tam" aria-label={t("profil.baslik")}>
+      <svg class="dalga" viewBox="0 0 400 160" preserveAspectRatio="none" aria-hidden="true"><path d="M0 62c52-34 104-34 160-6s104 30 152 4 66-22 88-16v116H0z" /><path d="M0 104c66-26 118-14 172 2s116 10 160-10 50-12 68-8v72H0z" /></svg>
+      <label class="resim" class:kilitli={avatarMesgul} title={t("profil.avatarSec")}>
+        <Avatar {harf} boyut={96} mxc={oturum.profil?.avatarMxc ?? null} />
+        <span class="degistir">{#if avatarMesgul}<span class="yuklenme"></span>{:else}<Ikon ad="galeri" boyut={18} />{/if}</span>
+        <input type="file" accept="image/*" aria-label={t("profil.avatarSec")} disabled={avatarMesgul} onchange={avatarSec} />
+      </label>
+      <form class="ad-form" onsubmit={(e) => { e.preventDefault(); void adKaydet(); }} novalidate>
+        <label class="ad-etiket" for="profil-ad">{t("profil.gorunenAd")}</label>
+        <span class="alan-kutu" class:hatali={!!adHata}>
+          <input
+            id="profil-ad"
+            type="text"
+            bind:value={ad}
+            disabled={adMesgul}
+            placeholder={kimlik}
+            oninput={() => { adDokunuldu = true; adHata = null; }}
+          />
+          {#if ad.trim().length > 48}
+            <span class="alan-sayac" class:sinir={ad.trim().length > MAKS_AD}>{ad.trim().length}/{MAKS_AD}</span>
           {/if}
+        </span>
+        {#if degisti || adMesgul}
+          <div class="ad-eylem">
+            <button type="submit" class="buton birincil" disabled={adMesgul}>{#if adMesgul}<span class="yuklenme"></span>{/if}{t("eylem.kaydet")}</button>
+            <button type="button" class="buton metin" disabled={adMesgul} onclick={() => { ad = oturum.profil?.ad ?? ""; adHata = null; }}>{t("eylem.iptal")}</button>
+          </div>
+        {/if}
+        {#if adHata}
+          <div class="alan-hata-kutu" role="alert">
+            <span class="alan-hata-metin"><Ikon ad="uyari" boyut={16} /><span>{adHata.metin}</span></span>
+            {#if adHata.tekrarlanabilir}
+              <div class="alan-hata-eylem">
+                <button type="button" class="buton metin" disabled={adMesgul} onclick={() => void adKaydet()}>{t("eylem.yenidenDene")}</button>
+              </div>
+            {/if}
+          </div>
+        {/if}
+        <div class="alt-satir">
+          <button type="button" class="kimlik-no kucuk-hedef" aria-label={t("kart.kimlikKopyala")} title={t("kart.kimlikKopyala")} onclick={() => void kopyala(kimlik)}>{kimlik}<Ikon ad="kopya" boyut={14} /></button>
+          {#if oturum.profil?.avatarMxc}<button type="button" class="kaldir kucuk-hedef" onclick={() => (kaldirOnay = true)} disabled={avatarMesgul}>{t("profil.avatarKaldir")}</button>{/if}
         </div>
         {#if avatarHata}
           <div class="alan-hata-kutu" role="alert">
@@ -165,49 +187,15 @@
             {/if}
           </div>
         {/if}
-      </div>
-    </section>
-
-    <section class="ay-bolum">
-      <h2>{t("profil.gorunenAd")}</h2>
-      <form class="ay-kart govde" onsubmit={(e) => { e.preventDefault(); void adKaydet(); }} novalidate>
-        <label class="alan">
-          <span class="alan-kutu" class:hatali={!!adHata}>
-            <input
-              type="text"
-              bind:value={ad}
-              disabled={adMesgul}
-              placeholder={kimlik}
-              aria-label={t("profil.gorunenAd")}
-              oninput={() => { adDokunuldu = true; adHata = null; }}
-            />
-            {#if ad.trim().length > 48}
-              <span class="alan-sayac" class:sinir={ad.trim().length > MAKS_AD}>{ad.trim().length}/{MAKS_AD}</span>
-            {/if}
-          </span>
-        </label>
-        {#if adHata}
-          <div class="alan-hata-kutu" role="alert">
-            <span class="alan-hata-metin"><Ikon ad="uyari" boyut={16} /><span>{adHata.metin}</span></span>
-            {#if adHata.tekrarlanabilir}
-              <div class="alan-hata-eylem">
-                <button type="button" class="buton metin" disabled={adMesgul} onclick={() => void adKaydet()}>{t("eylem.yenidenDene")}</button>
-              </div>
-            {/if}
-          </div>
-        {/if}
-        <button type="submit" class="buton birincil" disabled={!degisti || adMesgul}>
-          {#if adMesgul}<span class="yuklenme"></span>{/if}{t("eylem.kaydet")}
-        </button>
       </form>
     </section>
 
     <section class="ay-bolum ay-tam">
       <h2>{t("profil.hesap")}</h2>
       <div class="ay-kart">
-        <button type="button" class="ay-satir dugme" data-dalga onclick={() => void kopyala(kimlik)}>
-          <span class="ay-simge"><Ikon ad="kisi" boyut={20} /></span>
-          <span class="ay-metin"><strong>{t("ben.kullaniciId")}</strong><span class="mono">{kimlik}</span></span>
+        <button type="button" class="ay-satir dugme" data-dalga onclick={() => void kopyala(`https://matrix.to/#/${encodeURIComponent(kimlik)}`)}>
+          <span class="ay-simge"><Ikon ad="baglanti" boyut={20} /></span>
+          <span class="ay-metin"><strong>{t("profil.baglanti")}</strong><span>{t("profil.baglantiAlt")}</span></span>
           <Ikon ad="kopya" boyut={18} />
         </button>
         <button type="button" class="ay-satir dugme" data-dalga onclick={() => void kopyala(oturum.ben?.cihazId ?? "")}>
@@ -238,13 +226,21 @@
 {/if}
 
 <style>
-  .onizleme { display: grid; justify-items: center; gap: .5rem; padding: .5rem 0; text-align: center; }
-  .onizleme strong { font-family: var(--baslik-tipi); font-size: 1.375rem; line-height: 1.25; overflow-wrap: anywhere; }
-  .alt-kimlik { font-size: .8125rem; color: var(--yazi-2); }
-  .eylem-satir { display: flex; flex-wrap: wrap; gap: .5rem; }
-  .eylem-satir .buton { width: auto; flex: 1 1 9rem; }
-  .dosya { cursor: pointer; position: relative; }
-  .dosya.kilitli { opacity: .5; pointer-events: none; }
-  .dosya input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+  .kimlik-kart { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 1.25rem; padding: 1.25rem; border-radius: 1rem; background: color-mix(in srgb, var(--ton) 34%, var(--yuzey-2)); }
+  .dalga { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; }
+  .dalga path { fill: color-mix(in srgb, var(--ton) 30%, transparent); }
+  .resim { position: relative; flex: none; display: inline-flex; cursor: pointer; }
+  .resim.kilitli { pointer-events: none; }
+  .resim input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+  .degistir { position: absolute; right: -.625rem; bottom: -.625rem; width: 2rem; height: 2rem; border-radius: .75rem; display: grid; place-items: center; background: var(--vurgu); color: var(--vurgu-ustu); border: 3px solid color-mix(in srgb, var(--ton) 55%, var(--yuzey-2)); box-sizing: content-box; }
+  .resim:has(input:focus-visible) .degistir { outline: 2px solid var(--vurgu); outline-offset: 2px; }
+  .ad-form { flex: 1 1 14rem; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; }
+  .ad-etiket { font-size: .8125rem; font-weight: 600; color: var(--yazi-2); }
+  .ad-eylem { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .ad-eylem > .buton { width: auto; min-height: 44px; padding-inline: 1.25rem; }
+  .alt-satir { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .375rem 1rem; }
+  .kimlik-no { display: inline-flex; align-items: center; gap: .375rem; max-width: 100%; border-radius: .375rem; font-family: var(--mono-tipi); font-size: .8125rem; line-height: 1.4; color: var(--yazi-2); text-align: start; overflow-wrap: anywhere; }
+  .kaldir { border-radius: .375rem; font-size: .8125rem; font-weight: 600; color: var(--hata); }
+  @media (hover: hover) { .kimlik-no:hover { color: var(--yazi); } .kaldir:hover { text-decoration: underline; } }
   .mono { font-family: var(--mono-tipi); overflow-wrap: anywhere; }
 </style>

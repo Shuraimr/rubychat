@@ -12,7 +12,7 @@
   import type { BulunanOda } from "../api/tipler";
   import { alanlar } from "../durum/alanlar.svelte";
   import { matrisBaglanti } from "../durum/matrisBaglanti.svelte";
-  import { bulunanaGir, girilemez, GIRIS_METNI, icerideAc, odaEylemi, odayaGir } from "../durum/odayaGir.svelte";
+  import { bulunanaGir, icerideAc, odaEylemi, odayaGir } from "../durum/odayaGir.svelte";
   import { oturum } from "../durum/oturum.svelte";
   import { RUBYCHAT_ALAN_AD, RUBYCHAT_ALAN_ID, rubychatUyeMi, rubychatVia } from "../durum/rubychatAlan";
   import { tercihler } from "../durum/tercihler.svelte";
@@ -34,13 +34,13 @@
   } from "../kesfet";
   import AltSayfa from "./AltSayfa.svelte";
   import Avatar from "./Avatar.svelte";
-  import Baslik from "./Baslik.svelte";
   import BosDurum from "./BosDurum.svelte";
   import Ikon from "./Ikon.svelte";
-  import Maskot from "./Maskot.svelte";
   import OdaOnizlemeSayfasi from "./OdaOnizlemeSayfasi.svelte";
   import KesfetIskelet from "./kesfet/KesfetIskelet.svelte";
   import KesfetKarti from "./kesfet/KesfetKarti.svelte";
+  import ToplulukSahnesi from "./kesfet/ToplulukSahnesi.svelte";
+  import KesfetSuzgec from "./kesfet/KesfetSuzgec.svelte";
   import SunucuSecici from "./kesfet/SunucuSecici.svelte";
 
   let {
@@ -57,7 +57,7 @@
     /** Currently previewed room id to highlight in the list · Listede vurgulanacak önizlenen oda kimliği */
     seciliId?: string | null;
     /** Desktop selection handler: shows preview in the room column · Masaüstü seçim işleyicisi: önizlemeyi oda sütununda gösterir */
-    onsec?: (oda: BulunanOda, sunucu: string) => void;
+    onsec?: (oda: BulunanOda, sunucu: string, dizin: readonly BulunanOda[]) => void;
   } = $props();
 
   const benimSunucum = oturum.ben?.kullaniciId.split(":").slice(1).join(":") ?? "";
@@ -70,13 +70,32 @@
   let kesfetKokEl: HTMLDivElement | undefined = $state();
 
   let kaydi = $state(false);
+  /** Scrolled down: title, search and buttons share one slim row · Aşağı kaydırıldı: başlık, arama ve düğmeler tek ince satırda */
+  let ince = $state(false);
+  let sayfaEn = $state(0);
+  let adEn = $state(0);
+  let eylemEn = $state(0);
+  function kaydirildi(ust: number) {
+    kaydi = ust > 2;
+    // Two thresholds, so resting near one never makes it flicker · İki eşik; birinin yakınında durmak titretmez
+    if (ust > 56) ince = true;
+    else if (ust < 12) ince = false;
+  }
+  // Side by side, the other half opens with the most popular room instead of standing empty; on the full screen nothing opens by itself.
+  // Yan yanayken öbür yarı boş durmaz, en popüler odayla açılır; tam ekranda kendiliğinden bir şey açılmaz.
+  $effect(() => {
+    if (!gomulu || tercihler.d.kesfetTam || seciliId !== null) return;
+    const ilk = populerOdalar[0] ?? dizinAlanlar[0];
+    if (ilk) untrack(() => onsec?.(ilk, sunucu, odalarListe));
+  });
   // Width a classic scrollbar takes from the body (0 where it floats over the content), so the cards keep the search box's right edge.
   // Klasik kaydırma çubuğunun gövdeden aldığı en (içeriğin üstünde yüzdüğü yerde 0); kartların sağ kenarı arama kutusuyla aynı kalır.
   let govdeDis = $state(0);
   let govdeIc = $state(0);
   let sorgu = $state("");
-  // svelte-ignore state_referenced_locally
-  let tur = $state<"" | "oda" | "alan">(ilkTur);
+  let tur = $state<"" | "oda" | "alan">("");
+  let suzgecCapa = $state<DOMRect | null>(null);
+  let suzgecAcik = $state(false);
   let odalarListe = $state<BulunanOda[]>([]);
   let sonraki = $state<string | null>(null);
   let ilkYukleniyor = $state(true);
@@ -101,12 +120,6 @@
   // Room preview modal state (phone mode) · Oda önizleme penceresi durumu (telefon kipi)
   let onizlenen = $state<BulunanOda | null>(null);
 
-  const ARAMA_TURLERI: [("" | "oda" | "alan"), "kesfet.hepsi" | "kesfet.odalar" | "kesfet.alanlar"][] = [
-    ["", "kesfet.hepsi"],
-    ["oda", "kesfet.odalar"],
-    ["alan", "kesfet.alanlar"],
-  ];
-
   // #alias:server, !id:server, or a Room v12 id (`!hash`, no server part). · #takma:sunucu, !kimlik:sunucu ya da Room v12 kimliği (`!özet`, sunucu kısmı yok).
   const adres = $derived(/^(#[^\s:]+:[^\s]+|![^\s:]+(:[^\s]+)?)$/.test(sorgu.trim()) ? sorgu.trim() : null);
   const aramaModu = $derived(sorgu.trim().length > 0 && !adres);
@@ -121,8 +134,14 @@
   const dizinAlanlar = $derived(alanlariSec(odalarListe));
   const konuCipleri = $derived(konulariCikar(odalarListe));
   const aktifKonu = $derived(seciliKonu && konuCipleri.some((k) => k.id === seciliKonu) ? seciliKonu : null);
-  const aktifKonuOzeti = $derived(aktifKonu ? konuCipleri.find((k) => k.id === aktifKonu) ?? null : null);
-  const suzulmusOdalar = $derived(konuylaSuz(odalarListe, aktifKonu));
+  /** Topic and kind are filtered here; while searching the server already filtered by kind · Konu ve tür burada süzülür; aramada türü sunucu zaten süzmüştür */
+  const suzgecAdi = $derived([aktifKonu ? konuCipleri.find((k) => k.id === aktifKonu)?.etiket : null, tur === "oda" ? "kesfet.odalar" as const : tur === "alan" ? "kesfet.alanlar" as const : null].filter((a) => !!a).map((a) => t(a!)).join(" · "));
+  /** Without a filter the list goes on from the cards above instead of repeating them · Filtre yokken liste yukarıdaki kartları tekrarlamaz, oradan devam eder */
+  const suzulmusOdalar = $derived.by(() => {
+    if (suzgecAdi || aramaModu) return konuylaSuz(odalarListe, aktifKonu).filter((o) => !tur || o.alan === (tur === "alan"));
+    const ustte = new Set([...populerOdalar, ...dizinAlanlar].map((o) => o.odaId));
+    return odalarListe.filter((o) => !ustte.has(o.odaId));
+  });
   const digerSunucular = $derived(
     BILINEN_SUNUCULAR.filter(
       (s) => s.alan.toLowerCase() !== benimSunucum.toLowerCase() && s.alan.toLowerCase() !== sunucu.toLowerCase(),
@@ -230,7 +249,7 @@
       odalarListe = [];
       sonraki = null;
       if (sunucuDegisti) {
-        seciliKonu = null;
+        suzgecTemizle();
         populerTumu = false;
         alanlarTumu = false;
       }
@@ -269,16 +288,16 @@
     sonSunucular = sonSunucuKaydet(temiz, [benimSunucum, "matrix.org"]);
     if (temiz !== sunucu) {
       sunucu = temiz;
-      seciliKonu = null;
+      suzgecTemizle();
       populerTumu = false;
       alanlarTumu = false;
     }
     basaKaydir();
   }
 
-  function konuDegistir(id: KonuId) {
-    seciliKonu = seciliKonu === id ? null : id;
-    otoSayfa = 0;
+  function suzgecTemizle() {
+    seciliKonu = null;
+    tur = "";
   }
 
   function kapatHepsi() {
@@ -295,7 +314,7 @@
   }
 
   function onizle(o: BulunanOda) {
-    if (gomulu && onsec) onsec(o, listeSunucusu || sunucu);
+    if (gomulu && onsec) onsec(o, listeSunucusu || sunucu, odalarListe);
     else onizlenen = o;
   }
 
@@ -372,35 +391,25 @@
 
 {#snippet rubychatKarti()}
   <section class="rc-kart" aria-label={RUBYCHAT_ALAN_AD}>
-    <div class="rc-ust">
-      <span class="rc-etiket">{t("kesfet.oneCikan")}</span>
-      <button
-        class="simge-dugme rc-kapat"
-        type="button"
-        onclick={() => tercihler.yaz("rubychatKartiKapali", true)}
-        aria-label={t("rubychatAlan.kapat")}
-      >
-        <Ikon ad="kapat" boyut={18} />
-      </button>
-    </div>
-    <div class="rc-govde">
-      <div class="rc-maskot">
-        <Maskot poz="selam" boyut={56} />
-      </div>
-      <div class="rc-bilgi">
-        <strong>{RUBYCHAT_ALAN_AD}</strong>
+    <div class="rc-sahne"><ToplulukSahnesi /></div>
+    <div class="rc-bilgi">
+      <strong>{t("rubychatAlan.baslik")}</strong>
+      <p class="rc-metin">{t("rubychatAlan.aciklama")}</p>
+      <div class="rc-alt">
+        <button
+          class="buton {rubychatUye ? 'tonlu' : 'birincil'} rc-eylem"
+          type="button"
+          disabled={!!odayaGir.suren[RUBYCHAT_ALAN_ID]}
+          onclick={() => void rubychatKatil()}
+        >
+          {#if odayaGir.suren[RUBYCHAT_ALAN_ID]}<span class="yuklenme"></span>{/if}
+          {rubychatUye ? t("rubychatAlan.ac") : t("rubychatAlan.katil")}
+        </button>
         <span class="rc-meta">{rubychatMeta}</span>
-        <p class="rc-metin">{t("rubychatAlan.aciklama")}</p>
       </div>
     </div>
-    <button
-      class="buton {rubychatUye ? 'tonlu' : 'birincil'} rc-eylem"
-      type="button"
-      disabled={!!odayaGir.suren[RUBYCHAT_ALAN_ID]}
-      onclick={() => void rubychatKatil()}
-    >
-      {#if odayaGir.suren[RUBYCHAT_ALAN_ID]}<span class="yuklenme"></span>{/if}
-      {rubychatUye ? t("rubychatAlan.ac") : t("rubychatAlan.katil")}
+    <button class="simge-dugme rc-kapat" type="button" onclick={() => tercihler.yaz("rubychatKartiKapali", true)} aria-label={t("rubychatAlan.kapat")}>
+      <Ikon ad="kapat" boyut={18} />
     </button>
   </section>
 {/snippet}
@@ -421,6 +430,7 @@
           <div class="kart-sarici">
             <KesfetKarti
               oda={o}
+              uzun={tercihler.d.kesfetUzun}
               mesgul={!!odayaGir.suren[o.odaId]}
               secili={gomulu && seciliId === o.odaId}
               ononizle={() => onizle(o)}
@@ -449,6 +459,7 @@
           <div class="kart-sarici">
             <KesfetKarti
               oda={o}
+              uzun={tercihler.d.kesfetUzun}
               altOdaSayisi={alanAltSayisi(o.odaId)}
               mesgul={!!odayaGir.suren[o.odaId]}
               secili={gomulu && seciliId === o.odaId}
@@ -487,58 +498,24 @@
   <ul class="liste" class:gomulu-liste={gomulu}>
     {#each liste as o (o.odaId)}
       {@const ad = odaAdi(o)}
-      {@const eylem = odaEylemi(o)}
       {@const harf = odaHarfi(ad)}
-      {#if gomulu}
-        <li>
-          <button
-            class="oda-gomulu"
-            class:secili={seciliId === o.odaId}
-            type="button"
-            aria-current={seciliId === o.odaId ? "true" : undefined}
-            aria-label={t("kesfet.onizle", { ad })}
-            onclick={() => onizle(o)}
-          >
-            <Avatar {harf} mxc={o.avatarMxc} boyut={44} anahtar={o.odaId} />
-            <div class="gomulu-metin">
-              <div class="gomulu-satir-ust">
-                <b class="gomulu-ad">{ad}</b>
-                {#if o.alan}<span class="etiket">{t("kesfet.alanEtiket")}</span>{/if}
-                <span class="uye-sayi">{t("kesfet.uye", { n: sayiBicimle(o.uyeSayisi) })}</span>
-              </div>
-              {#if o.adres}<span class="adres-mono">{o.adres}</span>{/if}
-              {#if o.konu}<p class="konu">{o.konu}</p>{/if}
-            </div>
-          </button>
-        </li>
-      {:else}
-        <li class="oda">
-          <button
-            class="oda-bilgi"
-            type="button"
-            onclick={() => onizle(o)}
-            aria-label={t("kesfet.onizle", { ad })}
-          >
-            <Avatar {harf} mxc={o.avatarMxc} boyut={44} anahtar={o.odaId} />
-            <div class="yazilar">
-              <span class="satir-ad-kap">
-                <b>{ad}</b>
-                {#if o.alan}<span class="etiket">{t("kesfet.alanEtiket")}</span>{/if}
-              </span>
-              <small>{t("kesfet.uye", { n: sayiBicimle(o.uyeSayisi) })}{#if o.adres && o.adres !== ad}{" · "}{o.adres}{/if}</small>
-              {#if o.konu}<p class="konu">{o.konu}</p>{/if}
-            </div>
-          </button>
-          <button
-            class="buton {eylem === 'ac' ? 'tonlu' : 'birincil'} kucuk katil-dugme"
-            type="button"
-            disabled={!!odayaGir.suren[o.odaId] || girilemez(eylem)}
-            onclick={() => katil(o)}
-          >
-            {#if odayaGir.suren[o.odaId]}<span class="yuklenme"></span>{/if}{t(GIRIS_METNI[eylem])}
-          </button>
-        </li>
-      {/if}
+      <li>
+        <button
+          class="oda-satir"
+          class:secili={gomulu && seciliId === o.odaId}
+          type="button"
+          aria-current={gomulu && seciliId === o.odaId ? "true" : undefined}
+          aria-label="{t('kesfet.onizle', { ad })}, {t('kesfet.uye', { n: sayiBicimle(o.uyeSayisi) })}"
+          onclick={() => onizle(o)}
+        >
+          <Avatar {harf} mxc={o.avatarMxc} boyut={44} anahtar={o.odaId} />
+          <span class="satir-metin">
+            <span class="satir-ust"><b>{ad}</b>{#if o.alan}<span class="etiket">{t("kesfet.alanEtiket")}</span>{/if}</span>
+            {#if o.konu}<span class="satir-konu">{o.konu}</span>{/if}
+          </span>
+          <span class="uye-sayi"><Ikon ad="kisi" boyut={16} />{sayiBicimle(o.uyeSayisi)}</span>
+        </button>
+      </li>
     {/each}
   </ul>
 
@@ -554,6 +531,21 @@
       <button class="buton metin devam-dugme" type="button" onclick={() => void yukle(true)}>{t("kesfet.dahaFazla")}</button>
     </div>
   {/if}
+{/snippet}
+
+<!-- Heading and the single filter button, the same above search results · Başlık ve tek filtre düğmesi; arama sonuçlarının üstünde de aynısı -->
+{#snippet listeBolumu()}
+  <section class="vitrin-bolum" aria-labelledby="kesfet-tum-baslik">
+    <div class="bolum-ust listeli">
+      <h3 id="kesfet-tum-baslik">{aramaModu ? t("kesfet.sonuclar") : suzgecAdi ? t("kesfet.tumOdalar") : t("kesfet.digerOdalar")}</h3>
+      {#if suzgecAdi}<button type="button" class="kucuk-hedef bolum-eylem temiz" onclick={suzgecTemizle}>{t("kesfet.suzgecKaldir")}</button>{/if}
+      <button type="button" class="suzgec-dugme" class:etkin={!!suzgecAdi} aria-haspopup="dialog" aria-expanded={suzgecAcik} onclick={(e) => { suzgecCapa = e.currentTarget.getBoundingClientRect(); suzgecAcik = true; }}>
+        <span>{suzgecAdi || t("kesfet.filtrele")}</span><Ikon ad="asagiOk" boyut={16} />
+      </button>
+    </div>
+    {#if suzulmusOdalar.length === 0 && !sonraki && !devamYukleniyor}<p class="suzgec-bos">{t("kesfet.yok")}</p>{/if}
+    {@render odaSatirlari(suzulmusOdalar)}
+  </section>
 {/snippet}
 
 {#snippet anaGovde()}
@@ -575,7 +567,7 @@
         <span>{t("kesfet.hata")}</span>
         <button class="buton metin hata-dugme" type="button" onclick={() => void yukle(false)}>{t("giris.tekrarDene")}</button>
       </div>
-    {:else if odalarListe.length === 0}
+    {:else if odalarListe.length === 0 && !tur}
       <BosDurum
         maskot="arama"
         boyut={84}
@@ -584,7 +576,7 @@
         onEylem={() => (sorgu = "")}
       />
     {:else}
-      {@render odaSatirlari(odalarListe)}
+      {@render listeBolumu()}
     {/if}
   {:else}
     <!-- Showcase mode (empty search) · Vitrin kipi (arama boş) -->
@@ -619,72 +611,26 @@
         {@render alanlarBolumu()}
       {/if}
 
-      {@render digerSunucularBolumu()}
-
-      {#if konuCipleri.length >= 2}
-        <section class="vitrin-bolum" aria-labelledby="kesfet-konular-baslik">
-          <div class="bolum-ust">
-            <h3 id="kesfet-konular-baslik">{t("kesfet.konular")}</h3>
-            {#if aktifKonu}
-              <button type="button" class="kucuk-hedef bolum-eylem" onclick={() => (seciliKonu = null)}>{t("kesfet.suzgecKaldir")}</button>
-            {/if}
-          </div>
-          <div class="konu-cipler" role="group" aria-label={t("kesfet.konular")}>
-            {#each konuCipleri as k (k.id)}
-              {@const secili = aktifKonu === k.id}
-              <button
-                type="button"
-                class="konu-cip"
-                class:secili
-                aria-pressed={secili}
-                onclick={() => konuDegistir(k.id)}
-              >
-                <span>{t(k.etiket)}</span>
-                <span class="konu-sayi">{k.sayi}</span>
-              </button>
-            {/each}
-          </div>
-        </section>
-      {/if}
-
-      {#if suzulmusOdalar.length > 0}
-        <section class="vitrin-bolum" aria-labelledby="kesfet-tum-baslik">
-          <div class="bolum-ust">
-            <h3 id="kesfet-tum-baslik">
-              {aktifKonuOzeti ? t(aktifKonuOzeti.etiket) : t("kesfet.tumOdalar")}
-            </h3>
-            <span class="bolum-sayi">{t("kesfet.sonucSayisi", { n: sayiBicimle(suzulmusOdalar.length) })}</span>
-          </div>
-          {@render odaSatirlari(suzulmusOdalar)}
-        </section>
+      {#if suzgecAdi || sonraki || suzulmusOdalar.length > 0 || konuCipleri.length >= 2}
+        {@render listeBolumu()}
       {/if}
     {/if}
   {/if}
 {/snippet}
 
 {#if gomulu}
-  <div class="kesfet-sayfa">
-    <Baslik baslik={t("ray.kesfet")}>
-      {#snippet eylemler()}
+  <div class="kesfet-sayfa" class:tekli={sayfaEn >= 760} class:uzun={tercihler.d.kesfetUzun} bind:clientWidth={sayfaEn}>
+    <!-- Lies over the list and only ever changes its own box, so slimming down never moves what is being read
+         Listenin üstünde durur ve yalnızca kendi kutusunu değiştirir; incelmesi okunan yeri kaydırmaz -->
+    <header class="k-ust" class:ince class:dar={sayfaEn < 560} class:tek={sayfaEn >= 760} class:kenar={kaydi} style:--ad-en="{adEn}px" style:--eylem-en="{eylemEn}px">
+      <h1 bind:offsetWidth={adEn}>{t("ray.kesfet")}</h1>
+      <div class="k-eylem" bind:offsetWidth={eylemEn}>
         {@render sunucuDugmesi()}
-        {@const tamAd = t(tamEkran ? "bildirimMerkezi.kucult" : "bildirimMerkezi.tamEkran")}
-        <button class="simge-dugme" type="button" aria-label={tamAd} title={tamAd} onclick={() => tercihler.yaz("kesfetTam", !tercihler.d.kesfetTam)}><Ikon ad={tamEkran ? "tamEkranCik" : "tamEkran"} boyut={18} /></button>
-      {/snippet}
-    </Baslik>
-
-    <div class="gomulu-ust" class:kenar={kaydi}>
-      {@render aramaKutusu(t("kesfet.dizinAraYer"))}
-
-      {#if aramaModu}
-        <div class="bolum" role="radiogroup" aria-label={t("kesfet.tur")}>
-          {#each ARAMA_TURLERI as [d, a] (d)}
-            <button type="button" role="radio" aria-checked={tur === d} class:secili={tur === d} onclick={() => (tur = d)}>
-              {t(a)}
-            </button>
-          {/each}
-        </div>
-      {/if}
-    </div>
+        {#snippet tamDugme(ad: string)}<button class="simge-dugme" type="button" aria-label={ad} title={ad} onclick={() => tercihler.yaz("kesfetTam", !tercihler.d.kesfetTam)}><Ikon ad={tamEkran ? "tamEkranCik" : "tamEkran"} boyut={18} /></button>{/snippet}
+        {@render tamDugme(t(tamEkran ? "bildirimMerkezi.kucult" : "bildirimMerkezi.tamEkran"))}
+      </div>
+      <div class="k-ara">{@render aramaKutusu(t(ince && sayfaEn < 560 ? "kesfet.araYer" : "kesfet.dizinAraYer"))}</div>
+    </header>
 
     <div
       class="gomulu-govde"
@@ -692,32 +638,26 @@
       bind:offsetWidth={govdeDis}
       bind:clientWidth={govdeIc}
       style:--cubuk="{Math.max(0, govdeDis - govdeIc)}px"
-      onscroll={(e) => (kaydi = (e.currentTarget as HTMLElement).scrollTop > 2)}
+      onscroll={(e) => kaydirildi((e.currentTarget as HTMLElement).scrollTop)}
     >
       {@render anaGovde()}
     </div>
   </div>
 {:else}
   <AltSayfa baslik={t("kesfet.baslik")} enli onkapat={() => onkapat?.()}>
-    <div class="kesfet" bind:this={kesfetKokEl}>
+    <div class="kesfet" class:uzun={tercihler.d.kesfetUzun} bind:this={kesfetKokEl}>
       <div class="ust-satir">
         <div class="ust-ara">{@render aramaKutusu(t("kesfet.araYer"))}</div>
         {@render sunucuDugmesi()}
       </div>
 
-      {#if aramaModu}
-        <div class="bolum" role="radiogroup" aria-label={t("kesfet.tur")}>
-          {#each ARAMA_TURLERI as [d, a] (d)}
-            <button type="button" role="radio" aria-checked={tur === d} class:secili={tur === d} onclick={() => (tur = d)}>
-              {t(a)}
-            </button>
-          {/each}
-        </div>
-      {/if}
-
       {@render anaGovde()}
     </div>
   </AltSayfa>
+{/if}
+
+{#if suzgecAcik}
+  <KesfetSuzgec bind:tur bind:konu={seciliKonu} konular={konuCipleri} capa={suzgecCapa} onkapat={() => (suzgecAcik = false)} />
 {/if}
 
 {#if sunucuSeciciAcik}
@@ -734,6 +674,8 @@
 {#if onizlenen}
   <OdaOnizlemeSayfasi
     oda={onizlenen}
+    dizin={odalarListe}
+    onsec={(o) => (onizlenen = o)}
     mesgul={!!odayaGir.suren[onizlenen.odaId]}
     onkatil={() => { if (onizlenen) katil(onizlenen); }}
     onkapat={() => (onizlenen = null)}
@@ -803,17 +745,34 @@
   .kesfet-sayfa .sunucu-dugme {
     margin-right: 4px;
   }
-  .gomulu-ust {
-    flex: none;
-    padding: 0 16px 12px;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 10px;
-    border-bottom: 1px solid transparent;
+  .kesfet-sayfa { position: relative; isolation: isolate; --ust-pay: env(safe-area-inset-top, 0px); --ust-tam: calc(var(--ust-pay) + 8.25rem); }
+  .k-ust {
+    position: absolute; z-index: 2; inset: 0 0 auto; height: var(--ust-tam); overflow: hidden; contain: strict;
+    background: var(--zemin); border-bottom: 1px solid transparent;
+    transition: height var(--sure-orta) var(--egri-ac), border-color var(--sure-hizli) var(--egri-cikis);
   }
-  .gomulu-ust.kenar {
-    border-bottom-color: var(--kenar-ince);
+  .k-ust.ince { height: calc(var(--ust-pay) + 3.75rem); }
+  .k-ust.kenar { border-bottom-color: var(--kenar-ince); }
+  .k-ust h1 {
+    position: absolute; top: calc(var(--ust-pay) + 1.125rem); left: 1rem; margin: 0; font-size: 1.625rem; line-height: 2rem; font-weight: 700; letter-spacing: -.01em; white-space: nowrap;
+    transform-origin: left center; transition: transform var(--sure-orta) var(--egri-ac), opacity var(--sure-hizli) var(--egri-cikis);
   }
+  .k-ust.ince h1 { transform: translate3d(0, -.25rem, 0) scale(.77); }
+  .k-ust.ince.dar h1 { opacity: 0; }
+  .k-eylem { position: absolute; top: calc(var(--ust-pay) + .625rem); right: .75rem; height: 3rem; display: flex; align-items: center; transition: transform var(--sure-orta) var(--egri-ac); }
+  .k-ust.ince .k-eylem { transform: translate3d(0, -.25rem, 0); }
+  .k-ara { position: absolute; top: calc(var(--ust-pay) + 4.25rem); left: 1rem; right: 1rem; transition: top var(--sure-orta) var(--egri-ac), left var(--sure-orta) var(--egri-ac), right var(--sure-orta) var(--egri-ac); }
+  .k-ara :global(.alan-kutu) { min-height: 3.125rem; transition: min-height var(--sure-orta) var(--egri-ac); }
+  .k-ust.ince .k-ara { top: calc(var(--ust-pay) + .375rem); left: calc(var(--ad-en) * .77 + 2rem); right: calc(var(--eylem-en) + 1.25rem); }
+  .k-ust.ince.dar .k-ara { left: 1rem; }
+  .k-ust.ince .k-ara :global(.alan-kutu) { min-height: 2.75rem; }
+  /* Wide page: one row from the start, the search in the middle and no wider than what is typed into it · Geniş sayfa: baştan tek satır; arama ortada, içine yazılandan geniş değil */
+  .kesfet-sayfa.tekli { --ust-tam: calc(var(--ust-pay) + 4.5rem); }
+  .k-ust.tek .k-ara, .k-ust.tek.ince .k-ara { top: calc(var(--ust-pay) + .875rem); left: 50%; right: auto; width: min(26rem, 100% - 2 * max(var(--ad-en), var(--eylem-en)) - 4rem); translate: -50% 0; transition: transform var(--sure-orta) var(--egri-ac); }
+  .k-ust.tek.ince .k-ara { transform: translate3d(0, -.375rem, 0); }
+  .k-ust.tek .k-ara :global(.alan-kutu) { min-height: 2.75rem; }
+  .k-ust.tek .k-ara :global(input) { height: 2.625rem; }
+  .gomulu-govde::-webkit-scrollbar-track { margin-top: var(--ust-tam); }
   .gomulu-govde {
     container-type: inline-size;
     flex: 1;
@@ -823,11 +782,12 @@
     overflow-y: auto;
     overflow-x: hidden;
     overscroll-behavior: contain;
-    padding: 12px calc(16px - min(var(--cubuk, 0px), 14px)) 24px 16px;
+    padding: calc(var(--ust-tam) + 4px) calc(16px - min(var(--cubuk, 0px), 14px)) 24px 16px;
     display: flex;
     flex-direction: column;
     gap: 20px;
   }
+
 
   /* Phone AltSayfa body: as wide as the sheet itself (it takes back the sheet's 20px side padding), so the strips below can run to the
      sheet's edge; overflow-x clip keeps them from widening it.
@@ -880,30 +840,6 @@
     color: var(--yazi-2);
   }
 
-  .bolum {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    padding: 4px;
-    gap: 4px;
-    border-radius: 16px;
-    background: var(--yuzey-2);
-  }
-  .bolum button {
-    min-height: 44px;
-    padding: 0 6px;
-    border-radius: 12px;
-    font-size: .875rem;
-    font-weight: 600;
-    color: var(--yazi-2);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .bolum button.secili {
-    background: var(--yuzey-1);
-    color: var(--yazi);
-  }
-
   /* Section chrome · Bölüm başlık ve çerçevesi */
   .vitrin-bolum {
     display: grid;
@@ -929,13 +865,19 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .bolum-sayi {
-    flex: none;
-    font-size: .75rem;
-    color: var(--yazi-2);
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
+  .bolum-ust.listeli { align-items: center; }
+  .bolum-ust.listeli h3 { flex: 1; }
+  .bolum-eylem.temiz { margin: 0; }
+  .suzgec-dugme {
+    flex: none; max-width: 65%; min-height: 44px; padding: 0 10px 0 14px; display: inline-flex; align-items: center; gap: 6px; border-radius: .75rem;
+    background: var(--yuzey-2); border: 1px solid var(--kenar-ince); color: var(--yazi); font-size: .875rem; font-weight: 600;
+    transition: background-color var(--sure-hizli) var(--egri-cikis);
   }
+  .suzgec-dugme span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .suzgec-dugme.etkin { background: var(--ton); border-color: transparent; color: var(--ton-ustu); }
+  @media (hover: hover) { .suzgec-dugme:not(.etkin):hover { background: var(--uzerine-2); } }
+  .suzgec-dugme:not(.etkin):active { background: var(--basili-2); }
+  .suzgec-bos { margin: 0; padding: 16px 4px; font-size: .875rem; color: var(--yazi-2); }
   .bolum-eylem {
     flex: none;
     margin: -4px -8px;
@@ -955,82 +897,17 @@
     background: var(--basili);
   }
 
-  /* Featured official rubychat space card · Öne çıkan resmi rubychat alanı kartı */
-  .rc-kart {
-    background: var(--yuzey-2);
-    border: 1px solid var(--kenar);
-    border-radius: .75rem;
-    padding: 14px 16px 16px;
-    display: grid;
-    gap: 12px;
-    min-width: 0;
-  }
-  .rc-ust {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    min-height: 24px;
-  }
-  .rc-etiket {
-    font-size: .8125rem;
-    font-weight: 600;
-    color: var(--vurgu);
-  }
-  .rc-kapat {
-    margin: -10px -10px -10px 0;
-    color: var(--yazi-2);
-  }
-  .rc-govde {
-    display: flex;
-    align-items: flex-start;
-    gap: 14px;
-    min-width: 0;
-  }
-  .rc-maskot {
-    flex: none;
-    width: 64px;
-    height: 64px;
-    border-radius: 16px;
-    background: var(--ton);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-  }
-  .rc-bilgi {
-    flex: 1;
-    min-width: 0;
-    display: grid;
-    gap: 3px;
-  }
-  .rc-bilgi strong {
-    font-family: var(--baslik-tipi);
-    font-size: 1.125rem;
-    font-weight: 700;
-    line-height: 1.25;
-    color: var(--yazi);
-  }
-  .rc-meta {
-    font-size: .8125rem;
-    color: var(--yazi-2);
-    font-variant-numeric: tabular-nums;
-  }
-  .rc-metin {
-    margin-top: 3px;
-    font-size: .875rem;
-    line-height: 1.45;
-    color: var(--yazi-2);
-  }
-  .rc-eylem {
-    width: 100%;
-    min-height: 44px;
-    border-radius: 14px;
-  }
-
-  /* Landscape phone: the button beside the text, so the rooms below are in sight · Yatay telefon: düğme yazının yanında, alttaki odalar görünür */
-  :global([data-sekil="yatay"]) .rc-kart { grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; row-gap: 4px; padding-bottom: 14px; }
-  :global([data-sekil="yatay"]) .rc-ust { grid-column: 1 / -1; }
-  :global([data-sekil="yatay"]) .rc-eylem { width: auto; align-self: center; }
+  /* Banner of the official rubychat space: the drawing on top, beside the words where there is room · Resmî rubychat alanının tanıtımı: çizim üstte, yer varsa yazının yanında */
+  .rc-kart { position: relative; flex: none; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; border-radius: 1rem; background: var(--ton); color: var(--ton-ustu); }
+  .rc-sahne { height: 8.5rem; padding: .75rem 2.5rem 0; }
+  .rc-bilgi { min-width: 0; display: grid; gap: .375rem; padding: 1rem; background: color-mix(in srgb, var(--vurgu) 14%, var(--ton)); }
+  .rc-bilgi strong { font-family: var(--baslik-tipi); font-size: 1.25rem; font-weight: 700; line-height: 1.25; text-wrap: balance; }
+  .rc-metin { font-size: .9375rem; line-height: 1.45; text-wrap: pretty; }
+  .rc-alt { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .875rem; margin-top: .5rem; }
+  .rc-eylem { width: auto; min-height: 44px; padding-inline: 1.25rem; }
+  .rc-meta { font-size: .8125rem; font-variant-numeric: tabular-nums; }
+  .rc-kapat { position: absolute; top: .25rem; right: .25rem; color: var(--ton-ustu); }
+  :global([data-sekil="yatay"]) .rc-kart { grid-template-columns: minmax(0, 1fr) 15rem; }
 
   /* Horizontal card strips (phone) · Yatay kart şeritleri (telefon) */
   .kart-serit {
@@ -1109,8 +986,19 @@
       grid-template-columns: repeat(4, minmax(0, 1fr));
     }
   }
-  @container (min-width: 50rem) {
-    .gomulu-govde .rc-eylem { width: auto; min-width: 14rem; justify-self: start; align-self: flex-start; }
+  /* Room for both: words on the left, the drawing on the right · İkisine de yer var: solda yazı, sağda çizim */
+  @container (min-width: 32rem) {
+    .rc-kart { grid-template-columns: minmax(0, 1fr) minmax(14rem, 22rem); }
+    .rc-sahne { order: 2; height: auto; min-height: 9.5rem; position: relative; padding: 0; }
+    .rc-sahne :global(svg) { position: absolute; inset: .625rem 2rem 0 0; width: calc(100% - 2rem); height: calc(100% - .625rem); }
+    .rc-bilgi { background: none; align-content: center; padding: 1.25rem 1rem 1.25rem 1.5rem; }
+    .rc-bilgi strong { font-size: 1.5rem; }
+  }
+  @container (min-width: 46rem) {
+    .liste.gomulu-liste { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @container (min-width: 80rem) {
+    .liste.gomulu-liste { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   }
   @container (min-width: 72rem) {
     .kart-izgara {
@@ -1121,6 +1009,18 @@
     .kart-izgara {
       grid-template-columns: repeat(6, minmax(0, 1fr));
     }
+  }
+
+  /* Whole descriptions · Uzun açıklamalar */
+  .uzun .kart-izgara { grid-template-columns: minmax(0, 1fr); }
+  .uzun .liste.gomulu-liste { grid-template-columns: minmax(0, 1fr); }
+  .uzun .kart-serit > .kart-sarici { flex-basis: 86%; }
+  @container (min-width: 38rem) {
+    .uzun .kart-izgara { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @container (min-width: 64rem) {
+    .uzun .kart-izgara { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .uzun .liste.gomulu-liste { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
 
   /* Explore other servers · Başka sunucuları keşfet */
@@ -1207,62 +1107,15 @@
     white-space: nowrap;
   }
 
-  /* Topic chips (plain, no category icons) · Konu çipleri (sade, kategori simgesi yok) */
-  .konu-cipler {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    min-width: 0;
-  }
-  .konu-cip {
-    min-height: 44px;
-    max-width: 100%;
-    padding: 0 14px;
-    border-radius: 999px;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    background: var(--yuzey-2);
-    border: 1px solid var(--kenar-ince);
-    color: var(--yazi);
-    font-size: .875rem;
-    font-weight: 500;
-    transition: background-color var(--sure-hizli) var(--egri-cikis), border-color var(--sure-hizli) var(--egri-cikis), color var(--sure-hizli) var(--egri-cikis);
-  }
-  @media (hover: hover) {
-    .konu-cip:hover {
-      background: var(--uzerine-2);
-    }
-  }
-  .konu-cip:active {
-    background: var(--basili-2);
-  }
-  .konu-cip.secili {
-    background: var(--ton);
-    border-color: var(--vurgu);
-    color: var(--ton-ustu);
-    font-weight: 600;
-  }
-  .konu-sayi {
-    font-size: .75rem;
-    color: var(--yazi-2);
-    font-variant-numeric: tabular-nums;
-  }
-  .konu-cip.secili .konu-sayi {
-    color: color-mix(in srgb, var(--ton-ustu) 80%, transparent);
-  }
-
   /* All rooms & search result rows · Tüm odalar ve arama sonuç satırları */
   .liste {
     list-style: none;
     margin: 0;
     padding: 0;
     display: grid;
-    gap: 2px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
     min-width: 0;
-  }
-  .liste.gomulu-liste {
-    margin: 0 -4px;
   }
   .satir {
     width: 100%;
@@ -1294,114 +1147,32 @@
     flex: none;
   }
 
-  .oda-gomulu {
-    width: 100%;
-    min-height: 56px;
-    display: flex;
-    align-items: flex-start;
-    gap: 12px;
-    padding: 10px;
-    border-radius: 14px;
-    text-align: left;
-    color: var(--yazi);
-    transition: background-color var(--sure-hizli) var(--egri-cikis);
+  /* One card per room: picture, name, one line, members; the rest is in the preview · Oda başına bir kart: resim, ad, tek satır, üye; gerisi önizlemede */
+  .oda-satir {
+    width: 100%; min-height: 68px; display: flex; align-items: center; gap: 12px; padding: 10px 14px 10px 12px; border-radius: .75rem; text-align: left;
+    background: var(--yuzey-2); border: 1px solid var(--kenar-ince); color: var(--yazi);
+    transition: background-color var(--sure-hizli) var(--egri-cikis), border-color var(--sure-hizli) var(--egri-cikis);
   }
   @media (hover: hover) {
-    .oda-gomulu:hover {
-      background: var(--uzerine);
-    }
+    .oda-satir:not(.secili):hover { border-color: color-mix(in srgb, var(--vurgu) 45%, var(--kenar-ince)); background: color-mix(in srgb, var(--ton) 22%, var(--yuzey-2)); }
   }
-  .oda-gomulu:active {
-    background: var(--basili);
-  }
-  .oda-gomulu.secili,
-  .oda-gomulu.secili:hover {
-    background: var(--yuzey-2);
-  }
-  .gomulu-metin {
-    flex: 1;
-    min-width: 0;
-    display: grid;
-    gap: 2px;
-  }
-  .gomulu-satir-ust {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    min-width: 0;
-  }
-  .gomulu-ad {
-    font-weight: 600;
-    font-size: .9375rem;
-    line-height: 1.3;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    min-width: 0;
-  }
-  .uye-sayi {
-    margin-left: auto;
-    flex: none;
-    font-size: .75rem;
-    color: var(--yazi-2);
-    white-space: nowrap;
-    font-variant-numeric: tabular-nums;
-  }
-  .adres-mono {
-    font-family: var(--mono-tipi);
-    font-size: .75rem;
-    line-height: 1.35;
-    color: var(--yazi-2);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .oda {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-width: 0;
-  }
-  .oda-bilgi {
-    flex: 1;
-    min-width: 0;
-    min-height: 56px;
-    display: flex;
-    align-items: flex-start;
-    gap: 12px;
-    padding: 8px 6px;
-    border-radius: 16px;
-    text-align: left;
-    color: var(--yazi);
-  }
-  @media (hover: hover) {
-    .oda-bilgi:hover {
-      background: var(--uzerine);
-    }
-  }
-  .oda-bilgi:active {
-    background: var(--basili);
-  }
+  .oda-satir:not(.secili):active { background: color-mix(in srgb, var(--ton) 42%, var(--yuzey-2)); }
+  .oda-satir.secili { border-color: var(--vurgu); background: color-mix(in srgb, var(--ton) 45%, var(--yuzey-2)); }
+  .satir-metin { flex: 1; min-width: 0; display: grid; gap: 3px; }
+  .satir-ust { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .satir-ust b, .satir-konu { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .satir-ust b { font-size: .9375rem; font-weight: 600; line-height: 1.3; }
+  .satir-konu { font-size: .8125rem; line-height: 1.4; color: var(--yazi-2); }
+  /* Whole descriptions: larger text and fewer columns, so a line stays easy to follow · Uzun açıklamalar: daha büyük yazı, daha az sütun; satır kolay izlenir */
+  .uzun .oda-satir { align-items: flex-start; padding-block: 14px; }
+  .uzun .satir-ust b { font-size: 1.0625rem; white-space: normal; }
+  .uzun .satir-konu { max-width: 70ch; font-size: .9375rem; line-height: 1.5; white-space: normal; overflow-wrap: anywhere; color: var(--yazi); display: -webkit-box; -webkit-line-clamp: 8; line-clamp: 8; -webkit-box-orient: vertical; }
+  .uye-sayi { flex: none; display: inline-flex; align-items: center; gap: 4px; font-size: .875rem; font-weight: 600; color: var(--yazi-2); font-variant-numeric: tabular-nums; }
   .yazilar {
     flex: 1;
     min-width: 0;
     display: grid;
     gap: 2px;
-  }
-  .satir-ad-kap {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    min-width: 0;
-  }
-  .satir-ad-kap b {
-    font-weight: 600;
-    font-size: .9375rem;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    min-width: 0;
   }
   .yazilar b,
   .yazilar small {
@@ -1422,30 +1193,12 @@
     flex: none;
     padding: 1px 6px;
     border-radius: 6px;
-    background: var(--yuzey-2);
+    background: var(--yuzey-3);
     font-size: .6875rem;
     font-weight: 600;
     color: var(--yazi-2);
     white-space: nowrap;
   }
-  .konu {
-    margin: 2px 0 0;
-    font-size: .8125rem;
-    line-height: 1.4;
-    color: var(--yazi-2);
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-    overflow-wrap: anywhere;
-  }
-  .katil-dugme {
-    flex: none;
-    min-width: 72px;
-    align-self: center;
-  }
-
   /* Single-line error bar + retry · Tek satır hata çubuğu + tekrar dene */
   .hata-satir {
     display: flex;

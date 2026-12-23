@@ -14,6 +14,7 @@
   import { baglantiAc } from "../durum/baglantiOnay.svelte";
   import { tercihler } from "../durum/tercihler.svelte";
   import { masaustuLinux } from "../pano";
+  import { fareOynadi } from "../fareOynadi";
   import { t } from "../i18n";
   import Ikon from "./Ikon.svelte";
   import Maskot from "./Maskot.svelte";
@@ -170,7 +171,7 @@
           class="gif"
           class:secili={masaustuMu && aramada && i === secili}
           disabled={gonderiliyor}
-          onpointerenter={(e) => { if (e.pointerType === "mouse") secili = i; }}
+          onpointermove={(e) => { if (fareOynadi(e)) secili = i; }}
           onclick={() => gifYolla(g)}
           aria-label={g.baslik || t("gif.gonder")}
         ><img src={g.onizleme} alt={g.baslik} loading="lazy" draggable="false" /></button>

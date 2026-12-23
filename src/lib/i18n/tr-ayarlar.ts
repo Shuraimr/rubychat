@@ -17,7 +17,6 @@ export const trAyarlar = {
   "ayarlar.hataKimlikBos": "Bir kullanıcı kimliği yaz (ör. @kullanici:sunucu).",
   "ayarlar.hataSifreBos": "Mevcut ve yeni şifreni gir.",
   "ayarlar.hataSifreAyni": "Yeni şifre eski şifreyle aynı olamaz.",
-  "ayarlar.hataOnayEslesmiyor": "Onay için kullanıcı adını ({ad}) birebir yaz.",
   "ayarlar.hataCihazAdBos": "Bir cihaz adı yaz.",
   "ayarlar.hataGeriAl": "Geri al",
   "ayarlar.degisiklikKaydedildi": "Kaydedildi",
