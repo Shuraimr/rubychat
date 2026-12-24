@@ -24,8 +24,6 @@
   import IstekKatmani from "./lib/bilesenler/IstekKatmani.svelte";
   import HizliGecis from "./lib/bilesenler/HizliGecis.svelte";
   import BaglantiOnay from "./lib/bilesenler/BaglantiOnay.svelte";
-  import OdaKesfet from "./lib/bilesenler/OdaKesfet.svelte";
-  import OdaOnizlemeSayfasi from "./lib/bilesenler/OdaOnizlemeSayfasi.svelte";
   import Baslangic from "./lib/bilesenler/Baslangic.svelte";
   import BosDurum, { hataCoz } from "./lib/bilesenler/BosDurum.svelte";
   import KartManzarasi from "./lib/bilesenler/KartManzarasi.svelte";
@@ -41,9 +39,6 @@
   import UstBildirim from "./lib/bilesenler/UstBildirim.svelte";
   import Bildirim from "./lib/bilesenler/Bildirim.svelte";
   import BildirimPaneli from "./lib/bilesenler/BildirimPaneli.svelte";
-  import GuncellemeSayfasi from "./lib/bilesenler/GuncellemeSayfasi.svelte";
-  import KurulumRaporu from "./lib/bilesenler/KurulumRaporu.svelte";
-  import SifrelemeKatmani from "./lib/bilesenler/SifrelemeKatmani.svelte";
   import AltDock from "./lib/bilesenler/AltDock.svelte";
   import Sayfalayici from "./lib/bilesenler/Sayfalayici.svelte";
   import SohbetAramasi from "./lib/ekranlar/SohbetAramasi.svelte";
@@ -61,6 +56,7 @@
   // Screens most sessions open rarely or late load on demand (src/lib/tembel.ts) and are preloaded once the app is idle.
   // Çoğu oturumun seyrek ya da geç açtığı ekranlar istenince yüklenir (src/lib/tembel.ts) ve uygulama boşalınca ön yüklenir.
   import Tembel from "./lib/bilesenler/Tembel.svelte";
+  import TembelKatman from "./lib/bilesenler/TembelKatman.svelte";
   import AyarIskeleti from "./lib/bilesenler/AyarIskeleti.svelte";
   import { bostaOnYukle } from "./lib/tembel";
   import { alanlar } from "./lib/durum/alanlar.svelte";
@@ -186,9 +182,17 @@
     });
   });
 
-  // Rare screens are fetched while idle after start, so even their first opening rarely shows a skeleton.
-  // Seyrek ekranlar açılıştan sonra boştayken getirilir; ilk açılışlarında bile iskelet nadiren görünür.
-  onMount(() => bostaOnYukle(["ben", "odaAyarlari", "arama", "odaPaleti", "klavyeYardim", "tur"], 2500));
+  // What the start does not need is fetched while idle after it, most used first, so even a first opening rarely waits.
+  // Açılışın ihtiyaç duymadıkları sonra, boştayken getirilir, en çok kullanılan önce; ilk açılış bile nadiren bekler.
+  onMount(() =>
+    bostaOnYukle(
+      [
+        "emojiPaneli", "emojiSayfasi", "goruntuleyici", "odaBilgisi", "kesfet", "odaOnizleme", "ben", "medyaAkisi", "yerelArama", "mesajBilgisi", "ilet", "uyeler",
+        "odaAyarlari", "arama", "odaPaleti", "sifreleme", "guncelleme", "kurulumRaporu", "davetEt", "ozellestir", "sikayet", "kamera", "klavyeYardim", "tur",
+      ],
+      2500,
+    ),
+  );
   onMount(() => {
     // Register keyboard shortcuts before gezinme so Esc drops message selection before closing a room on narrow viewports.
     // Klavye kısayollarını gezinme'den önce kaydet; dar ekranda Esc odayı kapatmadan önce mesaj seçimini bıraksın.
@@ -436,7 +440,7 @@
                 {:else if gezinme.sekme === "alanlar"}
                   <Alanlar />
                 {:else if gezinme.sekme === "kesfet"}
-                  <OdaKesfet gomulu seciliId={kesfetSecili?.oda.odaId ?? null} onsec={(oda, sunucu, dizin) => (kesfetSecili = { oda, sunucu, dizin })} />
+                  <TembelKatman ad="kesfet" gomulu seciliId={kesfetSecili?.oda.odaId ?? null} onsec={(oda, sunucu, dizin) => (kesfetSecili = { oda, sunucu, dizin })} />
                 {:else}
                   <Tembel ad="ben">{#snippet iskelet()}<AyarIskeleti kartlar={[4, 4, 3]} />{/snippet}</Tembel>
                 {/if}
@@ -509,13 +513,14 @@
 {/if}
 
 <!-- Encryption sheets (verification, recovery key, ...) float above everything else. · Şifreleme sayfaları (doğrulama, kurtarma anahtarı...) her şeyin üstünde durur. -->
-{#if oturum.ben}<SifrelemeKatmani />{/if}
+{#if oturum.ben}<TembelKatman ad="sifreleme" gerek={!!sifreleme.katman} />{/if}
 <!-- Element Call layer: outside .uygulama so it covers everything; stays mounted while minimised. · Element Call katmanı: her şeyi kaplasın diye .uygulama dışında; küçültülünce de takılı kalır. -->
 {#if oturum.ben}<EcKatman />{/if}
 <KullaniciKarti />
 {#if oturum.ben}<IstekKatmani />{/if}
 {#if oturum.ben && matrisBaglanti.onizleme}
-  <OdaOnizlemeSayfasi
+  <TembelKatman
+    ad="odaOnizleme"
     oda={matrisBaglanti.onizleme.oda}
     kimlik={matrisBaglanti.onizleme.kimlik}
     yukleniyor={matrisBaglanti.onizleme.yukleniyor}
@@ -533,12 +538,13 @@
 {#if oturum.ben}<BildirimPaneli />{/if}
 {#if oturum.ben}<UstBildirim />{/if}
 {#if kurulum.turAcik}<Tembel ad="tur" tekrar onbitir={() => kurulum.turKapat()} />{/if}
-<KurulumRaporu />
-<GuncellemeSayfasi />
+<TembelKatman ad="kurulumRaporu" gerek={kurulum.acik} />
+<TembelKatman ad="guncelleme" gerek={guncelleme.sayfaAcik} />
 <Bildirim />
 
 {#snippet kesfetOnizleme(k: { oda: BulunanOda; sunucu: string; dizin: readonly BulunanOda[] })}
-  <OdaOnizlemeSayfasi
+  <TembelKatman
+    ad="odaOnizleme"
     gomulu
     oda={k.oda}
     dizin={k.dizin}

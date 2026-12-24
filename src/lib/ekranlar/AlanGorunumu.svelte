@@ -19,7 +19,7 @@
   import BaglamMenusu, { type MenuEylemi } from "../bilesenler/BaglamMenusu.svelte";
   import Baslik from "../bilesenler/Baslik.svelte";
   import BosDurum, { hataCoz, zamanAsimli, type FormHata } from "../bilesenler/BosDurum.svelte";
-  import DavetEt from "../bilesenler/DavetEt.svelte";
+  import TembelKatman from "../bilesenler/TembelKatman.svelte";
   import Ikon from "../bilesenler/Ikon.svelte";
   import OdaOlustur from "../bilesenler/OdaOlustur.svelte";
   import SilOnay from "../bilesenler/SilOnay.svelte";
@@ -375,7 +375,7 @@
   <AlanaOdaEkle alanId={adim.id} oneklendi={() => void yukle()} onkapat={() => (ekleAcik = false)} />
 {/if}
 
-{#if davetAcik}<DavetEt odaId={adim.id} onkapat={() => (davetAcik = false)} />{/if}
+{#if davetAcik}<TembelKatman ad="davetEt" odaId={adim.id} onkapat={() => (davetAcik = false)} />{/if}
 
 {#if menu}
   {@const hedef = menu.oge}

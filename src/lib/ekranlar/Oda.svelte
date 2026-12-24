@@ -30,9 +30,7 @@
   import Avatar from "../bilesenler/Avatar.svelte";
   import { kisiRenk } from "../kisiRenk";
   import BosDurum from "../bilesenler/BosDurum.svelte";
-  import OzellestirSayfasi from "../bilesenler/OzellestirSayfasi.svelte";
-  import OdaBilgisi from "./OdaBilgisi.svelte";
-  import Uyeler from "./Uyeler.svelte";
+  import TembelKatman from "../bilesenler/TembelKatman.svelte";
   import OdaIciArama from "../arama-mesaj/OdaIciArama.svelte";
   import { uzunBasma } from "../dokunma";
   import { gorunumStili, sohbetGorunumu } from "../durum/sohbetGorunum.svelte";
@@ -43,19 +41,14 @@
   import OdaAramasi from "../arama-mesaj/OdaAramasi.svelte";
   import MesajBalonu, { type Konum } from "../bilesenler/MesajBalonu.svelte";
   import OdaOlaySatiri from "../bilesenler/OdaOlaySatiri.svelte";
-  import MesajBilgisi from "../bilesenler/MesajBilgisi.svelte";
   import MedyaBekleyenler from "../medya/MedyaBekleyenler.svelte";
   import YazmaAlani from "../bilesenler/YazmaAlani.svelte";
   import YazmaKapali from "../bilesenler/YazmaKapali.svelte";
-  import EmojiSayfasi from "../bilesenler/EmojiSayfasi.svelte";
-  import IletSayfasi from "../bilesenler/IletSayfasi.svelte";
   import OkuyanListesi from "../bilesenler/OkuyanListesi.svelte";
-  import DavetEt from "../bilesenler/DavetEt.svelte";
   import KapiCubugu from "../bilesenler/KapiCubugu.svelte";
   import SabitCubugu from "../bilesenler/SabitCubugu.svelte";
   import KisilerPaneli from "../bilesenler/KisilerPaneli.svelte";
   import GonderilemediSayfasi from "../bilesenler/GonderilemediSayfasi.svelte";
-  import SikayetSayfasi from "../bilesenler/SikayetSayfasi.svelte";
   import SilOnay from "../bilesenler/SilOnay.svelte";
   import TepkiCubugu from "../bilesenler/TepkiCubugu.svelte";
   import TepkiKimler from "../bilesenler/TepkiKimler.svelte";
@@ -817,10 +810,10 @@
   {/if}
 
   {#if bilgiAcik}
-    <OdaBilgisi {odaId} onkapat={() => (bilgiAcik = false)} uyelerAc={() => (uyelerAcik = true)} gorunumAc={() => (ozellestirAcik = true)} ara={() => { bilgiAcik = false; aramaAcik = true; }} />
+    <TembelKatman ad="odaBilgisi" {odaId} onkapat={() => (bilgiAcik = false)} uyelerAc={() => (uyelerAcik = true)} gorunumAc={() => (ozellestirAcik = true)} ara={() => { bilgiAcik = false; aramaAcik = true; }} />
   {/if}
-  {#if uyelerAcik}<Uyeler {odaId} onkapat={() => (uyelerAcik = false)} />{/if}
-  {#if davetAcik}<DavetEt {odaId} onkapat={() => (davetAcik = false)} />{/if}
+  {#if uyelerAcik}<TembelKatman ad="uyeler" {odaId} onkapat={() => (uyelerAcik = false)} />{/if}
+  {#if davetAcik}<TembelKatman ad="davetEt" {odaId} onkapat={() => (davetAcik = false)} />{/if}
 
   {#snippet failed(_hata, sifirla)}
     <!-- Last line of defence: a render error ends here, with a way back, instead of a black screen. · Son savunma hattı: çizim hatası siyah ekran yerine burada, geri dönüş yoluyla biter. -->
@@ -887,7 +880,7 @@
   {/if}
 {/snippet}
 
-{#if ozellestirAcik}<OzellestirSayfasi {odaId} onkapat={() => (ozellestirAcik = false)} />{/if}
+{#if ozellestirAcik}<TembelKatman ad="ozellestir" {odaId} onkapat={() => (ozellestirAcik = false)} />{/if}
 
 {#snippet tepkiUst(kapat: () => void)}
   {#if menu}
@@ -925,7 +918,8 @@
 {#if tepkiSecici}
   {@const hedef = tepkiSecici.oge}
   {@const benimTepkiler = new Set(hedef.tepkiler.filter((r) => r.benim).map((r) => r.anahtar))}
-  <EmojiSayfasi
+  <TembelKatman
+    ad="emojiSayfasi"
     capa={tepkiSecici.capa}
     benim={benimTepkiler}
     ekle={(e) => { void tepkiVer(hedef, e); tepkiSecici = null; }}
@@ -944,7 +938,8 @@
   />
 {/if}
 {#if bilgiHedef}
-  <MesajBilgisi
+  <TembelKatman
+    ad="mesajBilgisi"
     oge={bilgiHedef.oge}
     sonrakiOkuyanlar={sonrakiOkuyanlar(bilgiHedef.oge)}
     {odaId}
@@ -954,7 +949,7 @@
   />
 {/if}
 {#if sikayetHedef}
-  <SikayetSayfasi {odaId} oge={sikayetHedef.oge} sifreli={bilgi?.sifreli} capa={sikayetHedef.capa} onkapat={() => (sikayetHedef = null)} />
+  <TembelKatman ad="sikayet" {odaId} oge={sikayetHedef.oge} sifreli={bilgi?.sifreli} capa={sikayetHedef.capa} onkapat={() => (sikayetHedef = null)} />
 {/if}
 {#if silHedef}
   {@const hedef = silHedef}
@@ -964,7 +959,7 @@
   {@const b = basarisizHedef}
   <GonderilemediSayfasi oge={b} yeniden={() => void yenidenDene(b.id)} sil={() => void vazgec(b)} onkapat={() => (basarisizHedef = null)} />
 {/if}
-{#if iletHedef}<IletSayfasi oge={iletHedef} {odaId} onkapat={() => (iletHedef = null)} />{/if}
+{#if iletHedef}<TembelKatman ad="ilet" oge={iletHedef} {odaId} onkapat={() => (iletHedef = null)} />{/if}
 
 <style>
   /* The room moves aside under its info page (same parallax as list → room). · Oda, bilgi sayfasının altında kenara çekilir (liste → oda ile aynı paralaks). */
