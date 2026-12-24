@@ -83,7 +83,9 @@
   .satir {
     /* Rows outside the screen are not laid out or painted; containment isolates every row in long lists. */
     /* Ekran dışındaki satırlar düzenlenmez, boyanmaz; containment uzun listelerde her satırı yalıtır. */
-    content-visibility: auto; contain-intrinsic-size: auto var(--liste-satir-boy, 4.5rem); contain: layout style paint;
+    /* The size is that of the content alone: with the padding added, a row not yet seen counted as 88px instead of 72 and the scrollbar slipped. */
+    /* Boyut yalnızca içeriğindir: dolgu üstüne eklenince henüz görülmemiş satır 72 yerine 88px sayılıyor, kaydırma çubuğu kayıyordu. */
+    content-visibility: auto; contain-intrinsic-size: auto calc(var(--liste-satir-boy, 4.5rem) - 2 * var(--liste-satir-py, .5rem)); contain: layout style paint;
     /* One shape for every state: hover, press, focus and selection all fill the same inset card, so they never disagree. */
     /* Her durumda tek biçim: üzerine gelme, basma, odak ve seçim aynı içerlek kartı doldurur; birbirini tutmamaları biter. */
     position: relative; width: calc(100% - 16px); margin: 0 8px; border-radius: 12px;
