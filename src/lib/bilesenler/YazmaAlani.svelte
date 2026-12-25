@@ -521,6 +521,8 @@
   const ipucuAcik = $derived(!!seciliOge && tercihler.d.ctrlKisayol && tercihler.d.kisayolIpucuAcik && !bahisAcik && !emojiAcik && !ekAcik);
 </script>
 
+<!-- A press on the header opens another page over the room: the cards must not stay open underneath. · Başlığa basmak odanın üstüne başka bir sayfa açar: kartlar altında açık kalmamalı. -->
+<svelte:window onpointerdowncapture={(e) => { if ((ekAcik || emojiAcik) && !kok?.contains(e.target as Node)) { panelKapat(); ekKapat(); } }} />
 <div class="yazma" data-alt-cubuk bind:this={kok} bind:clientHeight={yukseklik}>
   <!-- "X is typing" now lives in the room header (design D) · "X yazıyor" artık oda başlığında (tasarım D) -->
   {#if yazma.duzenle}

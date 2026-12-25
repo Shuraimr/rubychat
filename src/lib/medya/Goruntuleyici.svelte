@@ -939,7 +939,7 @@
   }
   .kare[aria-current="true"] {
     outline: 2px solid var(--vurgu);
-    outline-offset: 0;
+    outline-offset: -2px;
   }
   .kare[aria-current="true"] img {
     opacity: 1;
