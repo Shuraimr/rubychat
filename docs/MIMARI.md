@@ -409,6 +409,9 @@ Element Call webview'u yerine Android'de de aynı motor çalışır (`yerel-aram
 
 - `src/lib/tembel.ts`: ayar alt sayfaları, Ben, oda ayarları, arama, tur, kısayol yardımı ve oda paleti `import()` ile ayrı dosya. `Tembel.svelte`
   hazırsa aynı karede çizer, değilse iskelet (`AyarIskeleti.svelte`) gösterip solarak geçer; açılıştan 2,5 sn sonra boşta birer birer ön yüklenir.
+- Sayfanın üstüne açılan katmanlar (emoji paneli, oda bilgisi, üyeler, Keşfet, görüntüleyici, arama ekranı…) aynı tablodan `TembelKatman.svelte`
+  ile çizilir: iskelet ve solma eklemez, tek hareket katmanın kendi açılışıdır. Hep takılı duranlar (`sifreleme`, `guncelleme`,
+  `kurulumRaporu`) `gerek` alır. Açılışta gerekmeyen yeni bir katman bu tabloya girer; `import` ile doğrudan alınırsa açılış yüküne geri döner.
 - Sürüm: `git tag vX.Y.Z && git push --tags` → `surum.yml` etiketin `guncelleme.rs` `SURUM`'una eşitliğini denetler, Flatpak'ı, APK'yi ve öteki paketleri ("Paketler ve platformlar")
   (Nix kabuğuyla, önceki APK'lerle aynı anahtarla: depo sırları `ANDROID_KEYSTORE_B64` / `ANDROID_KEYSTORE_PASS`) derler, GitHub
   sürümünü açar. "Run workflow" hepsini yayınlamadan derler (deneme) (sürümde "-" varsa ön sürüm: güncelleyici onu yalnızca "Beta sürümleri al" açıksa ya da çalışan

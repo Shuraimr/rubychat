@@ -1101,7 +1101,7 @@
         </div>
         <div class="ses-alt">
           <span class="zaman">
-            {oynatmaSuresi(gorunenZaman - aralikBas)}{#if gorunenSure > 0} / {oynatmaSuresi(gorunenSure)}{/if}
+            {oynatmaSuresi(gorunenZaman - aralikBas)}{#if gorunenSure > 0}{" / "}{oynatmaSuresi(gorunenSure)}{/if}
           </span>
           {#if dosyaAdi && !oynuyor && gecerliZaman === 0}
             <span class="ses-ad">{dosyaAdi}</span>
@@ -1348,7 +1348,7 @@
             <!-- Tam ve önizleme kiplerinde süre hoparlörden önce durur; böylece yatay ses kaydırıcısı boş alana açılır, süreyi itmez. -->
             {#if kip !== "satirici"}
               <span class="zaman">
-                {oynatmaSuresi(gorunenZaman - aralikBas)}{#if gorunenSure > 0} / {oynatmaSuresi(gorunenSure)}{/if}
+                {oynatmaSuresi(gorunenZaman - aralikBas)}{#if gorunenSure > 0}{" / "}{oynatmaSuresi(gorunenSure)}{/if}
               </span>
             {/if}
 

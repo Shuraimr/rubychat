@@ -28,6 +28,7 @@ import type {
   BenimYetkilerim,
   BildirimIzni,
   OdaBildirimModAdi,
+  PanoOgesi,
   OdaBildirimModu,
   Hata,
   MedyaGonderIstegi,
@@ -208,6 +209,10 @@ export const videoSikistir = (istek: VideoSikistirIstegi) => cagir<VideoSonucu>(
 export const videoSikistirmayiIptal = () => cagir<void>("video_sikistirmayi_iptal");
 /** Saves received media to the gallery / downloads; returns a file name (Android) or a path (desktop). · Alınan medyayı galeriye / indirilenlere kaydeder; dosya adı (Android) ya da yol (masaüstü) döner. */
 export const medyaKaydet = (kaynakId: string) => cagir<string>("medya_kaydet", { kaynakId });
+/** The bytes of a received file; nothing is saved. · Alınan dosyanın baytları; hiçbir şey kaydedilmez. */
+export const medyaOku = (kaynakId: string, enCok: number) => cagir<ArrayBuffer>("medya_oku", { kaynakId, enCok });
+/** Desktop: saves to Downloads, then the system asks which program opens it; returns the path. · Masaüstü: İndirilenler'e kaydeder, sonra hangi programla açılacağını sistem sorar; yolu döner. */
+export const medyaBirlikteAc = (kaynakId: string) => cagir<string>("medya_birlikte_ac", { kaynakId });
 /** Paginated media, files or links from room history (`matrix/galeri.rs`). · Oda geçmişinden sayfalanmış medya, dosya ya da bağlantılar (`matrix/galeri.rs`). */
 export const odaGalerisi = (odaId: string, tur: GaleriTuru, sonraki: string | null = null) =>
   cagir<GaleriSayfasi>("oda_galerisi", { odaId, tur, sonraki });
@@ -302,6 +307,8 @@ export const epostaSil = (adres: string) => cagir<void>("eposta_sil", { adres })
 /** Desktop Linux clipboard · Masaüstü Linux panosu */
 export const panoYaz = (metin: string) => cagir<boolean>("pano_yaz", { metin });
 export const panoResim = () => cagir<ArrayBuffer>("pano_resim");
+export const panoDosyalari = () => cagir<PanoOgesi[]>("pano_dosyalari");
+export const panoDosyasiOku = (kimlik: number, bas: number, boy: number) => cagir<ArrayBuffer>("pano_dosyasi_oku", { kimlik, bas, boy });
 
 /** Sign in with the phone · Telefonla giriş */
 export const cihazGirisiBaslat = (sunucu: string) => cagir<CihazKodu>("cihaz_girisi_baslat", { sunucu });

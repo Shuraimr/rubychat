@@ -23,6 +23,7 @@
     telefonCihaz: '<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/>',
     yanPanel: '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9.500 4v16"/>',
     artik: '<path d="M12 5v14M5 12h14"/>',
+    eksi: '<path d="M5 12h14"/>',
     ucNokta: '<circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/>',
     uyari: '<circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16h.01"/>',
     bilgi: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
@@ -80,6 +81,7 @@
     pencere: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/>',
     anket: '<path d="M3 3v18h18"/><path d="M7 16v-5M12 16V8M17 16v-3"/>',
     indir: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>',
+    disariAc: '<path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
     klasor: '<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>',
     // Space management & room settings · Alan yönetimi ve oda ayarları
     baglanti: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',

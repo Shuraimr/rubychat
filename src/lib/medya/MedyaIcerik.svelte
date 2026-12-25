@@ -20,9 +20,12 @@
   import { medyaGonderimiIptal } from "../api/komutlar";
   import type { ZamanOgesi } from "../api/tipler";
   import Ikon from "../bilesenler/Ikon.svelte";
+  import { tercihler } from "../durum/tercihler.svelte";
   import { zaman } from "../durum/zaman.svelte";
+  import { dosyaBakisi } from "../dosyabak/durum.svelte";
+  import { bakilabilirMi, dosyaKaynagi } from "../dosyabak/kaynak";
   import { t, yerel } from "../i18n";
-  import Goruntuleyici from "./Goruntuleyici.svelte";
+  import TembelKatman from "../bilesenler/TembelKatman.svelte";
   import IlerlemeHalkasi from "./IlerlemeHalkasi.svelte";
   import { boyutYaz, m } from "./metin";
   import Oynatici from "./Oynatici.svelte";
@@ -90,6 +93,8 @@
     if (!md || indiriliyor) return;
     await medyaDosyaIndir(md.kaynakId, (durum) => (indiriliyor = durum), md.dosyaAdi);
   }
+
+  const dosyaBoyutu = $derived(md?.boyut ? boyutYaz(md.boyut) : m("dosya"));
 
   function tamEkranAc(gecerliZaman = 0) {
     gorBaslangicZamani = gecerliZaman;
@@ -207,11 +212,18 @@
     />
   {:else}
     <div class="dosya">
-      <span class="dosya-ikon"><Ikon ad="dosya" boyut={24} /></span>
-      <span class="dosya-metin">
-        <span class="dosya-ad">{md.dosyaAdi}</span>
-        <span class="dosya-alt">{md.boyut ? boyutYaz(md.boyut) : m("dosya")}</span>
-      </span>
+      {#snippet bilgi(alt: string)}
+        <span class="dosya-ikon"><Ikon ad="dosya" boyut={24} /></span>
+        <span class="dosya-metin">
+          <span class="dosya-ad">{md.dosyaAdi}</span>
+          <span class="dosya-alt">{alt}</span>
+        </span>
+      {/snippet}
+      {#if tercihler.d.dosyaBakisi && bakilabilirMi(md)}
+        <button type="button" class="bak" onclick={() => dosyaBakisi.ac(dosyaKaynagi(md))}>{@render bilgi(`${dosyaBoyutu} · ${t("dosyabak.ac")}`)}</button>
+      {:else}
+        {@render bilgi(dosyaBoyutu)}
+      {/if}
       {#if yukleniyor}
         <IlerlemeHalkasi {oran} iptal={iptalEt} />
       {:else}
@@ -234,7 +246,8 @@
   {/if}
   {#if oge.metin}<p class="aciklama">{oge.metin}</p>{/if}
   {#if gorAcik}
-    <Goruntuleyici
+    <TembelKatman
+      ad="goruntuleyici"
       baslangicId={oge.id}
       baslangicZamani={gorBaslangicZamani}
       onkapat={() => {
@@ -345,6 +358,17 @@
     min-width: 200px;
     max-width: min(280px, 100%);
     min-height: 52px;
+  }
+  .bak {
+    flex: 1;
+    min-width: 0;
+    min-height: 52px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border-radius: 12px;
+    text-align: left;
+    color: inherit;
   }
   .dosya-ikon {
     flex: none;

@@ -7,6 +7,7 @@
 <script lang="ts">
   import { duzen } from "../durum/duzen.svelte";
   import { gezinme } from "../durum/gezinme.svelte";
+  import { saat } from "../durum/saat.svelte";
   import { tercihler } from "../durum/tercihler.svelte";
   import { t, type Anahtar } from "../i18n";
   import { oturum } from "../durum/oturum.svelte";
@@ -26,13 +27,8 @@
   // A different one on each visit; it never changes by itself while being read · Her gelişte başkası; okunurken kendiliğinden değişmez
   let sira = $state(Math.floor(Math.random() * IPUCLARI.length));
 
-  // The raccoon greets by the clock; looked at again now and then, the page can stand open for hours
-  // Rakun saate göre selam verir; sayfa saatlerce açık kalabilir, arada bir yeniden bakılır
-  let simdi = $state(vakit(new Date().getHours()));
-  $effect(() => {
-    const z = setInterval(() => (simdi = vakit(new Date().getHours())), 5 * 60_000);
-    return () => clearInterval(z);
-  });
+  // The raccoon greets by the clock · Rakun saate göre selam verir
+  const simdi = $derived(vakit(saat.simdi));
   const ad = $derived(oturum.profil?.ad?.trim() || (oturum.ben?.kullaniciId ?? "").replace(/^@/, "").split(":")[0]);
   const soz = Math.random() < 0.5 ? 1 : 2;
   const selam = $derived(t(`selam.${simdi}`, { ad }));
@@ -67,8 +63,8 @@
 <style>
   .basla { container-type: size; position: relative; isolation: isolate; flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; padding: 1.5rem; }
   /* The scene's own height, see KartManzarasi; the bubble stands on the raccoon's head · Sahnenin kendi boyu, bkz. KartManzarasi; balon rakunun başının üstünde durur */
-  .manzarali { --sahne: clamp(9rem, 34vh, 19rem); padding-bottom: calc(var(--sahne) * .8 + 6.5rem); }
-  .balon { position: absolute; bottom: calc(var(--sahne) * .78 + .875rem); left: calc(34% - 2.5rem); max-width: min(24rem, 66% + 1rem); display: grid; gap: .125rem; padding: .75rem 1rem; border-radius: 1.125rem 1.125rem 1.125rem .25rem; background: var(--yuzey-2); color: var(--yazi); }
+  .manzarali { --sahne: clamp(9rem, 38vh, 22rem); padding-bottom: calc(var(--sahne) * .66 + 7.5rem); }
+  .balon { position: absolute; bottom: calc(var(--sahne) * .63 + .75rem); left: 26%; max-width: min(16rem, 66%); display: grid; gap: .125rem; padding: .75rem 1rem; border-radius: 1.125rem 1.125rem 1.125rem .25rem; background: var(--yuzey-2); color: var(--yazi); }
   .balon strong { font-family: var(--baslik-tipi); font-size: 1.125rem; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
   .balon span { text-wrap: balance; }
   .balon span, .selam p { font-size: .9375rem; line-height: 1.4; color: var(--yazi-2); }

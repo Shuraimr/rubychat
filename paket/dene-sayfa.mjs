@@ -1,13 +1,13 @@
 // Uses rubychat's page on the Windows test machine through WebView2's debugging port, and plays the other person over plain HTTP.
 // Windows deneme makinesinde rubychat'in sayfasını WebView2'nin hata ayıklama kapısından kullanır; karşıdaki kişiyi düz HTTP ile canlandırır.
 //
-//   node paket/dene-sayfa.mjs <folder for pictures · görüntü klasörü> <acilis | giris | yaz | yeniden> [server · sunucu]
+//   node paket/dene-sayfa.mjs <folder for pictures · görüntü klasörü> <acilis | giris | klasor | yaz | yeniden> [server · sunucu]
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 
 const [cikti, asama, sunucu] = process.argv.slice(2);
 const uyu = (ms) => new Promise((r) => setTimeout(r, ms));
 let hata = 0;
-const bak = (kosul, m, ek = "") => (console.log(`${kosul ? "✓" : "✗"} ${m}${kosul ? "" : ` ${ek}`}`), kosul || hata++);
+const bak = (kosul, m, ek = "") => (console.log(`${kosul ? "✓" : "✗"} ${m}${kosul ? "" : ` ${ek}`}`), kosul || hata++, !!kosul);
 
 // ---- The other person: Ayşe · Karşıdaki kişi: Ayşe ----
 const DEFTER = `${cikti}/ayse.json`;
@@ -137,6 +137,41 @@ if (asama === "giris") {
   bak(await bekle(`document.body.innerText.includes("Harika, o zaman")`, 20), "yanıt kendiliğinden geldi", await ekran());
   await uyu(1200);
   await cek("sayfa-3-sohbet");
+}
+
+if (asama === "klasor") {
+  // Used to arrive as an empty file: the ZIP is fetched from the server and must hold both files. · Eskiden boş dosya olarak giderdi: ZIP sunucudan indirilir, iki dosya da içinde olmalı.
+  const gonder = "[role=dialog] .gonder";
+  const dene = async (nasil, ver) => {
+    const once = Date.now();
+    await ver();
+    if (!bak(await bekle(`document.querySelector('${gonder}:not(:disabled)')`, 20), `${nasil}: gönderme ekranı açıldı`, await ekran())) return;
+    await uyu(800);
+    await cek(`sayfa-klasor-${nasil}`);
+    await tikla(gonder);
+    let o;
+    for (let i = 0; i < 60 && !o; i++, await uyu(500)) {
+      const { chunk } = await http(`rooms/${encodeURIComponent(defter.oda)}/messages?dir=b&limit=5`);
+      o = chunk.find((x) => x.sender === "@rakun:deneme.yerel" && x.content?.msgtype === "m.file" && x.origin_server_ts >= once - 2000);
+    }
+    if (!bak(!!o, `${nasil}: dosya karşıya ulaştı`, await ekran())) return;
+    const y = await fetch(`${sunucu}/_matrix/client/v1/media/download/${o.content.url.slice(6)}`, { headers: { authorization: `Bearer ${defter.belirtec}` } });
+    const zip = Buffer.from(await y.arrayBuffer());
+    const icinde = ["proje/oku.txt", "proje/src/ana.js"].every((a) => zip.includes(a));
+    bak(y.ok && zip.subarray(0, 2).toString() === "PK" && icinde, `${nasil}: ${o.content.body} dolu geldi (${zip.length} bayt)`, `${y.status}`);
+    await bekle(`!document.querySelector('${gonder}')`, 10);
+  };
+  await dene("yapistir", async () => {
+    await calistir(`document.querySelector("textarea").focus()`);
+    const tus = { modifiers: 2, key: "v", code: "KeyV", windowsVirtualKeyCode: 86 };
+    await yolla("Input.dispatchKeyEvent", { type: "rawKeyDown", ...tus, commands: ["paste"] });
+    await yolla("Input.dispatchKeyEvent", { type: "keyUp", ...tus });
+  });
+  await dene("birak", async () => {
+    const data = { items: [], files: [process.env.DENEME_KLASORU], dragOperationsMask: 1 };
+    const [x, y] = await calistir("return [innerWidth * 0.6, innerHeight * 0.5]");
+    for (const type of ["dragEnter", "dragOver", "drop"]) await yolla("Input.dispatchDragEvent", { type, x, y, data }), await uyu(300);
+  });
 }
 
 if (asama === "yeniden") {

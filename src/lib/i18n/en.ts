@@ -14,6 +14,7 @@ import { enDuzen } from "./en-duzen";
 import { enOdabilgi } from "./en-odabilgi";
 import { enHiz } from "./en-hiz";
 import { enAyarlar } from "./en-ayarlar";
+import { enDosyabak } from "./en-dosyabak";
 import { enMedya } from "./en-medya";
 import { enGezinti } from "./en-gezinti";
 import { enMesajbilgi } from "./en-mesajbilgi";
@@ -298,7 +299,7 @@ export const en: Record<Anahtar, string> = {
   "gorunum.koyu": "Dark",
   "gorunum.acik": "Light",
   "gorunum.manzara": "Release scenery",
-  "gorunum.manzaraAlt": "Snowy mountains on empty pages, at start-up and on the rubychat card.",
+  "gorunum.manzaraAlt": "Snowy mountains on empty pages, at start-up and on the rubychat card; the sky follows the clock.",
   "gorunum.amoled": "AMOLED black",
   "gorunum.amoledAlt": "In dark theme, surfaces become pure black; saves battery on OLED screens.",
   "gorunum.vurgu": "Accent colour",
@@ -593,7 +594,7 @@ export const en: Record<Anahtar, string> = {
   "baglanti.cekme": "Pull request",
   "baglanti.video": "YouTube video",
   "ayar.sohbet": "Chats",
-  "ayar.sohbetAlt": "Sending, previews and photo quality",
+  "ayar.sohbetAlt": "Sending, previews and media quality",
   "ayar.bildirimler": "Notifications",
   "ayar.bildirimlerAlt": "In-app banner, quiet hours",
   "ayar.hakkinda": "About",
@@ -606,8 +607,9 @@ export const en: Record<Anahtar, string> = {
   "ayar.onizlemeKapali": "Off",
   "ayar.sifreliOnizle": "Preview encrypted",
   "ayar.sifreliOnizleAlt": "When off, no preview data is fetched in encrypted rooms.",
-  "ayar.kalite": "Photo sending quality",
-  "ayar.kaliteAlt": "Default quality for new photos; you can change it on each send.",
+  "ayar.kalite": "Photo and video quality",
+  "ayar.kaliteAlt": "Default quality when sending; you can change it on each send.",
+  "ayar.kaliteDusuk": "Low",
   "ayar.kaliteStandart": "Standard",
   "ayar.kaliteYuksek": "High",
   "ayar.kaliteOrijinal": "Original",
@@ -890,6 +892,7 @@ export const en: Record<Anahtar, string> = {
   ...enOda,
   ...enEngel,
   ...enMedya2,
+  ...enDosyabak,
   ...enKesfet,
   ...enGizlilik,
   ...enMasaustu,

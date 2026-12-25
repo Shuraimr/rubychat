@@ -782,6 +782,19 @@ pub async fn video_akilli_sikistir(app: AppHandle, istek: AkilliVideoIstegi) -> 
 // Save to the phone · Telefona kaydet
 // ---------------------------------------------------------------------------------------------------------------------
 
+/// The bytes of a received file, for the in-app file view. Nothing is written to the disk.
+/// Alınan dosyanın baytları, uygulama içi dosya görünümü için. Diske hiçbir şey yazılmaz.
+pub async fn oku(durum: &AppState, kaynak_id: &str, en_cok: usize) -> Sonuc<Vec<u8>> {
+    let kayit = durum.medya_kaynaklari.lock().ok().and_then(|k| k.harita.get(kaynak_id).cloned()).ok_or(Hata::Diger(sec("medya bulunamadı", "media not found").into()))?;
+    let params = matrix_sdk::media::MediaRequestParameters { source: kayit.kaynak, format: matrix_sdk::media::MediaFormat::File };
+    let baytlar = durum.client().await?.media().get_media_content(&params, true).await?;
+    // The size in the message is the sender's claim; this is the real one. · Mesajdaki boyut gönderenin iddiasıdır; gerçeği budur.
+    if baytlar.len() > en_cok {
+        return Err(Hata::Diger(sec("dosya burada açmak için fazla büyük", "the file is too large to open here").into()));
+    }
+    Ok(baytlar)
+}
+
 /// Writes a received media file to the gallery / downloads (Android: MediaStore via Kotlin; desktop: the Downloads folder).
 /// Returns where it went, for the toast.
 /// Alınan medya dosyasını galeriye / indirilenlere yazar (Android: Kotlin ile MediaStore; masaüstü: İndirilenler klasörü).

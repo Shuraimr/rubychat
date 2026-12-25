@@ -1,5 +1,6 @@
 // Showcase mode ("vitrin") IPC mock: for local development and README screenshots only, never bundled into release builds.
 // Vitrin kipi IPC taklidi: yalnızca geliştirme ve README görselleri içindir, yayına girmez.
+import { saat } from "../lib/durum/saat.svelte";
 import type { InvokeArgs } from "@tauri-apps/api/core";
 import { emit } from "@tauri-apps/api/event";
 import { mockIPC, mockWindows } from "@tauri-apps/api/mocks";
@@ -22,6 +23,7 @@ import type {
 import type { YerelDurum } from "../lib/arama-ec/tipler";
 import { SIRADAN_ODA, vitrinVerisiOlustur } from "./veri";
 import { ekMesajOlayBilgisi, ekMesajVeriHazirla } from "./ek-mesaj";
+import { dosyaOrnekleri, ornekBaytlar } from "./dosya-ornek";
 import { ekMedyaVeriHazirla } from "./ek-medya";
 import { gecmisDilimi, gecmisKomut, gecmisKonsolu, gecmisKur, engelliler, odaAcik } from "./ek-gecmis";
 import { ekGizlilikKomut } from "./ek-gizlilik";
@@ -33,7 +35,10 @@ import { odaKomut, odaSistemiKur } from "./ek-odalar";
 import { bildirimYolla, vitrinGuncelleme, vitrinKurulum } from "./ek-bildirim";
 
 /** `&surum=0.2.0-beta.1` shows the app as that version. · `&surum=0.2.0-beta.1` uygulamayı o sürümmüş gibi gösterir. */
-const SURUM = new URLSearchParams(location.search).get("surum") ?? "3.0.0";
+// ?vitrin&saat=12 shows the scenery of that hour · ?vitrin&saat=12 o saatin manzarasını gösterir
+const SAAT = new URLSearchParams(location.search).get("saat");
+if (SAAT !== null) saat.deneme = Number(SAAT) || 0;
+const SURUM = new URLSearchParams(location.search).get("surum") ?? "3.1.0";
 
 const SIFRELEME_HAZIR: SifrelemeDurumu = {
   caprazImza: "hazir",
@@ -141,6 +146,7 @@ if (new URLSearchParams(location.search).has("medya")) {
     yanit: null,
     medya: { tur: "video", kaynakId: "ornek.webm", kucukId: null, genislik: 640, yukseklik: 360, sureMs: 8000, boyut: 261_424, dosyaAdi: "ornek.webm", mime: "video/webm", ilerleme: null },
   });
+  liste.push(...dosyaOrnekleri(ornek));
 }
 ekMedyaVeriHazirla(veri);
 // Last: the older messages go in front of everything above. · En son: eski mesajlar yukarıdakilerin hepsinin önüne girer.
@@ -968,6 +974,10 @@ function isleyici(komut: string, payload?: InvokeArgs): unknown {
       return { kimlik: "vitrin-video", boyut: 0, genislik: 0, yukseklik: 0, sureMs: 0 };
     case "medya_kaydet":
       return "";
+    case "medya_oku":
+      return ornekBaytlar(String(arg.kaynakId));
+    case "medya_birlikte_ac":
+      return `/home/ece/İndirilenler/${String(arg.kaynakId)}`;
     case "oda_galerisi":
       return vitrinGaleri(
         String(arg.tur ?? "medya"),
@@ -1046,6 +1056,8 @@ function isleyici(komut: string, payload?: InvokeArgs): unknown {
       // ec.ara checks ec_sunucu_destekliyor before yerel_arama_var, so both must be true for showcase calls.
       // ec.ara, yerel_arama_var'dan önce ec_sunucu_destekliyor'u yoklar; vitrin araması için ikisi de true olmalı.
       return vitrinAramaKipi !== null;
+    case "pano_dosyalari":
+      return [];
     case "pano_yaz":
     case "guncelleme_izin_var":
       return false;

@@ -95,3 +95,8 @@ Ayrıntı: `docs/MIMARI.md` "Aramalar: Element Call". Kullanıcının yapması g
 - [ ] Yan yana sohbet: bütün bölmeler için tek yazma kutusu; üstündeki anahtar "her sohbetin yazısı ayrı kalsın" (açıkken geçilen sohbet kendi taslağıyla açılır).
 - [ ] Aramalar ikiye iner: genel arama (liste altı + Ctrl+Boşluk aynı pencere; komutlar `>` ile) ve sohbette ara (bilgisayarda düğmenin altında, telefonda altta).
 - [ ] Güncellemeler sayfasının üstünde sürüm tanıtımı (yeni yıl teması, hafif kar), "yeni sürümde neler geldi" turu, sürüme dağ adı.
+
+## 3.1'den kalan (2026-12-25)
+- [ ] Yeni maskot çizimleri taslakta duruyor. Logo, manzara ve oturan rakun 3.1'e girdi; eski logo `docs/marka/eski/`.
+- [ ] Gerçek cihazda dene: fareyle dosya ve klasör sürükleme (Windows, Linux), Flatpak'ta portal üzerinden bırakma, "Birlikte aç" penceresi.
+- [ ] ZIP'in içindeki tek dosya için "Birlikte aç" yok.

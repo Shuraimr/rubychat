@@ -12,6 +12,9 @@
   import { kullaniciKartiAc } from "../durum/kullaniciKarti.svelte";
   import { baglantiAc as matrisBaglantiAc } from "../durum/matrisBaglanti.svelte";
   import { oturum } from "../durum/oturum.svelte";
+  import { tercihler } from "../durum/tercihler.svelte";
+  import { dosyaBakisi } from "../dosyabak/durum.svelte";
+  import { metinKaynagi } from "../dosyabak/kaynak";
   import { t } from "../i18n";
   import { gorselUrl } from "../medya";
   import BicimDugum from "./BicimDugum.svelte";
@@ -41,6 +44,9 @@
 {:else if d.etiket === "del"}<del>{@render cocuklar(d.cocuk)}</del>
 {:else if d.etiket === "code"}<code>{@render cocuklar(d.cocuk)}</code>
 {:else if d.etiket === "pre"}<pre>{@render cocuklar(d.cocuk)}</pre>
+  {#if tercihler.d.dosyaBakisi && duzMetin(d.cocuk).split("\n").length > 12}
+    <button type="button" class="koda-bak" onclick={() => dosyaBakisi.ac(metinKaynagi(t("dosyabak.kodBlogu"), duzMetin(d.cocuk)))}>{t("dosyabak.kodaBak")}</button>
+  {/if}
 {:else if d.etiket === "blockquote"}<blockquote>{@render cocuklar(d.cocuk)}</blockquote>
 {:else if d.etiket === "ul"}<ul>{@render cocuklar(d.cocuk)}</ul>
 {:else if d.etiket === "ol"}<ol>{@render cocuklar(d.cocuk)}</ol>
@@ -74,6 +80,7 @@
   code { font-family: var(--mono-tipi); font-size: .875em; padding: 0 4px; border-radius: 4px; background: color-mix(in srgb, currentColor 12%, transparent); }
   /* <code> inside <pre> is another component instance, so it needs a global selector · <pre> içindeki <code> başka bir bileşen örneğidir, bu yüzden global seçici ister */
   :global(.bicimli pre code) { padding: 0; background: none; }
+  .koda-bak { min-height: 32px; padding: 0 10px; margin-bottom: .25em; border-radius: 8px; font: inherit; font-size: .8125em; font-weight: 600; background: color-mix(in srgb, currentColor 12%, transparent); color: inherit; }
   blockquote { margin: .25em 0; padding: 0 0 0 10px; border-left: 3px solid color-mix(in srgb, currentColor 40%, transparent); opacity: .9; }
   ul, ol { margin: .25em 0; padding-left: 1.4em; }
   .baglanti { display: inline; padding: 0; color: inherit; text-decoration: underline; text-underline-offset: 2px; font: inherit; text-align: left; overflow-wrap: anywhere; }

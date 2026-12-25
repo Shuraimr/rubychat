@@ -4,7 +4,7 @@
 // Görünüm dışındaki cihaz tercihleri (görünüm ayarlar.svelte.ts'te): sohbet, bildirim, titreşim, bağlantı önizleme, fotoğraf kalitesi.
 // localStorage'da tek JSON; her anahtar okunurken doğrulanır, bozuk/eski değer varsayılana düşer. Burada yalnızca gerçekten bir yere
 // bağlanmış seçenekler var (ayar ekranlarına bak).
-import type { ResimKalitesi } from "../medya/isleme";
+import type { MedyaKalitesi } from "../medya/resim";
 
 /** Side-by-side layout in narrow windows: room strip instead of rail + list · Dar pencerede yan yana düzen: ray + liste yerine oda şeridi */
 export type Kompakt = "otomatik" | "acik" | "kapali";
@@ -20,7 +20,9 @@ export interface TercihDeger {
   odaRenkleri: boolean;
   baglantiOnizleme: OnizlemeKipi;
   sifreliOnizle: boolean;
-  resimKalitesi: ResimKalitesi;
+  resimKalitesi: MedyaKalitesi;
+  /** Experimental: code files, ZIPs and GitHub repositories open in the app, read-only (dosyabak/) · Deneysel: kod dosyaları, ZIP'ler ve GitHub depoları uygulamada salt okunur açılır (dosyabak/) */
+  dosyaBakisi: boolean;
   bildirimAcik: boolean;
   bildirimOnizleme: boolean;
   bildirimTitresim: boolean;
@@ -74,7 +76,7 @@ export interface TercihDeger {
 }
 
 const VARSAYILAN: TercihDeger = {
-  titresim: true, saat24: true, enterGonder: true, gelenGiden: true, odaRenkleri: true, baglantiOnizleme: "hepsi", sifreliOnizle: false, resimKalitesi: "standart",
+  titresim: true, saat24: true, enterGonder: true, gelenGiden: true, odaRenkleri: true, baglantiOnizleme: "hepsi", sifreliOnizle: false, resimKalitesi: "standart", dosyaBakisi: false,
   bildirimAcik: true, bildirimOnizleme: true, bildirimTitresim: true, bildirimTamMetin: false, arkaPlan: true, acilistaBaslat: false,
   klipyAnahtar: "", kompakt: "otomatik", listeGizli: false, sohbetKlasoru: true, kisilerPaneli: false, kesfetTam: false, surumManzarasi: true, kesfetUzun: false, ctrlKisayol: false, kisayolIpucuAcik: false,
   guncellemeOtomatik: true, guncellemeBeta: false, guncellemeAtlanan: null,
@@ -88,7 +90,7 @@ function oku(): TercihDeger {
   try {
     const ham = localStorage.getItem(ANAHTAR);
     const h = JSON.parse(ham ?? "{}") as Record<string, unknown>;
-    for (const k of ["titresim", "saat24", "enterGonder", "gelenGiden", "odaRenkleri", "sifreliOnizle", "bildirimAcik", "bildirimOnizleme", "bildirimTitresim", "bildirimTamMetin", "arkaPlan", "acilistaBaslat", "listeGizli", "sohbetKlasoru", "kisilerPaneli", "kesfetTam", "surumManzarasi", "kesfetUzun", "ctrlKisayol", "kisayolIpucuAcik", "guncellemeOtomatik", "guncellemeBeta", "raporGosterildi", "rubychatKartiKapali", "gizlilikUstveriSil", "gizlilikDosyaAdiGizle", "gizlilikGizliOkundu", "gizlilikYaziyorKapat", "gizlilikCevrimiciGizle"] as const) {
+    for (const k of ["titresim", "saat24", "enterGonder", "gelenGiden", "odaRenkleri", "sifreliOnizle", "dosyaBakisi", "bildirimAcik", "bildirimOnizleme", "bildirimTitresim", "bildirimTamMetin", "arkaPlan", "acilistaBaslat", "listeGizli", "sohbetKlasoru", "kisilerPaneli", "kesfetTam", "surumManzarasi", "kesfetUzun", "ctrlKisayol", "kisayolIpucuAcik", "guncellemeOtomatik", "guncellemeBeta", "raporGosterildi", "rubychatKartiKapali", "gizlilikUstveriSil", "gizlilikDosyaAdiGizle", "gizlilikGizliOkundu", "gizlilikYaziyorKapat", "gizlilikCevrimiciGizle"] as const) {
       if (typeof h[k] === "boolean") g[k] = h[k] as boolean;
     }
     if (typeof h.turGoruldu === "boolean") {
@@ -109,7 +111,7 @@ function oku(): TercihDeger {
       if (oncekiVar) g.turGoruldu = true;
     }
     if (["hepsi", "yt-gh", "kapali"].includes(h.baglantiOnizleme as string)) g.baglantiOnizleme = h.baglantiOnizleme as OnizlemeKipi;
-    if (["standart", "yuksek", "orijinal"].includes(h.resimKalitesi as string)) g.resimKalitesi = h.resimKalitesi as ResimKalitesi;
+    if (["dusuk", "standart", "yuksek", "orijinal"].includes(h.resimKalitesi as string)) g.resimKalitesi = h.resimKalitesi as MedyaKalitesi;
     if (["otomatik", "acik", "kapali"].includes(h.kompakt as string)) g.kompakt = h.kompakt as Kompakt;
     if (typeof h.klipyAnahtar === "string" && h.klipyAnahtar.length < 200) g.klipyAnahtar = h.klipyAnahtar.trim();
     if (typeof h.guncellemeAtlanan === "string" && h.guncellemeAtlanan.trim().length > 0 && h.guncellemeAtlanan.length < 64) {

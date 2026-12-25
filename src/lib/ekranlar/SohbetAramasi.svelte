@@ -317,6 +317,10 @@
   .arama-hapi input.dolu { padding-right: 0; }
   .arama-hapi input::placeholder { color: var(--yazi-2); }
   .temizle { flex: none; width: 2.75rem; height: 2.75rem; border-radius: .75rem; display: inline-flex; align-items: center; justify-content: center; color: var(--yazi-2); }
+  /* Beside a room: level with the composer · Odanın yanında: yazma alanıyla aynı hizada */
+  .alt-cubuk:not(.dockta) { padding-block: var(--alt-satir-pay) max(var(--alt-satir-pay), env(safe-area-inset-bottom)); }
+  .alt-cubuk:not(.dockta) :is(.arama-hapi, .ara-simge, input) { min-height: var(--alt-satir); }
+  .alt-cubuk:not(.dockta) .fab { width: var(--alt-satir); height: var(--alt-satir); }
   /* The FAB scales away via transform + opacity only (no per-frame margin animation). · Arama sırasında FAB yalnızca transform + opacity ile kaybolur (kare başına margin animasyonu yok). */
   .fab-yer { pointer-events: auto; flex: none; display: inline-flex; transition: transform var(--sure-orta) var(--egri-ac), opacity var(--sure-cikis) linear; }
   .fab-yer.gizli-fab { transform: scale(.3); opacity: 0; margin-left: -3.75rem; pointer-events: none; }

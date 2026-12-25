@@ -15,6 +15,7 @@ import { trDuzen } from "./tr-duzen";
 import { trOdabilgi } from "./tr-odabilgi";
 import { trHiz } from "./tr-hiz";
 import { trAyarlar } from "./tr-ayarlar";
+import { trDosyabak } from "./tr-dosyabak";
 import { trMedya } from "./tr-medya";
 import { trGezinti } from "./tr-gezinti";
 import { trMesajbilgi } from "./tr-mesajbilgi";
@@ -248,7 +249,7 @@ export const tr = {
   "gorunum.koyu": "Koyu",
   "gorunum.acik": "Açık",
   "gorunum.manzara": "Sürüm manzarası",
-  "gorunum.manzaraAlt": "Karlı dağlar boş sayfalarda, açılışta ve rubychat kartında durur.",
+  "gorunum.manzaraAlt": "Karlı dağlar boş sayfalarda, açılışta ve rubychat kartında durur; gökyüzü saate göre değişir.",
   "gorunum.amoled": "AMOLED siyah",
   "gorunum.amoledAlt": "Koyu temada yüzeyler saf siyah olur; OLED ekranda pil tasarrufu sağlar.",
   "gorunum.vurgu": "Vurgu rengi",
@@ -543,7 +544,7 @@ export const tr = {
   "baglanti.cekme": "Çekme isteği",
   "baglanti.video": "YouTube videosu",
   "ayar.sohbet": "Sohbet",
-  "ayar.sohbetAlt": "Gönderme, önizleme ve fotoğraf kalitesi",
+  "ayar.sohbetAlt": "Gönderme, önizleme ve medya kalitesi",
   "ayar.bildirimler": "Bildirimler",
   "ayar.bildirimlerAlt": "Uygulama içi şerit, sessiz saatler",
   "ayar.hakkinda": "Hakkında",
@@ -556,8 +557,9 @@ export const tr = {
   "ayar.onizlemeKapali": "Kapalı",
   "ayar.sifreliOnizle": "Şifreli odalarda önizle",
   "ayar.sifreliOnizleAlt": "Kapalıyken şifreli odalarda hiçbir önizleme verisi çekilmez.",
-  "ayar.kalite": "Fotoğraf gönderim kalitesi",
-  "ayar.kaliteAlt": "Yeni fotoğraflar için başlangıç kalitesi; her gönderimde değiştirebilirsin.",
+  "ayar.kalite": "Fotoğraf ve video kalitesi",
+  "ayar.kaliteAlt": "Gönderirken başlangıç kalitesi; her gönderimde değiştirebilirsin.",
+  "ayar.kaliteDusuk": "Düşük",
   "ayar.kaliteStandart": "Standart",
   "ayar.kaliteYuksek": "Yüksek",
   "ayar.kaliteOrijinal": "Orijinal",
@@ -752,6 +754,7 @@ export const tr = {
   ...trOda,
   ...trEngel,
   ...trMedya2,
+  ...trDosyabak,
   ...trKesfet,
   ...trGizlilik,
   ...trMasaustu,

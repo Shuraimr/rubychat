@@ -2,6 +2,7 @@
 // formatting, audio detection, deterministic voice waveform bars, memory release, and Web Share Level 2 file sharing.
 // Kendi video/ses oynatıcımız ve medya görüntüleyicimiz için ortak yardımcılar: etkin oynatıcı eşgüdümü, süre ve
 // arabellek biçimleme, ses algılama, deterministik ses dalgası çubukları, bellek bırakma ve dosya paylaşımı.
+import { medyaOku } from "../api/komutlar";
 import type { MedyaBilgisi } from "../api/tipler";
 
 /** Supported playback speeds (0.5× to 2×). · Desteklenen oynatma hızları (0.5× – 2×). */
@@ -312,14 +313,11 @@ export function dosyaPaylasilabilirMi(mime?: string | null): boolean {
   }
 }
 
-/** Fetches the decrypted media bytes from the `medya` scheme and hands them to the OS share sheet. */
-/** Şifresi çözülmüş medya baytlarını `medya` şemasından alıp işletim sisteminin paylaşım sayfasına verir. */
-export async function medyaDosyasiPaylas(url: string, dosyaAdi: string, mime?: string | null): Promise<"paylasildi" | "iptal"> {
-  const yanit = await fetch(url);
-  if (!yanit.ok) throw new Error("medya okunamadı");
-  const blob = await yanit.blob();
-  const tur = mime || blob.type || "application/octet-stream";
-  const dosya = new File([blob], dosyaAdi || "medya", { type: tur });
+/** Hands the decrypted bytes to the system's share sheet; `fetch("medya:…")` is not possible, the page's own security rules forbid it. */
+/** Şifresi çözülmüş baytları sistemin paylaşım sayfasına verir; `fetch("medya:…")` olmaz, sayfanın kendi güvenlik kuralları yasaklar. */
+export async function medyaDosyasiPaylas(kaynakId: string, dosyaAdi: string, mime?: string | null): Promise<"paylasildi" | "iptal"> {
+  const tur = mime || "application/octet-stream";
+  const dosya = new File([await medyaOku(kaynakId, 128 * 1024 * 1024)], dosyaAdi || "medya", { type: tur });
   if (!navigator.canShare?.({ files: [dosya] })) throw new Error("paylaşım desteklenmiyor");
   try {
     await navigator.share({ files: [dosya], title: dosya.name });

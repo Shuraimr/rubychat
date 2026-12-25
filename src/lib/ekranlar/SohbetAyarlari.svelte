@@ -16,7 +16,7 @@
   import { tercihler, type OnizlemeKipi } from "../durum/tercihler.svelte";
   import { zaman } from "../durum/zaman.svelte";
   import { t } from "../i18n";
-  import type { ResimKalitesi } from "../medya/isleme";
+  import type { MedyaKalitesi } from "../medya/resim";
 
   let kenar = $state(false);
   let anahtarGoster = $state(false);
@@ -31,7 +31,8 @@
     { id: "yt-gh", ad: t("ayar.onizlemeYtGh") },
     { id: "kapali", ad: t("ayar.onizlemeKapali") },
   ]);
-  const kaliteler = $derived<{ id: ResimKalitesi; ad: string }[]>([
+  const kaliteler = $derived<{ id: MedyaKalitesi; ad: string }[]>([
+    { id: "dusuk", ad: t("ayar.kaliteDusuk") },
     { id: "standart", ad: t("ayar.kaliteStandart") },
     { id: "yuksek", ad: t("ayar.kaliteYuksek") },
     { id: "orijinal", ad: t("ayar.kaliteOrijinal") },
@@ -101,6 +102,18 @@
         </div>
       </div>
       <p class="ay-not">{t("ayar.onizlemeAlt")}</p>
+    </section>
+
+    <section class="ay-bolum">
+      <h2>{t("ayar.dosyaBakisi")}</h2>
+      <div class="ay-kart">
+        <div class="ay-satir">
+          <span class="ay-simge"><Ikon ad="klasor" boyut={20} /></span>
+          <span class="ay-metin"><strong>{t("ayar.dosyaBakisiAc")}</strong><span>{t("ayar.dosyaBakisiAlt")}</span></span>
+          <Anahtar acik={tercihler.d.dosyaBakisi} degis={(v) => tercihler.yaz("dosyaBakisi", v)} etiket={t("ayar.dosyaBakisiAc")} />
+        </div>
+      </div>
+      <p class="ay-not">{t("ayar.dosyaBakisiNot")}</p>
     </section>
 
     <section class="ay-bolum ay-tam">

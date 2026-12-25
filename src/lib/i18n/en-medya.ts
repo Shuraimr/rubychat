@@ -30,5 +30,10 @@ export const enMedya: Record<keyof typeof trMedya, string> = {
   "medya.geri": "Close",
   "medya.onceki": "Previous",
   "medya.sonraki": "Next",
+  "medya.yakinlik": "Zoom",
+  "medya.yaklas": "Zoom in (+)",
+  "medya.uzaklas": "Zoom out (−)",
+  "medya.sigdir": "Fit to screen (0)",
+  "medya.gercekBoyut": "Actual size",
   "medya.gorsel": "Media viewer",
 };

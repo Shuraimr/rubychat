@@ -1,16 +1,16 @@
 <!--
   Square crop sheet: drag to move, slider to zoom, then "Kırp" exports a square image. Used for the avatar (JPEG/WebP, 512px, plain square) and for
   "Çıkartma yap" (WebP 512px with optional rounded corners / round shape and a white outline, transparent outside). It decodes with
-  medya/isleme.ts `resmiCoz` (EXIF-aware) and never uploads anything itself: the caller gets the Blob.
+  medya/resim.ts `resmiCoz` (EXIF-aware) and never uploads anything itself: the caller gets the Blob.
   Kare kırpma sayfası: sürükleyerek taşı, kaydırıcıyla yakınlaştır, sonra "Kırp" kare bir resim verir. Avatar (JPEG/WebP, 512px, düz kare) ve
-  "Çıkartma yap" (WebP 512px; isteğe bağlı yuvarlatılmış köşe / daire ve beyaz kenar çizgisi, dışı saydam) için kullanılır. medya/isleme.ts
+  "Çıkartma yap" (WebP 512px; isteğe bağlı yuvarlatılmış köşe / daire ve beyaz kenar çizgisi, dışı saydam) için kullanılır. medya/resim.ts
   `resmiCoz` ile çözer (EXIF'e duyarlı) ve kendisi hiçbir şey yüklemez: çağıran Blob'u alır.
 -->
 <script lang="ts">
   import { onMount } from "svelte";
   import { androidMi } from "../arama-ec/ses";
   import { tercihler } from "../durum/tercihler.svelte";
-  import { resmiCoz } from "../medya/isleme";
+  import { resmiCoz } from "../medya/resim";
   import { masaustuLinux } from "../pano";
   import { t } from "../i18n";
   import AltSayfa from "./AltSayfa.svelte";

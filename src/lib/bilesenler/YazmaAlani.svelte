@@ -13,8 +13,7 @@
 -->
 <script lang="ts">
   import { titret } from "../dokunma";
-  import { masaustuLinux, panodakiResim } from "../pano";
-  import { androidMi } from "../arama-ec/ses";
+  import { masaustuUygulama } from "../pano";
   import { onDestroy, untrack } from "svelte";
   import { cikartmaGonder as cikartmaYolla, mesajDuzenle, yaziyorBildir } from "../api/komutlar";
   import type { PaketGorseli, ZamanOgesi } from "../api/tipler";
@@ -31,9 +30,9 @@
   } from "../bicim/bahis";
   import { markdownCevir } from "../bicim/markdown";
   import { emojiJetonu } from "../emoji/paketler.svelte";
-  import KameraCekim from "../medya/KameraCekim.svelte";
-  import MedyaAkisi from "../medya/MedyaAkisi.svelte";
+  import TembelKatman from "./TembelKatman.svelte";
   import { gezinme } from "../durum/gezinme.svelte";
+  import { gonderEkrani } from "../durum/gonderEkrani.svelte";
   import { odalar } from "../durum/odalar.svelte";
   import { oturum } from "../durum/oturum.svelte";
   import { tercihler } from "../durum/tercihler.svelte";
@@ -47,7 +46,6 @@
   import AnketOlustur from "./AnketOlustur.svelte";
   import AsagiIn from "./AsagiIn.svelte";
   import Avatar from "./Avatar.svelte";
-  import EmojiPaneli from "./EmojiPaneli.svelte";
   import Ikon, { type IkonAdi } from "./Ikon.svelte";
   import KisayolIpucu from "./KisayolIpucu.svelte";
   import YanitOnizleme from "./YanitOnizleme.svelte";
@@ -94,12 +92,15 @@
   let oncekiDeger = untrack(() => deger);
   let kutu: HTMLTextAreaElement | undefined = $state();
   let ekAcik = $state(false);
-  let medyaKaynak = $state<Exclude<EkKaynagi, "anket"> | null>(null);
   let kameraAcik = $state(false);
   let anketAcik = $state(false);
-  /** Desktop (non-Android): `<input capture>` opens a file picker there, so use our in-app camera dialog. · Masaüstü (Android değil): `<input capture>` dosya seçici açar, uygulama içi kamera penceresini kullan. */
-  const masaustuKamera = masaustuLinux || (!androidMi() && !/android|iphone|ipad|ipod|mobile/i.test(navigator.userAgent));
-  let medyaKatmani = 0;
+  let kok: HTMLDivElement;
+  $effect(() => {
+    gonderEkrani.alici = { odaId, yazma: kok };
+    return () => {
+      if (gonderEkrani.alici?.yazma === kok) gonderEkrani.alici = null;
+    };
+  });
   /** Custom emoji inserted from packs: shortcode → mxc:// (turned into <img> when the message is sent) · Paketlerden eklenen özel emojiler: kısa kod → mxc:// (mesaj yollanırken <img> olur) */
   let ozelEmoji: Record<string, string> = {};
 
@@ -352,13 +353,6 @@
         return;
       }
     }
-    // WebKitGTK may fire no paste event at all for a picture: look at the clipboard ourselves. · WebKitGTK resim için hiç yapıştırma olayı vermeyebilir: panoya kendimiz bakarız.
-    if (e.key.toLowerCase() === "v" && e.ctrlKey && !e.shiftKey && !e.altKey) {
-      yapistirmaGeldi = false;
-      setTimeout(() => {
-        if (!yapistirmaGeldi) void panoResminiAc();
-      }, 120);
-    }
     // isComposing: do not send while an IME (e.g. mobile keyboard) is still composing a word
     // isComposing: telefon klavyesi gibi bir giriş yöntemi hâlâ kelime oluşturuyorken gönderme
     // With "Enter ile gönder" off, Enter inserts a newline and only the arrow sends. · "Enter ile gönder" kapalıyken Enter satır ekler, yalnızca ok gönderir.
@@ -514,47 +508,22 @@
     ekKapat();
     // The poll sheet is not part of the media flow. · Anket sayfası medya akışının parçası değil.
     if (k === "anket") anketAcik = true;
-    else if (k === "kamera" && masaustuKamera) kameraAcik = true;
-    else medyaKaynak = k;
+    // On a computer `<input capture>` opens a file chooser, so the camera has a window of its own. · Bilgisayarda `<input capture>` dosya seçici açar; bu yüzden kameranın kendi penceresi var.
+    else if (k === "kamera" && masaustuUygulama) kameraAcik = true;
+    else gonderEkrani.ac(odaId, k);
   }
   function kameradanAl(dosya: File) {
     kameraAcik = false;
-    dosyalariAc([dosya]);
+    void gonderEkrani.getir(odaId, [dosya]);
   }
-  // ---- Paste: pictures and files open the same send screen ---- · ---- Yapıştırma: resim ve dosyalar aynı gönderme ekranını açar ----
-  let yapistirilan = $state<File[] | Promise<File[]> | undefined>();
-  let yapistirmaGeldi = false;
-  function dosyalariAc(d: File[] | Promise<File[]>) {
-    if (medyaKaynak) return;
-    yapistirilan = d;
-    medyaKaynak = "dosya";
-  }
-  /** Opens the media sheet right away and lets the clipboard image arrive into it (no 2-second silence after Ctrl+V).
-   *  Medya sayfasını hemen açar, pano resmi içine sonradan gelir (Ctrl+V'den sonra 2 saniyelik sessizlik olmaz). */
-  function panoResminiAc() {
-    if (!masaustuLinux) return;
-    dosyalariAc(panodakiResim().then((r) => (r ? [r] : [])));
-  }
-  function yapistir(e: ClipboardEvent) {
-    yapistirmaGeldi = true;
-    const v = e.clipboardData;
-    const dosyalar = Array.from(v?.files ?? []);
-    if (dosyalar.length > 0) {
-      e.preventDefault();
-      dosyalariAc(dosyalar);
-    } else if (!v?.getData("text/plain")) panoResminiAc();
-  }
-  function medyaKapat() {
-    medyaKaynak = null;
-    yapistirilan = undefined;
-  }
-
   /** Hide the shortcut hint strip whenever any composer popover or mention card is open. · Yazma alanı açılır kartı ya da bahsetme listesi açıkken kısayol ipucu şeridini gizle. */
   const normal = $derived(gezinme.genis && tercihler.d.ctrlKisayol && klavye.kip === "normal");
   const ipucuAcik = $derived(!!seciliOge && tercihler.d.ctrlKisayol && tercihler.d.kisayolIpucuAcik && !bahisAcik && !emojiAcik && !ekAcik);
 </script>
 
-<div class="yazma" data-alt-cubuk bind:clientHeight={yukseklik}>
+<!-- A press on the header opens another page over the room: the cards must not stay open underneath. · Başlığa basmak odanın üstüne başka bir sayfa açar: kartlar altında açık kalmamalı. -->
+<svelte:window onpointerdowncapture={(e) => { if ((ekAcik || emojiAcik) && !kok?.contains(e.target as Node)) { panelKapat(); ekKapat(); } }} />
+<div class="yazma" data-alt-cubuk bind:this={kok} bind:clientHeight={yukseklik}>
   <!-- "X is typing" now lives in the room header (design D) · "X yazıyor" artık oda başlığında (tasarım D) -->
   {#if yazma.duzenle}
     <YanitOnizleme tur="duzenle" metin={yazma.duzenle.metin ?? ""} iptal={() => yazma.iptal()} />
@@ -612,7 +581,6 @@
         onkeydown={tus}
         onkeyup={(e) => { if (e.key === "Escape") return; if (!(bahisAcik && (e.key === "ArrowUp" || e.key === "ArrowDown"))) bahisTetikGuncelle(); }}
         onclick={bahisTetikGuncelle}
-        onpaste={yapistir}
         onpointerdown={() => { panelKapat(); ekKapat(); }}
         rows="1"
         placeholder={t("oda.yazi")}
@@ -659,7 +627,7 @@
   </div>
   {#if panelKuruldu}
     <div class="emoji acilir" class:acik={emojiAcik} inert={!emojiAcik}>
-      <EmojiPaneli acik={emojiAcik} ekle={emojiEkle} sil={geriSil} odakGeri={() => kutu?.focus({ preventScroll: true })} {odaId} ozelEkle={ozelEmojiEkle} {cikartmaGonder} {gifGonder} />
+      <TembelKatman ad="emojiPaneli" acik={emojiAcik} ekle={emojiEkle} sil={geriSil} odakGeri={() => kutu?.focus({ preventScroll: true })} {odaId} ozelEkle={ozelEmojiEkle} {cikartmaGonder} {gifGonder} />
     </div>
   {/if}
 </div>
@@ -670,10 +638,7 @@
 {/snippet}
 
 {#if anketAcik}<AnketOlustur {odaId} onkapat={() => (anketAcik = false)} />{/if}
-{#if kameraAcik}<KameraCekim oncek={kameradanAl} onkapat={() => (kameraAcik = false)} />{/if}
-{#if medyaKaynak}
-  <div class="medya-kap"><MedyaAkisi {odaId} kaynak={medyaKaynak} dosyalar={yapistirilan} onkapat={medyaKapat} /></div>
-{/if}
+{#if kameraAcik}<TembelKatman ad="kamera" oncek={kameradanAl} onkapat={() => (kameraAcik = false)} />{/if}
 
 <style>
   /* Floats over the messages, like the header card. Scales with --sohbet-olcek via font-size/em while popovers reset to 1rem. */
@@ -684,15 +649,15 @@
   /* Messages fade out under the pill instead of being cut by a line · Mesajlar çizgiyle kesilmek yerine hapın altında solar */
   .yazma::before { content: ""; position: absolute; z-index: -1; inset: -16px 0 0; background: linear-gradient(transparent, var(--sohbet-zemin, var(--zemin)) 60%); pointer-events: none; }
   .cevrimdisi { display: flex; align-items: center; gap: 6px; min-height: 1.75em; padding: .25em 1rem 0; font-size: .75em; font-weight: 500; color: var(--bekliyor); }
-  .satir { display: flex; align-items: flex-end; gap: .5em; padding: .5em .75rem; }
-  :global([data-yogunluk="kompakt"]) .satir { padding: .375em .5rem; }
+  .satir { display: flex; align-items: flex-end; gap: .5em; padding: var(--alt-satir-pay) .75rem; }
+  :global([data-yogunluk="kompakt"]) .satir { padding-inline: .5rem; }
   /* Landscape phone: the same centred column as the messages, and less air around the pill · Yatay telefon: mesajlarla aynı ortalı sütun, hapın çevresinde daha az boşluk */
   :global([data-sekil="yatay"]) .yazma { --yan: max(12px, env(safe-area-inset-left), env(safe-area-inset-right), calc((100% - var(--yatay-sutun)) / 2)); padding-left: var(--yan); padding-right: var(--yan); }
   :global([data-sekil="yatay"]) .satir { padding: .25em 0 .375em; }
-  .yan, .gonder { pointer-events: auto; flex: none; width: clamp(44px, 3.25em, 64px); height: clamp(44px, 3.25em, 64px); border-radius: 1em; display: inline-flex; align-items: center; justify-content: center; }
+  .yan, .gonder { pointer-events: auto; flex: none; width: var(--alt-satir); height: var(--alt-satir); border-radius: 1em; display: inline-flex; align-items: center; justify-content: center; }
   .yan { background: var(--ton); color: var(--ton-ustu); }
   /* Opaque tonal surface, no border: the shape itself is the field. · Opak tonlu yüzey, kenarlık yok: biçimin kendisi alandır. */
-  .kutu { position: relative; pointer-events: auto; flex: 1; min-width: 0; min-height: clamp(44px, 3.25em, 64px); display: flex; align-items: flex-end; border-radius: 1em; background: var(--yuzey-ust); }
+  .kutu { position: relative; pointer-events: auto; flex: 1; min-width: 0; min-height: var(--alt-satir); display: flex; align-items: flex-end; border-radius: 1em; background: var(--yuzey-ust); }
   textarea {
     flex: 1; min-width: 0; min-height: 44px; resize: none; background: none; border: 0; outline: none;
     scrollbar-width: none; padding: .875em 0 .875em clamp(14px, 1.25em, 24px); line-height: 1.5em; font-size: 1em; color: var(--yazi);
@@ -739,5 +704,4 @@
   .yan :global(svg) { transition: transform var(--sure-orta) var(--egri-ac); }
   .yan.acik :global(svg) { transform: rotate(45deg); }
   /* Full-screen media flow sits above everything in the room (toasts are higher) · Tam ekran medya akışı odadaki her şeyin üstünde durur */
-  .medya-kap { position: fixed; inset: 0; z-index: 35; background: var(--zemin); }
 </style>

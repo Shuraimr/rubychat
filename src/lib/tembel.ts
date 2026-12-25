@@ -4,7 +4,8 @@
 // Tembel yüklenen ekranlar. Uygulama TEK bir 1,3 MB'lık betikti; çoğu oturum hiç açmasa da her açılış bütün ayar sayfalarını, arama
 // ekranını, turu... ayrıştırıyordu. Burada adı geçen her ekran kendi küçük dosyası olur (Vite `import()`'ta böler), ilk gerektiğinde
 // yüklenir ve sonra tutulur. Açılıştan kısa süre sonra sessiz bir ön yükleme, çoğu makinede o ilk açılışı da anında yapar.
-import type { Component } from "svelte";
+import type { Component, ComponentProps } from "svelte";
+import { SvelteMap } from "svelte/reactivity";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Modul = { default: Component<any> };
@@ -27,12 +28,38 @@ const tablo = {
   arama: () => import("./ekranlar/Arama.svelte"),
   tur: () => import("./bilesenler/Tur.svelte"),
   klavyeYardim: () => import("./bilesenler/KlavyeYardim.svelte"),
+  dosyaBakisi: () => import("./dosyabak/DosyaBakisi.svelte"),
   odaPaleti: () => import("./bilesenler/OdaPaleti.svelte"),
+  // Layers opened on top of a page (TembelKatman.svelte): a start needs none of them, and the emoji table alone is 150 KB.
+  // Sayfanın üstüne açılan katmanlar (TembelKatman.svelte): açılışın hiçbirine ihtiyacı yok; yalnızca emoji tablosu 150 KB.
+  emojiPaneli: () => import("./bilesenler/EmojiPaneli.svelte"),
+  emojiSayfasi: () => import("./bilesenler/EmojiSayfasi.svelte"),
+  odaBilgisi: () => import("./ekranlar/OdaBilgisi.svelte"),
+  uyeler: () => import("./ekranlar/Uyeler.svelte"),
+  mesajBilgisi: () => import("./bilesenler/MesajBilgisi.svelte"),
+  ilet: () => import("./bilesenler/IletSayfasi.svelte"),
+  ozellestir: () => import("./bilesenler/OzellestirSayfasi.svelte"),
+  davetEt: () => import("./bilesenler/DavetEt.svelte"),
+  sikayet: () => import("./bilesenler/SikayetSayfasi.svelte"),
+  kamera: () => import("./medya/KameraCekim.svelte"),
+  medyaAkisi: () => import("./medya/MedyaAkisi.svelte"),
+  goruntuleyici: () => import("./medya/Goruntuleyici.svelte"),
+  kesfet: () => import("./bilesenler/OdaKesfet.svelte"),
+  odaOnizleme: () => import("./bilesenler/OdaOnizlemeSayfasi.svelte"),
+  yerelArama: () => import("./arama-ec/YerelArama.svelte"),
+  sifreleme: () => import("./bilesenler/SifrelemeKatmani.svelte"),
+  guncelleme: () => import("./bilesenler/GuncellemeSayfasi.svelte"),
+  kurulumRaporu: () => import("./bilesenler/KurulumRaporu.svelte"),
 } satisfies Record<string, () => Promise<Modul>>;
 
 export type TembelAd = keyof typeof tablo;
+/** Props of the component behind a name, so a lazy use is type-checked like a direct one · Adın arkasındaki bileşenin özellikleri; tembel kullanım da doğrudan kullanım gibi denetlenir */
+export type TembelOzellik<A extends TembelAd> = Ozellik<ComponentProps<Awaited<ReturnType<(typeof tablo)[A]>>["default"]>>;
+// Svelte types "takes no props" as an index of `never`, which would refuse `ad` as well · Svelte "özellik almaz"ı `never` diziniyle yazar; o, `ad`ı da reddederdi
+type Ozellik<P> = string extends keyof P ? object : P;
 
-const hazir = new Map<TembelAd, Modul>();
+// Reactive: a layer waiting for its file appears by itself when the file is in. · Reaktif: dosyasını bekleyen katman, dosya gelince kendiliğinden belirir.
+const hazir = new SvelteMap<TembelAd, Modul>();
 const yolda = new Map<TembelAd, Promise<Modul>>();
 
 /** Already loaded? Lets the caller draw in the SAME frame (no skeleton flash) · Zaten yüklü mü? Çağıranın AYNI karede çizmesini sağlar (iskelet titremesi yok) */

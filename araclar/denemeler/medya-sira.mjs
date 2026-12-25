@@ -24,7 +24,7 @@ export default async function (t, yukle) {
   const { medya } = await yukle("/src/lib/durum/medya.svelte.ts");
   await medya.baslat();
   const otur = () => new Promise((r) => setTimeout(r, 15));
-  const video = (ad) => ({ dosya: new File([], ad, { type: "video/mp4" }), tur: "video", bitmap: null, duz: {}, kalite: "standart", videoEl: null, onizlemeUrl: null, video: { basla: 0, bitis: 9, sure: 9, kalite: "standart", sessiz: false, genislik: 1920, yukseklik: 1080 } });
+  const video = (ad) => ({ dosya: new File([], ad, { type: "video/mp4" }), tur: "video", boyut: null, duz: {}, kalite: "standart", videoEl: null, onizlemeUrl: null, video: { basla: 0, bitis: 9, sure: 9, kalite: "standart", sessiz: false, genislik: 1920, yukseklik: 1080 } });
   const asama = (oda) => medya.oda(oda)[0]?.asama;
 
   await t.test("ikinci sohbetin videosu birinciyi bekler", async () => {

@@ -11,7 +11,10 @@
 <script lang="ts">
   import type { Baglanti } from "../baglanti/bul";
   import { agIzni, githubGorsel, githubYildiz, youtubeBilgi, youtubeGomme, youtubeKucukResim, type YoutubeBilgi } from "../baglanti/onizleme";
+  import { dosyaBakisi } from "../dosyabak/durum.svelte";
+  import { githubKaynagi } from "../dosyabak/kaynak";
   import { baglantiAc, baglantiBas } from "../durum/baglantiOnay.svelte";
+  import { tercihler } from "../durum/tercihler.svelte";
   import { t, yerel, type Anahtar } from "../i18n";
   import Ikon from "./Ikon.svelte";
 
@@ -54,13 +57,19 @@
     </button>
   </div>
 {:else if b.tur === "github"}
-  <button class="kart gh" data-dalga use:baglantiBas={b.url} onclick={() => baglantiAc(b.url)}>
+  <div class="kart gh">
+  <button class="gh-kart" data-dalga use:baglantiBas={b.url} onclick={() => baglantiAc(b.url)}>
     {#if ag && !gorselHata}<span class="oran gorsel"><img src={githubGorsel(b)} alt="" loading="lazy" decoding="async" onerror={() => (gorselHata = true)} /></span>{/if}
     <span class="metin">
       <strong><Ikon ad={b.alt ? "sohbet" : "dosya"} boyut={16} />{baslik}</strong>
       <small>GitHub · {ghTur}{#if yildiz !== null}{" · ★ "}{t("baglanti.yildiz", { n: yildiz.toLocaleString(yerel) })}{/if}</small>
     </span>
   </button>
+  {#if tercihler.d.dosyaBakisi && ag && b.sahip && b.depo && !b.alt}
+    {@const [sahip, depo] = [b.sahip, b.depo]}
+    <button type="button" class="buton tonlu kucuk" onclick={() => dosyaBakisi.ac(githubKaynagi(sahip, depo))}><Ikon ad="klasor" boyut={16} />{t("dosyabak.dosyalaraBak")}</button>
+  {/if}
+  </div>
 {:else}
   <button class="kart kompakt" data-dalga use:baglantiBas={b.url} onclick={() => baglantiAc(b.url)}>
     <span class="karo" style:--marka={marka?.[2] ?? "var(--vurgu)"}>{marka?.[1] ?? (b.host.charAt(0).toUpperCase() || "#")}</span>
@@ -84,5 +93,7 @@
   .kompakt { display: flex; align-items: center; gap: .625em; padding: .375em .625em .375em .375em; min-height: 3.5em; }
   .kompakt .metin { padding: 0; min-width: 0; flex: 1; }
   .karo { flex: none; width: 2.75em; height: 2.75em; border-radius: .625em; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 1.125em; color: var(--marka); background: color-mix(in srgb, var(--marka) 16%, var(--zemin)); }
+  .gh-kart { display: block; width: 100%; text-align: left; }
+  .gh > .buton { margin: 0 .75em .75em; }
   .gh .gorsel { aspect-ratio: 2 / 1; }
 </style>

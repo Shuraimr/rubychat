@@ -21,7 +21,7 @@
   import { klavye } from "../klavyeKisayol.svelte";
   import { hataBildir } from "../mesaj/eylemler";
   import Maskot from "../bilesenler/Maskot.svelte";
-  import SohbetSatiri from "../bilesenler/SohbetSatiri.svelte";
+  import SohbetListesi from "../bilesenler/SohbetListesi.svelte";
   import Sayfalayici from "../bilesenler/Sayfalayici.svelte";
   import SohbetAramasi from "./SohbetAramasi.svelte";
   import YeniSayfalar from "../bilesenler/YeniSayfalar.svelte";
@@ -311,9 +311,7 @@
                   <BosDurum maskot="arama" boyut={96} baslik={t("sohbetler.sonucYok")} />
                 {/if}
               {:else}
-                {#each satirlar as oda (oda.id)}
-                  <SohbetSatiri {oda} secili={!telefon && gezinme.acikOdaId === oda.id} taslak={odalar.taslaklar[oda.id] ?? ""} sec={odaSec} uzun={odaMenusu} />
-                {/each}
+                <SohbetListesi {satirlar} seciliId={telefon ? null : gezinme.acikOdaId} sec={odaSec} uzun={odaMenusu} />
               {/if}
               <!-- Room for the bottom bar (dock on phones, search pill + "+" on wide desktop) · Alt çubuk için yer (telefonda dock, geniş masaüstünde arama hapı + "+") -->
               {#if telefon || !duzen.kompakt}<div class="alt-bosluk"></div>{/if}
@@ -462,7 +460,7 @@
   :global([data-yogunluk="kompakt"]) .tepsi { margin: 0 10px 6px; }
   :global([data-yogunluk="kompakt"]) .tepe.yuzen .tepsi { margin: 0; }
   :global([data-yogunluk="kompakt"]) .iskelet { min-height: var(--liste-satir-boy); padding: 0 .75rem; }
-  .alt-bosluk { flex: none; height: var(--dock-yer, 4.75rem); }
+  .alt-bosluk { flex: none; height: var(--dock-yer, calc(var(--alt-satir) + 2 * var(--alt-satir-pay) + .5rem)); }
   .istek-karti { width: calc(100% - 1.5rem); margin: 0 .75rem .5rem; min-height: 4rem; padding: .625rem 1rem; display: flex; align-items: center; gap: .75rem; text-align: left; background: var(--ton); color: var(--ton-ustu); border-radius: 1rem; }
   .istek-karti small { color: inherit; opacity: .85; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .yuzler { display: flex; flex: none; }
