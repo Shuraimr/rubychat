@@ -241,9 +241,8 @@ export async function resimUstveriSil(dosya: Blob, mime: string): Promise<Ustver
  * Checks whether an image format can have its metadata removed (decoded via canvas or stripped losslessly).
  * Bir resim türünün üstverisinin silinip silinemeyeceğini denetler (canvas ile çözülebilir ya da kayıpsız temizlenebilir).
  */
-export function resimUstveriSilinebilirMi(bitmap: ImageBitmap | null, mime: string): boolean {
-  if (bitmap) return true;
-  return mime === "image/jpeg" || mime === "image/png" || mime === "image/webp";
+export function resimUstveriSilinebilirMi(cozulur: boolean, mime: string): boolean {
+  return cozulur || mime === "image/jpeg" || mime === "image/png" || mime === "image/webp";
 }
 
 /**

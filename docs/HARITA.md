@@ -86,7 +86,7 @@ kendi baş yorumlarından üretildi; yeni dosya eklersen baş yorumunu yaz, kata
 | `ProfilDuzenle.svelte` | 247 | Ben › Profil: change my display name, change / remove my avatar (pick a photo → square crop → upload → set as avatar, confirmed removal), |  |
 | `SabitMesajlar.svelte` | 226 | Pinned messages screen opened from Room Info (Figma 10 |  |
 | `SohbetAramasi.svelte` | 357 | Smart search of the chat list (results panel + the field at the bottom). On phones (`dock`) the field stays hidden and grows out of the |  |
-| `SohbetAyarlari.svelte` | 142 | Ben › Sohbet: Enter ile gönder, bağlantı açma tercihleri, bağlantı önizlemeleri (+ şifreli odalarda önizle), KLIPY GIF anahtarı ve |  |
+| `SohbetAyarlari.svelte` | 143 | Ben › Sohbet: Enter ile gönder, bağlantı açma tercihleri, bağlantı önizlemeleri (+ şifreli odalarda önizle), KLIPY GIF anahtarı ve |  |
 | `Sohbetler.svelte` | 490 | Chat list: title, folder tabs (Telegram style; hide / reorder with the sliders button) over a swipeable pager with one page per folder. On phones |  |
 | `TelefonlaGiris.svelte` | 123 | Sign in with the phone: QR to the account page + short code; the app waits until it is approved in a browser (matrix/cihaz_giris.rs). |  |
 | `Uyeler.svelte` | 217 | Members screen (design 22/06): filter chips (Tümü / Yöneticiler / Davetli / Yasaklı), who asks to join, "Kişi davet et" (`DavetEt`), and the |  |
@@ -121,6 +121,7 @@ kendi baş yorumlarından üretildi; yeni dosya eklersen baş yorumunu yaz, kata
 | `Bildirim.svelte` | 50 | Toast (design section 8): sits above the fixed bottom bars (--alt-yer), 4 s, Material snackbar: grows up from the bottom, fades out. |  |
 | `BildirimPaneli.svelte` | 547 | Notification center panel (mounted once in App.svelte): |  |
 | `BildirimSayfasi.svelte` | 410 | Per-room notification mode sheet (Figma 10 |  |
+| `BirakmaAlani.svelte` | 108 | Everything that comes into the window from outside: files and folders dragged over it, and Ctrl+V. They go to the chat whose message box is on the |  |
 | `BosDurum.svelte` | 152 | Empty / error state (design section 13): the raccoon mascot (pose per situation), a title, one sentence and at most one primary action. |  |
 | `CikartmaGorsel.svelte` | 32 | A received / sent sticker: just the image, no bubble (the time sits in a small chip over its corner). Size is limited to 160px and keeps | `oge` |
 | `DavetEt.svelte` | 151 | "Invite people" for a room or a space: search, tick several, send. One sheet for every place that invites (room info, members, a new room, |  |
@@ -137,7 +138,7 @@ kendi baş yorumlarından üretildi; yeni dosya eklersen baş yorumunu yaz, kata
 | `GuvenlikSatiri.svelte` | 47 | One row of the Security card / setup sheet (design section 12d): a neutral 40px round icon (matching .ay-simge), title, short help, |  |
 | `HesapListesi.svelte` | 55 | The other signed-in accounts as rows (one tap switches) and "Hesap ekle". The one in use is the profile card above, so it is not repeated. |  |
 | `HizliGecis.svelte` | 136 | Card of the held dock buttons (see durum/hizliGecis.svelte.ts). "Ara": the most recent chats in ONE column, the newest beside the finger |  |
-| `Ikon.svelte` | 130 | Inline SVG icon set (24 viewBox, stroke currentColor, width 2). Paths copied from rubyyard's ikon.ejs. | `ad, boyut = 24, dolu = false` |
+| `Ikon.svelte` | 131 | Inline SVG icon set (24 viewBox, stroke currentColor, width 2). Paths copied from rubyyard's ikon.ejs. | `ad, boyut = 24, dolu = false` |
 | `IletSayfasi.svelte` | 120 | "İlet" sheet: pick the room a message is forwarded to (joined chats, not spaces, not the current one), with a search box. Choosing a |  |
 | `IstekKatmani.svelte` | 71 | Requests layer: the full-screen "İstekler" page (incoming invitations, people asking to enter my rooms, my own pending requests) |  |
 | `KapiCubugu.svelte` | 31 | Slim bar under the room header while somebody asks to join and I may let them in; it opens the requests. Before it, a request was only | `odaId` |
@@ -192,7 +193,7 @@ kendi baş yorumlarından üretildi; yeni dosya eklersen baş yorumunu yaz, kata
 | `YanitOnizleme.svelte` | 32 | The strip above the composer while replying ("<ad> kişisine yanıt") or editing ("Mesajı düzenle"): a short preview of the message and a ✕ |  |
 | `YasaklaPenceresi.svelte` | 75 | Ban dialog (design 22/08): avatar, "<ad> yasaklansın mı?", optional reason, a toggle "Son 24 saatteki mesajlarını sil", Vazgeç (left) / |  |
 | `YaziyorSatiri.svelte` | 36 | "X yazıyor…" line above the composer: one name, two names or "N kişi yazıyor…". It takes no room while nobody types (the row is not rendered), | `kisiler` |
-| `YazmaAlani.svelte` | 743 | Composer bar: one floating pill (emoji / keyboard |  |
+| `YazmaAlani.svelte` | 706 | Composer bar: one floating pill (emoji / keyboard |  |
 | `YazmaKapali.svelte` | 55 | Stands where the composer would when nothing can be written: only some people may write in this room, or the room was replaced by a new |  |
 | `YeniMenusu.svelte` | 499 | Shared "+" New menu used by the phone dock, the list bottom bar and the compact strip (Figma 18:1820). |  |
 | `YeniSayfalar.svelte` | 23 | The sheet behind each entry of the "New" menu. The menu lives in three places (dock, list bar, compact strip); the sheets are listed only here. |  |
@@ -213,6 +214,7 @@ kendi baş yorumlarından üretildi; yeni dosya eklersen baş yorumunu yaz, kata
 | `cizelge.svelte.ts` | 637 | Which of the open room's messages are drawn, where the view stays, and when more is asked for. |  |
 | `duzen.svelte.ts` | 122 | Desktop layout: is the window compact, is the list hidden, is the compact list drawer open, and right People panel state. |  |
 | `gezinme.svelte.ts` | 544 | Navigation state: which tab and which room are open, the screen SHAPE (phone / landscape phone / tablet), and the LAYER STACK |  |
+| `gonderEkrani.svelte.ts` | 279 | The one send screen: which chat it is for, what has been chosen and how it will go out. It lives here and not in the chat, so resizing the window or |  |
 | `guncelleme.svelte.ts` | 362 | In-app update store: checks GitHub Releases, handles Android unknown-sources permission and return resume, |  |
 | `gunler.ts` | 79 | Turns the drawn messages into what the room shows: days, sender groups (5 min), the "new messages" line and the row for missing messages. |  |
 | `hizliGecis.svelte.ts` | 155 | Quick switcher: hold a search button, slide over the popup, release on a chat. `hizliGecis` is the action for such a button; HizliGecis.svelte |  |
@@ -222,7 +224,7 @@ kendi baş yorumlarından üretildi; yeni dosya eklersen baş yorumunu yaz, kata
 | `kullaniciKarti.svelte.ts` | 21 | The one place that opens the user card: `kullaniciKartiAc(kullaniciId, odaId?)` from ANY avatar / name / result row. |  |
 | `kurulum.svelte.ts` | 328 | Setup diagnostics report store and onboarding tour replay toggle. |  |
 | `matrisBaglanti.svelte.ts` | 232 | Handles incoming Matrix links (matrix.to and MSC2312 matrix: URIs) from OS intents, D-Bus Open, in-app pills/links and the command palette. |  |
-| `medya.svelte.ts` | 369 | Media sending queue: prepares each chosen item (image re-encode, video transcode, thumbnail), uploads it to the Rust cache and |  |
+| `medya.svelte.ts` | 349 | Media sending queue: prepares each chosen item (image re-encode, video transcode, thumbnail), uploads it to the Rust cache and |  |
 | `odaAyarOnbellek.ts` | 87 | Small per-account in-memory stale-while-revalidate caches for room/space info, settings, notifications, pins and message details. |  |
 | `odalar.svelte.ts` | 498 | Room list state: initial snapshot from "odalar-guncellendi" / odalariAl, then incremental deltas from "odalar-fark", filtered locally. |  |
 | `odayaGir.svelte.ts` | 155 | One way into a room, wherever it was found (Discover, a space, a link, an address). Each of those screens used to decide on its own and |  |
@@ -247,20 +249,27 @@ kendi baş yorumlarından üretildi; yeni dosya eklersen baş yorumunu yaz, kata
 
 | Dosya | Satır | Ne yapar | Props |
 |---|---|---|---|
-| `Goruntuleyici.svelte` | 929 | Full-screen media viewer (photos and videos). |  |
+| `Goruntuleyici.svelte` | 1041 | Full-screen media viewer (photos and videos). |  |
 | `IlerlemeHalkasi.svelte` | 73 | Round progress ring with a cancel cross in the middle (design 10-medya, part 5). `oran` null = unknown (slow spin). |  |
 | `KameraCekim.svelte` | 479 | Desktop in-app camera capture dialog (photo only, no video recording): live getUserMedia preview (mirrored only in preview), |  |
-| `MedyaAkisi.svelte` | 1504 | Full-screen media flow (design 10-medya): pick (gallery / camera / file) → preview + edit (crop, rotate, flip, quality with a size |  |
+| `Kirpma.svelte` | 180 | Crop view of the send screen: rotate, mirror, and a rectangle dragged over the whole picture (free or with a fixed ratio). The rectangle is kept as |  |
+| `MedyaAkisi.svelte` | 323 | Send screen: look at the chosen files, edit them (crop, rotate, trim, mute, quality), write a caption, send. Full screen on a phone, a card over |  |
 | `MedyaBekleyenler.svelte` | 117 | Our own media messages that are still being prepared (compressing / copying), drawn as right-aligned bubbles at the end of the room's | `odaId` |
 | `MedyaIcerik.svelte` | 400 | The inside of a media bubble: | `oge` |
 | `Oynatici.svelte` | 2233 | Unified custom video and audio player styled with rubychat's design tokens (replaces browser <video controls> / <audio controls>). |  |
-| `isleme.ts` | 268 | Image and video preparation in the WebView (no packages): decode, crop / rotate / flip on a canvas, downscale, re-encode, thumbnails, |  |
+| `VideoKesme.svelte` | 93 | Trim strip of the send screen: frames of the video with a handle at each end; the preview follows the handle being moved (also with the arrow keys). |  |
+| `gelen.ts` | 106 | Files that arrive from outside: dropped on the window, or pasted. A folder becomes one ZIP, because a chat message carries one file and a |  |
+| `isleme.ts` | 52 | What a chosen file goes through on its way to Rust: its type, its name, and the chunked upload into the app cache. The pictures themselves are |  |
 | `katman.ts` | 28 | Back-button layers for the media screens (crop screen → media flow → viewer). A thin adapter over the app's single layer stack |  |
-| `metin.ts` | 168 | Turkish texts of the media screens. Kept in one small local dictionary (like i18n/tr.ts) so the media work does not edit the |  |
+| `metin.ts` | 176 | Turkish texts of the media screens. Kept in one small local dictionary (like i18n/tr.ts) so the media work does not edit the |  |
 | `oynatici.ts` | 331 | Shared helpers for our custom video/audio player and media viewer: active-player coordination, time & buffer |  |
+| `resim.ts` | 256 | Picture work in the webview (no packages): decode, crop / rotate / flip on a canvas, downscale, re-encode, thumbnails. Nothing here touches the |  |
+| `resimIscisi.ts` | 10 | Worker: runs one picture job at a time off the page (resimIsi.ts hands them out). |  |
+| `resimIsi.ts` | 58 | Picture jobs, one after another in a worker. On the page a 12 MP photo froze everything for about 300 ms each time (measured in WebKitGTK), and |  |
 | `url.ts` | 14 | URLs of the Rust `medya` scheme for message media: `medya://localhost/m/<id>` (Android/Windows: `http://medya.localhost/m/<id>`). |  |
-| `ustveri.ts` | 259 | Lossless metadata stripping for untouched JPEG / PNG / WebP files, EXIF orientation reading, and neutral file naming. |  |
-| `video.ts` | 210 | Video helpers in the WebView: read metadata, draw frame thumbnails for the trim strip, grab a poster frame, estimate sizes. |  |
+| `ustveri.ts` | 258 | Lossless metadata stripping for untouched JPEG / PNG / WebP files, EXIF orientation reading, and neutral file naming. |  |
+| `video.ts` | 192 | Video helpers in the WebView: read metadata, draw frame thumbnails for the trim strip, grab a poster frame, estimate sizes. |  |
+| `zip.ts` | 180 | A small ZIP writer and reader on the webview's own (de)compression streams, so no package is needed. Written: folders dropped or pasted into a |  |
 
 ### `src/lib/arama-mesaj/`
 
@@ -293,9 +302,9 @@ kendi baş yorumlarından üretildi; yeni dosya eklersen baş yorumunu yaz, kata
 
 | Dosya | Satır | Ne yapar | Props |
 |---|---|---|---|
-| `komutlar.ts` | 347 | The ONLY place that calls invoke(). Every Rust command gets one typed wrapper here. |  |
+| `komutlar.ts` | 350 | The ONLY place that calls invoke(). Every Rust command gets one typed wrapper here. |  |
 | `olaylar.ts` | 86 | The ONLY place that calls listen(). Each backend event gets a typed subscription that returns an unsubscribe function. |  |
-| `tipler.ts` | 957 | TypeScript types mirroring the Rust DTOs EXACTLY (serde rename_all = "camelCase"). |  |
+| `tipler.ts` | 966 | TypeScript types mirroring the Rust DTOs EXACTLY (serde rename_all = "camelCase"). |  |
 
 ### `src/lib/`
 

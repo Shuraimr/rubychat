@@ -4,14 +4,16 @@
     pan while zoomed (clamped to image bounds), horizontal swipe between items with velocity, vertical swipe down to close
     (follows finger and dismisses or snaps back based on velocity/distance), mouse wheel zoom, error + retry.
   - Videos: renders our unified <Oynatici kip="tam"> component, syncing viewer chrome visibility with its 3s auto-hide.
-  - Top bar: back, sender name + time (+ index when multiple), share (Web Share files or in-app forward when available), download.
+  - Top bar: back, sender name + time (+ index when multiple), zoom (with a mouse), share (Web Share files or in-app forward when available), download.
+  - On a wide screen small pictures along the bottom lead straight to any other one; the next picture is fetched before it is asked for.
   - Layer rule: integrates with the app's single layer stack (katman.ts) for Android back / Escape; instant under reduced motion.
   Tam ekran medya görüntüleyici (fotoğraf ve videolar).
   - Fotoğraflar: önce küçük önizleme sonra tam çözünürlük, odak noktasında iki parmakla yakınlaştırma, çift dokunuşla 2.5× / sıfırlama,
     yakınken görsel sınırları içinde kaydırma, hız duyarlı yatay öğe geçişi, parmağı izleyen ve hıza/mesafeye göre kapatan ya da geri
     dönen aşağı kaydırma, fare tekeriyle yakınlaştırma, hata + tekrar dene.
   - Videolar: ortak <Oynatici kip="tam"> bileşenini kullanır; araç çubuğu görünürlüğünü 3 sn gizleme ile eşler.
-  - Üst çubuk: geri, gönderen + zaman (+ çoklu öğede sıra), paylaş (destekleniyorsa dosya paylaşımı ya da uygulama içi ilet), indir.
+  - Üst çubuk: geri, gönderen + zaman (+ çoklu öğede sıra), yakınlaştırma (fareyle), paylaş (destekleniyorsa dosya paylaşımı ya da uygulama içi ilet), indir.
+  - Geniş ekranda alttaki küçük resimler doğrudan istenen resme götürür; sıradaki resim istenmeden önce getirilir.
   - Katman kuralı: Android geri / Escape için tek katman yığınına (katman.ts) bağlanır; azaltılmış harekette anında geçiş yapar.
 -->
 <script lang="ts" module>
@@ -117,6 +119,34 @@
     return { g: Math.round(g * s), y: Math.round(y * s) };
   });
 
+  /** How much larger than its real pixels the fitted picture is; 1 = one picture pixel per screen pixel. · Sığdırılmış resim gerçek piksellerinin kaç katı; 1 = ekran pikseli başına bir resim pikseli. */
+  const gercekKat = $derived(dogal && kutu.g ? (kutu.g * devicePixelRatio) / dogal.g : 1);
+  /** Enough to see every pixel of a large photo · Büyük fotoğrafın her pikselini görmeye yeter */
+  const enCokOlcek = $derived(vektor ? 8 : Math.max(5, 2 / gercekKat));
+
+  // ---- The strip of small pictures · Küçük resim şeridi ----
+  let pencereG = $state(0);
+  let pencereY = $state(0);
+  let altYuk = $state(0);
+  const seritVar = $derived(liste.length > 1 && pencereG >= 768 && pencereY > 560);
+  // Only those that fit, with the open one in the middle: a chat can hold hundreds. · Yalnızca sığanlar, açık olan ortada: bir sohbette yüzlercesi olabilir.
+  const serit = $derived.by(() => {
+    const n = Math.min(liste.length, 15, Math.floor((pencereG - 48) / 58));
+    const bas = Math.min(Math.max(0, sira - (n >> 1)), liste.length - n);
+    return liste.slice(bas, bas + n).map((o, i) => ({ o, i: bas + i }));
+  });
+
+  // Fetch the next picture in the direction of travel once this one is here, so the arrow shows it at once. · Bu resim gelince gidilen yöndeki sıradakini getir; ok tuşu onu hemen gösterir.
+  let sonYon = 1;
+  let onden: HTMLImageElement | null = null;
+  $effect(() => {
+    if (!tamYuklendi) return;
+    const m = liste[sira + sonYon]?.medya;
+    if (m?.tur !== "resim" || (navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return;
+    onden = new Image();
+    onden.src = adres(m.kaynakId);
+  });
+
   // 400 ms delay before showing a spinner for full images that have no thumbnail.
   // Küçük resmi olmayan tam görsellerde dönen gösterge için 400 ms gecikme.
   $effect(() => {
@@ -202,24 +232,30 @@
       void git(1);
     } else if (e.key === "+" || e.key === "=") {
       e.preventDefault();
-      anim = true;
-      olcek = Math.min(5, olcek * 1.25);
+      olcekle(olcek * 1.25);
     } else if (e.key === "-") {
       e.preventDefault();
-      anim = true;
-      olcek = Math.max(1, olcek / 1.25);
-      const s = sinirla(olcek, x, y);
-      x = s.x;
-      y = s.y;
+      olcekle(olcek / 1.25);
     } else if (e.key === "0") {
       e.preventDefault();
       sifirla(true);
     }
   }
 
+  /** Zoom around the middle, from the keys and the top bar · Ortaya göre yakınlaştır; tuşlardan ve üst çubuktan */
+  function olcekle(hedef: number) {
+    const yeni = Math.min(enCokOlcek, Math.max(1, hedef));
+    const s = sinirla(yeni, (x * yeni) / olcek, (y * yeni) / olcek);
+    anim = true;
+    olcek = yeni;
+    x = s.x;
+    y = s.y;
+  }
+
   async function git(yon: number) {
     const yeni = sira + yon;
-    if (yeni < 0 || yeni >= liste.length) return;
+    if (yeni < 0 || yeni >= liste.length || yeni === sira) return;
+    sonYon = yon < 0 ? -1 : 1;
     ilkVideoZaman = 0;
     sira = yeni;
     sifirla(false);
@@ -316,7 +352,7 @@
     p.y = e.clientY;
     if (isaretciler.size >= 2 && !video && sahne) {
       const ip = ikiParmak();
-      const yeniOlcek = Math.min(5, Math.max(1, baslangic.olcek * (ip.mesafe / Math.max(1, baslangic.mesafe))));
+      const yeniOlcek = Math.min(enCokOlcek, Math.max(1, baslangic.olcek * (ip.mesafe / Math.max(1, baslangic.mesafe))));
       const r = sahne.getBoundingClientRect();
       const cx = baslangic.mx - (r.left + r.width / 2);
       const cy = baslangic.my - (r.top + r.height / 2);
@@ -420,6 +456,11 @@
     const cift = simdi - sonDokunma.t < 280 && Math.hypot(e.clientX - sonDokunma.x, e.clientY - sonDokunma.y) < 44;
     sonDokunma = { t: simdi, x: e.clientX, y: e.clientY };
     clearTimeout(tekZamanlayici);
+    // With a mouse a click beside the picture closes it. · Fareyle resmin yanına tıklamak kapatır.
+    if (e.pointerType === "mouse" && sahne && olcek === 1) {
+      const r = sahne.getBoundingClientRect();
+      if (Math.abs(e.clientX - r.left - r.width / 2) > kutu.g / 2 || Math.abs(e.clientY - r.top - r.height / 2) > kutu.y / 2) return kapat();
+    }
     if (cift && sahne) {
       sonDokunma.t = 0;
       if (olcek > 1.05) {
@@ -446,7 +487,7 @@
   function teker(e: WheelEvent) {
     if (video || !sahne) return;
     e.preventDefault();
-    const yeni = Math.min(5, Math.max(1, olcek * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0025))));
+    const yeni = Math.min(enCokOlcek, Math.max(1, olcek * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0025))));
     const r = sahne.getBoundingClientRect();
     const ox = e.clientX - (r.left + r.width / 2);
     const oy = e.clientY - (r.top + r.height / 2);
@@ -505,6 +546,8 @@
   const yanOkGoster = $derived(liste.length > 1 && araclarGorunur && olcek <= 1.05 && suruklemeY === 0);
 </script>
 
+<svelte:window bind:innerWidth={pencereG} bind:innerHeight={pencereY} />
+
 <div
   bind:this={kok}
   class="gor"
@@ -515,9 +558,10 @@
   aria-label={t("medya.gorsel")}
   tabindex="-1"
   style:--perde={perdeOpaklik}
+  style:--alt="{altYuk}px"
 >
   <div class="perde"></div>
-  <div class="alan" class:aciklamali={!video && Boolean(oge?.metin)} bind:clientWidth={alanG} bind:clientHeight={alanY}></div>
+  <div class="alan" bind:clientWidth={alanG} bind:clientHeight={alanY}></div>
 
   {#if oge && md}
     {#key oge.id}
@@ -526,7 +570,6 @@
         class="sahne"
         class:anim
         class:video
-        class:aciklamali={!video && Boolean(oge?.metin)}
         style={sahneStil}
         onpointerdown={basildi}
         onpointermove={hareketEtti}
@@ -607,6 +650,13 @@
       <strong>{oge?.gonderenAd ?? ""}</strong>
       <span>{zamanYazi}{liste.length > 1 ? ` · ${sira + 1}/${liste.length}` : ""}</span>
     </div>
+    {#if !video && !resimHatali}
+      <div class="yakin" role="group" aria-label={t("medya.yakinlik")}>
+        <button type="button" class="dugme" onclick={() => olcekle(olcek / 1.25)} disabled={olcek <= 1} aria-label={t("medya.uzaklas")} title={t("medya.uzaklas")}><Ikon ad="eksi" boyut={20} /></button>
+        <button type="button" class="dugme oran" onclick={() => (olcek > 1 ? sifirla(true) : olcekle(1 / gercekKat))} title={t(olcek > 1 ? "medya.sigdir" : "medya.gercekBoyut")}>{Math.round(gercekKat * olcek * 100)}%</button>
+        <button type="button" class="dugme" onclick={() => olcekle(olcek * 1.25)} disabled={olcek >= enCokOlcek} aria-label={t("medya.yaklas")} title={t("medya.yaklas")}><Ikon ad="artik" boyut={20} /></button>
+      </div>
+    {/if}
     {#if !resim}<div class="eylemler">
       {#if paylasimTuru}
         <button
@@ -651,9 +701,19 @@
     {/if}
   {/if}
 
-  {#if !video && oge?.metin}
-    <footer class="alt arac" class:gizli={!araclarGorunur} data-alt-cubuk>
-      <p class="aciklama">{oge.metin}</p>
+  {#if seritVar || (!video && oge?.metin)}
+    <footer class="altlik arac" class:gizli={!araclarGorunur} bind:clientHeight={altYuk} data-alt-cubuk>
+      {#if !video && oge?.metin}<p class="aciklama">{oge.metin}</p>{/if}
+      {#if seritVar}
+        <div class="serit">
+          {#each serit as { o, i } (o.id)}
+            <button type="button" class="kare" aria-current={i === sira} onclick={() => void git(i - sira)} aria-label={`${i + 1}/${liste.length}`}>
+              {#if o.medya?.kucukId || o.medya?.tur === "resim"}<img src={adres(o.medya.kucukId ?? o.medya.kaynakId)} alt="" loading="lazy" decoding="async" draggable="false" />{/if}
+              {#if o.medya?.tur === "video"}<Ikon ad="oynat" boyut={18} />{/if}
+            </button>
+          {/each}
+        </div>
+      {/if}
     </footer>
   {/if}
 
@@ -698,11 +758,8 @@
      Resim bütün ekranda değil, ölçüldüğü boş alanda ortalanır: orada ortalanınca uzun resim üst çubuğun 30px altına giriyordu.
      Yakınlaştırma ve kaydırma da bu kutuyu kullanır, böylece doğru kalır. */
   .sahne:not(.video) {
-    inset: calc(60px + env(safe-area-inset-top)) 0 env(safe-area-inset-bottom);
+    inset: calc(60px + env(safe-area-inset-top)) 0 max(var(--alt), env(safe-area-inset-bottom));
     transition: inset var(--sure-orta) var(--egri-cikis);
-  }
-  .sahne.aciklamali {
-    bottom: calc(64px + env(safe-area-inset-bottom));
   }
   .gor.tam-ekran .sahne {
     inset: 0;
@@ -713,19 +770,18 @@
   .sahne.video {
     touch-action: pan-y;
   }
+  /* Stays above the strip while the bars are hidden too: a video that grows and shrinks with every movement of the mouse is worse than a margin.
+     Çubuklar gizliyken de şeridin üstünde kalır: farenin her oynayışında büyüyüp küçülen video, kenar boşluğundan kötüdür. */
   .video-alan {
     position: absolute;
-    inset: 0;
+    inset: 0 0 var(--alt);
   }
   /* Free area between the top bar (and optional caption bar) so fitted photos never overlap the chrome.
      Üst çubuk (ve varsa açıklama çubuğu) arasındaki boş alan; sığdırılan fotoğraflar araçlara hiç binmez. */
   .alan {
     position: absolute;
-    inset: calc(60px + env(safe-area-inset-top)) 0 env(safe-area-inset-bottom);
+    inset: calc(60px + env(safe-area-inset-top)) 0 max(var(--alt), env(safe-area-inset-bottom));
     pointer-events: none;
-  }
-  .alan.aciklamali {
-    bottom: calc(64px + env(safe-area-inset-bottom));
   }
   .gor.tam-ekran .alan {
     inset: 0;
@@ -829,8 +885,9 @@
     padding: calc(8px + env(safe-area-inset-top)) calc(8px + var(--pay-sag)) 8px calc(8px + var(--pay-sol));
     border-bottom: 1px solid color-mix(in srgb, var(--kenar-ince) 60%, transparent);
   }
-  .alt {
+  .altlik {
     bottom: 0;
+    flex-direction: column;
     padding: 10px calc(16px + var(--pay-sag)) calc(10px + env(safe-area-inset-bottom)) calc(16px + var(--pay-sol));
     border-top: 1px solid color-mix(in srgb, var(--kenar-ince) 60%, transparent);
   }
@@ -851,9 +908,64 @@
     font-size: 0.75rem;
     color: var(--yazi-2);
   }
+  .serit {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+  }
+  .kare {
+    position: relative;
+    flex: none;
+    width: 52px;
+    height: 52px;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    border-radius: 10px;
+    background: var(--yuzey-3);
+    color: var(--yazi);
+  }
+  .kare img {
+    grid-area: 1 / 1;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0.55;
+    transition: opacity var(--sure-hizli) var(--egri-cikis);
+  }
+  .kare :global(svg) {
+    grid-area: 1 / 1;
+    z-index: 1;
+  }
+  .kare[aria-current="true"] {
+    outline: 2px solid var(--vurgu);
+    outline-offset: 0;
+  }
+  .kare[aria-current="true"] img {
+    opacity: 1;
+  }
+  /* Fingers pinch; the buttons are for a mouse. · Parmak çimdikler; düğmeler fare içindir. */
+  .yakin {
+    display: none;
+    align-items: center;
+  }
+  .oran {
+    min-width: 60px;
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--yazi-2);
+  }
+  @media (hover: hover) and (pointer: fine) and (min-width: 600px) {
+    .yakin {
+      display: flex;
+    }
+    .kare:hover img {
+      opacity: 1;
+    }
+  }
   .aciklama {
-    flex: 1;
     margin: 0;
+    align-self: stretch;
     max-height: 4.5em;
     overflow: auto;
     overflow-wrap: anywhere;

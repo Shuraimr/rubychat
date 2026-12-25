@@ -28,5 +28,10 @@ export const trMedya = {
   "medya.geri": "Kapat",
   "medya.onceki": "Önceki",
   "medya.sonraki": "Sonraki",
+  "medya.yakinlik": "Yakınlık",
+  "medya.yaklas": "Yaklaştır (+)",
+  "medya.uzaklas": "Uzaklaştır (−)",
+  "medya.sigdir": "Ekrana sığdır (0)",
+  "medya.gercekBoyut": "Gerçek boyut",
   "medya.gorsel": "Medya görüntüleyici",
 } as const;

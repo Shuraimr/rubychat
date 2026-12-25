@@ -1,0 +1,108 @@
+<!--
+  Everything that comes into the window from outside: files and folders dragged over it, and Ctrl+V. They go to the chat whose message box is on the
+  screen, or into the send screen when that is open. While files are being dragged the place that will take them says so.
+  Pencereye dışarıdan gelen her şey: üstüne sürüklenen dosya ve klasörler, bir de Ctrl+V. Yazı kutusu ekranda olan sohbete ya da açıksa gönderme
+  ekranına giderler. Dosya sürüklenirken onu alacak yer bunu söyler.
+-->
+<script lang="ts">
+  import { gonderEkrani } from "../durum/gonderEkrani.svelte";
+  import { bildirim } from "../durum/bildirim.svelte";
+  import { odalar } from "../durum/odalar.svelte";
+  import { perdeCik, perdeGir } from "../gecis";
+  import { aktarilanlar, yapistirilanlar } from "../medya/gelen";
+  import { m } from "../medya/metin";
+  import { masaustuLinux } from "../pano";
+  import Ikon from "./Ikon.svelte";
+
+  let yer = $state<{ oda: string; sol: number; ust: number; en: number; boy: number } | null>(null);
+  /** The page itself started the drag (a selected text, a link) · Sürüklemeyi sayfanın kendisi başlattı (seçili yazı, bağlantı) */
+  let icten = false;
+
+  /** The chat that takes files now, or null: none is open, or something stands over its message box. · Şu an dosya alan sohbet; açık olan yoksa ya da yazı kutusunun üstünde bir şey duruyorsa null. */
+  function hedef(): { odaId: string; alan: Element } | null {
+    const ekran = document.querySelector("[data-gonder-ekrani] > .kart");
+    if (gonderEkrani.odaId) return ekran && { odaId: gonderEkrani.odaId, alan: ekran };
+    const a = gonderEkrani.alici;
+    if (!a?.yazma.isConnected) return null;
+    const r = a.yazma.getBoundingClientRect();
+    const ustteki = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return ustteki && a.yazma.contains(ustteki) ? { odaId: a.odaId, alan: a.yazma.closest(".oda") ?? a.yazma } : null;
+  }
+
+  const dosyali = (e: DragEvent) => !icten && !!e.dataTransfer?.types.includes("Files");
+  const yazilabilir = (e: Event) => e.target instanceof Element && !!e.target.closest("textarea, input, [contenteditable]");
+
+  function surukleniyor(e: DragEvent) {
+    if (!dosyali(e)) {
+      // A link dropped on the page would open in place of the app. · Sayfaya bırakılan bağlantı uygulamanın yerine açılırdı.
+      if (!yazilabilir(e)) e.preventDefault();
+      return;
+    }
+    e.preventDefault();
+    if (!yer) {
+      const h = hedef();
+      const r = h?.alan.getBoundingClientRect();
+      if (h && r) yer = { oda: odalar.liste.find((o) => o.id === h.odaId)?.ad ?? "", sol: r.left, ust: r.top, en: r.width, boy: r.height };
+    }
+    e.dataTransfer!.dropEffect = yer ? "copy" : "none";
+  }
+  function ayrildi(e: DragEvent) {
+    // Moving from one element to the next also "leaves"; outside the window there is no next one. · Bir öğeden ötekine geçmek de "ayrılmaktır"; pencerenin dışında öteki yoktur.
+    if (!e.relatedTarget) yer = null;
+  }
+  function birakildi(e: DragEvent) {
+    const h = yer && hedef();
+    yer = null;
+    if (!dosyali(e)) {
+      if (!yazilabilir(e)) e.preventDefault();
+      return;
+    }
+    e.preventDefault();
+    if (h) void gonderEkrani.getir(h.odaId, aktarilanlar(e.dataTransfer));
+  }
+
+  let yapistirmaGeldi = false;
+  async function yapistir(olay: ClipboardEvent | null) {
+    const h = hedef();
+    if (!h || (olay && yazilabilir(olay) && !h.alan.contains(olay.target as Node))) return;
+    const v = olay?.clipboardData;
+    const olaydan = aktarilanlar(v);
+    const dosyaVar = olaydan.length > 0 || !!v?.types.includes("Files") || /^file:/m.test(v?.getData("text/uri-list") ?? "");
+    if (!dosyaVar && (v?.getData("text/plain") || !masaustuLinux)) return;
+    olay?.preventDefault();
+    const n = await gonderEkrani.getir(h.odaId, yapistirilanlar(olaydan));
+    if (!n && dosyaVar) bildirim.goster(m("yapistirilamadi"), 3500, { tur: "hata" });
+  }
+  function tus(e: KeyboardEvent) {
+    // WebKitGTK may fire no paste event at all for a picture: look at the clipboard ourselves. · WebKitGTK resim için hiç yapıştırma olayı vermeyebilir: panoya kendimiz bakarız.
+    if (!masaustuLinux || e.key.toLowerCase() !== "v" || !e.ctrlKey || e.shiftKey || e.altKey || e.repeat) return;
+    yapistirmaGeldi = false;
+    setTimeout(() => !yapistirmaGeldi && void yapistir(null), 120);
+  }
+</script>
+
+<svelte:window
+  ondragstart={() => (icten = true)}
+  ondragend={() => (icten = false)}
+  ondragenter={surukleniyor}
+  ondragover={surukleniyor}
+  ondragleave={ayrildi}
+  ondrop={birakildi}
+  onmousemove={() => yer && (yer = null)}
+  onpaste={(e) => { yapistirmaGeldi = true; void yapistir(e); }}
+  onkeydown={tus}
+/>
+
+{#if yer}
+  <div class="birak" style:left="{yer.sol}px" style:top="{yer.ust}px" style:width="{yer.en}px" style:height="{yer.boy}px" in:perdeGir out:perdeCik>
+    <div><Ikon ad="indir" boyut={28} /><strong>{m("birak", { oda: yer.oda })}</strong><span>{m("paketlenir")}</span></div>
+  </div>
+{/if}
+
+<style>
+  /* Never in the way of the drag itself · Sürüklemenin kendisine hiç engel olmaz */
+  .birak { position: fixed; z-index: 155; pointer-events: none; display: grid; place-items: center; padding: 16px; background: color-mix(in srgb, var(--zemin) 62%, transparent); outline: 2px solid var(--vurgu); outline-offset: -8px; border-radius: 14px; }
+  .birak div { display: grid; justify-items: center; gap: 6px; max-width: 22rem; padding: 20px 28px; text-align: center; color: var(--vurgu); background: var(--yuzey-ust); border-radius: 16px; box-shadow: var(--kat-2); }
+  strong { color: var(--yazi); font-weight: 600; overflow-wrap: anywhere; }
+  span { font-size: .8125rem; color: var(--yazi-2); }
+</style>

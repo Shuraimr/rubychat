@@ -1046,6 +1046,8 @@ function isleyici(komut: string, payload?: InvokeArgs): unknown {
       // ec.ara checks ec_sunucu_destekliyor before yerel_arama_var, so both must be true for showcase calls.
       // ec.ara, yerel_arama_var'dan önce ec_sunucu_destekliyor'u yoklar; vitrin araması için ikisi de true olmalı.
       return vitrinAramaKipi !== null;
+    case "pano_dosyalari":
+      return [];
     case "pano_yaz":
     case "guncelleme_izin_var":
       return false;

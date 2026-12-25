@@ -23,6 +23,7 @@
     telefonCihaz: '<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/>',
     yanPanel: '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9.500 4v16"/>',
     artik: '<path d="M12 5v14M5 12h14"/>',
+    eksi: '<path d="M5 12h14"/>',
     ucNokta: '<circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/>',
     uyari: '<circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16h.01"/>',
     bilgi: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',

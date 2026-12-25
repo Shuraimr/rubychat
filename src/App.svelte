@@ -41,6 +41,9 @@
   import UstBildirim from "./lib/bilesenler/UstBildirim.svelte";
   import Bildirim from "./lib/bilesenler/Bildirim.svelte";
   import BildirimPaneli from "./lib/bilesenler/BildirimPaneli.svelte";
+  import BirakmaAlani from "./lib/bilesenler/BirakmaAlani.svelte";
+  import MedyaAkisi from "./lib/medya/MedyaAkisi.svelte";
+  import { gonderEkrani } from "./lib/durum/gonderEkrani.svelte";
   import GuncellemeSayfasi from "./lib/bilesenler/GuncellemeSayfasi.svelte";
   import KurulumRaporu from "./lib/bilesenler/KurulumRaporu.svelte";
   import SifrelemeKatmani from "./lib/bilesenler/SifrelemeKatmani.svelte";
@@ -526,6 +529,9 @@
     onkapat={() => matrisBaglanti.kapat()}
   />
 {/if}
+<!-- Beside the chat, not in it: turning the phone or resizing the window rebuilds the chat. · Sohbetin içinde değil yanında: telefonu döndürmek ya da pencereyi boyutlandırmak sohbeti yeniden kurar. -->
+{#if oturum.ben && gonderEkrani.odaId}<MedyaAkisi />{/if}
+{#if oturum.ben}<BirakmaAlani />{/if}
 <BaglantiOnay />
 {#if oturum.ben}<HizliGecis />{/if}
 {#if oturum.ben && klavye.palet}<Tembel ad="odaPaleti" />{/if}

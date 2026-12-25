@@ -7,6 +7,8 @@ mod android_jni;
 mod bildirim;
 mod dil;
 mod durum;
+#[cfg(target_os = "linux")]
+mod gelen_linux;
 mod gizli_depo;
 mod guncelleme;
 #[cfg(target_os = "linux")]
@@ -160,6 +162,14 @@ pub fn run() {
     if paket::flatpak_mi() && std::env::args().any(|a| a == "--guncelle") {
         std::process::exit(guncelleme_flatpak::komut_satirindan());
     }
+    // Choose files with the desktop's own window (KDE's on KDE, with its places and previews) instead of GTK's plain one; where the desktop
+    // offers none, GTK falls back to its own. The Flatpak always does this. Read when GTK starts, so it comes before it.
+    // Dosyalar GTK'nin sade penceresi yerine masaüstünün kendi penceresiyle seçilsin (KDE'de KDE'ninki, yerleri ve önizlemeleriyle); masaüstü
+    // sunmuyorsa GTK kendininkine döner. Flatpak'ta hep böyledir. GTK başlarken okur; o yüzden ondan önce gelir.
+    #[cfg(target_os = "linux")]
+    if std::env::var_os("GTK_USE_PORTAL").is_none() {
+        std::env::set_var("GTK_USE_PORTAL", "1");
+    }
     #[cfg(any(target_os = "linux", windows))]
     if !masaustu::ilk_kopya_mi() {
         return;
@@ -214,7 +224,10 @@ pub fn run() {
             }
             // Linux: WebKitGTK ships WebRTC / media capture off; Element Call needs them. · Linux: WebKitGTK WebRTC / medya yakalamayı kapalı getirir; Element Call'un ihtiyacı var.
             #[cfg(target_os = "linux")]
-            matrix::ec::linux_medya_ac(app.handle());
+            {
+                matrix::ec::linux_medya_ac(app.handle());
+                gelen_linux::birakmayi_portala_bagla(app.handle());
+            }
             #[cfg(any(target_os = "linux", windows))]
             masaustu::dinle(app.handle());
             Ok(())
@@ -289,6 +302,8 @@ pub fn run() {
             kayit_penceresi::kayit_penceresi_kapat,
             komutlar::pano_yaz,
             komutlar::pano_resim,
+            komutlar::pano_dosyalari,
+            komutlar::pano_dosyasi_oku,
             matrix::uyeler::uyeleri_listele,
             matrix::uyeler::benim_yetkilerim,
             matrix::uyeler::uye_davet_et,

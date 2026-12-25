@@ -4,22 +4,19 @@
 // Ağır iş (yeniden kodlama) yereldir: bkz. src-tauri/.../VideoSikistir.kt.
 import { medyaKaydet } from "../api/komutlar";
 import { bildirim } from "../durum/bildirim.svelte";
-import { kucukResim, type HazirResim } from "./isleme";
+import { kucukResim, type HazirResim, type MedyaKalitesi } from "./resim";
 import { m } from "./metin";
-
-export type VideoKalitesi = "standart" | "yuksek" | "orijinal";
 
 /** Default fallback server upload limit when unknown (100 MiB). · Bilinmeyen sunucu yükleme sınırı için varsayılan (100 MiB). */
 export const VARSAYILAN_SINIR_BAYT = 100 * 1024 * 1024;
 
-/** Quality ceilings: Standard ≈ 720p 2.5 Mbps 30fps, High ≈ 1080p 6 Mbps 60fps. · Kalite tavanları: Standart ≈ 720p 2.5 Mbps 30fps, Yüksek ≈ 1080p 6 Mbps 60fps. */
-export const VIDEO_TAVAN: Record<Exclude<VideoKalitesi, "orijinal">, { yukseklik: number; bitrate: number; maksFps: number }> = {
+/** Quality ceilings · Kalite tavanları */
+export const VIDEO_TAVAN: Record<Exclude<MedyaKalitesi, "orijinal">, { yukseklik: number; bitrate: number; maksFps: number }> = {
+  dusuk: { yukseklik: 480, bitrate: 1_000_000, maksFps: 30 },
   standart: { yukseklik: 720, bitrate: 2_500_000, maksFps: 30 },
   yuksek: { yukseklik: 1080, bitrate: 6_000_000, maksFps: 60 },
 };
 
-/** Legacy ceiling map kept for callers that index by quality · Kaliteye göre bit hızı haritası */
-export const VIDEO_BITRATE: Record<VideoKalitesi, number> = { standart: 2_500_000, yuksek: 6_000_000, orijinal: 0 };
 export const SES_BITRATE = 96_000;
 
 export interface VideoPlani {
@@ -51,7 +48,7 @@ export function videoPlani(
   sure: number,
   toplamSure: number,
   dosyaBoyutu: number,
-  kalite: VideoKalitesi,
+  kalite: MedyaKalitesi,
   sessiz: boolean,
   maksBayt = Math.floor(VARSAYILAN_SINIR_BAYT * 0.95),
   kaynakG = 0,
@@ -158,21 +155,6 @@ export async function posterAl(v: HTMLVideoElement, t = 0.1): Promise<HazirResim
   } catch {
     return null;
   }
-}
-
-/** Estimated size in bytes of `sure` seconds at the chosen quality, clamped to the server upload budget. */
-/** `sure` saniyenin seçilen kalitedeki tahmini boyutu (sunucu yükleme bütçesine sığdırılmış). */
-export function tahminiVideoBoyutu(
-  sure: number,
-  toplamSure: number,
-  dosyaBoyutu: number,
-  kalite: VideoKalitesi,
-  sessiz: boolean,
-  maksBayt = Math.floor(VARSAYILAN_SINIR_BAYT * 0.95),
-  kaynakG = 0,
-  kaynakY = 0,
-): number {
-  return videoPlani(sure, toplamSure, dosyaBoyutu, kalite, sessiz, maksBayt, kaynakG, kaynakY).tahminiBoyut;
 }
 
 export { medyaBellegiBirak as videoBellegiBirak } from "./oynatici";

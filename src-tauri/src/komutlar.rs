@@ -741,3 +741,27 @@ pub async fn pano_resim(app: AppHandle) -> Result<tauri::ipc::Response, ()> {
     };
     Ok(tauri::ipc::Response::new(bayt))
 }
+
+/// Files and folders copied in a Linux file manager; elsewhere the paste event itself brings them. · Linux dosya yöneticisinde kopyalanan dosya ve klasörler; ötekilerde yapıştırma olayının kendisi getirir.
+#[tauri::command]
+pub async fn pano_dosyalari(app: AppHandle) -> Vec<crate::tipler::PanoOgesi> {
+    #[cfg(target_os = "linux")]
+    return crate::gelen_linux::pano_dosyalari(&app).await;
+    #[cfg(not(target_os = "linux"))]
+    {
+        let _ = app;
+        Vec::new()
+    }
+}
+
+/// A piece of one of them. · Onlardan birinin bir parçası.
+#[tauri::command]
+pub async fn pano_dosyasi_oku(kimlik: u64, bas: u64, boy: u64) -> Result<tauri::ipc::Response, ()> {
+    #[cfg(target_os = "linux")]
+    return crate::gelen_linux::pano_dosyasi_oku(kimlik, bas, boy).await.map(tauri::ipc::Response::new).ok_or(());
+    #[cfg(not(target_os = "linux"))]
+    {
+        let _ = (kimlik, bas, boy);
+        Err(())
+    }
+}

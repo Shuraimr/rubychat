@@ -4,7 +4,7 @@
 // Görünüm dışındaki cihaz tercihleri (görünüm ayarlar.svelte.ts'te): sohbet, bildirim, titreşim, bağlantı önizleme, fotoğraf kalitesi.
 // localStorage'da tek JSON; her anahtar okunurken doğrulanır, bozuk/eski değer varsayılana düşer. Burada yalnızca gerçekten bir yere
 // bağlanmış seçenekler var (ayar ekranlarına bak).
-import type { ResimKalitesi } from "../medya/isleme";
+import type { MedyaKalitesi } from "../medya/resim";
 
 /** Side-by-side layout in narrow windows: room strip instead of rail + list · Dar pencerede yan yana düzen: ray + liste yerine oda şeridi */
 export type Kompakt = "otomatik" | "acik" | "kapali";
@@ -20,7 +20,7 @@ export interface TercihDeger {
   odaRenkleri: boolean;
   baglantiOnizleme: OnizlemeKipi;
   sifreliOnizle: boolean;
-  resimKalitesi: ResimKalitesi;
+  resimKalitesi: MedyaKalitesi;
   bildirimAcik: boolean;
   bildirimOnizleme: boolean;
   bildirimTitresim: boolean;
@@ -109,7 +109,7 @@ function oku(): TercihDeger {
       if (oncekiVar) g.turGoruldu = true;
     }
     if (["hepsi", "yt-gh", "kapali"].includes(h.baglantiOnizleme as string)) g.baglantiOnizleme = h.baglantiOnizleme as OnizlemeKipi;
-    if (["standart", "yuksek", "orijinal"].includes(h.resimKalitesi as string)) g.resimKalitesi = h.resimKalitesi as ResimKalitesi;
+    if (["dusuk", "standart", "yuksek", "orijinal"].includes(h.resimKalitesi as string)) g.resimKalitesi = h.resimKalitesi as MedyaKalitesi;
     if (["otomatik", "acik", "kapali"].includes(h.kompakt as string)) g.kompakt = h.kompakt as Kompakt;
     if (typeof h.klipyAnahtar === "string" && h.klipyAnahtar.length < 200) g.klipyAnahtar = h.klipyAnahtar.trim();
     if (typeof h.guncellemeAtlanan === "string" && h.guncellemeAtlanan.trim().length > 0 && h.guncellemeAtlanan.length < 64) {

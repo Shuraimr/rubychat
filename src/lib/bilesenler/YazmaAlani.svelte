@@ -13,8 +13,7 @@
 -->
 <script lang="ts">
   import { titret } from "../dokunma";
-  import { masaustuLinux, panodakiResim } from "../pano";
-  import { androidMi } from "../arama-ec/ses";
+  import { masaustuUygulama } from "../pano";
   import { onDestroy, untrack } from "svelte";
   import { cikartmaGonder as cikartmaYolla, mesajDuzenle, yaziyorBildir } from "../api/komutlar";
   import type { PaketGorseli, ZamanOgesi } from "../api/tipler";
@@ -32,8 +31,8 @@
   import { markdownCevir } from "../bicim/markdown";
   import { emojiJetonu } from "../emoji/paketler.svelte";
   import KameraCekim from "../medya/KameraCekim.svelte";
-  import MedyaAkisi from "../medya/MedyaAkisi.svelte";
   import { gezinme } from "../durum/gezinme.svelte";
+  import { gonderEkrani } from "../durum/gonderEkrani.svelte";
   import { odalar } from "../durum/odalar.svelte";
   import { oturum } from "../durum/oturum.svelte";
   import { tercihler } from "../durum/tercihler.svelte";
@@ -94,12 +93,15 @@
   let oncekiDeger = untrack(() => deger);
   let kutu: HTMLTextAreaElement | undefined = $state();
   let ekAcik = $state(false);
-  let medyaKaynak = $state<Exclude<EkKaynagi, "anket"> | null>(null);
   let kameraAcik = $state(false);
   let anketAcik = $state(false);
-  /** Desktop (non-Android): `<input capture>` opens a file picker there, so use our in-app camera dialog. · Masaüstü (Android değil): `<input capture>` dosya seçici açar, uygulama içi kamera penceresini kullan. */
-  const masaustuKamera = masaustuLinux || (!androidMi() && !/android|iphone|ipad|ipod|mobile/i.test(navigator.userAgent));
-  let medyaKatmani = 0;
+  let kok: HTMLDivElement;
+  $effect(() => {
+    gonderEkrani.alici = { odaId, yazma: kok };
+    return () => {
+      if (gonderEkrani.alici?.yazma === kok) gonderEkrani.alici = null;
+    };
+  });
   /** Custom emoji inserted from packs: shortcode → mxc:// (turned into <img> when the message is sent) · Paketlerden eklenen özel emojiler: kısa kod → mxc:// (mesaj yollanırken <img> olur) */
   let ozelEmoji: Record<string, string> = {};
 
@@ -352,13 +354,6 @@
         return;
       }
     }
-    // WebKitGTK may fire no paste event at all for a picture: look at the clipboard ourselves. · WebKitGTK resim için hiç yapıştırma olayı vermeyebilir: panoya kendimiz bakarız.
-    if (e.key.toLowerCase() === "v" && e.ctrlKey && !e.shiftKey && !e.altKey) {
-      yapistirmaGeldi = false;
-      setTimeout(() => {
-        if (!yapistirmaGeldi) void panoResminiAc();
-      }, 120);
-    }
     // isComposing: do not send while an IME (e.g. mobile keyboard) is still composing a word
     // isComposing: telefon klavyesi gibi bir giriş yöntemi hâlâ kelime oluşturuyorken gönderme
     // With "Enter ile gönder" off, Enter inserts a newline and only the arrow sends. · "Enter ile gönder" kapalıyken Enter satır ekler, yalnızca ok gönderir.
@@ -514,47 +509,20 @@
     ekKapat();
     // The poll sheet is not part of the media flow. · Anket sayfası medya akışının parçası değil.
     if (k === "anket") anketAcik = true;
-    else if (k === "kamera" && masaustuKamera) kameraAcik = true;
-    else medyaKaynak = k;
+    // On a computer `<input capture>` opens a file chooser, so the camera has a window of its own. · Bilgisayarda `<input capture>` dosya seçici açar; bu yüzden kameranın kendi penceresi var.
+    else if (k === "kamera" && masaustuUygulama) kameraAcik = true;
+    else gonderEkrani.ac(odaId, k);
   }
   function kameradanAl(dosya: File) {
     kameraAcik = false;
-    dosyalariAc([dosya]);
+    void gonderEkrani.getir(odaId, [dosya]);
   }
-  // ---- Paste: pictures and files open the same send screen ---- · ---- Yapıştırma: resim ve dosyalar aynı gönderme ekranını açar ----
-  let yapistirilan = $state<File[] | Promise<File[]> | undefined>();
-  let yapistirmaGeldi = false;
-  function dosyalariAc(d: File[] | Promise<File[]>) {
-    if (medyaKaynak) return;
-    yapistirilan = d;
-    medyaKaynak = "dosya";
-  }
-  /** Opens the media sheet right away and lets the clipboard image arrive into it (no 2-second silence after Ctrl+V).
-   *  Medya sayfasını hemen açar, pano resmi içine sonradan gelir (Ctrl+V'den sonra 2 saniyelik sessizlik olmaz). */
-  function panoResminiAc() {
-    if (!masaustuLinux) return;
-    dosyalariAc(panodakiResim().then((r) => (r ? [r] : [])));
-  }
-  function yapistir(e: ClipboardEvent) {
-    yapistirmaGeldi = true;
-    const v = e.clipboardData;
-    const dosyalar = Array.from(v?.files ?? []);
-    if (dosyalar.length > 0) {
-      e.preventDefault();
-      dosyalariAc(dosyalar);
-    } else if (!v?.getData("text/plain")) panoResminiAc();
-  }
-  function medyaKapat() {
-    medyaKaynak = null;
-    yapistirilan = undefined;
-  }
-
   /** Hide the shortcut hint strip whenever any composer popover or mention card is open. · Yazma alanı açılır kartı ya da bahsetme listesi açıkken kısayol ipucu şeridini gizle. */
   const normal = $derived(gezinme.genis && tercihler.d.ctrlKisayol && klavye.kip === "normal");
   const ipucuAcik = $derived(!!seciliOge && tercihler.d.ctrlKisayol && tercihler.d.kisayolIpucuAcik && !bahisAcik && !emojiAcik && !ekAcik);
 </script>
 
-<div class="yazma" data-alt-cubuk bind:clientHeight={yukseklik}>
+<div class="yazma" data-alt-cubuk bind:this={kok} bind:clientHeight={yukseklik}>
   <!-- "X is typing" now lives in the room header (design D) · "X yazıyor" artık oda başlığında (tasarım D) -->
   {#if yazma.duzenle}
     <YanitOnizleme tur="duzenle" metin={yazma.duzenle.metin ?? ""} iptal={() => yazma.iptal()} />
@@ -612,7 +580,6 @@
         onkeydown={tus}
         onkeyup={(e) => { if (e.key === "Escape") return; if (!(bahisAcik && (e.key === "ArrowUp" || e.key === "ArrowDown"))) bahisTetikGuncelle(); }}
         onclick={bahisTetikGuncelle}
-        onpaste={yapistir}
         onpointerdown={() => { panelKapat(); ekKapat(); }}
         rows="1"
         placeholder={t("oda.yazi")}
@@ -671,9 +638,6 @@
 
 {#if anketAcik}<AnketOlustur {odaId} onkapat={() => (anketAcik = false)} />{/if}
 {#if kameraAcik}<KameraCekim oncek={kameradanAl} onkapat={() => (kameraAcik = false)} />{/if}
-{#if medyaKaynak}
-  <div class="medya-kap"><MedyaAkisi {odaId} kaynak={medyaKaynak} dosyalar={yapistirilan} onkapat={medyaKapat} /></div>
-{/if}
 
 <style>
   /* Floats over the messages, like the header card. Scales with --sohbet-olcek via font-size/em while popovers reset to 1rem. */
@@ -739,5 +703,4 @@
   .yan :global(svg) { transition: transform var(--sure-orta) var(--egri-ac); }
   .yan.acik :global(svg) { transform: rotate(45deg); }
   /* Full-screen media flow sits above everything in the room (toasts are higher) · Tam ekran medya akışı odadaki her şeyin üstünde durur */
-  .medya-kap { position: fixed; inset: 0; z-index: 35; background: var(--zemin); }
 </style>

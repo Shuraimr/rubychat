@@ -28,6 +28,7 @@ import type {
   BenimYetkilerim,
   BildirimIzni,
   OdaBildirimModAdi,
+  PanoOgesi,
   OdaBildirimModu,
   Hata,
   MedyaGonderIstegi,
@@ -302,6 +303,8 @@ export const epostaSil = (adres: string) => cagir<void>("eposta_sil", { adres })
 /** Desktop Linux clipboard · Masaüstü Linux panosu */
 export const panoYaz = (metin: string) => cagir<boolean>("pano_yaz", { metin });
 export const panoResim = () => cagir<ArrayBuffer>("pano_resim");
+export const panoDosyalari = () => cagir<PanoOgesi[]>("pano_dosyalari");
+export const panoDosyasiOku = (kimlik: number, bas: number, boy: number) => cagir<ArrayBuffer>("pano_dosyasi_oku", { kimlik, bas, boy });
 
 /** Sign in with the phone · Telefonla giriş */
 export const cihazGirisiBaslat = (sunucu: string) => cagir<CihazKodu>("cihaz_girisi_baslat", { sunucu });

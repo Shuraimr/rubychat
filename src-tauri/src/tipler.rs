@@ -1075,7 +1075,7 @@ pub struct GizlilikAyarlari {
 pub struct AkilliVideoIstegi {
     pub yerel_id: String,
     pub kimlik: String,
-    /// "standart" | "yuksek" | "orijinal"
+    /// "dusuk" | "standart" | "yuksek" | "orijinal"
     pub kalite: String,
     /// Target short-edge in px (0 = keep original) · Hedef kısa kenar (px; 0 = özgün)
     pub yukseklik: u32,
@@ -1091,6 +1091,26 @@ pub struct AkilliVideoIstegi {
     pub sessiz: bool,
     pub ustveri_sil: bool,
     pub yalniz_remux: bool,
+}
+
+/// A file or folder copied in the file manager (`gelen_linux.rs`) · Dosya yöneticisinde kopyalanan dosya ya da klasör
+#[derive(Serialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct PanoOgesi {
+    pub ad: String,
+    pub klasor: bool,
+    /// The file itself, or everything in the folder · Dosyanın kendisi ya da klasördeki her şey
+    pub dosyalar: Vec<PanoDosyasi>,
+}
+
+#[derive(Serialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct PanoDosyasi {
+    /// Number to read it with; the page never sees the real path. · Okuma numarası; sayfa gerçek yolu hiç görmez.
+    pub kimlik: u64,
+    /// Path below the folder · Klasörün altındaki yol
+    pub yol: String,
+    pub boyut: u64,
 }
 
 #[derive(Serialize, Clone, Debug)]

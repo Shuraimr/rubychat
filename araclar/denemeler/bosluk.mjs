@@ -26,8 +26,8 @@ export default async function (t) {
         const bas = dugumler[0];
         const son = dugumler.at(-1);
         const satir = (d) => `${ad}:${kaynak.slice(0, d.start).split("\n").length}`;
-        if (bas.type === "Text" && /^\s+[·•|–—]/.test(bas.data)) bulunan.push(satir(bas));
-        if (son.type === "Text" && /[·•|–—]\s+$/.test(son.data)) bulunan.push(satir(son));
+        if (bas.type === "Text" && /^\s+[·•|/–—]/.test(bas.data)) bulunan.push(satir(bas));
+        if (son.type === "Text" && /[·•|/–—]\s+$/.test(son.data)) bulunan.push(satir(son));
       });
     }
     assert.deepEqual(bulunan, []);

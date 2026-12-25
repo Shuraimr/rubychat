@@ -3,6 +3,7 @@
 // Rust DTO'larının TypeScript karşılıkları, BİREBİR (serde camelCase). src-tauri'deki bir yapıyı değiştirirsen burayı da değiştir.
 
 import type { BahisKaydi } from "../bicim/bahis";
+import type { MedyaKalitesi } from "../medya/resim";
 
 /** Error sent by every failing command · Başarısız her komutun döndürdüğü hata */
 export interface Hata {
@@ -919,12 +920,20 @@ export interface GizlilikAyarlari {
   cevrimiciGizle: boolean;
 }
 
+/** A file or folder copied in the file manager (`gelen_linux.rs`) · Dosya yöneticisinde kopyalanan dosya ya da klasör */
+export interface PanoOgesi {
+  ad: string;
+  klasor: boolean;
+  /** The file itself, or everything in the folder; `kimlik` is what it is read with. · Dosyanın kendisi ya da klasördeki her şey; `kimlik` ile okunur. */
+  dosyalar: { kimlik: number; yol: string; boyut: number }[];
+}
+
 export interface AkilliVideoIstegi {
   /** Local id carried by `medya-ilerleme` events · `medya-ilerleme` olaylarının taşıdığı yerel kimlik */
   yerelId: string;
   kimlik: string;
   /** "standart" | "yuksek" | "orijinal" */
-  kalite: "standart" | "yuksek" | "orijinal";
+  kalite: MedyaKalitesi;
   /** Target short-edge in px (0 = keep original) · Hedef kısa kenar (px; 0 = özgün) */
   yukseklik: number;
   /** Target video bitrate in bps (0 = keep original / remux) · Hedef video bit hızı (bps; 0 = özgün / remux) */

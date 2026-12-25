@@ -1,10 +1,10 @@
 // Custom chat backgrounds picked from the device. Matrix has no such thing and the picture is personal, so it is NEVER uploaded: the
 // compressed image lives in this device's IndexedDB (localStorage is far too small for pictures). Key "genel" = all chats, or a room id.
-// The blob is shown through a blob: URL (allowed by the CSP img-src). Compression reuses medya/isleme.ts (WebP, long edge 1600px).
+// The blob is shown through a blob: URL (allowed by the CSP img-src). Compression reuses medya/resim.ts (WebP, long edge 1600px).
 // Cihazdan seçilen sohbet arka planları. Matrix'te böyle bir şey yok ve resim kişisel; bu yüzden ASLA yüklenmez: sıkıştırılmış resim bu
 // cihazın IndexedDB'sinde durur (localStorage resim için çok küçük). Anahtar "genel" = bütün sohbetler ya da bir oda kimliği.
-// Blob, blob: adresiyle gösterilir (CSP img-src izin verir). Sıkıştırma medya/isleme.ts'i kullanır (WebP, uzun kenar 1600px).
-import { bosDuzenleme, cizCanvas, resmiCoz, blobaCevir } from "../medya/isleme";
+// Blob, blob: adresiyle gösterilir (CSP img-src izin verir). Sıkıştırma medya/resim.ts'i kullanır (WebP, uzun kenar 1600px).
+import { bosDuzenleme, cizCanvas, resmiCoz, blobaCevir } from "../medya/resim";
 
 const VT = "rubychat-zemin";
 const DEPO = "resimler";
