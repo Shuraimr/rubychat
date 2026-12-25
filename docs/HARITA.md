@@ -96,7 +96,7 @@ kendi baş yorumlarından üretildi; yeni dosya eklersen baş yorumunu yaz, kata
 | Dosya | Satır | Ne yapar | Props |
 |---|---|---|---|
 | `Aciklama.svelte` | 41 | What a room or a space is about, wherever it is told (Explore, room info, space page): links can be opened, line breaks are kept and a long | `metin, satir = 5` |
-| `Acilis.svelte` | 41 | Cold-start splash: the raccoon settles in, the wordmark follows, and the whole page fades into the app. Transform/opacity only, each |  |
+| `Acilis.svelte` | 40 | Cold-start splash: the raccoon settles in, the wordmark follows, and the whole page fades into the app. Transform/opacity only, each |  |
 | `AdresAlani.svelte` | 132 | The room address field: "#" and ":my-server" are fixed, only the middle is typed, and it says while typing whether the address is free. |  |
 | `AdresleKatil.svelte` | 80 | "Join by address": an address, a room id or a pasted link. It does not join blindly: the room is shown first (name, members, whether it is |  |
 | `AlanSatiri.svelte` | 111 | One row of the space screens: a joined room / space opens when tapped; a room that is not joined shows its name, topic and member |  |

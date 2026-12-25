@@ -97,6 +97,6 @@ Ayrıntı: `docs/MIMARI.md` "Aramalar: Element Call". Kullanıcının yapması g
 - [ ] Güncellemeler sayfasının üstünde sürüm tanıtımı (yeni yıl teması, hafif kar), "yeni sürümde neler geldi" turu, sürüme dağ adı.
 
 ## 3.1'den kalan (2026-12-25)
-- [ ] Yeni logo ve maskot çizimleri taslakta duruyor; uygulamaya yalnızca manzara ve oturan rakun kondu.
+- [ ] Yeni maskot çizimleri taslakta duruyor. Logo, manzara ve oturan rakun 3.1'e girdi; eski logo `docs/marka/eski/`.
 - [ ] Gerçek cihazda dene: fareyle dosya ve klasör sürükleme (Windows, Linux), Flatpak'ta portal üzerinden bırakma, "Birlikte aç" penceresi.
 - [ ] ZIP'in içindeki tek dosya için "Birlikte aç" yok.

@@ -9,7 +9,6 @@
   import { t } from "../i18n";
   import { tercihler } from "../durum/tercihler.svelte";
   import KartManzarasi from "./KartManzarasi.svelte";
-  import Maskot from "./Maskot.svelte";
 
   // index.html already painted this splash (and played its entrance) before the bundle ran: take over silently, no replay.
   // index.html bu açılışı paket çalışmadan önce zaten çizdi (girişini de oynattı): sessizce devral, tekrar oynatma.
@@ -19,7 +18,7 @@
 <div class="acilis" class:devam role="status" aria-label={t("uygulama.yukleniyor")} out:acilisCik>
   <!-- index.html cannot know the setting, so the scenery comes up here behind the raccoon it already drew · index.html ayarı bilemez; manzara, onun çizdiği rakunun arkasında burada belirir -->
   {#if tercihler.d.surumManzarasi}<div class="manzara-kat"><KartManzarasi sayfa sabit /></div>{/if}
-  <span class="yuz"><Maskot poz="sarilan" boyut={152} /></span>
+  <span class="yuz"><img src="{import.meta.env.BASE_URL}marka/logo.svg" alt="" width="152" height="152" draggable="false" /></span>
   <span class="ad">rubychat</span>
   <span class="cizgi"><span></span></span>
 </div>
