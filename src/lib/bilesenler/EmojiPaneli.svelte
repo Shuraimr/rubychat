@@ -604,20 +604,20 @@
 <style>
   .panel { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; user-select: none; -webkit-user-select: none; }
   .tepki-ara-satir { flex: none; padding: 2px 12px 2px; display: flex; align-items: center; }
-  .ara-temizle { flex: none; width: 32px; height: 32px; margin-right: -4px; border-radius: 16px; display: inline-flex; align-items: center; justify-content: center; color: var(--yazi-2); }
+  .ara-temizle { flex: none; width: 32px; height: 32px; margin-right: -4px; border-radius: var(--kose-3); display: inline-flex; align-items: center; justify-content: center; color: var(--yazi-2); }
   .ara-temizle:active { background: var(--basili); }
   .dogrudan-kap { padding: 16px 8px; display: flex; justify-content: center; }
-  .dogrudan-dugme { min-height: 44px; padding: 6px 16px; border-radius: .75rem; display: inline-flex; align-items: center; gap: 8px; background: var(--ton); color: var(--ton-ustu); font-size: .875rem; font-weight: 600; }
+  .dogrudan-dugme { min-height: 44px; padding: 6px 16px; border-radius: var(--kose-2); display: inline-flex; align-items: center; gap: 8px; background: var(--ton); color: var(--ton-ustu); font-size: .875rem; font-weight: 600; }
   .dogrudan-simge { font-size: 1.375rem; line-height: 1; }
   .izgara :global(button.benim) { background: var(--ton); }
   .tepe { flex: none; display: flex; align-items: center; gap: 4px; padding: 4px 8px; }
-  .duz { flex: none; width: 44px; height: 44px; border-radius: .75rem; display: inline-flex; align-items: center; justify-content: center; color: var(--yazi-2); }
+  .duz { flex: none; width: 44px; height: 44px; border-radius: var(--kose-2); display: inline-flex; align-items: center; justify-content: center; color: var(--yazi-2); }
   .duz:active { background: var(--yuzey-2); }
-  .ara { flex: 1; min-width: 0; height: 44px; display: flex; align-items: center; gap: 8px; padding: 0 12px; border-radius: .75rem; background: var(--yuzey-2); color: var(--yazi-2); }
+  .ara { flex: 1; min-width: 0; height: 44px; display: flex; align-items: center; gap: 8px; padding: 0 12px; border-radius: var(--kose-2); background: var(--yuzey-2); color: var(--yazi-2); }
   .ara input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; color: var(--yazi); font: inherit; font-size: .9375rem; }
   .serit { position: relative; flex: 1; min-width: 0; display: flex; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
   .serit::-webkit-scrollbar, .kategoriler::-webkit-scrollbar { display: none; }
-  .serit button, .kategoriler button { flex: none; width: 44px; height: 44px; border-radius: .75rem; display: inline-flex; align-items: center; justify-content: center; font-size: 1.25rem; line-height: 1; color: var(--yazi-2); opacity: .62; transition: opacity var(--sure-hizli) var(--egri-cikis); }
+  .serit button, .kategoriler button { flex: none; width: 44px; height: 44px; border-radius: var(--kose-2); display: inline-flex; align-items: center; justify-content: center; font-size: 1.25rem; line-height: 1; color: var(--yazi-2); opacity: .62; transition: opacity var(--sure-hizli) var(--egri-cikis); }
   .serit button.secili, .kategoriler button.secili { background: var(--ton); color: var(--ton-ustu); opacity: 1; }
   .kategoriler { display: flex; overflow-x: auto; scrollbar-width: none; padding: 0 8px; }
   .kap { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 8px 8px; touch-action: pan-y; }
@@ -627,14 +627,14 @@
   section.bekler { min-height: calc(2rem + var(--satir, 3) * 2.875rem); }
   h3 { padding: 8px 8px 4px; font-family: var(--yazi-tipi); font-size: .75rem; font-weight: 600; color: var(--yazi-2); }
   .izgara { contain: layout style; display: grid; grid-template-columns: repeat(auto-fill, minmax(max(44px, 2.75rem), 1fr)); }
-  .izgara :global(button) { height: 2.875rem; min-height: 44px; border-radius: .75rem; display: inline-flex; align-items: center; justify-content: center; font-size: 1.75rem; line-height: 1; }
+  .izgara :global(button) { height: 2.875rem; min-height: 44px; border-radius: var(--kose-2); display: inline-flex; align-items: center; justify-content: center; font-size: 1.75rem; line-height: 1; }
   .izgara :global(button:active) { background: var(--yuzey-2); }
   .izgara :global(span) { display: inline-flex; }
   /* A small corner marks the ones that have skin tones · Ten rengi olanları küçük bir köşe belirtir */
   .izgara :global(.tenli) { position: relative; }
   .izgara :global(.tenli)::after { content: ""; position: absolute; right: 4px; bottom: 4px; border: 2.5px solid transparent; border-right-color: var(--yazi-2); border-bottom-color: var(--yazi-2); opacity: .6; }
-  .tonlar { position: absolute; z-index: 3; display: flex; box-sizing: border-box; width: min(274px, calc(100% - 16px)); padding: 4px; border-radius: .75rem; background: var(--yuzey-ust); border: 1px solid var(--kenar); box-shadow: var(--kat-2); animation: ton-gel var(--sure-hizli) var(--egri-cikis); }
-  .tonlar button { flex: 1 1 0; min-width: 0; height: 44px; border-radius: .75rem; font-size: 1.625rem; line-height: 1; }
+  .tonlar { position: absolute; z-index: 3; display: flex; box-sizing: border-box; width: min(274px, calc(100% - 16px)); padding: 4px; border-radius: var(--kose-2); background: var(--yuzey-ust); border: 1px solid var(--kenar); box-shadow: var(--kat-2); animation: ton-gel var(--sure-hizli) var(--egri-cikis); }
+  .tonlar button { flex: 1 1 0; min-width: 0; height: 44px; border-radius: var(--kose-2); font-size: 1.625rem; line-height: 1; }
   .tonlar button:active { background: var(--yuzey-2); }
   @keyframes ton-gel { from { transform: scale(.9); opacity: 0; } }
   .izgara img { object-fit: contain; }
@@ -643,14 +643,14 @@
   .cikartma img { width: 84%; height: 84%; }
   .disarida { display: contents; }
   .cik-ust { flex: none; padding: 8px 12px 4px; }
-  .yap { position: relative; min-height: 44px; padding: 0 16px; border-radius: .75rem; display: inline-flex; align-items: center; gap: 8px; background: var(--ton); color: var(--ton-ustu); font-size: .875rem; font-weight: 600; cursor: pointer; }
+  .yap { position: relative; min-height: 44px; padding: 0 16px; border-radius: var(--kose-2); display: inline-flex; align-items: center; gap: 8px; background: var(--ton); color: var(--ton-ustu); font-size: .875rem; font-weight: 600; cursor: pointer; }
   .yap input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }
   .alt { flex: none; margin-top: auto; display: flex; align-items: center; gap: .25rem; padding: .25rem .5rem .375rem; }
   .sekmeler { flex: 1; min-width: 0; display: flex; justify-content: center; gap: 2px; }
-  .sekmeler button { flex: 0 1 6.5rem; min-width: 0; min-height: 2.75rem; padding: 0 .25rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-radius: .375rem; font-size: min(.875rem, 4.5vw); font-weight: 600; background: var(--yuzey-2); color: var(--yazi-2); }
-  .sekmeler button:first-child { border-top-left-radius: 1.375rem; border-bottom-left-radius: 1.375rem; }
-  .sekmeler button:last-child { border-top-right-radius: 1.375rem; border-bottom-right-radius: 1.375rem; }
-  .sekmeler button.secili { background: var(--ton); color: var(--ton-ustu); border-radius: .75rem; }
+  .sekmeler button { flex: 0 1 6.5rem; min-width: 0; min-height: 2.75rem; padding: 0 .25rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-radius: var(--kose-0); font-size: min(.875rem, 4.5vw); font-weight: 600; background: var(--yuzey-2); color: var(--yazi-2); }
+  .sekmeler button:first-child { border-top-left-radius: var(--kose-4); border-bottom-left-radius: var(--kose-4); }
+  .sekmeler button:last-child { border-top-right-radius: var(--kose-4); border-bottom-right-radius: var(--kose-4); }
+  .sekmeler button.secili { background: var(--ton); color: var(--ton-ustu); border-radius: var(--kose-2); }
   /* A tab's content fades in instead of popping · Sekme içeriği birden çıkmak yerine belirir */
   .tepe, .kap, .cik-ust, .kategoriler { animation: sekme-gel var(--sure-gecis) linear; }
   @keyframes sekme-gel { from { opacity: 0; } }

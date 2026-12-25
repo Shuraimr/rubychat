@@ -11,6 +11,7 @@
   import Anahtar from "../bilesenler/Anahtar.svelte";
   import Baslik from "../bilesenler/Baslik.svelte";
   import EngellenenListesi from "../bilesenler/EngellenenListesi.svelte";
+  import Gelismis from "../bilesenler/Gelismis.svelte";
   import Ikon from "../bilesenler/Ikon.svelte";
   import { gezinme } from "../durum/gezinme.svelte";
   import { tercihler } from "../durum/tercihler.svelte";
@@ -42,36 +43,6 @@
 <div class="ay-sayfa">
   <Baslik baslik={t("gizlilik.baslik")} geri={() => gezinme.benAltKapat()} {kenar} />
   <div class="ay-icerik ay-iki" onscroll={(e) => (kenar = e.currentTarget.scrollTop > 0)}>
-    <section class="ay-bolum">
-      <h2>{t("gizlilik.bolumMedya")}</h2>
-      <div class="ay-kart">
-        <div class="ay-satir">
-          <span class="ay-simge"><Ikon ad="galeri" boyut={20} /></span>
-          <span class="ay-metin">
-            <strong>{t("gizlilik.ustveriSil")}</strong>
-            <span>{t("gizlilik.ustveriSilAlt")}</span>
-          </span>
-          <Anahtar
-            acik={tercihler.d.gizlilikUstveriSil}
-            degis={(v) => degistir("gizlilikUstveriSil", v)}
-            etiket={t("gizlilik.ustveriSil")}
-          />
-        </div>
-        <div class="ay-satir">
-          <span class="ay-simge"><Ikon ad="dosya" boyut={20} /></span>
-          <span class="ay-metin">
-            <strong>{t("gizlilik.dosyaAdiGizle")}</strong>
-            <span>{t("gizlilik.dosyaAdiGizleAlt")}</span>
-          </span>
-          <Anahtar
-            acik={tercihler.d.gizlilikDosyaAdiGizle}
-            degis={(v) => degistir("gizlilikDosyaAdiGizle", v)}
-            etiket={t("gizlilik.dosyaAdiGizle")}
-          />
-        </div>
-      </div>
-    </section>
-
     <section class="ay-bolum">
       <h2>{t("gizlilik.bolumEtkinlik")}</h2>
       <div class="ay-kart">
@@ -125,6 +96,38 @@
         </div>
       </div>
     </section>
+
+    <Gelismis alt={t("gelismis.gizlilik")}>
+      <section class="ay-bolum">
+        <h2>{t("gizlilik.bolumMedya")}</h2>
+        <div class="ay-kart">
+          <div class="ay-satir">
+            <span class="ay-simge"><Ikon ad="galeri" boyut={20} /></span>
+            <span class="ay-metin">
+              <strong>{t("gizlilik.ustveriSil")}</strong>
+              <span>{t("gizlilik.ustveriSilAlt")}</span>
+            </span>
+            <Anahtar
+              acik={tercihler.d.gizlilikUstveriSil}
+              degis={(v) => degistir("gizlilikUstveriSil", v)}
+              etiket={t("gizlilik.ustveriSil")}
+            />
+          </div>
+          <div class="ay-satir">
+            <span class="ay-simge"><Ikon ad="dosya" boyut={20} /></span>
+            <span class="ay-metin">
+              <strong>{t("gizlilik.dosyaAdiGizle")}</strong>
+              <span>{t("gizlilik.dosyaAdiGizleAlt")}</span>
+            </span>
+            <Anahtar
+              acik={tercihler.d.gizlilikDosyaAdiGizle}
+              degis={(v) => degistir("gizlilikDosyaAdiGizle", v)}
+              etiket={t("gizlilik.dosyaAdiGizle")}
+            />
+          </div>
+        </div>
+      </section>
+    </Gelismis>
   </div>
 </div>
 

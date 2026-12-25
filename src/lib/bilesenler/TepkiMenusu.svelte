@@ -95,15 +95,15 @@
 </UstKat>
 
 <style>
-  .perde { position: fixed; inset: 0; z-index: 28; contain: layout style; background: color-mix(in srgb, var(--zemin) 55%, transparent); }
+  .perde { position: fixed; inset: 0; z-index: 28; contain: layout style; background: var(--perde-renk); }
   .pencere {
     position: fixed;
     z-index: 29;
     contain: layout style;
     width: min(20rem, calc(100vw - 2rem));
     padding: .25rem .5rem;
-    border-radius: 1rem;
-    background: var(--yuzey-ust);
+    border-radius: var(--kose-3);
+    background: var(--menu-zemin);
     box-shadow: var(--kat-2);
   }
 </style>

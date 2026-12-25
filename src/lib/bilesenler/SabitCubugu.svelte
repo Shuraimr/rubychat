@@ -82,7 +82,7 @@
     .cubuk:hover { background: var(--uzerine); }
   }
   .cubuk:active { background: var(--basili); }
-  .cubuk:focus-visible { border-radius: .625rem; border-top-color: transparent; }
+  .cubuk:focus-visible { border-radius: var(--kose-1); border-top-color: transparent; }
   .igne { flex: none; display: inline-flex; color: var(--vurgu); }
   .metin {
     flex: 1;

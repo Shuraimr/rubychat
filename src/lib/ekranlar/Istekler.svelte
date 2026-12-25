@@ -1,8 +1,8 @@
 <!--
   "İstekler": one card per invitation (who invites, what the room is, decline / accept), the people waiting at the door of my rooms,
-  and the requests I sent. Empty = the waving mascot.
+  and the requests I sent. Empty = the waving mascot. A page on a phone; in a wide window it only covers the chat list, the open chat stays.
   "İstekler": davet başına bir kart (kim çağırıyor, oda nedir, reddet / katıl), odalarımın kapısında bekleyenler ve gönderdiğim istekler.
-  Boşsa el sallayan maskot.
+  Boşsa el sallayan maskot. Telefonda bir sayfa; geniş pencerede yalnızca sohbet listesinin üstünü örter, açık sohbet yerinde kalır.
 -->
 <script lang="ts">
   import { onDestroy, onMount } from "svelte";
@@ -17,7 +17,7 @@
   import { icerideAc } from "../durum/odayaGir.svelte";
   import { titret } from "../dokunma";
   import { geriKaydir } from "../geriKaydir";
-  import { kayCik, kayGir } from "../gecis";
+  import { cekmeceCik, cekmeceGir, kayCik, kayGir } from "../gecis";
   import { t } from "../i18n";
   import { hataBildir } from "../mesaj/eylemler";
   import type { IstekOdasi } from "../api/tipler";
@@ -29,6 +29,14 @@
     katman = gezinme.katmanAc(() => onkapat());
   });
   onDestroy(() => gezinme.katmanBirak(katman));
+
+  const giris = (n: Element) => (gezinme.genis ? cekmeceGir(n) : kayGir(n));
+  const cikis = (n: Element) => (gezinme.genis ? cekmeceCik(n) : kayCik(n));
+  // Another section was chosen in the rail: that is what the person wants to see there now. · Rayda başka bölüm seçildi: kişi artık orada onu görmek istiyor.
+  const ilkSekme = gezinme.sekme;
+  $effect(() => {
+    if (gezinme.genis && gezinme.sekme !== ilkSekme) gezinme.katmanKapat(katman);
+  });
 
   const v = $derived(istekler.veri);
   const bos = $derived(v.gelen.length + v.giden.length + v.odalar.length === 0);
@@ -62,7 +70,7 @@
   }
 </script>
 
-<div class="ekran" in:kayGir|global out:kayCik|global onintrostart={(e) => (katman = gezinme.katmanTazele(katman, () => onkapat(), e))} use:geriKaydir={{ etkin: () => gezinme.katmanUstteMi(katman), geri: () => gezinme.katmanKapat(katman) }}>
+<div class="ekran" class:cekmece={gezinme.genis} in:giris|global out:cikis|global onintrostart={(e) => (katman = gezinme.katmanTazele(katman, () => onkapat(), e))} use:geriKaydir={{ etkin: () => !gezinme.genis && gezinme.katmanUstteMi(katman), geri: () => gezinme.katmanKapat(katman) }}>
   <Baslik baslik={t("istek.baslik")} geri={() => gezinme.katmanKapat(katman)} {kenar} />
   <div class="icerik" onscroll={(e) => (kenar = e.currentTarget.scrollTop > 0)}>
     {#if ilkYukleme}
@@ -95,18 +103,18 @@
         {#each v.gelen as { oda, davetEden } (oda.id)}
           <article class="davet">
             <div class="ust">
-              <Avatar harf={oda.avatarHarf} mxc={oda.avatarMxc} boyut={56} anahtar={sohbetRenk(oda)} />
+              <Avatar harf={oda.avatarHarf} mxc={oda.avatarMxc} boyut={48} anahtar={sohbetRenk(oda)} />
               <div class="metin">
                 <strong>{oda.ad}</strong>
                 <span>{[t(oda.dm ? "istek.turDm" : oda.alan ? "istek.turAlan" : "istek.turGrup"), oda.uyeSayisi > 1 && !oda.dm ? t("oda.uyeler", { n: oda.uyeSayisi }) : null].filter(Boolean).join(" · ")}</span>
                 {#if oda.dm && davetEden}<span class="tek">{davetEden.id}</span>{/if}
               </div>
             </div>
-            {#if oda.konu}<p class="konu">{oda.konu}</p>{/if}
+            {#if oda.konu && oda.konu.trim() !== oda.ad.trim()}<p class="konu">{oda.konu}</p>{/if}
             <!-- In a direct chat the card already shows the person who invites. · Kişisel sohbette kart zaten çağıran kişiyi gösteriyor. -->
             {#if davetEden && !oda.dm}
               <div class="eden">
-                <Avatar harf={davetEden.ad.charAt(0).toUpperCase()} mxc={davetEden.avatarMxc} boyut={28} anahtar={davetEden.id} />
+                <Avatar harf={davetEden.ad.charAt(0).toUpperCase()} mxc={davetEden.avatarMxc} boyut={24} anahtar={davetEden.id} />
                 <span><b>{davetEden.ad}</b><small>{davetEden.id}</small></span>
               </div>
             {/if}
@@ -160,33 +168,35 @@
 
 <style>
   .ekran { position: fixed; inset: 0; z-index: 27; display: flex; flex-direction: column; background: var(--zemin); touch-action: pan-y; }
+  .ekran.cekmece { position: absolute; inset: 0; border-right: 1px solid var(--kenar-ince); }
   .icerik { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px calc(16px + var(--pay-sag)) calc(24px + env(safe-area-inset-bottom)) calc(16px + var(--pay-sol)); display: grid; grid-template-columns: minmax(0, 40rem); justify-content: center; grid-auto-rows: max-content; align-content: start; gap: 20px; }
   section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
   h2 { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 0 4px; font-family: var(--yazi-tipi); font-size: .875rem; font-weight: 600; color: var(--vurgu); }
   .tek { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .davet { padding: 16px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; border-radius: 1rem; background: var(--yuzey-2); }
+  .davet { padding: 16px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; border-radius: var(--kose-3); background: var(--yuzey-2); }
   .ust { display: flex; align-items: center; gap: 14px; }
   .metin { min-width: 0; display: grid; }
   .metin strong { font-size: 1.0625rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .metin span { font-size: .8125rem; color: var(--yazi-2); }
   .konu { font-size: .875rem; color: var(--yazi-2); display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-  .eden { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 1rem; background: var(--yuzey-3); }
-  .eden span { min-width: 0; display: grid; font-size: .875rem; line-height: 1.3; }
-  .eden b, .eden small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+  .eden { display: flex; align-items: center; gap: 8px; }
+  .eden span { min-width: 0; display: flex; align-items: baseline; gap: 8px; font-size: .875rem; }
+  .eden b, .eden small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+  .eden b { flex: none; max-width: 60%; }
   .eden small { color: var(--yazi-2); font-size: .75rem; }
   /* The two answers stay together; on a narrow screen they go under the name instead of eating it.
      İki yanıt bir arada kalır; dar ekranda adı yemek yerine altına iner. */
   .ay-yan > .ay-metin.kisi { flex-basis: 7rem; }
   .yanit { display: inline-flex; gap: 8px; }
-  .yuvarlak { flex: none; width: 44px; height: 44px; border-radius: .75rem; display: inline-flex; align-items: center; justify-content: center; background: var(--yuzey-3); color: var(--yazi-2); }
+  .yuvarlak { flex: none; width: 44px; height: 44px; border-radius: var(--kose-2); display: inline-flex; align-items: center; justify-content: center; background: var(--yuzey-3); color: var(--yazi-2); }
   .yuvarlak.evet { background: var(--vurgu); color: var(--vurgu-ustu); --odak-renk: currentColor; --odak-ic: -4px; }
   .yuvarlak:disabled, .geri-cek:disabled { opacity: .38; }
   .bekliyor { display: inline-flex; align-items: center; gap: 4px; color: var(--bekliyor) !important; }
-  .geri-cek { flex: none; min-height: 44px; padding: 0 16px; border-radius: .75rem; background: var(--yuzey-3); font-size: .875rem; font-weight: 600; white-space: nowrap; }
+  .geri-cek { flex: none; min-height: 44px; padding: 0 16px; border-radius: var(--kose-2); background: var(--yuzey-3); font-size: .875rem; font-weight: 600; white-space: nowrap; }
   .iskelet-davet { gap: 14px; }
-  .isk-av { width: 56px; height: 56px; border-radius: 16px; flex: none; }
+  .isk-av { width: 48px; height: 48px; border-radius: var(--kose-3); flex: none; }
   .isk-metin { flex: 1; min-width: 0; display: grid; gap: 8px; }
-  .isk-ad { height: 14px; border-radius: 7px; }
-  .isk-alt { height: 11px; width: 42%; border-radius: 6px; }
-  .isk-dugme { flex: 1 1 7.5rem; height: 48px; border-radius: .75rem; }
+  .isk-ad { height: 14px; border-radius: var(--kose-0); }
+  .isk-alt { height: 11px; width: 42%; border-radius: var(--kose-0); }
+  .isk-dugme { flex: 1 1 7.5rem; height: 48px; border-radius: var(--kose-2); }
 </style>

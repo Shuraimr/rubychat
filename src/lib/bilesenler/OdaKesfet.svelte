@@ -897,7 +897,7 @@
   .bolum-ust:has(> .suzgec-dugme) h3 { flex: 1; }
   .bolum-eylem.temiz { margin: 0; }
   .suzgec-dugme {
-    flex: none; max-width: 65%; min-height: 44px; padding: 0 10px 0 14px; display: inline-flex; align-items: center; gap: 6px; border-radius: .75rem;
+    flex: none; max-width: 65%; min-height: 44px; padding: 0 10px 0 14px; display: inline-flex; align-items: center; gap: 6px; border-radius: var(--kose-2);
     background: var(--yuzey-2); border: 1px solid var(--kenar-ince); color: var(--yazi); font-size: .875rem; font-weight: 600;
     transition: background-color var(--sure-hizli) var(--egri-cikis);
   }
@@ -910,7 +910,7 @@
     flex: none;
     margin: -4px -8px;
     padding: 4px 8px;
-    border-radius: .5rem;
+    border-radius: var(--kose-1);
     font-size: .8125rem;
     font-weight: 600;
     color: var(--vurgu);
@@ -926,7 +926,7 @@
   }
 
   /* Banner of the official rubychat space: the drawing on top, beside the words where there is room · Resmî rubychat alanının tanıtımı: çizim üstte, yer varsa yazının yanında */
-  .rc-kart { position: relative; flex: none; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; border-radius: 1rem; background: var(--ton); color: var(--ton-ustu); }
+  .rc-kart { position: relative; flex: none; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; border-radius: var(--kose-3); background: var(--ton); color: var(--ton-ustu); }
   .rc-sahne { height: min(8.5rem, 38vw); padding: .75rem 2.5rem 0; }
   .rc-bilgi { min-width: 0; display: grid; gap: .375rem; padding: 1rem; background: color-mix(in srgb, var(--vurgu) 14%, var(--ton)); }
   .rc-bilgi strong { font-family: var(--baslik-tipi); font-size: 1.25rem; font-weight: 700; line-height: 1.25; text-wrap: balance; }
@@ -1093,7 +1093,7 @@
     min-width: 0;
     min-height: 58px;
     padding: 8px 12px 8px 10px;
-    border-radius: 16px;
+    border-radius: var(--kose-3);
     background: var(--yuzey-2);
     border: 1px solid var(--kenar-ince);
     display: flex;
@@ -1152,7 +1152,7 @@
     align-items: center;
     gap: 12px;
     padding: 8px;
-    border-radius: 16px;
+    border-radius: var(--kose-3);
     text-align: left;
     color: var(--yazi);
   }
@@ -1167,7 +1167,7 @@
   .yer {
     width: 40px;
     height: 40px;
-    border-radius: 14px;
+    border-radius: var(--kose-2);
     display: grid;
     place-items: center;
     background: var(--yuzey-2);
@@ -1177,7 +1177,7 @@
 
   /* One card per room: picture, name, one line, members; the rest is in the preview · Oda başına bir kart: resim, ad, tek satır, üye; gerisi önizlemede */
   .oda-satir {
-    width: 100%; min-height: 68px; display: flex; align-items: center; gap: 12px; padding: 10px 14px 10px 12px; border-radius: .75rem; text-align: left;
+    width: 100%; min-height: 68px; display: flex; align-items: center; gap: 12px; padding: 10px 14px 10px 12px; border-radius: var(--kose-2); text-align: left;
     background: var(--yuzey-2); border: 1px solid var(--kenar-ince); color: var(--yazi);
     transition: background-color var(--sure-hizli) var(--egri-cikis), border-color var(--sure-hizli) var(--egri-cikis);
   }
@@ -1220,7 +1220,7 @@
   .etiket {
     flex: none;
     padding: 1px 6px;
-    border-radius: 6px;
+    border-radius: var(--kose-0);
     background: var(--yuzey-3);
     font-size: .6875rem;
     font-weight: 600;
@@ -1235,7 +1235,7 @@
     justify-content: space-between;
     gap: 6px 12px;
     padding: 10px 14px;
-    border-radius: 14px;
+    border-radius: var(--kose-2);
     background: color-mix(in srgb, var(--hata) 12%, var(--zemin));
     border: 1px solid color-mix(in srgb, var(--hata) 35%, transparent);
     color: var(--hata);

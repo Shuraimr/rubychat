@@ -77,7 +77,7 @@
     flex-direction: column;
     background: var(--yuzey-2);
     border: 1px solid var(--kenar-ince);
-    border-radius: .75rem;
+    border-radius: var(--kose-2);
     overflow: hidden;
     transition: background-color var(--sure-hizli) var(--egri-cikis), border-color var(--sure-hizli) var(--egri-cikis);
   }
@@ -101,7 +101,7 @@
     gap: 4px;
     text-align: left;
     color: var(--yazi);
-    border-radius: calc(.75rem - 1px) calc(.75rem - 1px) .25rem .25rem;
+    border-radius: calc(var(--kose-2) - 1px) calc(var(--kose-2) - 1px) .25rem .25rem;
   }
   .ust { width: 100%; display: flex; align-items: center; gap: 10px; min-height: 2.75rem; }
   .ad {
@@ -142,7 +142,7 @@
   .oda-sayi { min-width: 0; font-size: .8125rem; color: var(--yazi-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* Quiet until the card is pointed at: a wall of filled buttons drowns the names · Kart gösterilene dek sessiz: dolu düğme duvarı adları boğar */
   .kart-dugme {
-    margin-left: auto; flex: none; min-height: 44px; padding: 0 14px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: .625rem;
+    margin-left: auto; flex: none; min-height: 44px; padding: 0 14px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: var(--kose-1);
     font-size: .875rem; font-weight: 600; color: var(--vurgu); transition: background-color var(--sure-hizli) var(--egri-cikis), color var(--sure-hizli) var(--egri-cikis);
   }
   .kart-dugme:disabled { color: var(--yazi-2); }

@@ -207,7 +207,7 @@
   }
   .hap {
     flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 2.75rem; padding: 0 .875rem;
-    border-radius: .75rem; background: var(--yuzey-2); font-size: .875rem; font-weight: 500; white-space: nowrap;
+    border-radius: var(--kose-2); background: var(--yuzey-2); font-size: .875rem; font-weight: 500; white-space: nowrap;
     transition: background-color var(--sure-hizli) var(--egri-cikis);
   }
   @media (hover: hover) { .hap:not(.aktif):hover { background: var(--uzerine-2); } }

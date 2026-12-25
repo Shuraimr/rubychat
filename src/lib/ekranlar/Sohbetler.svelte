@@ -378,13 +378,13 @@
   .tepsi-satir { display: flex; align-items: center; min-width: 0; }
   .tepsi-satir > :global(.sekme-kap) { flex: 1; min-width: 0; }
   /* A thin rule separates "edit" from the folders so it does not read as one more folder. · İnce bir çizgi "düzenle"yi klasörlerden ayırır; bir klasör daha gibi okunmasın. */
-  .klasor-duzenle { position: relative; flex: none; width: 44px; height: 44px; margin: 4px 4px 4px 0; border-radius: .75rem; display: inline-flex; align-items: center; justify-content: center; color: var(--yazi-2); }
+  .klasor-duzenle { position: relative; flex: none; width: 44px; height: 44px; margin: 4px 4px 4px 0; border-radius: var(--kose-2); display: inline-flex; align-items: center; justify-content: center; color: var(--yazi-2); }
   .klasor-duzenle::before { content: ""; position: absolute; left: -2px; top: 12px; bottom: 12px; width: 1px; background: var(--kenar-ince); }
   .klasor-duzenle:active { background: var(--basili); }
   @media (hover: hover) { .klasor-duzenle:hover { color: var(--yazi); background: var(--uzerine); } }
   .ust-eylemler { flex: none; display: inline-flex; align-items: center; gap: 8px; }
   .klasor-bolgesi { position: relative; }
-  .tepsi { margin: 0 12px 8px; overflow: hidden; border-radius: 1rem; background: var(--panel-zemin); box-shadow: var(--kat-2); transition: opacity var(--sure-orta) var(--egri-cikis), transform var(--sure-orta) var(--egri-ac); }
+  .tepsi { margin: 0 12px 8px; overflow: hidden; border-radius: var(--kose-3); background: var(--panel-zemin); box-shadow: var(--kat-2); transition: opacity var(--sure-orta) var(--egri-cikis), transform var(--sure-orta) var(--egri-ac); }
   /* The sync strip is the tray's lower storey. · Eşitleme şeridi tepsinin alt katıdır. */
   .tepsi :global(.serit) { border-bottom: 0; border-top: 1px solid var(--kenar-ince); }
 
@@ -420,14 +420,14 @@
   .tepe.yuzen .tepsi {
     pointer-events: auto;
     margin: 0;
-    border-radius: 1rem;
+    border-radius: var(--kose-3);
     background: var(--panel-zemin);
     /* One thin line; three stacked rims read as a thick grey frame · Tek ince çizgi; üst üste üç kenar kalın gri bir çerçeve gibi duruyordu */
     border: 1px solid var(--kenar-ince);
     box-shadow: var(--kat-1), var(--kat-2);
   }
   .esitleme-sar { pointer-events: auto; }
-  .esitleme-sar :global(.serit) { margin-top: 6px; border-radius: 16px; border: 1px solid color-mix(in srgb, var(--kenar) 55%, transparent); box-shadow: var(--kat-1); }
+  .esitleme-sar :global(.serit) { margin-top: 6px; border-radius: var(--kose-3); border: 1px solid color-mix(in srgb, var(--kenar) 55%, transparent); box-shadow: var(--kat-1); }
 
   /* Landscape phone: folders | bell on one row, and the sync strip under them. · Yatay telefon: klasörler | zil tek satırda, eşitleme şeridi altlarında. */
   .tepe.yuzen.tek-kat { display: flex; flex-wrap: wrap; align-items: center; padding: calc(env(safe-area-inset-top) + 6px) 12px 4px 0; column-gap: 4px; }
@@ -441,11 +441,11 @@
 
   .sayfa { flex: 1; min-height: 0; display: flex; flex-direction: column; container-type: inline-size; }
   .sayfa.alan { padding-top: var(--tepe-yer); }
-  .izin-karti { margin: 0 .75rem .5rem; padding: .75rem .5rem .75rem 1rem; display: flex; align-items: center; gap: .75rem; background: var(--yuzey-2); border-radius: 1rem; }
+  .izin-karti { margin: 0 .75rem .5rem; padding: .75rem .5rem .75rem 1rem; display: flex; align-items: center; gap: .75rem; background: var(--yuzey-2); border-radius: var(--kose-3); }
   .izin-simge { flex: none; width: 2.5rem; height: 2.5rem; border-radius: 50%; display: grid; place-items: center; background: var(--ton); color: var(--ton-ustu); }
   .izin-metin { flex: 1; min-width: 0; display: grid; gap: 2px; font-size: .875rem; }
   .izin-metin small { color: var(--yazi-2); font-size: .8125rem; }
-  .izin-ac { flex: none; min-width: 3.5rem; min-height: 2.75rem; padding: 0 1rem; border-radius: .75rem; background: var(--vurgu); color: var(--vurgu-ustu); --odak-renk: currentColor; --odak-ic: -4px; font-weight: 600; }
+  .izin-ac { flex: none; min-width: 3.5rem; min-height: 2.75rem; padding: 0 1rem; border-radius: var(--kose-2); background: var(--vurgu); color: var(--vurgu-ustu); --odak-renk: currentColor; --odak-ic: -4px; font-weight: 600; }
   .liste { contain: layout style; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-top: var(--tepe-yer); scroll-padding: var(--tepe-yer) 0 var(--dock-yer, 96px); }
   /* Landscape phone: two columns, read like a page (newest top left, next to it the second). Cards and states span both. In rem, so
      that with large text one readable column stays one.
@@ -461,7 +461,7 @@
   :global([data-yogunluk="kompakt"]) .tepe.yuzen .tepsi { margin: 0; }
   :global([data-yogunluk="kompakt"]) .iskelet { min-height: var(--liste-satir-boy); padding: 0 .75rem; }
   .alt-bosluk { flex: none; height: var(--dock-yer, calc(var(--alt-satir) + 2 * var(--alt-satir-pay) + .5rem)); }
-  .istek-karti { width: calc(100% - 1.5rem); margin: 0 .75rem .5rem; min-height: 4rem; padding: .625rem 1rem; display: flex; align-items: center; gap: .75rem; text-align: left; background: var(--ton); color: var(--ton-ustu); border-radius: 1rem; }
+  .istek-karti { width: calc(100% - 1.5rem); margin: 0 .75rem .5rem; min-height: 4rem; padding: .625rem 1rem; display: flex; align-items: center; gap: .75rem; text-align: left; background: var(--ton); color: var(--ton-ustu); border-radius: var(--kose-3); }
   .istek-karti small { color: inherit; opacity: .85; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .yuzler { display: flex; flex: none; }
   /* Each face keeps its own colour and its whole letter; a light ring tells it from its neighbour and from the card, whose tones are as dark. · Her yüz kendi rengini ve bütün harfini korur; açık bir halka onu komşusundan ve tonu kendisi kadar koyu olan karttan ayırır. */
@@ -470,9 +470,9 @@
   .yukleniyor-maskot { display: grid; justify-items: center; gap: 4px; padding: 1rem 1.5rem .5rem; text-align: center; font-size: .875rem; color: var(--yazi-2); }
   .yukleniyor-maskot strong { color: var(--yazi); font-size: 1rem; }
   .iskelet { min-height: 4.5rem; padding: 0 1rem; display: flex; align-items: center; gap: .75rem; }
-  .i-avatar { width: 3rem; height: 3rem; border-radius: .75rem; flex: none; }
+  .i-avatar { width: 3rem; height: 3rem; border-radius: var(--kose-2); flex: none; }
   .i-cizgiler { flex: 1; display: grid; gap: .5rem; }
-  .i-cizgiler span { height: .75rem; border-radius: .375rem; }
+  .i-cizgiler span { height: .75rem; border-radius: var(--kose-0); }
 
   .siralama-bolum, .klasor-duzen-bolum { display: grid; gap: 8px; min-width: 0; }
   .cip-baslik { font-size: .8125rem; font-weight: 600; color: var(--yazi-2); letter-spacing: .01em; }

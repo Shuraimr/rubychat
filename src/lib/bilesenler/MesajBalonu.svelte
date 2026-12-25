@@ -294,7 +294,7 @@
   :global([data-yogunluk="kompakt"]) .kolon { max-width: min(84%, 100% - var(--sohbet-avatar, 2em) - 3rem, 40em); }
   .satir.kendi .kolon { align-items: flex-end; }
   .satir:global(.kayiyor) .kolon { transition: none; }
-  .yanit-ipucu { position: absolute; right: 6px; top: 50%; margin-top: -12px; width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; border-radius: 12px; color: var(--vurgu); background: var(--yuzey-3); opacity: var(--kay-o, 0); pointer-events: none; }
+  .yanit-ipucu { position: absolute; right: 6px; top: 50%; margin-top: -12px; width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--kose-2); color: var(--vurgu); background: var(--yuzey-3); opacity: var(--kay-o, 0); pointer-events: none; }
   .satir.orta, .satir.son { margin-top: var(--balon-aralik, 2px); }
   .satir.kendi { justify-content: flex-end; }
   .avatar-yer { width: var(--sohbet-avatar, 2em); flex: none; }
@@ -308,10 +308,10 @@
     height: auto !important;
     aspect-ratio: 1;
     /* The same curve as the bubble beside it: three quarters of its corner · Yanındaki balonla aynı kavis: onun köşesinin dörtte üçü */
-    border-radius: 37.5% !important;
+    border-radius: calc(31.25% * var(--kose-oran)) !important;
     font-size: calc(var(--sohbet-avatar, 2em) * 0.42) !important;
   }
-  .avatar-dugme { display: block; width: 100%; border-radius: 37.5%; }
+  .avatar-dugme { display: block; width: 100%; border-radius: calc(31.25% * var(--kose-oran)); }
   .satir.vurgulu { position: relative; z-index: 32; }
 
   /* Rise: only newly arriving messages animate; short, smooth transform + opacity. */
@@ -323,7 +323,7 @@
 
   .balon {
     --balon-bg: var(--gelen-dolgu);
-    position: relative; display: flow-root; max-width: 100%; min-width: 0; padding: var(--balon-dolgu, .5em .75em); border-radius: var(--balon-r, 1em);
+    position: relative; display: flow-root; max-width: 100%; min-width: 0; padding: var(--balon-dolgu, .5em .75em); border-radius: var(--balon-r, calc(1em * var(--kose-oran)));
     background: var(--balon-bg); color: var(--yazi);
   }
   /* No shadow: it stopped where the tail begins and drew a grey line around every message; the fill alone sets a bubble apart.
@@ -341,25 +341,25 @@
   /* The picture reaches the edge, words do not: they start where they start in a text bubble · Görsel kenara dek uzanır, yazı uzanmaz: metin balonundaki yerinden başlar */
   .balon.medyali > .gonderen { margin-inline: .25em; }
   .balon.medyali :global(.aciklama) { padding-inline: .5em; }
-  .gif-kart { position: relative; border-radius: .75em; overflow: hidden; max-width: min(100%, 16em); }
+  .gif-kart { position: relative; border-radius: calc(.75em * var(--kose-oran)); overflow: hidden; max-width: min(100%, 16em); }
   .gif-kart img, .gif-kart video { display: block; width: 100%; height: auto; }
-  .klipy { position: absolute; left: .375rem; bottom: .375rem; padding: .0625rem .375rem; border-radius: .375rem; font-size: .625rem; font-weight: 700; letter-spacing: .04em; background: rgb(0 0 0 / .55); color: #fff; }
+  .klipy { position: absolute; left: .375rem; bottom: .375rem; padding: .0625rem .375rem; border-radius: var(--kose-0); font-size: .625rem; font-weight: 700; letter-spacing: .04em; background: rgb(0 0 0 / .55); color: #fff; }
   /* Corners that join a neighbouring bubble are .375em. Others: left side, own: right side. */
   /* Komşu balona bağlanan köşeler .375em. Başkalarınınki: sol taraf, kendininki: sağ taraf. */
-  .balon.ilk { border-bottom-left-radius: .375em; }
-  .balon.orta { border-top-left-radius: .375em; border-bottom-left-radius: .375em; }
-  .balon.son { border-top-left-radius: .375em; }
+  .balon.ilk { border-bottom-left-radius: calc(.375em * var(--kose-oran)); }
+  .balon.orta { border-top-left-radius: calc(.375em * var(--kose-oran)); border-bottom-left-radius: calc(.375em * var(--kose-oran)); }
+  .balon.son { border-top-left-radius: calc(.375em * var(--kose-oran)); }
   .balon.kendi { --balon-bg: var(--giden-bg, var(--giden-dolgu)); color: var(--giden-yazi, var(--yazi)); }
-  .balon.kendi.ilk { border-bottom-left-radius: var(--balon-r, 1em); border-bottom-right-radius: .375em; }
-  .balon.kendi.orta { border-top-left-radius: var(--balon-r, 1em); border-bottom-left-radius: var(--balon-r, 1em); border-top-right-radius: .375em; border-bottom-right-radius: .375em; }
-  .balon.kendi.son { border-top-left-radius: var(--balon-r, 1em); border-top-right-radius: .375em; }
+  .balon.kendi.ilk { border-bottom-left-radius: var(--balon-r, calc(1em * var(--kose-oran))); border-bottom-right-radius: calc(.375em * var(--kose-oran)); }
+  .balon.kendi.orta { border-top-left-radius: var(--balon-r, calc(1em * var(--kose-oran))); border-bottom-left-radius: var(--balon-r, calc(1em * var(--kose-oran))); border-top-right-radius: calc(.375em * var(--kose-oran)); border-bottom-right-radius: calc(.375em * var(--kose-oran)); }
+  .balon.kendi.son { border-top-left-radius: var(--balon-r, calc(1em * var(--kose-oran))); border-top-right-radius: calc(.375em * var(--kose-oran)); }
   .balon.sifre-yok { --balon-bg: color-mix(in srgb, var(--bekliyor) 14%, var(--yuzey-1)); border: 1px solid color-mix(in srgb, var(--bekliyor) 30%, transparent); }
 
   /* Who is speaking is read before what is said, so the name is as large as the words and heavier · Kimin konuştuğu ne dendiğinden önce okunur; ad yazı kadar büyük ve daha kalın */
-  .gonderen { display: block; width: fit-content; max-width: 100%; min-height: 1.5em; margin: -.1em -.25em 0; padding: 0 .25em; border-radius: .375em; font-size: .9375em; font-weight: 700; color: var(--vurgu); text-align: left; }
+  .gonderen { display: block; width: fit-content; max-width: 100%; min-height: 1.5em; margin: -.1em -.25em 0; padding: 0 .25em; border-radius: calc(.375em * var(--kose-oran)); font-size: .9375em; font-weight: 700; color: var(--vurgu); text-align: left; }
   /* In-chat search: the current match is outlined, search words highlighted · Sohbet içi arama: şu anki eşleşme çerçeveli, aranan kelimeler vurgulu */
   .balon.eslesme { outline: 2px solid var(--bekliyor); outline-offset: 2px; }
-  mark { background: color-mix(in srgb, var(--bekliyor) 38%, transparent); color: inherit; border-radius: .375em; padding: 0 1px; }
+  mark { background: color-mix(in srgb, var(--bekliyor) 38%, transparent); color: inherit; border-radius: calc(.375em * var(--kose-oran)); padding: 0 1px; }
   /* Text: on phones it is NOT selectable (long press opens the menu); with a mouse it is. Long words/links wrap. */
   /* Metin: telefonda seçilemez (uzun basma menüyü açar); fare ile seçilebilir. Uzun kelime/bağlantılar satır kırar. */
   .metin { font-size: calc(.9375em * var(--sohbet-yazi, 1)); line-height: var(--sohbet-satir-yukseklik, 1.45); white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; }
@@ -378,14 +378,14 @@
   .silindi .meta { margin-left: auto; }
   /* Sticker: no bubble; a small chip with the time sits over its corner · Çıkartma: balon yok; saat küçük bir çipte köşesinde durur */
   .cikartma-kap { position: relative; max-width: 100%; }
-  .cikartma-yanit { max-width: 16em; margin-bottom: 4px; padding: .375em .5em; border-radius: .75em; background: var(--yuzey-1); box-shadow: var(--kat-1); }
+  .cikartma-yanit { max-width: 16em; margin-bottom: 4px; padding: .375em .5em; border-radius: calc(.75em * var(--kose-oran)); background: var(--yuzey-1); box-shadow: var(--kat-1); }
   .cikartma-kap .gonderen { margin: 0 -.25em 2px; }
-  .cikartma-kap :global(.cikartma-saat) { position: absolute; right: 6px; bottom: 6px; display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px; border-radius: 8px; font-size: .6875em; line-height: 1.2; color: var(--yazi); background: color-mix(in srgb, var(--zemin) 72%, transparent); }
+  .cikartma-kap :global(.cikartma-saat) { position: absolute; right: 6px; bottom: 6px; display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px; border-radius: var(--kose-1); font-size: .6875em; line-height: 1.2; color: var(--yazi); background: color-mix(in srgb, var(--zemin) 72%, transparent); }
 
   .baglanti-metin { display: inline; padding: 0; text-align: left; color: inherit; text-decoration: underline; text-underline-offset: 2px; font: inherit; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
   .baglanti { display: block; min-height: 44px; margin-top: 4px; padding: 0; color: var(--vurgu); font-size: .8125em; font-weight: 600; text-align: left; }
   .tekrar {
-    display: flex; align-items: center; gap: 6px; min-height: 44px; margin: 0 -6px -6px auto; padding: 0 8px; border-radius: 12px;
+    display: flex; align-items: center; gap: 6px; min-height: 44px; margin: 0 -6px -6px auto; padding: 0 8px; border-radius: var(--kose-2);
     font-size: .75em; font-weight: 600; clear: both;
   }
   .basarisiz { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 12px; clear: both; }

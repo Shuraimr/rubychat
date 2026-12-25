@@ -443,7 +443,7 @@
   .kisayol-ipucu {
     margin-right: auto;
     padding: 2px 6px;
-    border-radius: 6px;
+    border-radius: var(--kose-0);
     background: var(--yuzey-2);
     border: 1px solid var(--kenar-ince);
     color: var(--yazi-2);
@@ -461,7 +461,7 @@
     gap: 8px;
     min-height: 44px;
     padding: 0 12px;
-    border-radius: 14px;
+    border-radius: var(--kose-2);
     background: var(--yuzey-2);
     border: 1px solid var(--kenar-ince);
     color: var(--yazi-2);
@@ -512,7 +512,7 @@
     width: 100%;
     min-height: 52px;
     padding: 6px 8px;
-    border-radius: 12px;
+    border-radius: var(--kose-2);
     display: flex;
     align-items: center;
     gap: 10px;
@@ -559,7 +559,7 @@
     width: 100%;
     min-height: 44px;
     margin-top: 6px;
-    border-radius: 12px;
+    border-radius: var(--kose-2);
     background: var(--yuzey-2);
     color: var(--vurgu);
     font-size: .8125rem;
@@ -584,10 +584,10 @@
     height: 52px;
     padding: 6px 8px;
   }
-  .isk-av { flex: none; width: 36px; height: 36px; border-radius: 9px; }
+  .isk-av { flex: none; width: 36px; height: 36px; border-radius: var(--kose-1); }
   .isk-metin { flex: 1; min-width: 0; display: grid; gap: 6px; }
-  .isk-ad { height: 12px; border-radius: 6px; }
-  .isk-alt { height: 10px; border-radius: 5px; }
+  .isk-ad { height: 12px; border-radius: var(--kose-0); }
+  .isk-alt { height: 10px; border-radius: var(--kose-0); }
 
   /* ---- DM profile layout · DM profil düzeni ---- */
   .dm-govde {
@@ -613,7 +613,7 @@
   .mxid {
     min-height: 36px;
     padding: 4px 8px;
-    border-radius: 10px;
+    border-radius: var(--kose-1);
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -631,7 +631,7 @@
   .dm-eylemler { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .dm-eylem {
     min-height: 56px;
-    border-radius: 14px;
+    border-radius: var(--kose-2);
     background: var(--yuzey-2);
     display: flex;
     flex-direction: column;
@@ -657,7 +657,7 @@
     align-items: center;
     gap: 8px;
     padding: 10px 12px;
-    border-radius: 12px;
+    border-radius: var(--kose-2);
     background: var(--yuzey-2);
     color: var(--yazi-2);
     font-size: .8125rem;
@@ -672,7 +672,7 @@
     width: 100%;
     min-height: 44px;
     padding: 6px 8px;
-    border-radius: 12px;
+    border-radius: var(--kose-2);
     display: flex;
     align-items: center;
     gap: 10px;
@@ -689,7 +689,7 @@
     width: 100%;
     min-height: 44px;
     padding: 0 10px;
-    border-radius: 12px;
+    border-radius: var(--kose-2);
     display: flex;
     align-items: center;
     gap: 10px;

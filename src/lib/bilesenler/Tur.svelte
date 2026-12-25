@@ -227,7 +227,7 @@
     min-height: 44px;
     min-width: 44px;
     padding: 0 14px;
-    border-radius: 12px;
+    border-radius: var(--kose-2);
     font-size: .9375rem;
     font-weight: 600;
     color: var(--yazi-2);
@@ -316,7 +316,7 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    border-radius: .75rem;
+    border-radius: var(--kose-2);
   }
   .nokta-ic {
     display: block;
@@ -392,7 +392,7 @@
       max-height: min(640px, 100%);
       background: var(--yuzey-1);
       border: 1px solid var(--kenar-ince);
-      border-radius: 1.75rem;
+      border-radius: calc(1.75rem * var(--kose-oran));
       box-shadow: var(--kat-2);
     }
   }

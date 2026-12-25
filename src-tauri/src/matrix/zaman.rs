@@ -1552,7 +1552,7 @@ fn bahis_haplari_ekle(html: &str, hedefler: &[(OwnedUserId, String)]) -> (String
 
 /// Validates mentioned user ids and room-notification permission, builds `m.mentions`, and inserts `matrix.to` pills into `formatted_body`.
 /// Bahsedilen kullanıcı kimliklerini ve oda bildirim yetkisini doğrular, `m.mentions` kurar ve `formatted_body` içine `matrix.to` haplarını ekler.
-async fn bahis_hazirla(
+pub(crate) async fn bahis_hazirla(
     room: &Room,
     metin: &str,
     html: Option<&str>,

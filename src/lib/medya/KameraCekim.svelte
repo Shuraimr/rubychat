@@ -372,7 +372,7 @@
     flex-direction: column;
     overflow: hidden;
     outline: none;
-    border-radius: 24px;
+    border-radius: var(--kose-4);
     background: var(--yuzey-1);
     border: 1px solid var(--kenar-ince);
     box-shadow: var(--kat-2);
@@ -403,7 +403,7 @@
     max-width: 240px;
     min-height: 44px;
     padding: 0 12px;
-    border-radius: 12px;
+    border-radius: var(--kose-2);
     border: 1px solid var(--kenar);
     background: var(--yuzey-2);
     color: var(--yazi);

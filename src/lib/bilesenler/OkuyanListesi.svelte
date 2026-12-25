@@ -75,7 +75,7 @@
     align-items: center;
     gap: 12px;
     text-align: left;
-    border-radius: 12px;
+    border-radius: var(--kose-2);
     padding: 6px 8px;
     transition: background-color var(--sure-hizli) var(--egri-cikis);
   }

@@ -240,6 +240,11 @@ export interface MedyaGonderIstegi {
   kucukGenislik: number | null;
   kucukYukseklik: number | null;
   aciklama: string | null;
+  /** The caption is an ordinary message text: formatted, with mentions, maybe a reply · Açıklama sıradan bir mesaj metnidir: biçimli, bahsetmeli, belki yanıt */
+  html: string | null;
+  bahsedilenler: string[];
+  odaBahset: boolean;
+  yanitOlayId: string | null;
 }
 
 export interface VideoSikistirIstegi {

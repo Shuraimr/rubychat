@@ -90,7 +90,7 @@
   .satir.menulu { padding-right: 6px; }
   .govde {
     /* The same inset card as a chat row · Sohbet satırıyla aynı içerlek kart */
-    margin-left: 8px; border-radius: 12px;
+    margin-left: 8px; border-radius: var(--kose-2);
     flex: 1; min-width: 0; min-height: var(--liste-satir-boy, 4.5rem); padding: var(--liste-satir-py, .5rem) .5rem var(--liste-satir-py, .5rem) calc(var(--liste-satir-px, 1rem) - 8px); display: flex; align-items: center; gap: var(--liste-satir-ara, .75rem); text-align: left;
     transition: background-color var(--sure-hizli) var(--egri-cikis);
   }

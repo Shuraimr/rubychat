@@ -3,6 +3,18 @@
 import type { trGorunum2 } from "./tr-gorunum2";
 
 export const enGorunum2: Record<keyof typeof trGorunum2, string> = {
+  "gorunum.kose": "Corner radius",
+  "gorunum.koseli": "Sharp",
+  "gorunum.yumusak": "Soft",
+  "gorunum.yuvarlak": "Round",
+  "gelismis.baslik": "Advanced",
+  "gelismis.gorunum": "Font, chat background, panels, motion",
+  "gelismis.sohbet": "Links, files, GIFs, calls",
+  "gelismis.bildirim": "Vibration, start at login",
+  "gelismis.gizlilik": "Information inside the files you send",
+  "gelismis.guvenlik": "Key backup, cross-signing, secret storage",
+  "gelismis.hesap": "Server version and supported features",
+  "ayar.aramalar": "Calls",
   "gorunum.panelBirlesim": "Panels",
   "gorunum.panelBirlesimAlt": "Joined panels meet at a thin line. Separate panels stand apart on a tinted ground with rounded corners.",
   "gorunum.panelBitisik": "Joined",

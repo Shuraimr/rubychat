@@ -310,7 +310,7 @@
 <style>
   .yer { position: fixed; z-index: 48; top: calc(env(safe-area-inset-top) + .5rem); left: .75rem; right: .75rem; max-width: 30rem; margin: 0 auto; pointer-events: none; }
   .yer.odada { right: auto; max-width: none; margin: 0; }
-  .kart { pointer-events: auto; position: relative; width: 100%; max-width: 30rem; margin: 0 auto; min-height: 4.5rem; padding: .75rem 1rem 1rem; display: flex; align-items: center; gap: .875rem; text-align: left; border-radius: 1rem; background: var(--yuzey-ust); color: var(--yazi); box-shadow: var(--kat-2); touch-action: none; transition: transform var(--sure-orta) var(--egri-cikis); }
+  .kart { pointer-events: auto; position: relative; width: 100%; max-width: 30rem; margin: 0 auto; min-height: 4.5rem; padding: .75rem 1rem 1rem; display: flex; align-items: center; gap: .875rem; text-align: left; border-radius: var(--kose-3); background: var(--yuzey-ust); color: var(--yazi); box-shadow: var(--kat-2); touch-action: none; transition: transform var(--sure-orta) var(--egri-cikis); }
   .kart.basili, .kart.ucuyor { transition: none; }
   .kart.ucuyor { border-radius: 999px; pointer-events: none; }
   .kart.ucuyor::after { opacity: 0; }
@@ -320,6 +320,6 @@
   strong { min-width: 0; font-size: .9375rem; line-height: 1.3; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .ileti { font-size: .875rem; line-height: 1.35; color: var(--yazi-2); display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   b { font-weight: 600; color: var(--yazi); }
-  .guncelle-simge { flex: none; width: 44px; height: 44px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; background: var(--ton); color: var(--ton-ustu); }
+  .guncelle-simge { flex: none; width: 44px; height: 44px; border-radius: var(--kose-2); display: inline-flex; align-items: center; justify-content: center; background: var(--ton); color: var(--ton-ustu); }
   .guncelle-eylem { flex: none; padding: 0 4px; font-size: .875rem; font-weight: 600; color: var(--vurgu); white-space: nowrap; }
 </style>

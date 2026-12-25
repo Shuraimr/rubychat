@@ -83,5 +83,5 @@
 
 <style>
   .uyari { display: flex; gap: .5rem; align-items: center; font-size: .875rem; color: var(--bekliyor); }
-  .adres { font-family: var(--mono-tipi); font-size: .8125rem; padding: .75rem 1rem; border-radius: 1rem; background: var(--yuzey-2); word-break: break-all; max-height: 6rem; overflow-y: auto; -webkit-user-select: text; user-select: text; }
+  .adres { font-family: var(--mono-tipi); font-size: .8125rem; padding: .75rem 1rem; border-radius: var(--kose-3); background: var(--yuzey-2); word-break: break-all; max-height: 6rem; overflow-y: auto; -webkit-user-select: text; user-select: text; }
 </style>

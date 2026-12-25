@@ -622,15 +622,15 @@
   .durum-metin { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .kilit-simge { flex: none; display: inline-flex; color: var(--cozum); }
   .avatar-yigin { flex: none; display: flex; align-items: center; }
-  .yigin-oge { display: inline-flex; border-radius: .4375rem; box-shadow: 0 0 0 2px var(--zemin); }
+  .yigin-oge { display: inline-flex; border-radius: var(--kose-0); box-shadow: 0 0 0 2px var(--zemin); }
   .yigin-oge + .yigin-oge { margin-left: -8px; }
   .yigin-fazla {
     flex: none; margin-left: 6px; min-width: 1.75rem; height: 1.75rem; padding: 0 6px;
-    border-radius: .5rem; background: var(--yuzey-3); color: var(--yazi-2);
+    border-radius: var(--kose-1); background: var(--yuzey-3); color: var(--yazi-2);
     font-size: .75rem; font-weight: 600; display: inline-flex; align-items: center; justify-content: center;
     white-space: nowrap;
   }
-  .serit { flex: none; display: flex; align-items: center; gap: 8px; margin: 0 16px 8px; padding: 10px 14px; border-radius: 12px; background: var(--yuzey-2); color: var(--bekliyor); font-size: .875rem; }
+  .serit { flex: none; display: flex; align-items: center; gap: 8px; margin: 0 16px 8px; padding: 10px 14px; border-radius: var(--kose-2); background: var(--yuzey-2); color: var(--bekliyor); font-size: .875rem; }
   .govde { flex: 1; min-height: 0; display: flex; gap: 16px; padding: 4px 16px 12px; }
   .orta { position: relative; flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; justify-content: safe center; gap: 12px; }
   .orta.izleme-genis { flex-direction: row; align-items: stretch; justify-content: flex-start; }
@@ -638,28 +638,28 @@
   .orta.tam { justify-content: stretch; }
   .orta.izgarali { overflow-y: auto; }
   .izgara { flex: none; display: grid; gap: 12px; grid-template-columns: repeat(var(--sutun), var(--kutu)); justify-content: center; }
-  .kutu { position: relative; display: grid; place-items: center; min-height: 160px; aspect-ratio: 4 / 3; border-radius: 16px; background: var(--yuzey-1); box-shadow: inset 0 0 0 1px var(--kenar-ince); overflow: hidden; }
+  .kutu { position: relative; display: grid; place-items: center; min-height: 160px; aspect-ratio: 4 / 3; border-radius: var(--kose-3); background: var(--yuzey-1); box-shadow: inset 0 0 0 1px var(--kenar-ince); overflow: hidden; }
   /* Their size comes from the free space (izgara.ts); a floor of their own pushed them over each other. · Boyları boş yerden gelir (izgara.ts); kendi tabanları kutuları üst üste bindiriyordu. */
   .izgara .kutu { width: 100%; min-height: 0; }
   .izgara.minik .kutu > :global(.avatar) { margin-bottom: 1.25rem; }
   .kutu.konusuyor { box-shadow: inset 0 0 0 2px var(--vurgu); }
   .sorun-cip {
     position: absolute; top: 8px; right: 8px; z-index: 2; max-width: calc(100% - 16px);
-    display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 10px;
+    display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: var(--kose-1);
     background: var(--yuzey-3); color: var(--bekliyor); font-size: .75rem; font-weight: 500; line-height: 1.2;
   }
   .kutu.kucuk .sorun-cip { padding: 4px; }
   .sorun-metin { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .etiket { position: absolute; left: 8px; bottom: 8px; z-index: 2; max-width: calc(100% - 16px); display: flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 10px; background: var(--yuzey-3); font-size: .8125rem; }
+  .etiket { position: absolute; left: 8px; bottom: 8px; z-index: 2; max-width: calc(100% - 16px); display: flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: var(--kose-1); background: var(--yuzey-3); font-size: .8125rem; }
   .ad { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .sessiz-simge { color: var(--hata); display: inline-flex; flex: none; }
   .gizli-metin { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
-  .sahne { position: relative; flex: 1; min-width: 0; min-height: 120px; border-radius: 16px; overflow: hidden; background: var(--yuzey-1); }
+  .sahne { position: relative; flex: 1; min-width: 0; min-height: 120px; border-radius: var(--kose-3); overflow: hidden; background: var(--yuzey-1); }
   .orta.izleme-dar .sahne { flex: none; width: 100%; aspect-ratio: 16 / 9; min-height: 0; }
   .orta.tam .sahne { flex: 1; width: 100%; aspect-ratio: auto; min-height: 0; }
   .sahne-dugme { display: block; padding: 0; border: 0; text-align: left; }
-  .yuzen { position: absolute; right: 10px; bottom: 10px; z-index: 2; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 14px; background: var(--yuzey-2); color: var(--yazi); }
+  .yuzen { position: absolute; right: 10px; bottom: 10px; z-index: 2; width: 44px; height: 44px; display: grid; place-items: center; border-radius: var(--kose-2); background: var(--yuzey-2); color: var(--yazi); }
 
   /* Own screen-share tile: inset ring via ::after so the WebGL canvas never paints over it. */
   /* Kendi ekran paylaşım kutusu: WebGL tuvali kenarı örtmesin diye iç halka ::after ile çizilir. */
@@ -671,10 +671,10 @@
   /* Compact red chip inside a >=44px hit target so phones can tap Stop without covering the preview. */
   /* Önizlemeyi kapatmadan telefonda rahat dokunmak için >=44px dokunma alanı içinde küçük kırmızı çip. */
   .onizleme-durdur { position: absolute; top: 0; right: 0; z-index: 3; min-width: 44px; min-height: 44px; padding: 8px; display: flex; align-items: flex-start; justify-content: flex-end; background: transparent; }
-  .onizleme-durdur span { padding: 4px 8px; border-radius: 8px; background: var(--hata); color: var(--zemin); font-size: .75rem; font-weight: 600; line-height: 1.2; white-space: nowrap; }
+  .onizleme-durdur span { padding: 4px 8px; border-radius: var(--kose-1); background: var(--hata); color: var(--zemin); font-size: .75rem; font-weight: 600; line-height: 1.2; white-space: nowrap; }
   .onizleme-alt-sar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; pointer-events: none; }
   .ses-cipi {
-    margin-left: 8px; max-width: calc(100% - 16px); padding: 3px 8px; border-radius: 8px;
+    margin-left: 8px; max-width: calc(100% - 16px); padding: 3px 8px; border-radius: var(--kose-1);
     background: var(--yuzey-3); color: var(--yazi); font-size: .75rem; font-weight: 500;
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
@@ -698,7 +698,7 @@
   .sec { display: block; padding: 0; text-align: left; }
   .sec[aria-pressed="true"] .kutu { box-shadow: inset 0 0 0 2px var(--ton-ustu); }
 
-  aside { flex: none; width: 340px; overflow-y: auto; padding: 14px 16px; border-radius: 16px; background: var(--yuzey-1); align-self: flex-start; max-height: 100%; box-sizing: border-box; }
+  aside { flex: none; width: 340px; overflow-y: auto; padding: 14px 16px; border-radius: var(--kose-3); background: var(--yuzey-1); align-self: flex-start; max-height: 100%; box-sizing: border-box; }
   h2 { font-size: 1.0625rem; font-weight: 600; margin-bottom: 4px; }
   .liste { display: grid; gap: 4px; }
   .kisi { display: flex; align-items: center; gap: 10px; padding-top: 10px; }
@@ -711,9 +711,9 @@
 
   /* Wide dock: split capsules for mic & share, Sounds, divider, End. */
   /* Geniş dock: mikrofon ve paylaşım için bölünmüş kapsüller, Sesler, ayraç, Bitir. */
-  .dock { flex: none; align-self: center; display: flex; align-items: center; gap: 8px; padding: 8px; margin-bottom: 16px; border-radius: 26px; background: var(--yuzey-2); }
+  .dock { flex: none; align-self: center; display: flex; align-items: center; gap: 8px; padding: 8px; margin-bottom: 16px; border-radius: calc(26px * var(--kose-oran)); background: var(--yuzey-2); }
   .bolunmus {
-    display: inline-flex; align-items: stretch; height: 52px; border-radius: 18px;
+    display: inline-flex; align-items: stretch; height: 52px; border-radius: var(--kose-3);
     background: var(--yuzey-3); color: var(--yazi); overflow: hidden;
     transition: background var(--sure-hizli) var(--egri-cikis);
   }
@@ -731,7 +731,7 @@
     .bolunmus.paylasim-acik .bol-ana:not(:disabled):hover, .bolunmus.paylasim-acik .bol-ok:not(:disabled):hover { background: color-mix(in srgb, var(--zemin) 12%, transparent); }
   }
   .dock-ayrac { flex: none; width: 1px; height: 32px; background: var(--kenar-ince); }
-  .tus { width: 52px; height: 52px; display: grid; place-items: center; border-radius: 18px; background: var(--yuzey-3); color: var(--yazi); white-space: nowrap; transition: background var(--sure-hizli) var(--egri-cikis); }
+  .tus { width: 52px; height: 52px; display: grid; place-items: center; border-radius: var(--kose-3); background: var(--yuzey-3); color: var(--yazi); white-space: nowrap; transition: background var(--sure-hizli) var(--egri-cikis); }
   .tus:disabled { opacity: .4; }
   .tus.acik { background: var(--ton); color: var(--ton-ustu); }
   .tus.son { width: 72px; background: var(--hata); color: var(--zemin); }
@@ -741,10 +741,10 @@
   .dock.dar {
     align-self: stretch; width: calc(100% - 24px); margin: 0 12px 12px; padding: 6px;
     display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px;
-    border-radius: 26px; overflow-x: auto; scrollbar-width: none;
+    border-radius: calc(26px * var(--kose-oran)); overflow-x: auto; scrollbar-width: none;
   }
   .dar-tus {
-    min-width: 0; min-height: 60px; padding: 8px 0; border-radius: 20px;
+    min-width: 0; min-height: 60px; padding: 8px 0; border-radius: var(--kose-4);
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
     background: var(--yuzey-3); color: var(--yazi); white-space: nowrap;
     transition: background var(--sure-hizli) var(--egri-cikis);
@@ -762,7 +762,7 @@
   .daha-liste { display: grid; gap: 6px; }
   .daha-satir {
     display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 10px 12px;
-    border-radius: 12px; background: var(--yuzey-2); color: var(--yazi); text-align: left;
+    border-radius: var(--kose-2); background: var(--yuzey-2); color: var(--yazi); text-align: left;
   }
   .daha-satir.bilgi { min-height: 52px; }
   .daha-simge { flex: none; display: inline-flex; color: var(--yazi-2); }
@@ -774,8 +774,8 @@
   /* Share sheet · Paylaş kartı */
   .paylas-bolum { display: grid; gap: 8px; }
   .bolum-baslik { font-family: var(--yazi-tipi); font-size: .8125rem; font-weight: 600; color: var(--yazi-2); }
-  .uygulama { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 12px; border-radius: 12px; background: var(--yuzey-2); }
-  .ana { width: 100%; min-height: 48px; padding: 0 16px; border-radius: 14px; background: var(--vurgu); color: var(--vurgu-ustu); --odak-renk: currentColor; --odak-ic: -4px; font-weight: 600; white-space: nowrap; }
+  .uygulama { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 12px; border-radius: var(--kose-2); background: var(--yuzey-2); }
+  .ana { width: 100%; min-height: 48px; padding: 0 16px; border-radius: var(--kose-2); background: var(--vurgu); color: var(--vurgu-ustu); --odak-renk: currentColor; --odak-ic: -4px; font-weight: 600; white-space: nowrap; }
   .ana.tehlike { background: var(--hata); color: var(--zemin); }
   .dipnot { text-align: center; }
 </style>

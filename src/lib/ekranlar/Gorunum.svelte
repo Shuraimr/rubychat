@@ -1,15 +1,15 @@
 <!--
-  Görünüm (appearance) page: live preview, theme, AMOLED black, accent (rubyyard gems + a custom colour), font, text size, density,
-  chat zoom (desktop), language, time format, haptics, and reduced motion.
+  Görünüm (appearance) page: live preview, theme, accent (rubyyard gems + a custom colour), corners, text size, language. Everything else (chat
+  background, font, density, panels, chat zoom, time format, haptics, motion) waits under "Gelişmiş".
   Every choice is saved on the device and applied at once (ayarlar.svelte.ts writes attributes on <html>; styles/tokens.css reacts).
-  Görünüm sayfası: canlı önizleme, tema, AMOLED siyah, vurgu (rubyyard taşları + özel renk), yazı tipi, yazı boyutu, yoğunluk,
-  sohbet boyutu (masaüstü), dil, saat biçimi, titreşim ve azaltılmış hareket.
+  Görünüm sayfası: canlı önizleme, tema, vurgu (rubyyard taşları + özel renk), köşeler, yazı boyutu, dil. Gerisi (sohbet arka planı, yazı
+  tipi, yoğunluk, paneller, sohbet boyutu, saat biçimi, titreşim, hareket) "Gelişmiş"in altında bekler.
   Her seçim cihazda saklanır ve hemen uygulanır (ayarlar.svelte.ts <html> üzerine öznitelik yazar; styles/tokens.css bunlara tepki verir).
 -->
 <script lang="ts">
   import Anahtar from "../bilesenler/Anahtar.svelte";
   import Baslik from "../bilesenler/Baslik.svelte";
-  import Ertele from "../bilesenler/Ertele.svelte";
+  import Gelismis from "../bilesenler/Gelismis.svelte";
   import Ikon from "../bilesenler/Ikon.svelte";
   import OzellestirSayfasi from "../bilesenler/OzellestirSayfasi.svelte";
   import Secici from "../bilesenler/Secici.svelte";
@@ -21,7 +21,7 @@
     SOHBET_OLCEK_MAKS,
     SOHBET_OLCEK_MIN,
     type AzAnimasyon,
-    type PanelBirlesim, type PanelSaydamlik,
+    type Kose, type PanelBirlesim, type PanelSaydamlik,
     type Tema,
     type VurguAdi,
     type YaziBoyutu,
@@ -32,7 +32,6 @@
   import { dil, dilSecimi, dilYaz, t } from "../i18n";
 
   let kenar = $state(false);
-  let sohbetGorunumuAcik = $state(false);
   const saatler = $derived<{ id: "24" | "12"; ad: string }[]>([
     { id: "24", ad: t("ayar.saat24") },
     { id: "12", ad: t("ayar.saat12") },
@@ -46,6 +45,11 @@
   const birlesimler = $derived<{ id: PanelBirlesim; ad: string }[]>([
     { id: "bitisik", ad: t("gorunum.panelBitisik") },
     { id: "ayrik", ad: t("gorunum.panelAyrik") },
+  ]);
+  const koseler = $derived<{ id: Kose; ad: string }[]>([
+    { id: "koseli", ad: t("gorunum.koseli") },
+    { id: "yumusak", ad: t("gorunum.yumusak") },
+    { id: "yuvarlak", ad: t("gorunum.yuvarlak") },
   ]);
   const temalar = $derived<{ id: Tema; ad: string }[]>([
     { id: "sistem", ad: t("gorunum.sistem") },
@@ -118,18 +122,6 @@
       <h2>{t("gorunum.tema")}</h2>
       <div class="ay-kart">
         <div class="ay-secici"><Secici secenekler={temalar} deger={ayarlar.tema} sec={(id) => ayarlar.gorunumYaz("tema", id)} etiket={t("gorunum.tema")} /></div>
-        {#if koyu}
-        <div class="ay-satir">
-          <span class="ay-simge"><Ikon ad="gunes" boyut={20} /></span>
-          <div class="ay-metin"><strong>{t("gorunum.amoled")}</strong><span>{t("gorunum.amoledAlt")}</span></div>
-          <Anahtar acik={ayarlar.amoled} degis={(v) => ayarlar.gorunumYaz("amoled", v)} etiket={t("gorunum.amoled")} />
-        </div>
-        {/if}
-        <div class="ay-satir">
-          <span class="ay-simge"><Ikon ad="galeri" boyut={20} /></span>
-          <span class="ay-metin"><strong>{t("gorunum.manzara")}</strong><span>{t("gorunum.manzaraAlt")}</span></span>
-          <Anahtar acik={tercihler.d.surumManzarasi} degis={(v) => tercihler.yaz("surumManzarasi", v)} etiket={t("gorunum.manzara")} />
-        </div>
       </div>
     </section>
 
@@ -153,23 +145,28 @@
       </div>
     </section>
 
-    <!-- Mount below-the-fold appearance sections after the slide-in finishes so frame 0 stays light. -->
-    <!-- Görünür alanın altındaki görünüm bölümlerini kayma geçişi bitince bağla; 0. kare hafif kalsın. -->
-    <Ertele sure="--sure-ekran" enFazlaMs={220}>
-      {#snippet iskelet()}
-        <section class="ay-bolum" aria-hidden="true">
-          <div class="ay-kart">
-            {#each [0, 1, 2, 3] as i (i)}
-              <div class="ay-iskelet">
-                <span class="ay-iskelet-metin">
-                  <span class="ay-iskelet-satir parilti" style:width="{44 + i * 11}%"></span>
-                  <span class="ay-iskelet-satir kisa parilti"></span>
-                </span>
-              </div>
-            {/each}
-          </div>
-        </section>
-      {/snippet}
+    <section class="ay-bolum">
+      <h2>{t("gorunum.kose")}</h2>
+      <div class="ay-kart"><div class="ay-secici"><Secici secenekler={koseler} deger={ayarlar.kose} sec={(id) => ayarlar.gorunumYaz("kose", id)} etiket={t("gorunum.kose")} /></div></div>
+    </section>
+
+    <section class="ay-bolum">
+      <h2>{t("gorunum.yaziBoyutu")}</h2>
+      <div class="ay-kart">
+        <div class="ay-secici"><Secici secenekler={boyutlar} deger={ayarlar.yaziBoyutu} sec={(id) => ayarlar.gorunumYaz("yaziBoyutu", id)} etiket={t("gorunum.yaziBoyutu")} /></div>
+      </div>
+    </section>
+
+    <section class="ay-bolum">
+      <h2>{t("gorunum.dil")}</h2>
+      <div class="ay-kart"><div class="ay-secici"><Secici secenekler={diller} deger={dilSecimi()} sec={dilYaz} etiket={t("gorunum.dil")} /></div></div>
+    </section>
+
+    <Gelismis alt={t("gelismis.gorunum")}>
+      <section class="ay-bolum">
+        <h2>{t("ayar.sohbetGorunumu")}</h2>
+        <div class="ay-kart govde"><OzellestirSayfasi gomulu /></div>
+      </section>
 
       <section class="ay-bolum">
         <h2>{t("gorunum.yaziTipi")}</h2>
@@ -184,10 +181,7 @@
       </section>
 
       <section class="ay-bolum">
-        <h2>{t("gorunum.yaziBoyutu")}</h2>
-        <div class="ay-kart">
-          <div class="ay-secici"><Secici secenekler={boyutlar} deger={ayarlar.yaziBoyutu} sec={(id) => ayarlar.gorunumYaz("yaziBoyutu", id)} etiket={t("gorunum.yaziBoyutu")} /></div>
-        </div>
+        <h2>{t("gorunum.yogunluk")}</h2>
         <div class="ay-kart">
           <div class="ay-secici"><Secici secenekler={yogunluklar} deger={ayarlar.yogunluk} sec={(id) => ayarlar.gorunumYaz("yogunluk", id)} etiket={t("gorunum.yogunluk")} /></div>
         </div>
@@ -195,13 +189,20 @@
       </section>
 
       <section class="ay-bolum">
-        <h2>{t("ayarlar.bolumSohbet")}</h2>
+        <h2>{t("gorunum.tema")}</h2>
         <div class="ay-kart">
-          <button type="button" class="ay-satir dugme" data-dalga onclick={() => (sohbetGorunumuAcik = true)}>
+          {#if koyu}
+          <div class="ay-satir">
+            <span class="ay-simge"><Ikon ad="gunes" boyut={20} /></span>
+            <div class="ay-metin"><strong>{t("gorunum.amoled")}</strong><span>{t("gorunum.amoledAlt")}</span></div>
+            <Anahtar acik={ayarlar.amoled} degis={(v) => ayarlar.gorunumYaz("amoled", v)} etiket={t("gorunum.amoled")} />
+          </div>
+          {/if}
+          <div class="ay-satir">
             <span class="ay-simge"><Ikon ad="galeri" boyut={20} /></span>
-            <div class="ay-metin"><strong>{t("ayar.sohbetGorunumu")}</strong><span>{t("ayar.sohbetGorunumuAlt")}</span></div>
-            <Ikon ad="sagOk" boyut={20} />
-          </button>
+            <span class="ay-metin"><strong>{t("gorunum.manzara")}</strong><span>{t("gorunum.manzaraAlt")}</span></span>
+            <Anahtar acik={tercihler.d.surumManzarasi} degis={(v) => tercihler.yaz("surumManzarasi", v)} etiket={t("gorunum.manzara")} />
+          </div>
         </div>
       </section>
 
@@ -294,11 +295,6 @@
       {/if}
 
       <section class="ay-bolum">
-        <h2>{t("gorunum.dil")}</h2>
-        <div class="ay-kart"><div class="ay-secici"><Secici secenekler={diller} deger={dilSecimi()} sec={dilYaz} etiket={t("gorunum.dil")} /></div></div>
-      </section>
-
-      <section class="ay-bolum">
         <h2>{t("ayar.saatBicimi")}</h2>
         <div class="ay-kart"><div class="ay-secici"><Secici secenekler={saatler} deger={tercihler.d.saat24 ? "24" : "12"} sec={(id) => tercihler.yaz("saat24", id === "24")} etiket={t("ayar.saatBicimi")} /></div></div>
       </section>
@@ -319,19 +315,17 @@
         <div class="ay-kart"><div class="ay-secici"><Secici secenekler={hareketler} deger={ayarlar.azAnimasyon} sec={(id) => ayarlar.gorunumYaz("azAnimasyon", id)} etiket={t("gorunum.animasyon")} /></div></div>
         <p class="ay-not">{t("gorunum.animasyonAlt")}</p>
       </section>
-    </Ertele>
+    </Gelismis>
   </div>
 </div>
 
-{#if sohbetGorunumuAcik}<OzellestirSayfasi onkapat={() => (sohbetGorunumuAcik = false)} />{/if}
-
 <style>
-  .onizleme { display: grid; gap: var(--grup-aralik, .5rem); padding: 1rem; border-radius: 1rem; background: var(--yuzey-1); border: 1px solid var(--kenar-ince); }
-  .gelen, .giden { max-width: 78%; padding: var(--balon-dolgu, .5em .75em); border-radius: var(--balon-r, 1.25em); font-size: .9375em; line-height: var(--sohbet-satir-yukseklik, 1.45); }
-  .gelen { background: var(--gelen-dolgu); border-bottom-left-radius: .375em; justify-self: start; }
-  .giden { background: var(--giden-dolgu); border-bottom-right-radius: .375em; justify-self: end; }
+  .onizleme { display: grid; gap: var(--grup-aralik, .5rem); padding: 1rem; border-radius: var(--kose-3); background: var(--yuzey-1); border: 1px solid var(--kenar-ince); }
+  .gelen, .giden { max-width: 78%; padding: var(--balon-dolgu, .5em .75em); border-radius: var(--balon-r, calc(1.25em * var(--kose-oran))); font-size: .9375em; line-height: var(--sohbet-satir-yukseklik, 1.45); }
+  .gelen { background: var(--gelen-dolgu); border-bottom-left-radius: calc(.375em * var(--kose-oran)); justify-self: start; }
+  .giden { background: var(--giden-dolgu); border-bottom-right-radius: calc(.375em * var(--kose-oran)); justify-self: end; }
   .olcek-ust { gap: .75rem; }
-  .olcek-deger { flex: none; padding: .25rem .625rem; border-radius: .75rem; background: var(--ton); color: var(--ton-ustu); font-size: .875rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .olcek-deger { flex: none; padding: .25rem .625rem; border-radius: var(--kose-2); background: var(--ton); color: var(--ton-ustu); font-size: .875rem; font-weight: 600; font-variant-numeric: tabular-nums; }
   .olcek-denetim { display: flex; align-items: center; gap: .5rem; padding: .375rem .75rem; }
   .olcek-denetim input[type="range"] { flex: 1; min-width: 0; height: 2.75rem; accent-color: var(--vurgu); }
   .olcek-adim { flex: none; width: 2.75rem; min-width: 44px; height: 2.75rem; min-height: 44px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--yuzey-3); color: var(--yazi); font-size: 1.25rem; font-weight: 600; transition: opacity var(--sure-hizli) var(--egri-cikis); }
@@ -339,8 +333,8 @@
   .olcek-onizleme { padding: .75rem 1rem .5rem; display: grid; gap: .5rem; }
   /* Isolated chat-size preview: font-size scales via --sohbet-olcek while surrounding settings keep 1rem. */
   /* Yalıtılmış sohbet boyutu önizlemesi: font-size --sohbet-olcek ile ölçeklenir, çevredeki ayarlar 1rem kalır. */
-  .sohbet-ornek { display: grid; gap: var(--grup-aralik, .5em); padding: .75rem; border-radius: 1.125rem; background: var(--zemin); border: 1px solid var(--kenar-ince); font-size: calc(1rem * var(--sohbet-olcek, 1)); overflow: hidden; }
-  .ornek-yazma { margin-top: .25em; padding: .5em .875em; border-radius: .875em; background: var(--yuzey-ust); color: var(--yazi-2); font-size: .9375em; line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sohbet-ornek { display: grid; gap: var(--grup-aralik, .5em); padding: .75rem; border-radius: var(--kose-3); background: var(--zemin); border: 1px solid var(--kenar-ince); font-size: calc(1rem * var(--sohbet-olcek, 1)); overflow: hidden; }
+  .ornek-yazma { margin-top: .25em; padding: .5em .875em; border-radius: calc(.875em * var(--kose-oran)); background: var(--yuzey-ust); color: var(--yazi-2); font-size: .9375em; line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .sifirla { justify-self: end; width: auto; min-height: 2.75rem; padding: 0 .875rem; }
   .secili-ikon { color: var(--vurgu); display: inline-flex; }
   /* Six in a row, or three and three where six do not fit (narrow phone, large text): never five and one.
@@ -351,7 +345,7 @@
   .tas-ad { color: var(--yazi-2); font-size: .875rem; }
   @container taslar (max-width: 18.9rem) { .taslar { grid-template-columns: repeat(3, 2.75rem); } }
   /* 44px touch-safe swatches with the corners of the buttons around them · 44px dokunma güvenli örnekler, köşeleri çevredeki düğmelerle aynı */
-  .tas { position: relative; width: 2.75rem; height: 2.75rem; border-radius: .75rem; display: inline-flex; align-items: center; justify-content: center; color: var(--zemin); outline: 2px solid transparent; outline-offset: 2px; transition: transform var(--sure-hizli) var(--egri-cikis); }
+  .tas { position: relative; width: 2.75rem; height: 2.75rem; border-radius: var(--kose-2); display: inline-flex; align-items: center; justify-content: center; color: var(--zemin); outline: 2px solid transparent; outline-offset: 2px; transition: transform var(--sure-hizli) var(--egri-cikis); }
   .tas[aria-checked="true"], .tas.secili { outline-color: var(--vurgu); }
   .isaret { display: inline-flex; }
   /* Neutral until chosen: a pale sample colour looked like a sixth gem · Seçilene kadar nötr: soluk örnek renk altıncı taş gibi duruyordu */

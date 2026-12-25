@@ -180,14 +180,14 @@
   .liste { display: grid; gap: 6px; }
   .radyo {
     display: flex; align-items: center; justify-content: space-between; gap: 12px;
-    width: 100%; min-height: 48px; padding: 0 12px; border-radius: 12px;
+    width: 100%; min-height: 48px; padding: 0 12px; border-radius: var(--kose-2);
     background: var(--yuzey-2); color: var(--yazi); text-align: left; font-size: .9375rem;
     transition: background var(--sure-hizli) var(--egri-cikis);
   }
   .radyo.secili { background: var(--ton); color: var(--ton-ustu); }
   .radyo-ad { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .onay { flex: none; display: inline-flex; }
-  .iskelet { height: 48px; border-radius: 12px; }
+  .iskelet { height: 48px; border-radius: var(--kose-2); }
   .seviye-yol { height: 6px; border-radius: 3px; background: var(--yuzey-3); overflow: hidden; }
   /* Compositor-only level bar: scaleX avoids layout work on every 100 ms sample. · Yalnızca birleştirici seviye çubuğu: scaleX her 100 ms örnekte yerleşim hesabını önler. */
   .seviye-dolgu {
@@ -201,7 +201,7 @@
   :global(:root[data-az-animasyon]) .seviye-dolgu { transition: none; }
   .anahtar-satir {
     display: flex; align-items: center; justify-content: space-between; gap: 12px;
-    min-height: 52px; padding: 8px 12px; border-radius: 12px; background: var(--yuzey-2);
+    min-height: 52px; padding: 8px 12px; border-radius: var(--kose-2); background: var(--yuzey-2);
   }
   .anahtar-metin { flex: 1; min-width: 0; display: grid; gap: 2px; }
   .anahtar-baslik { font-size: .9375rem; font-weight: 500; }

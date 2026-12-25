@@ -185,7 +185,7 @@
     gap: 12px;
     text-align: left;
     background: var(--yuzey-2);
-    border-radius: 6px;
+    border-radius: var(--kose-0);
     color: var(--yazi);
     transition: background-color var(--sure-hizli) var(--egri-cikis);
   }
@@ -193,12 +193,12 @@
     min-height: 46px;
   }
   .satir:first-child {
-    border-top-left-radius: 16px;
-    border-top-right-radius: 16px;
+    border-top-left-radius: var(--kose-3);
+    border-top-right-radius: var(--kose-3);
   }
   .satir:last-child {
-    border-bottom-left-radius: 16px;
-    border-bottom-right-radius: 16px;
+    border-bottom-left-radius: var(--kose-3);
+    border-bottom-right-radius: var(--kose-3);
   }
   @media (hover: hover) {
     .satir:hover {

@@ -1,6 +1,6 @@
 <!--
-  The other signed-in accounts as rows (one tap switches) and "Hesap ekle". The one in use is the profile card above, so it is not repeated.
-  Girişli öteki hesaplar satır satır (tek dokunuş geçer) ve "Hesap ekle". Kullanımdaki hesap üstteki profil kartıdır; tekrar edilmez.
+  The other signed-in accounts (one tap switches) and "add or create": ordinary rows of the card they are put in, right under the account in use.
+  Girişli öteki hesaplar (tek dokunuş geçer) ve "ekle ya da oluştur": kondukları kartın sıradan satırları, kullanımdaki hesabın hemen altında.
 -->
 <script lang="ts">
   import { hesaplariAl, type HesapKaydi } from "../api/komutlar";
@@ -35,21 +35,15 @@
   }
 </script>
 
-<div class="ay-kart">
-  {#each digerleri as h (h.id)}
-    <button type="button" class="ay-satir dugme" data-dalga onclick={() => void gec(h.id)} disabled={oturum.mesgul || !!gidilen}>
-      <Avatar harf={(h.ad ?? h.kullaniciId).replace(/^@/, "").charAt(0).toUpperCase()} boyut={40} mxc={h.avatarMxc} />
-      <span class="ay-metin"><strong>{h.ad ?? h.kullaniciId}</strong><span>{gidilen === h.id ? t("hesaplar.degisiyor") : h.kullaniciId}</span></span>
-      {#if gidilen === h.id}<span class="yuklenme"></span>{:else}<Ikon ad="sagOk" boyut={20} />{/if}
-    </button>
-  {/each}
-  <button type="button" class="ay-satir dugme" data-dalga onclick={() => void gec(null)} disabled={oturum.mesgul || !!gidilen}>
-    <span class="ay-simge"><Ikon ad="kisiEkle" boyut={20} /></span>
-    <span class="ay-metin"><strong>{t("hesaplar.ekle")}</strong></span>
-    {#if gidilen === "+"}<span class="yuklenme"></span>{:else}<Ikon ad="sagOk" boyut={20} />{/if}
+{#each digerleri as h (h.id)}
+  <button type="button" class="ay-satir dugme hesap" data-dalga onclick={() => void gec(h.id)} disabled={oturum.mesgul || !!gidilen}>
+    <Avatar harf={(h.ad ?? h.kullaniciId).replace(/^@/, "").charAt(0).toUpperCase()} boyut={40} mxc={h.avatarMxc} />
+    <span class="ay-metin"><strong>{h.ad ?? h.kullaniciId}</strong><span>{gidilen === h.id ? t("hesaplar.degisiyor") : h.kullaniciId}</span></span>
+    {#if gidilen === h.id}<span class="yuklenme"></span>{/if}
   </button>
-</div>
-
-<style>
-  .ay-metin > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-</style>
+{/each}
+<button type="button" class="ay-satir dugme" data-dalga onclick={() => void gec(null)} disabled={oturum.mesgul || !!gidilen}>
+  <span class="ay-simge"><Ikon ad="kisiEkle" boyut={20} /></span>
+  <span class="ay-metin"><strong>{t("hesaplar.ekle")}</strong></span>
+  {#if gidilen === "+"}<span class="yuklenme"></span>{/if}
+</button>

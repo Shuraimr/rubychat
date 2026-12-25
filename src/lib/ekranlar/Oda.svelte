@@ -995,12 +995,12 @@
   .geri { position: relative; }
   /* A quiet arrow: the corners of the room card beside it, no filled disc
      Sessiz bir ok: yanındaki oda kartının köşeleri, dolu daire yok */
-  .ust > .kapa { flex: none; width: 2.25rem; min-width: 2.25rem; height: 2.25rem; min-height: 2.25rem; border-radius: .75rem; background: none; color: var(--yazi-2); }
+  .ust > .kapa { flex: none; width: 2.25rem; min-width: 2.25rem; height: 2.25rem; min-height: 2.25rem; border-radius: var(--kose-2); background: none; color: var(--yazi-2); }
   .ust > .kapa:global([data-basili]) { box-shadow: none; color: var(--vurgu); }
   @media (hover: hover) { .ust > .kapa:hover { background: none; color: var(--yazi); } }
   /* The room's colours are drawn inside this button only: it is their stacking context and it clips them. · Oda renkleri yalnızca bu butonun içine çizilir: yığın bağlamı odur ve taşanı o kırpar. */
   .kimlik, .kapsul-kimlik, .kapsul-kimlik-ic { position: relative; isolation: isolate; overflow: hidden; }
-  .kimlik { flex: 1; min-width: 0; min-height: 44px; padding: 4px 10px 4px 6px; display: flex; align-items: center; gap: .625rem; text-align: left; border-radius: 14px; transition: background-color var(--sure-hizli) var(--egri-cikis); }
+  .kimlik { flex: 1; min-width: 0; min-height: 44px; padding: 4px 10px 4px 6px; display: flex; align-items: center; gap: .625rem; text-align: left; border-radius: var(--kose-2); transition: background-color var(--sure-hizli) var(--egri-cikis); }
   @media (hover: hover) {
     .kimlik:hover { background: var(--uzerine); }
   }
@@ -1008,9 +1008,9 @@
   .adlar { flex: 1; min-width: 0; display: grid; }
   .ad-satir { display: flex; align-items: center; gap: 5px; min-width: 0; }
   .kilit { flex: none; display: inline-flex; color: var(--cozum); }
-  .b-yuz { width: 40px; height: 40px; border-radius: 10px; flex: none; }
-  .b-yuz.kucuk { width: 32px; height: 32px; border-radius: 8px; }
-  .b-ad { width: 96px; max-width: 45%; height: 14px; border-radius: 7px; }
+  .b-yuz { width: 40px; height: 40px; border-radius: var(--kose-1); flex: none; }
+  .b-yuz.kucuk { width: 32px; height: 32px; border-radius: var(--kose-1); }
+  .b-ad { width: 96px; max-width: 45%; height: 14px; border-radius: var(--kose-0); }
   .ad { font-weight: 600; font-size: .9375rem; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .alt { display: flex; align-items: center; gap: 5px; min-width: 0; font-size: .75rem; line-height: 1.25; color: var(--yazi-2); white-space: nowrap; overflow: hidden; }
   .alt-yaziyor { color: var(--vurgu); font-weight: 500; overflow: hidden; text-overflow: ellipsis; }
@@ -1024,7 +1024,7 @@
     flex: none;
     min-height: 44px;
     padding: 0 10px;
-    border-radius: 14px;
+    border-radius: var(--kose-2);
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -1038,7 +1038,7 @@
   .kisiler-dugme:not(.tonlu):active { background: color-mix(in srgb, var(--yazi) 12%, transparent); }
   .kisiler-dugme.tonlu { background: var(--ton); color: var(--ton-ustu); --yuz-kenar: var(--ton); }
   .yuz-yigini { display: inline-flex; align-items: center; }
-  .yuz-oge { display: inline-flex; border-radius: 8px; border: 2px solid var(--yuz-kenar); }
+  .yuz-oge { display: inline-flex; border-radius: var(--kose-1); border: 2px solid var(--yuz-kenar); }
   .yuz-oge + .yuz-oge { margin-left: -7px; }
   .kisiler-sayi { font-size: .8125rem; font-weight: 600; font-variant-numeric: tabular-nums; }
   .ayrac { flex: none; width: 1px; height: 20px; background: var(--kenar-ince); margin: 0 2px; }
@@ -1046,10 +1046,10 @@
   /* Phone B separated capsules over messages (no background gradient) · Telefon B mesajların üstünde üç ayrık kapsül (zemin geçişi yok) */
   .katil-dugme { flex: none; min-height: 44px; padding: 0 4px; display: inline-flex; align-items: center; }
   .katil-hap {
-    display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px 0 10px; border-radius: .75rem;
+    display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px 0 10px; border-radius: var(--kose-2);
     background: var(--cozum); color: var(--zemin); font-weight: 600; font-size: .875rem; white-space: nowrap;
   }
-  .katil-sayi { min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; font-size: .75rem; background: color-mix(in srgb, var(--zemin) 18%, transparent); }
+  .katil-sayi { min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: var(--kose-1); display: inline-flex; align-items: center; justify-content: center; font-size: .75rem; background: color-mix(in srgb, var(--zemin) 18%, transparent); }
   .katil-dugme:active .katil-hap { opacity: .85; }
   /* Narrow phones: icon only, so the room name keeps its place (the label stays for screen readers). · Dar telefon: yalnız simge, oda adı yerini korur (etiket ekran okuyucuda kalır). */
   @media (max-width: 360px) { .kapsuller .katil-metin { display: none; } .kapsuller .katil-hap { padding: 0 10px; } }
@@ -1060,7 +1060,7 @@
     pointer-events: auto;
     background: var(--panel-zemin);
     border: 1px solid var(--kenar-ince);
-    border-radius: 1rem;
+    border-radius: var(--kose-3);
     height: 48px;
     min-height: 48px;
   }
@@ -1102,7 +1102,7 @@
     align-items: center;
     gap: 8px;
     text-align: left;
-    border-radius: 1rem 0 0 24px;
+    border-radius: var(--kose-3) 0 0 var(--kose-4);
     transition: background-color var(--sure-hizli) var(--egri-cikis);
   }
   .kapsul-kimlik-ic:active { background: var(--panel-zemin-3); }
@@ -1122,17 +1122,17 @@
     gap: 4px;
     color: var(--yazi);
     --yuz-kenar: var(--yuzey-2);
-    border-radius: 0 24px 24px 0;
+    border-radius: 0 var(--kose-4) var(--kose-4) 0;
     transition: background-color var(--sure-hizli) var(--egri-cikis);
   }
   .kapsul-uyeler:active { background: var(--panel-zemin-3); --yuz-kenar: var(--yuzey-3); }
   .kapsul-uyeler .yuz-yigini { flex: 0 1 auto; flex-wrap: wrap; justify-content: flex-end; height: 27px; overflow: hidden; }
-  .kapsul-uyeler .yuz-oge { border-radius: 8px; border-width: 1.5px; }
+  .kapsul-uyeler .yuz-oge { border-radius: var(--kose-1); border-width: 1.5px; }
   .kapsul-uyeler .yuz-oge + .yuz-oge { margin-left: -6px; }
   .kapsul-uyeler :global(.avatar) {
     width: 24px !important;
     height: 24px !important;
-    border-radius: 7px !important;
+    border-radius: var(--kose-0) !important;
     font-size: 11px !important;
   }
   @media (max-width: 360px) {
@@ -1147,7 +1147,7 @@
   .telefon-sabit {
     pointer-events: auto;
     margin-top: 6px;
-    border-radius: .75rem;
+    border-radius: var(--kose-2);
     background: var(--panel-zemin);
     border: 1px solid var(--kenar-ince);
     overflow: hidden;
@@ -1155,7 +1155,7 @@
   .telefon-sabit > :global(.cubuk:first-child) { border-top: 0; }
   .telefon-esitle { pointer-events: auto; margin-top: 6px; }
   .telefon-esitle:empty { margin-top: 0; }
-  .telefon-esitle :global(.serit) { border-radius: 16px; border: 1px solid var(--kenar-ince); }
+  .telefon-esitle :global(.serit) { border-radius: var(--kose-3); border: 1px solid var(--kenar-ince); }
   .zaman-sarmal { contain: layout style; position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
   /* Desktop chat zoom (--sohbet-olcek) applies here via font-size so every em inside the timeline scales without zoom/transform.
      overflow-anchor is turned off on purpose: WebKitGTK does not implement it, so we run one explicit offsetTop anchor across all platforms. */
@@ -1180,21 +1180,21 @@
     padding: calc(6px + env(safe-area-inset-top)) var(--yan) 0;
   }
   :global([data-sekil="yatay"]) .kapsuller { flex: 1 1 18rem; width: auto; }
-  :global([data-sekil="yatay"]) .telefon-sabit { flex: 1 1 14rem; min-width: 0; margin-top: 0; border-radius: 1rem; }
+  :global([data-sekil="yatay"]) .telefon-sabit { flex: 1 1 14rem; min-width: 0; margin-top: 0; border-radius: var(--kose-3); }
   :global([data-sekil="yatay"]) .telefon-esitle { flex: 0 0 100%; margin-top: 0; }
   :global([data-sekil="yatay"]) .telefon-esitle:empty { display: none; }
   .orta { text-align: center; font-size: .8125em; color: var(--yazi-2); padding: .75em; }
   .basi { display: grid; justify-items: center; gap: .375em; padding: 1.5em 1.5em .5em; text-align: center; font-size: .875em; color: var(--yazi-2); }
   .davet-dugme { justify-self: center; margin: .5em auto 0; }
   .basi strong { font-family: var(--baslik-tipi); font-size: 1.2em; color: var(--yazi); }
-  .basi-kutu { width: 3em; height: 3em; border-radius: .75em; display: inline-flex; align-items: center; justify-content: center; background: var(--ton); color: var(--ton-ustu); margin-bottom: .25em; }
+  .basi-kutu { width: 3em; height: 3em; border-radius: calc(.75em * var(--kose-oran)); display: inline-flex; align-items: center; justify-content: center; background: var(--ton); color: var(--ton-ustu); margin-bottom: .25em; }
 
   /* Sticky date chip: sticks to the top while its day scrolls by, bounded by its own <section>. */
   /* Yapışkan tarih hapı: günü kayarken üstte kalır, kendi <section>'ıyla sınırlıdır. */
   .tarih { position: sticky; top: calc(var(--tepe-yer) - 4px); z-index: 2; display: flex; justify-content: center; padding: .5em 0 .25em; pointer-events: none; }
   :global([data-yogunluk="kompakt"]) .tarih { padding: .25em 0 .125em; }
   /* A tone above the bubbles it floats over · Üstünde yüzdüğü balonlardan bir ton yukarıda */
-  .tarih span { background: var(--yuzey-3); color: var(--yazi); font-size: .75em; font-weight: 600; padding: .25em .75em; border-radius: .75em; box-shadow: var(--kat-1); transition: opacity var(--sure-orta) linear; }
+  .tarih span { background: var(--yuzey-3); color: var(--yazi); font-size: .75em; font-weight: 600; padding: .25em .75em; border-radius: calc(.75em * var(--kose-oran)); box-shadow: var(--kat-1); transition: opacity var(--sure-orta) linear; }
   /* Off its own place it covers words: it stays only while the person scrolls · Kendi yerinin dışında kelimeleri örter: yalnızca kişi kaydırırken durur */
   .zaman:not(.tarihli) .asili .tarih span { opacity: 0; }
 
@@ -1203,7 +1203,7 @@
 
   /* Said where the messages are missing: between the old and the new ones, or above the oldest · Mesajların eksik olduğu yerde söylenir: eskilerle yenilerin arasında ya da en eskinin üstünde */
   .arada { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; column-gap: .25em; min-height: 44px; margin: .5em 0; font-size: .8125em; color: var(--yazi-2); text-align: center; }
-  .arada button { min-height: 44px; padding: 0 .75em; border-radius: 14px; color: var(--vurgu); font-weight: 600; }
+  .arada button { min-height: 44px; padding: 0 .75em; border-radius: var(--kose-2); color: var(--vurgu); font-weight: 600; }
   .arada button:active { background: var(--yuzey-2); }
 
   .gecmis-iskelet { display: flex; flex-direction: column; gap: .5em; padding: .25em 0 .75em; }
@@ -1213,9 +1213,9 @@
   .gecmis-iskelet .iskelet.grup { margin-top: -.25em; }
   .iskelet-av.gizli { visibility: hidden; }
   .iskelet.sag { justify-content: flex-end; }
-  .iskelet-av { width: var(--sohbet-avatar, 2em); height: var(--sohbet-avatar, 2em); border-radius: calc(var(--sohbet-avatar, 2em) * 0.25); flex: none; }
-  .iskelet span:not(.iskelet-av) { height: 40px; border-radius: var(--balon-r, 1.25em); }
-  .iskelet-balon { max-width: min(74%, 28em); border-radius: var(--balon-r, 1.25em); }
+  .iskelet-av { width: var(--sohbet-avatar, 2em); height: var(--sohbet-avatar, 2em); border-radius: calc(var(--sohbet-avatar, 2em) * 0.25 * var(--kose-oran)); flex: none; }
+  .iskelet span:not(.iskelet-av) { height: 40px; border-radius: var(--balon-r, calc(1.25em * var(--kose-oran))); }
+  .iskelet-balon { max-width: min(74%, 28em); border-radius: var(--balon-r, calc(1.25em * var(--kose-oran))); }
   .iskelet:not(.sag) .iskelet-balon { border-bottom-left-radius: 4px; }
   .iskelet.sag .iskelet-balon { border-bottom-right-radius: 4px; background: color-mix(in srgb, var(--ton) 45%, var(--yuzey-2)); }
 </style>

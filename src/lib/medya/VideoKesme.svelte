@@ -77,17 +77,17 @@
 <style>
   .kesme { display: flex; align-items: center; gap: 12px; padding: 8px 12px 0; }
   /* Room for the handles at both ends · İki uçtaki tutacaklara yer */
-  .serit { position: relative; flex: 1; min-width: 0; height: 48px; margin: 0 14px; border-radius: 8px; background: var(--yuzey-3); touch-action: none; }
-  .kareler { position: absolute; inset: 0; display: flex; overflow: hidden; border-radius: 8px; opacity: .55; }
+  .serit { position: relative; flex: 1; min-width: 0; height: 48px; margin: 0 14px; border-radius: var(--kose-1); background: var(--yuzey-3); touch-action: none; }
+  .kareler { position: absolute; inset: 0; display: flex; overflow: hidden; border-radius: var(--kose-1); opacity: .55; }
   .kareler img { flex: 1 1 0; min-width: 0; height: 100%; object-fit: cover; }
   .secim { position: absolute; top: 0; bottom: 0; border-block: 2px solid var(--vurgu); }
   /* 44px to grab, 14px to see · Tutmak için 44px, görünen 14px */
   .tutac { position: absolute; top: -2px; bottom: -2px; width: 44px; display: grid; place-items: center; touch-action: none; cursor: ew-resize; }
   .tutac i { width: 14px; height: 100%; background: var(--vurgu); }
   .basla { left: -29px; }
-  .basla i { border-radius: 8px 0 0 8px; }
+  .basla i { border-radius: var(--kose-1) 0 0 var(--kose-1); }
   .bitis { right: -29px; }
-  .bitis i { border-radius: 0 8px 8px 0; }
+  .bitis i { border-radius: 0 var(--kose-1) var(--kose-1) 0; }
   .yer { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--yazi); pointer-events: none; }
   .sure { flex: none; min-width: 2.5rem; text-align: right; font-size: .8125rem; color: var(--yazi-2); font-variant-numeric: tabular-nums; }
 </style>

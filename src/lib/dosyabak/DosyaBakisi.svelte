@@ -291,13 +291,13 @@
 
   .onay-yeri { position: relative; flex: none; }
   .onay-disi { position: fixed; inset: 0; z-index: 1; }
-  .onay { position: absolute; top: calc(100% + 6px); right: 0; z-index: 2; width: 17rem; padding: 14px; display: grid; gap: 8px; justify-items: start; border-radius: 14px; background: var(--yuzey-ust); box-shadow: var(--kat-2); }
+  .onay { position: absolute; top: calc(100% + 6px); right: 0; z-index: 2; width: 17rem; padding: 14px; display: grid; gap: 8px; justify-items: start; border-radius: var(--kose-2); background: var(--yuzey-ust); box-shadow: var(--kat-2); }
   .onay strong { font-weight: 600; }
   .onay p { margin: 0; font-size: .8125rem; line-height: 1.45; color: var(--yazi-2); }
 
   .agac, main { grid-row: 2; grid-column: 1; min-width: 0; overflow: auto; overscroll-behavior: contain; }
   .agac { padding: 6px; }
-  .dal { width: 100%; min-height: 44px; padding: 0 10px 0 calc(6px + var(--derin) * 14px); display: flex; align-items: center; gap: 7px; border-radius: 10px; text-align: left; font-size: .875rem; color: var(--yazi-2); --odak-ic: -2px; }
+  .dal { width: 100%; min-height: 44px; padding: 0 10px 0 calc(6px + var(--derin) * 14px); display: flex; align-items: center; gap: 7px; border-radius: var(--kose-1); text-align: left; font-size: .875rem; color: var(--yazi-2); --odak-ic: -2px; }
   .dal-ad { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--yazi); }
   .dal small { flex: none; font-size: .75rem; font-variant-numeric: tabular-nums; }
   .dal[aria-current] { background: var(--ton); }
@@ -313,7 +313,7 @@
   .not { margin: 0; padding: 12px 16px; font-size: .8125rem; color: var(--yazi-2); }
   .uyari { position: sticky; left: 0; margin: 0; padding: 10px 14px; display: flex; gap: 8px; font-size: .8125rem; line-height: 1.4; color: var(--bekliyor); }
   .resim { min-height: 100%; padding: 16px; display: grid; place-items: center; }
-  .resim img { max-width: 100%; border-radius: 8px; }
+  .resim img { max-width: 100%; border-radius: var(--kose-1); }
 
   .kod { --boy: 1.6em; width: max-content; min-width: 100%; padding: 8px 0 24px; font: .8125rem / var(--boy) var(--mono-tipi); tab-size: 4; font-variant-ligatures: none; user-select: text; -webkit-user-select: text; }
   .blok { content-visibility: auto; contain-intrinsic-size: auto calc(var(--satir) * 1.6 * .8125rem); }
@@ -332,8 +332,8 @@
 
   /* Room for both: a card with the tree beside the file. · İkisine de yer varsa: ağacı dosyanın yanında olan bir kart. */
   @media (min-width: 768px) {
-    .perde { place-items: center; padding: 24px; background: color-mix(in srgb, var(--zemin) 62%, transparent); }
-    .kart { width: min(76rem, 100%); height: 100%; max-height: 56rem; grid-template-columns: minmax(13rem, 17rem) minmax(0, 1fr); padding: 0; overflow: hidden; border-radius: 20px; background: var(--yuzey-1); box-shadow: var(--kat-2); }
+    .perde { place-items: center; padding: 24px; background: var(--perde-renk); }
+    .kart { width: min(76rem, 100%); height: 100%; max-height: 56rem; grid-template-columns: minmax(13rem, 17rem) minmax(0, 1fr); padding: 0; overflow: hidden; border-radius: var(--kose-4); background: var(--yuzey-1); box-shadow: var(--kat-2); }
     .kart.tek { width: min(60rem, 100%); grid-template-columns: minmax(0, 1fr); }
     header { grid-column: 1 / -1; }
     .kart.dosyada .agac { visibility: visible; }

@@ -70,8 +70,6 @@ export const enG = {
   "klavye.okunmamisYok": "No unread chats.",
   "klavye.susturuldu": "Chat muted.",
   "klavye.sesiAcildi": "Chat unmuted.",
-  "klavye.normalBos": "j k move · i type · ? shortcuts",
-  "klavye.normalMesaj": "r reply · y copy · o open · m menu",
   "hakkinda.maskot": "The rubychat mascot",
   "hakkinda.tesekkur": "Thank you, truly, for choosing us!",
   "hakkinda.yenilikler": "What's new and updates",

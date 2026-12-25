@@ -322,13 +322,13 @@
 {/snippet}
 
 <style>
-  .kimlik { position: relative; isolation: isolate; display: grid; gap: 1rem; border-radius: 1rem; overflow: hidden; padding: 1rem; background: color-mix(in srgb, var(--kisi) 34%, var(--yuzey-2)); }
+  .kimlik { position: relative; isolation: isolate; display: grid; gap: 1rem; border-radius: var(--kose-3); overflow: hidden; padding: 1rem; background: color-mix(in srgb, var(--kisi) 34%, var(--yuzey-2)); }
   .dalga { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; }
   .dalga path { fill: color-mix(in srgb, var(--kisi) 30%, transparent); }
   .ust { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; min-width: 0; }
   .adlar { flex: 1 1 9rem; display: grid; gap: .25rem; min-width: 0; justify-items: start; }
   .adlar strong { font-family: var(--baslik-tipi); font-size: 1.25rem; line-height: 1.3; overflow-wrap: anywhere; }
-  .mxid { display: inline-flex; align-items: center; gap: 6px; border-radius: .375rem; font-family: var(--mono-tipi); font-size: .8125rem; color: var(--yazi-2); max-width: 100%; overflow-wrap: anywhere; text-align: left; }
+  .mxid { display: inline-flex; align-items: center; gap: 6px; border-radius: var(--kose-0); font-family: var(--mono-tipi); font-size: .8125rem; color: var(--yazi-2); max-width: 100%; overflow-wrap: anywhere; text-align: left; }
   /* Side by side while the labels fit, one under the other in large text · Etiketler sığdıkça yan yana, büyük yazıda alt alta */
   .eylemler { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); gap: 8px; --cizgili-zemin: var(--yuzey-2); }
   .bolum { display: grid; gap: 8px; }

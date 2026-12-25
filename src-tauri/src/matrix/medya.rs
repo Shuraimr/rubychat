@@ -379,8 +379,23 @@ pub async fn gonder(app: &AppHandle, durum: &AppState, client: &Client, istek: M
         }
         _ => None,
     };
-    let aciklama = istek.aciklama.as_deref().map(str::trim).filter(|a| !a.is_empty()).map(TextMessageEventContent::plain);
-    let ayar = AttachmentConfig { info: Some(bilgi), thumbnail: kucuk, caption: aciklama, ..Default::default() };
+    let (aciklama, mentions) = match istek.aciklama.as_deref().map(str::trim).filter(|a| !a.is_empty()) {
+        Some(metin) => {
+            let (html, mentions) =
+                crate::matrix::zaman::bahis_hazirla(zaman.room(), metin, istek.html.as_deref(), &istek.bahsedilenler, istek.oda_bahset).await?;
+            let icerik = match html {
+                Some(h) => TextMessageEventContent::html(metin, h),
+                None => TextMessageEventContent::plain(metin),
+            };
+            (Some(icerik), mentions)
+        }
+        None => (None, None),
+    };
+    let in_reply_to = match istek.yanit_olay_id.as_deref().filter(|y| !y.is_empty()) {
+        Some(yanit) => Some(matrix_sdk::ruma::EventId::parse(yanit)?),
+        None => None,
+    };
+    let ayar = AttachmentConfig { info: Some(bilgi), thumbnail: kucuk, caption: aciklama, mentions, in_reply_to, ..Default::default() };
     let kaynak = AttachmentSource::Data { bytes: baytlar, filename: dosya_adi_temizle(&istek.dosya_adi) };
     zaman.send_attachment(kaynak, mime, ayar).use_send_queue().await?;
     // The SDK keeps its own copy in the media cache, ours can go. · SDK kendi kopyasını medya önbelleğinde tutar, bizimki silinebilir.

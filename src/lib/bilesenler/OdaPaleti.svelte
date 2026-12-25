@@ -937,12 +937,12 @@
 </div>
 
 <style>
-  .perde { position: fixed; inset: 0; z-index: 46; background: color-mix(in srgb, var(--zemin) 55%, transparent); }
+  .perde { position: fixed; inset: 0; z-index: 46; background: var(--perde-renk); }
   .perde.saydam { background: transparent; }
   .palet {
     position: fixed; z-index: 47; top: min(12vh, 96px); left: 50%; translate: -50% 0;
     width: min(560px, calc(100vw - 32px)); max-height: min(600px, 76vh);
-    display: flex; flex-direction: column; border-radius: 1rem;
+    display: flex; flex-direction: column; border-radius: var(--kose-3);
     background: var(--yuzey-2); box-shadow: var(--kat-2); overflow: hidden;
   }
   .palet.genis { width: min(920px, calc(100vw - 32px)); }
@@ -956,11 +956,11 @@
   }
   input { flex: 1; min-width: 0; height: 100%; background: none; border: 0; outline: none; color: var(--yazi); font-size: 1rem; }
   input::placeholder { color: var(--yazi-2); }
-  kbd { font: inherit; font-size: .75rem; padding: .125rem .5rem; border-radius: 6px; background: var(--yuzey-3); color: var(--yazi-2); flex: none; }
+  kbd { font: inherit; font-size: .75rem; padding: .125rem .5rem; border-radius: var(--kose-0); background: var(--yuzey-3); color: var(--yazi-2); flex: none; }
 
   .genislet-dugme {
     flex: none; display: inline-flex; align-items: center; gap: .375rem;
-    height: 2rem; padding: 0 .625rem; border-radius: .75rem;
+    height: 2rem; padding: 0 .625rem; border-radius: var(--kose-2);
     background: var(--yuzey-3); color: var(--yazi-2); font-size: .8125rem; font-weight: 500;
     transition: opacity var(--sure-hizli) var(--egri-cikis);
   }
@@ -975,7 +975,7 @@
   .kipler::-webkit-scrollbar { display: none; }
   .kip {
     flex: none; display: inline-flex; align-items: center; gap: .375rem;
-    height: 2rem; padding: 0 .625rem; border-radius: .75rem;
+    height: 2rem; padding: 0 .625rem; border-radius: var(--kose-2);
     font-size: .8125rem; font-weight: 500; color: var(--yazi-2); white-space: nowrap;
   }
   .kip:hover { color: var(--yazi); background: var(--uzerine); }
@@ -994,7 +994,7 @@
   .palet.genis .liste { flex: 0 0 46%; max-width: 420px; }
 
   .satir {
-    min-height: 3.125rem; padding: .375rem .75rem; border-radius: 1rem;
+    min-height: 3.125rem; padding: .375rem .75rem; border-radius: var(--kose-3);
     display: flex; align-items: center; gap: .75rem; text-align: left; color: var(--yazi);
   }
   .satir.mesaj-satir { align-items: flex-start; padding-top: .5rem; padding-bottom: .5rem; }
@@ -1015,10 +1015,10 @@
   .secili .ozet mark { background: var(--vurgu); color: var(--vurgu-ustu); }
 
   .komut-ikon {
-    flex: none; width: 2.25rem; height: 2.25rem; border-radius: .75rem;
+    flex: none; width: 2.25rem; height: 2.25rem; border-radius: var(--kose-2);
     display: grid; place-items: center; background: var(--yuzey-3); color: var(--yazi-2);
   }
-  .komut-ikon.buyuk { width: 2.75rem; height: 2.75rem; border-radius: .875rem; color: var(--vurgu); }
+  .komut-ikon.buyuk { width: 2.75rem; height: 2.75rem; border-radius: var(--kose-2); color: var(--vurgu); }
   .secili .komut-ikon { background: color-mix(in srgb, var(--ton-ustu) 14%, transparent); color: inherit; }
 
   .durum { margin: 0; padding: .375rem .75rem; font-size: .75rem; color: var(--yazi-2); }
@@ -1056,7 +1056,7 @@
     padding: .125rem .5rem; border-radius: 999px; background: var(--yuzey-2);
   }
   .oniz-mesaj {
-    padding: .375rem .625rem; border-radius: .75rem; background: var(--yuzey-2);
+    padding: .375rem .625rem; border-radius: var(--kose-2); background: var(--yuzey-2);
     display: grid; gap: 2px;
   }
   .oniz-mesaj.kendi { background: var(--yuzey-3); }

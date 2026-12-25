@@ -110,8 +110,14 @@
 
   function capaOlc() {
     if (!capaEl) return;
-    const r = capaEl.getBoundingClientRect();
-    if (r.width === 0 && r.height === 0) return;
+    // Where the bar RESTS, not where it is drawn: reading down slides it out of the window, and measured there the menu opened over the bar and
+    // its own button. The bar sits at the bottom of its page, so that edge and its height are enough.
+    // Çubuğun çizildiği değil DURDUĞU yer: aşağı okurken pencerenin dışına kayar; orada ölçülünce menü çubuğun ve kendi düğmesinin üstüne
+    // açılıyordu. Çubuk sayfasının dibinde durur; o kenar ile kendi yüksekliği yeter.
+    const cubuk = capaEl.offsetParent as HTMLElement | null;
+    const sayfaKutusu = cubuk?.offsetParent?.getBoundingClientRect();
+    if (!cubuk || !sayfaKutusu || sayfaKutusu.width === 0) return;
+    const r = { left: sayfaKutusu.left, width: sayfaKutusu.width, top: sayfaKutusu.bottom - cubuk.offsetHeight };
     const kok = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
     const kenar = kok * 0.75;
     capa = {
@@ -128,9 +134,8 @@
       return;
     }
     if (!capaEl) return;
-    // Measure while mounted/resized, not synchronously on every open toggle, so opening the menu never stalls frame 0.
-    // Her açılışta senkron ölçmek yerine bağlanma/boyut değişiminde ölç; menü açılırken 0. kare takılmasın.
-    if (!untrack(() => capa)) capaOlc();
+    void acik; // the list may have been hidden or moved since · liste o zamandan beri gizlenmiş ya da yer değiştirmiş olabilir
+    untrack(capaOlc);
     const ro = new ResizeObserver(capaOlc);
     ro.observe(capaEl);
     window.addEventListener("resize", capaOlc);

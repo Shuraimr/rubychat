@@ -336,7 +336,7 @@
     /* Solid like every menu: the list behind it must not be readable through the text. · Her menü gibi dolu: arkasındaki liste yazıların içinden okunmamalı. */
     background: var(--kart-zemin);
     color: var(--yazi);
-    border-radius: 16px;
+    border-radius: var(--kose-3);
     border: 1px solid color-mix(in srgb, var(--kenar) 65%, transparent);
     box-shadow: var(--kat-2);
     outline: none;
@@ -372,7 +372,7 @@
   .tumunu-oku {
     min-height: 44px;
     padding: 0 10px;
-    border-radius: 12px;
+    border-radius: var(--kose-2);
     font-size: .8125rem;
     font-weight: 600;
     color: var(--vurgu);
@@ -406,7 +406,7 @@
   }
 
   .satir-kutu {
-    border-radius: 14px;
+    border-radius: var(--kose-2);
     overflow: hidden;
   }
   .satir-kutu.okunmamis {
@@ -421,7 +421,7 @@
     gap: 12px;
     text-align: left;
     color: var(--yazi);
-    border-radius: 14px;
+    border-radius: var(--kose-2);
   }
   @media (hover: hover) {
     .satir:hover {
@@ -436,7 +436,7 @@
     flex: none;
     width: 40px;
     height: 40px;
-    border-radius: 12px;
+    border-radius: var(--kose-2);
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -492,7 +492,7 @@
   }
 
   .satir-metin.butun { display: block; overflow: visible; white-space: pre-wrap; overflow-wrap: anywhere; }
-  .devam { min-height: 32px; margin: -6px 0 4px 56px; padding: 0 8px; border-radius: 10px; font-size: .8125rem; font-weight: 600; color: var(--vurgu); }
+  .devam { min-height: 32px; margin: -6px 0 4px 56px; padding: 0 8px; border-radius: var(--kose-1); font-size: .8125rem; font-weight: 600; color: var(--vurgu); }
   @media (pointer: coarse) { .devam { min-height: 44px; } }
   @media (hover: hover) { .devam:hover { background: var(--uzerine); } }
 
@@ -526,7 +526,7 @@
   .kucuk-dugme {
     min-height: 44px;
     padding: 0 12px;
-    border-radius: 12px;
+    border-radius: var(--kose-2);
     font-size: .8125rem;
     font-weight: 600;
     color: var(--yazi-2);

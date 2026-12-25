@@ -70,8 +70,6 @@ export const trG = {
   "klavye.okunmamisYok": "Okunmamış sohbet yok.",
   "klavye.susturuldu": "Sohbet susturuldu.",
   "klavye.sesiAcildi": "Sohbetin sesi açıldı.",
-  "klavye.normalBos": "j k gez · i yaz · ? kısayollar",
-  "klavye.normalMesaj": "r yanıtla · y kopyala · o aç · m menü",
   "hakkinda.maskot": "rubychat maskotu",
   "hakkinda.tesekkur": "Bizi tercih ettiğiniz için gerçekten teşekkürler!",
   "hakkinda.yenilikler": "Yenilikler ve güncellemeler",

@@ -61,13 +61,13 @@
     max-width: 100%;
     min-width: 160px;
     padding: 4px;
-    border-radius: 16px 16px 4px 16px;
+    border-radius: var(--kose-3) var(--kose-3) 4px var(--kose-3);
     background: var(--ton);
     color: var(--ton-ustu);
   }
   .gorsel {
     position: relative;
-    border-radius: 12px;
+    border-radius: var(--kose-2);
     overflow: hidden;
     background: var(--yuzey-3);
   }
@@ -97,7 +97,7 @@
   }
   .durum {
     padding: 2px 8px;
-    border-radius: 8px;
+    border-radius: var(--kose-1);
     background: var(--zemin);
     color: var(--yazi);
     font-size: 12px;

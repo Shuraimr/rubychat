@@ -1,36 +1,25 @@
 <!--
-  "Me": account card, grouped settings list (Account & security, App preferences, Info & support, Session), and the About rubychat card.
+  "Me": one card (the account in use and the others), then the grouped settings list (Account & security, App preferences, System, Session).
   Sub-pages slide over this screen as history layers (Android back / Escape closes them).
   Where a side rail exists (tablet, landscape phone) the rail already has a Görünüm shortcut, so the list does not repeat it.
-  "Ben": hesap kartı, gruplu ayar listesi (Hesap ve güvenlik, Uygulama tercihleri, Bilgi ve destek, Oturum) ve rubychat hakkında kartı.
+  "Ben": tek kart (kullanımdaki hesap ve ötekiler), sonra gruplu ayar listesi (Hesap ve güvenlik, Uygulama tercihleri, Sistem, Oturum).
   Alt sayfalar bu ekranın üstüne history katmanı olarak kayar (Android geri tuşu / Escape kapatır).
   Yan ray olan yerde (tablet, yatay telefon) rayda zaten Görünüm kısayolu var; liste onu tekrar etmez.
 -->
 <script lang="ts">
   import { onMount } from "svelte";
-  import { alanaKatil, uygulamaSurumu } from "../api/komutlar";
-  import Anahtar from "../bilesenler/Anahtar.svelte";
   import Avatar from "../bilesenler/Avatar.svelte";
   import Baslik from "../bilesenler/Baslik.svelte";
-  import { hataCoz } from "../bilesenler/BosDurum.svelte";
   import HesapListesi from "../bilesenler/HesapListesi.svelte";
   import Ikon from "../bilesenler/Ikon.svelte";
-  import KartManzarasi from "../bilesenler/KartManzarasi.svelte";
-  import { arama } from "../durum/arama.svelte";
   import { ayarlar } from "../durum/ayarlar.svelte";
-  import { baglantiAc } from "../durum/baglantiOnay.svelte";
-  import { bildirim } from "../durum/bildirim.svelte";
   import { gezinme } from "../durum/gezinme.svelte";
   import { guncelleme } from "../durum/guncelleme.svelte";
   import { altKaydirma } from "../durum/kabuk.svelte";
-  import { kurulum, kurulumRaporuAc } from "../durum/kurulum.svelte";
-  import { icerideAc } from "../durum/odayaGir.svelte";
   import { oturum } from "../durum/oturum.svelte";
-  import { RUBYCHAT_ALAN_AD, RUBYCHAT_ALAN_ID, rubychatUyeMi, rubychatVia } from "../durum/rubychatAlan";
   import { sifreleme } from "../durum/sifreleme.svelte";
   import { tercihler } from "../durum/tercihler.svelte";
   import { titret } from "../dokunma";
-  import { matrisLinkAcikMi, matrisLinkAyariAc, matrisLinkAyariVar } from "../disAc";
   import { ALTLAR, altAd } from "../benAlt";
   import { geriKaydir } from "../geriKaydir";
   import { kayCik, kayGir } from "../gecis";
@@ -91,42 +80,6 @@
   /** Always asked: logging back in is work. · Her zaman sorulur: yeniden giriş yapmak uğraştırır. */
   const cikisIste = () => sifreleme.ac("cikis");
 
-  let yerSurum = $state("");
-  const surum = $derived(guncelleme.mevcutSurum || yerSurum);
-  const rubychatUye = $derived(rubychatUyeMi());
-  let alanKatiliyor = $state(false);
-  // Android 12+: row to open "Open by default" settings for matrix.to links · Android 12+: matrix.to bağlantıları için "Varsayılan olarak aç" satırı
-  const matrisLinkVar = matrisLinkAyariVar();
-  let matrisLinkAcik = $state(matrisLinkVar ? matrisLinkAcikMi() : false);
-  $effect(() => {
-    if (!matrisLinkVar) return;
-    const bak = () => (matrisLinkAcik = matrisLinkAcikMi());
-    document.addEventListener("visibilitychange", bak);
-    return () => document.removeEventListener("visibilitychange", bak);
-  });
-
-  onMount(() => {
-    if (!guncelleme.mevcutSurum) {
-      void uygulamaSurumu().then((v) => (yerSurum = v)).catch(() => {});
-    }
-  });
-
-  async function rubychatAlanAc() {
-    if (rubychatUye) {
-      icerideAc(RUBYCHAT_ALAN_ID, RUBYCHAT_ALAN_AD, true);
-      return;
-    }
-    if (alanKatiliyor) return;
-    alanKatiliyor = true;
-    try {
-      const id = await alanaKatil(RUBYCHAT_ALAN_ID, rubychatVia(oturum.ben?.kullaniciId));
-      icerideAc(id, RUBYCHAT_ALAN_AD, true);
-    } catch (e) {
-      bildirim.goster(hataCoz(e).metin, 4500, { tur: "hata" });
-    } finally {
-      alanKatiliyor = false;
-    }
-  }
 </script>
 
 <div class="ben" class:yan>
@@ -134,6 +87,7 @@
     <Baslik baslik={raySiz ? t("profil.baslik") : t("ben.ayarlar")} {kenar} />
     <!-- svelte-ignore a11y_no_static_element_interactions (pointer/focus only prefetch the row's page; the rows themselves are buttons) -->
     <div class="ay-icerik ay-iki ben-icerik" use:altKaydirma onscroll={(e) => (kenar = e.currentTarget.scrollTop > 0)} onpointerover={onYukleSatir} onfocusin={onYukleSatir}>
+      <!-- One card for who I am: the account in use, the others, one more · Kim olduğumun tek kartı: kullanımdaki hesap, ötekiler, bir yenisi -->
       <section class="ay-bolum ay-tam">
         <div class="ay-kart">
           <button type="button" class="ay-satir dugme kimlik" data-dalga data-alt="profil" aria-current={secili === "profil" ? "page" : undefined} onclick={() => altAc("profil")} aria-label={t("profil.baslik")}>
@@ -141,33 +95,7 @@
             <span class="ay-metin"><strong class="ad">{gorunenAd ?? oturum.ben?.kullaniciId}</strong>{#if gorunenAd}<span>{oturum.ben?.kullaniciId}</span>{/if}</span>
             <Ikon ad="kalem" boyut={20} />
           </button>
-        </div>
-        <HesapListesi />
-      </section>
-
-      <!-- Right under the account, without a heading of its own: it reads as part of the list · Hesabın hemen altında ve başlıksız: listenin parçası gibi okunur -->
-      <section class="ay-bolum ay-tam" aria-label={t("benHakkinda.bolum")}>
-        <div class="ay-kart govde hakkinda-kart" class:sade={!tercihler.d.surumManzarasi}>
-          {#if tercihler.d.surumManzarasi}<KartManzarasi rakun />{/if}
-          <div class="hakkinda-ic">
-          <div class="hakkinda-kimlik">
-            <strong>rubychat{#if surum}<span class="surum-no">{surum}</span>{/if}</strong>
-            <span>{t("benHakkinda.alt")}</span>
-          </div>
-          <p class="hakkinda-metin">{t("benHakkinda.aciklama")}</p>
-          <div class="hakkinda-dugmeler">
-            <button class="buton tonlu" type="button" disabled={alanKatiliyor} onclick={() => void rubychatAlanAc()}>
-              {#if alanKatiliyor}<span class="yuklenme"></span>{/if}
-              {rubychatUye ? t("rubychatAlan.ac") : t("rubychatAlan.katil")}
-            </button>
-            <button class="buton cizgili" type="button" onclick={() => baglantiAc("https://github.com/Shuraimr/rubychat")}>
-              {t("benHakkinda.github")}
-            </button>
-          </div>
-          <button class="buton metin tur-tekrar" type="button" onclick={() => { titret("tik"); kurulum.turAc(); }}>
-            {t("benHakkinda.turuIzle")}
-          </button>
-          </div>
+          <HesapListesi />
         </div>
       </section>
 
@@ -217,21 +145,6 @@
               <Ikon ad="sagOk" boyut={20} />
             </button>
           {/if}
-          <div class="ay-satir">
-            <span class="ay-simge"><Ikon ad="mikrofon" boyut={20} /></span>
-            <span class="ay-metin"><strong>{t("ben.gurultu")}</strong><span>{t("ben.gurultuAlt")}</span></span>
-            <Anahtar acik={arama.gurultuAcik} degis={(v) => arama.gurultuAyarla(v)} etiket={t("ben.gurultu")} />
-          </div>
-          {#if matrisLinkVar}
-            <button type="button" class="ay-satir dugme" data-dalga onclick={() => { titret("tik"); matrisLinkAyariAc(); }}>
-              <span class="ay-simge"><Ikon ad="baglanti" boyut={20} /></span>
-              <span class="ay-metin">
-                <strong>{t("matrisBaglanti.ayarBaslik")}</strong>
-                <span class="durum {matrisLinkAcik ? 'tamam' : 'notr'}">{matrisLinkAcik ? t("durum.acik") : t("durum.kapali")}</span>
-              </span>
-              <Ikon ad="sagOk" boyut={20} />
-            </button>
-          {/if}
         </div>
       </section>
 
@@ -246,11 +159,6 @@
                 {guncelleme.bilgi?.yeni ? t("guncelleme.yeniVarKisa", { surum: guncelleme.bilgi.yeni.surum }) : (guncelleme.mevcutSurum || t("ben.guncellemelerAlt"))}
               </span>
             </span>
-            <Ikon ad="sagOk" boyut={20} />
-          </button>
-          <button type="button" class="ay-satir dugme" data-dalga onclick={() => { titret("tik"); kurulumRaporuAc(); }}>
-            <span class="ay-simge"><Ikon ad="kalkanOnay" boyut={20} /></span>
-            <span class="ay-metin"><strong>{t("kurulumRaporu.baslik")}</strong><span>{t("kurulumRaporu.benAlt")}</span></span>
             <Ikon ad="sagOk" boyut={20} />
           </button>
           <button type="button" class="ay-satir dugme" data-dalga data-alt="hakkinda" aria-current={secili === "hakkinda" ? "page" : undefined} onclick={() => altAc("hakkinda")}>
@@ -301,10 +209,10 @@
   .yan .ben-icerik { gap: 1rem; padding: .25rem .625rem 1rem; }
   .yan .ay-bolum { gap: .25rem; }
   .yan .ay-bolum > h2 { padding: 0 .75rem; font-size: .75rem; color: var(--yazi-2); }
-  .yan :global(.ay-kart:not(.govde) > .ay-satir) { min-height: 2.75rem; padding: .25rem .75rem; gap: .75rem; border-radius: .625rem; background: none; }
+  .yan :global(.ay-kart:not(.govde) > .ay-satir) { min-height: 2.75rem; padding: .25rem .75rem; gap: .75rem; border-radius: var(--kose-1); background: none; }
   .yan :global(.ay-kart:not(.govde) > .ay-satir > .ay-simge) { width: 1.5rem; height: 1.5rem; background: none; }
   .yan :global(.ay-kart:not(.govde) > .ay-satir > .ay-metin strong) { font-size: .9375rem; }
-  .yan :global(.ay-kart:not(.govde) > .ay-satir:not(.kimlik) > .ay-metin > span:not(.bekliyor, .vurgu)), .yan :global(.ay-kart > .ay-satir > svg) { display: none; }
+  .yan :global(.ay-kart:not(.govde) > .ay-satir:not(.kimlik, .hesap) > .ay-metin > span:not(.bekliyor, .vurgu)), .yan :global(.ay-kart > .ay-satir > svg) { display: none; }
   .yan :global(.ay-kart:not(.govde) > .ay-satir > .avatar) { width: 2rem !important; height: 2rem !important; }
   .yan :global(.ay-kart > .ay-satir.kimlik) { min-height: 3.5rem; }
   .yan :global(.ay-kart > .ay-satir.kimlik > .avatar) { width: 2.5rem !important; height: 2.5rem !important; font-size: 1.05rem !important; }
@@ -314,20 +222,6 @@
   .yan :global(.ay-kart > .ay-satir[aria-current="page"]) { background: var(--ton); color: var(--ton-ustu); }
   .yan :global(.ay-satir[aria-current="page"] :is(.ay-simge, .ay-metin span)) { color: var(--ton-ustu) !important; }
   .yan :global(.ay-satir[aria-current="page"] > .avatar) { background: var(--vurgu); color: var(--vurgu-ustu); }
-  .yan .hakkinda-metin { display: none; }
-  .yan .hakkinda-dugmeler > :global(*) { flex-basis: 6rem; }
-  .yan .hakkinda-ic { padding: .75rem .75rem .375rem; gap: .625rem; }
 
-  /* The near hill of the drawing is the card's own ground: words and buttons stand on it · Çizimin yakın tepesi kartın kendi zeminidir; yazı ve düğmeler onun üstünde durur */
-  .ay-kart.hakkinda-kart { position: relative; isolation: isolate; display: block; padding: 8.25rem 0 0; background: none; --cizgili-zemin: var(--yuzey-2); }
-  .ay-kart.hakkinda-kart.sade { padding-top: 0; background: var(--yuzey-2); }
-  .hakkinda-ic { display: grid; gap: .75rem; padding: .875rem 1rem .5rem; }
-  .hakkinda-kimlik { min-width: 0; display: grid; gap: 2px; }
-  .hakkinda-kimlik strong { display: flex; align-items: baseline; gap: .5rem; font-family: var(--baslik-tipi); font-size: 1.25rem; line-height: 1.25; font-weight: 700; color: var(--yazi); }
-  .hakkinda-kimlik .surum-no { font-family: var(--yazi-tipi); font-weight: 500; font-variant-numeric: tabular-nums; }
-  .hakkinda-kimlik span { font-size: .8125rem; color: var(--yazi-2); }
-  .hakkinda-metin { font-size: .875rem; line-height: 1.45; color: var(--yazi-2); }
-  .hakkinda-dugmeler { display: flex; flex-wrap: wrap; gap: .5rem; }
-  .hakkinda-dugmeler > .buton { flex: 1 1 7.5rem; width: auto; min-height: 44px; }
-  .tur-tekrar { min-height: 44px; }
+  /* The near hill of the drawing is the tile's own ground: words and rows stand on it · Çizimin yakın tepesi karonun kendi zeminidir; yazı ve satırlar onun üstünde durur */
 </style>

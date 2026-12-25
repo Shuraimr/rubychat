@@ -45,6 +45,7 @@
   import { t } from "../i18n";
   import AnketOlustur from "./AnketOlustur.svelte";
   import AsagiIn from "./AsagiIn.svelte";
+  import EkTepsisi from "./EkTepsisi.svelte";
   import Avatar from "./Avatar.svelte";
   import Ikon, { type IkonAdi } from "./Ikon.svelte";
   import KisayolIpucu from "./KisayolIpucu.svelte";
@@ -188,6 +189,31 @@
   const cevrimdisi = $derived(odalar.esitleme.durum === "cevrimdisi");
   const yazili = $derived(deger.trim().length > 0);
 
+  // ---- Files waiting to go out with this message · Bu mesajla gitmeyi bekleyen dosyalar ----
+  const tepsi = gonderEkrani.tepsi(untrack(() => odaId));
+  let dosyaGirdisi: HTMLInputElement;
+  let ustveriSor = $state(false);
+  // An edit is about one old message; the files wait for the next one. · Düzenleme eski bir mesajla ilgilidir; dosyalar sonrakini bekler.
+  const dosyali = $derived(tepsi.dolu && !yazma.duzenle);
+  const gonderilir = $derived(dosyali ? tepsi.hazir : yazili);
+  $effect(() => {
+    void tepsi.ogeler.length;
+    ustveriSor = false;
+  });
+  function dosyaSec(k: "galeri" | "kamera" | "dosya") {
+    dosyaGirdisi.accept = k === "dosya" ? "" : "image/*,video/*";
+    dosyaGirdisi.multiple = k !== "kamera";
+    if (k === "kamera") dosyaGirdisi.setAttribute("capture", "environment");
+    else dosyaGirdisi.removeAttribute("capture");
+    dosyaGirdisi.click();
+  }
+  function dosyaSecildi() {
+    const d = Array.from(dosyaGirdisi.files ?? []);
+    dosyaGirdisi.value = "";
+    if (d.length) void tepsi.al(d);
+    if (masaustuUygulama) kutu?.focus({ preventScroll: true });
+  }
+
   /** Grow with the content up to 6 lines, at most 30% of the screen · İçerikle birlikte 6 satıra, en çok ekranın %30'una kadar büyür */
   function boyutla() {
     if (!kutu) return;
@@ -299,9 +325,13 @@
     yaziyorBildirimi();
   }
 
-  function yolla() {
+  function yolla(ustveriyle = false) {
     const metin = deger.trim();
-    if (!metin) return;
+    if (!gonderilir) return;
+    if (dosyali && !ustveriyle && tepsi.ogeler.some((o) => tepsi.ustverisiKalir(o))) {
+      ustveriSor = true;
+      return;
+    }
     titret("dokunus");
     yaziyorDur();
     bahisTetik = null;
@@ -318,7 +348,8 @@
       return;
     }
     const yanit = yazma.yanit?.olayId ?? null;
-    gonder(bicim.metin, bicim.html, yanit, toplanan.kullanicilar, toplanan.oda);
+    if (dosyali) tepsi.gonder({ metin: metin && bicim.metin, html: metin ? bicim.html : null, bahsedilenler: toplanan.kullanicilar, odaBahset: toplanan.oda, yanitOlayId: yanit });
+    else gonder(bicim.metin, bicim.html, yanit, toplanan.kullanicilar, toplanan.oda);
     yazma.iptal();
     ozelEmoji = {};
     bahisler = [];
@@ -502,19 +533,16 @@
     }
   }
 
-  // The media flow registers its OWN back-button layer (medya/katman.ts → gezinme stack); registering here too would need two presses.
-  // Medya akışı KENDİ geri tuşu katmanını kaydeder (medya/katman.ts → gezinme yığını); burada da kaydetmek iki basış gerektirirdi.
   function medyaAc(k: EkKaynagi) {
     ekKapat();
-    // The poll sheet is not part of the media flow. · Anket sayfası medya akışının parçası değil.
     if (k === "anket") anketAcik = true;
     // On a computer `<input capture>` opens a file chooser, so the camera has a window of its own. · Bilgisayarda `<input capture>` dosya seçici açar; bu yüzden kameranın kendi penceresi var.
     else if (k === "kamera" && masaustuUygulama) kameraAcik = true;
-    else gonderEkrani.ac(odaId, k);
+    else dosyaSec(k);
   }
   function kameradanAl(dosya: File) {
     kameraAcik = false;
-    void gonderEkrani.getir(odaId, [dosya]);
+    void tepsi.al([dosya]);
   }
   /** Hide the shortcut hint strip whenever any composer popover or mention card is open. · Yazma alanı açılır kartı ya da bahsetme listesi açıkken kısayol ipucu şeridini gizle. */
   const normal = $derived(gezinme.genis && tercihler.d.ctrlKisayol && klavye.kip === "normal");
@@ -574,6 +602,8 @@
     <!-- Material You: tonlu "+" · başparmak tarafında emoji tuşlu metin hapı · yazı varken büyüyerek gelen gönder. Hepsi 52px, alta hizalı. -->
     <button class="yan" class:acik={ekAcik} type="button" aria-expanded={ekAcik} aria-label={t("oda.ekle")} onmousedown={(e) => e.preventDefault()} onclick={() => { titret("tik"); ekAc(); }}><Ikon ad="artik" boyut={26} /></button>
     <div class="kutu">
+      <input bind:this={dosyaGirdisi} type="file" hidden onchange={dosyaSecildi} />
+      {#if dosyali}<EkTepsisi {tepsi} {ustveriSor} yineDeGonder={() => yolla(true)} />{/if}
       <textarea
         bind:this={kutu}
         bind:value={deger}
@@ -589,19 +619,18 @@
         aria-controls={bahisAcik ? "bahis-listesi" : undefined}
         aria-activedescendant={bahisAcik ? `bahis-secenek-${bahisSecili}` : undefined}
       ></textarea>
-      <!-- Vim's normal mode, said in place of "Mesaj yaz": you are not typing, these are the keys. Nothing lies over the messages.
-           Vim'in normal kipi, "Mesaj yaz"ın yerinde: yazmıyorsun, tuşlar bunlar. Mesajların üstüne hiçbir şey binmez. -->
+      <!-- Vim's normal mode, said in place of "Mesaj yaz": you are not typing. The keys themselves are under "?".
+           Vim'in normal kipi, "Mesaj yaz"ın yerinde: yazmıyorsun. Tuşların kendisi "?" altındadır. -->
       {#if normal && !deger}
         <span class="kip" aria-hidden="true">
           <b>{t("klavye.kipNormal")}</b>
           {#if klavye.sayac || klavye.bekleyen}<kbd>{klavye.sayac}{klavye.bekleyen ? `${klavye.bekleyen}…` : ""}</kbd>{/if}
-          <span>{t(klavye.seciliId ? "klavye.normalMesaj" : "klavye.normalBos")}</span>
         </span>
       {/if}
       <button class="uc" class:acik={emojiAcik} type="button" aria-pressed={emojiAcik} aria-label={t("emoji.baslik")} onmousedown={(e) => e.preventDefault()} onclick={() => { titret("tik"); panelAc(); }}><Ikon ad="emoji" boyut={26} /></button>
     </div>
-    <span class="gonder-yer" class:acik={yazili}>
-      <button class="gonder" type="button" aria-label={t("oda.gonder")} disabled={!yazili} tabindex={yazili ? 0 : -1} onmousedown={(e) => e.preventDefault()} onclick={yolla}><Ikon ad={yazma.duzenle ? "onay" : "gonder"} boyut={24} /></button>
+    <span class="gonder-yer" class:acik={yazili || dosyali}>
+      <button class="gonder" type="button" aria-label={t("oda.gonder")} disabled={!gonderilir} tabindex={gonderilir ? 0 : -1} onmousedown={(e) => e.preventDefault()} onclick={() => yolla()}><Ikon ad={yazma.duzenle ? "onay" : "gonder"} boyut={24} /></button>
     </span>
   </div>
   <!-- Shortcut hint sits under the composer, in flow (off by default) · Kısayol ipucu yazma alanının altında, akış içinde (varsayılan kapalı) -->
@@ -654,10 +683,10 @@
   /* Landscape phone: the same centred column as the messages, and less air around the pill · Yatay telefon: mesajlarla aynı ortalı sütun, hapın çevresinde daha az boşluk */
   :global([data-sekil="yatay"]) .yazma { --yan: max(12px, env(safe-area-inset-left), env(safe-area-inset-right), calc((100% - var(--yatay-sutun)) / 2)); padding-left: var(--yan); padding-right: var(--yan); }
   :global([data-sekil="yatay"]) .satir { padding: .25em 0 .375em; }
-  .yan, .gonder { pointer-events: auto; flex: none; width: var(--alt-satir); height: var(--alt-satir); border-radius: 1em; display: inline-flex; align-items: center; justify-content: center; }
+  .yan, .gonder { pointer-events: auto; flex: none; width: var(--alt-satir); height: var(--alt-satir); border-radius: calc(1em * var(--kose-oran)); display: inline-flex; align-items: center; justify-content: center; }
   .yan { background: var(--ton); color: var(--ton-ustu); }
   /* Opaque tonal surface, no border: the shape itself is the field. · Opak tonlu yüzey, kenarlık yok: biçimin kendisi alandır. */
-  .kutu { position: relative; pointer-events: auto; flex: 1; min-width: 0; min-height: var(--alt-satir); display: flex; align-items: flex-end; border-radius: 1em; background: var(--yuzey-ust); }
+  .kutu { position: relative; pointer-events: auto; flex: 1; min-width: 0; min-height: var(--alt-satir); display: flex; flex-wrap: wrap; align-items: flex-end; border-radius: calc(1em * var(--kose-oran)); background: var(--yuzey-ust); }
   textarea {
     flex: 1; min-width: 0; min-height: 44px; resize: none; background: none; border: 0; outline: none;
     scrollbar-width: none; padding: .875em 0 .875em clamp(14px, 1.25em, 24px); line-height: 1.5em; font-size: 1em; color: var(--yazi);
@@ -665,34 +694,34 @@
   textarea::placeholder { color: var(--yazi-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .normal textarea { opacity: .7; }
   .normal textarea::placeholder { color: transparent; }
-  .kip { position: absolute; left: clamp(14px, 1.25em, 24px); right: clamp(48px, 3.25em, 60px); top: 0; bottom: 0; display: flex; align-items: center; gap: .625em; pointer-events: none; font-size: .8125em; color: var(--yazi-2); white-space: nowrap; }
+  .kip { position: absolute; left: clamp(14px, 1.25em, 24px); right: clamp(48px, 3.25em, 60px); height: var(--alt-satir); bottom: 0; display: flex; align-items: center; gap: .625em; pointer-events: none; font-size: .8125em; color: var(--yazi-2); white-space: nowrap; }
   .kip b { flex: none; font-family: var(--mono-tipi); font-weight: 700; letter-spacing: .04em; color: var(--vurgu); }
   .kip kbd { flex: none; font-family: var(--mono-tipi); font-weight: 700; color: var(--yazi); }
-  .kip span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-  .uc { flex: none; width: clamp(44px, 3em, 56px); height: clamp(44px, 3.25em, 64px); border-radius: .875em; display: inline-flex; align-items: center; justify-content: center; color: var(--yazi-2); }
+  .uc { flex: none; width: clamp(44px, 3em, 56px); height: clamp(44px, 3.25em, 64px); border-radius: calc(.875em * var(--kose-oran)); display: inline-flex; align-items: center; justify-content: center; color: var(--yazi-2); }
   .uc.acik { color: var(--vurgu); }
   /* Send: container snaps width without per-frame layout reflow; only the button animates via transform + opacity. */
   /* Gönder: kapsayıcı kare başına düzen hesabı yapmadan yerini açar; yalnızca düğme transform + opacity ile canlanır. */
-  .gonder-yer { pointer-events: auto; flex: none; width: 0; margin-left: -.5em; display: flex; justify-content: flex-end; overflow: hidden; border-radius: 1.125em; }
+  .gonder-yer { pointer-events: auto; flex: none; width: 0; margin-left: -.5em; display: flex; justify-content: flex-end; overflow: hidden; border-radius: calc(1.125em * var(--kose-oran)); }
   .gonder-yer.acik { width: clamp(44px, 3.25em, 64px); margin-left: 0; }
-  .gonder { border-radius: 1.125em; background: var(--vurgu); color: var(--vurgu-ustu); --odak-renk: currentColor; --odak-ic: -4px; transform: scale(.6); opacity: 0; transition: transform var(--sure-orta) var(--egri-ac), opacity var(--sure-hizli) linear; }
+  .gonder { border-radius: calc(1.125em * var(--kose-oran)); background: var(--vurgu); color: var(--vurgu-ustu); --odak-renk: currentColor; --odak-ic: -4px; transform: scale(.6); opacity: 0; transition: transform var(--sure-orta) var(--egri-ac), opacity var(--sure-hizli) linear; }
   .acik > .gonder { transform: none; opacity: 1; }
+  .acik > .gonder:disabled { opacity: .38; }
   /* Popover cards above the bar; kept at 1rem so emoji/attach/mention cards never blow up when chat zoom is high. */
   /* Çubuğun üstündeki açılır kartlar; sohbet ölçeği yüksekken taşmasın diye 1rem'de tutulur. */
   .ek, .emoji, .bahis { --kart-yer: calc(var(--gorunen-yukseklik, 100vh) - var(--tepe-yer, 88px) - var(--yazma-yer, 72px) - 12px); font-size: 1rem; position: absolute; z-index: 4; bottom: 100%; box-sizing: border-box; }
-  .bahis { left: .75rem; bottom: calc(100% + 4px); width: min(26rem, calc(100% - 1.5rem)); max-height: min(21rem, var(--kart-yer)); overflow-y: auto; overscroll-behavior: contain; padding: 6px; border-radius: 1rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; transform-origin: 1.5rem 100%; }
-  .bahis-satir { width: 100%; min-width: 0; min-height: 48px; padding: 6px 10px; display: flex; align-items: center; gap: .625rem; text-align: left; border-radius: .75rem; color: var(--yazi); }
-  .bahis-satir:first-child { border-top-left-radius: 1.125rem; border-top-right-radius: 1.125rem; }
-  .bahis-satir:last-child { border-bottom-left-radius: 1.125rem; border-bottom-right-radius: 1.125rem; }
+  .bahis { left: .75rem; bottom: calc(100% + 4px); width: min(26rem, calc(100% - 1.5rem)); max-height: min(21rem, var(--kart-yer)); overflow-y: auto; overscroll-behavior: contain; padding: 6px; border-radius: var(--kose-3); display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; transform-origin: 1.5rem 100%; }
+  .bahis-satir { width: 100%; min-width: 0; min-height: 48px; padding: 6px 10px; display: flex; align-items: center; gap: .625rem; text-align: left; border-radius: var(--kose-2); color: var(--yazi); }
+  .bahis-satir:first-child { border-top-left-radius: var(--kose-3); border-top-right-radius: var(--kose-3); }
+  .bahis-satir:last-child { border-bottom-left-radius: var(--kose-3); border-bottom-right-radius: var(--kose-3); }
   .bahis-satir.secili, .bahis-satir:active { background: var(--ton); color: var(--ton-ustu); }
-  .bahis-oda-simge { flex: none; width: 2.25rem; height: 2.25rem; border-radius: .5625rem; display: inline-flex; align-items: center; justify-content: center; background: var(--ton); color: var(--ton-ustu); }
+  .bahis-oda-simge { flex: none; width: 2.25rem; height: 2.25rem; border-radius: var(--kose-1); display: inline-flex; align-items: center; justify-content: center; background: var(--ton); color: var(--ton-ustu); }
   .bahis-satir.secili .bahis-oda-simge, .bahis-satir:active .bahis-oda-simge { background: var(--vurgu); color: var(--vurgu-ustu); }
   .bahis-metin { flex: 1; min-width: 0; display: grid; gap: 1px; }
   .bahis-ad { font-size: .9375rem; font-weight: 600; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .bahis-alt { font-size: .75rem; line-height: 1.25; color: var(--yazi-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .bahis-satir.secili .bahis-alt, .bahis-satir:active .bahis-alt { color: inherit; opacity: .82; }
   .ek { left: .75rem; width: max-content; min-width: 14rem; max-width: calc(100% - 1.5rem); max-height: var(--kart-yer); overflow-y: auto; padding: 6px; display: grid; grid-template-columns: minmax(0, 1fr); transform-origin: 1.6rem 100%; }
-  .emoji { right: .75rem; width: min(26rem, calc(100% - 1.5rem)); height: min(22rem, var(--kart-yer)); border-radius: 1rem; display: flex; flex-direction: column; overflow: hidden; transform-origin: calc(100% - 2rem) 100%; }
+  .emoji { right: .75rem; width: min(26rem, calc(100% - 1.5rem)); height: min(22rem, var(--kart-yer)); border-radius: var(--kose-3); display: flex; flex-direction: column; overflow: hidden; transform-origin: calc(100% - 2rem) 100%; }
   /* Landscape phone: the cards stand over their buttons in the centred column; the "+" menu takes two columns, one would have to scroll.
      Yatay telefon: kartlar ortalı sütunda, düğmelerinin üstünde durur; "+" menüsü iki sütundur, tek sütun kaydırma isterdi. */
   :global([data-sekil="yatay"]) .ek, :global([data-sekil="yatay"]) .bahis { left: var(--yan); }
@@ -703,5 +732,4 @@
   .disari { position: fixed; inset: 0; z-index: -1; }
   .yan :global(svg) { transition: transform var(--sure-orta) var(--egri-ac); }
   .yan.acik :global(svg) { transform: rotate(45deg); }
-  /* Full-screen media flow sits above everything in the room (toasts are higher) · Tam ekran medya akışı odadaki her şeyin üstünde durur */
 </style>

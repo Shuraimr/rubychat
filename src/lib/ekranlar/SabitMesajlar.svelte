@@ -177,7 +177,7 @@
     min-width: 0;
     min-height: 44px;
     padding: 12px 14px;
-    border-radius: 16px;
+    border-radius: var(--kose-3);
     background: var(--yuzey-2);
     display: grid;
     gap: 6px;
@@ -221,6 +221,6 @@
   }
   .iskelet-kart {
     height: 76px;
-    border-radius: 16px;
+    border-radius: var(--kose-3);
   }
 </style>

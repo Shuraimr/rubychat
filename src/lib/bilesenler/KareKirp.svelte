@@ -173,7 +173,7 @@
 </script>
 
 <style>
-  .gorunum { position: relative; margin: 0 auto; overflow: hidden; border-radius: 1rem; background: var(--yuzey-2); touch-action: none; cursor: grab; box-shadow: var(--kat-1); }
+  .gorunum { position: relative; margin: 0 auto; overflow: hidden; border-radius: var(--kose-3); background: var(--yuzey-2); touch-action: none; cursor: grab; box-shadow: var(--kat-1); }
   .gorunum.yuvarlak { border-radius: 18%; }
   .gorunum.daire { border-radius: 50%; }
   /* The white edge as it will come out (3%) · Beyaz kenar, çıkacağı gibi (%3) */

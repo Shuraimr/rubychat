@@ -1559,10 +1559,10 @@
     overflow: hidden;
   }
   .video-oynatici.satirici {
-    border-radius: 12px;
+    border-radius: var(--kose-2);
   }
   .video-oynatici.onizleme {
-    border-radius: 12px;
+    border-radius: var(--kose-2);
     max-width: 100%;
     max-height: 100%;
   }
@@ -1675,7 +1675,7 @@
   .hata-kart {
     max-width: 260px;
     padding: 16px;
-    border-radius: 16px;
+    border-radius: var(--kose-3);
     background: var(--yuzey-2);
     border: 1px solid var(--kenar);
     color: var(--yazi);
@@ -1693,7 +1693,7 @@
   .tekrar-dugme {
     min-height: 44px;
     padding: 0 16px;
-    border-radius: 12px;
+    border-radius: var(--kose-2);
     background: var(--vurgu);
     color: var(--vurgu-ustu); --odak-renk: currentColor; --odak-ic: -4px;
     font-weight: 600;
@@ -1775,7 +1775,7 @@
     bottom: 6px;
     width: 44px;
     height: 44px;
-    border-radius: 12px;
+    border-radius: var(--kose-2);
     background: var(--panel-zemin);
     border: 1px solid var(--kenar-ince);
     color: var(--yazi);
@@ -1798,7 +1798,7 @@
     bottom: 0;
     z-index: 4;
     padding: 6px 8px 6px;
-    border-radius: 0 0 12px 12px;
+    border-radius: 0 0 var(--kose-2) var(--kose-2);
     background: var(--panel-zemin);
     border-top: 1px solid var(--kenar-ince);
     display: flex;
@@ -1843,7 +1843,7 @@
     touch-action: none;
     cursor: pointer;
   }
-  .sarma:focus-visible { border-radius: 8px; }
+  .sarma:focus-visible { border-radius: var(--kose-1); }
   .iz {
     position: relative;
     width: 100%;
@@ -1888,7 +1888,7 @@
     bottom: calc(100% - 4px);
     transform: translateX(-50%);
     padding: 3px 8px;
-    border-radius: 8px;
+    border-radius: var(--kose-1);
     background: var(--panel-zemin-3);
     color: var(--yazi);
     border: 1px solid var(--kenar);
@@ -1969,7 +1969,7 @@
     touch-action: none;
     cursor: pointer;
   }
-  .ses-kaydirici:focus-visible { border-radius: 8px; }
+  .ses-kaydirici:focus-visible { border-radius: var(--kose-1); }
   .ses-iz {
     position: relative;
     width: 100%;
@@ -2001,7 +2001,7 @@
     min-width: 44px;
     height: 44px;
     padding: 0 8px;
-    border-radius: 12px;
+    border-radius: var(--kose-2);
     color: var(--yazi);
     display: inline-flex;
     align-items: center;
@@ -2062,7 +2062,7 @@
     bottom: calc(100% + 8px);
     min-width: 148px;
     padding: 6px;
-    border-radius: 14px;
+    border-radius: var(--kose-2);
     background: var(--panel-zemin-3);
     border: 1px solid var(--kenar);
     box-shadow: var(--kat-2);
@@ -2073,7 +2073,7 @@
   .menu-satir {
     min-height: 44px;
     padding: 0 12px;
-    border-radius: 10px;
+    border-radius: var(--kose-1);
     color: var(--yazi);
     font-size: 0.875rem;
     font-weight: 500;
@@ -2114,7 +2114,7 @@
     max-width: 100%;
     min-width: 0;
     padding: 4px;
-    border-radius: 14px;
+    border-radius: var(--kose-2);
     color: var(--yazi);
   }
   .ses-kart.onizleme {
@@ -2151,7 +2151,7 @@
     touch-action: none;
     cursor: pointer;
   }
-  .dalga:focus-visible { border-radius: 6px; }
+  .dalga:focus-visible { border-radius: var(--kose-0); }
   .dalga-cubuk {
     flex: 1 1 0;
     min-width: 2px;
@@ -2191,7 +2191,7 @@
     min-width: 44px;
     height: 44px;
     padding: 0 6px;
-    border-radius: 12px;
+    border-radius: var(--kose-2);
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -2214,7 +2214,7 @@
     flex: none;
     width: 44px;
     height: 44px;
-    border-radius: 12px;
+    border-radius: var(--kose-2);
     color: var(--yazi-2);
     display: grid;
     place-items: center;

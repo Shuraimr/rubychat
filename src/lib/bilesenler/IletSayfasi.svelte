@@ -112,7 +112,7 @@
 
 <style>
   .liste { display: grid; }
-  .oda { content-visibility: auto; contain-intrinsic-size: auto 56px; min-height: 56px; display: flex; align-items: center; gap: 12px; text-align: left; border-radius: 12px; padding: 4px; transition: background var(--sure-hizli) var(--egri-cikis); }
+  .oda { content-visibility: auto; contain-intrinsic-size: auto 56px; min-height: 56px; display: flex; align-items: center; gap: 12px; text-align: left; border-radius: var(--kose-2); padding: 4px; transition: background var(--sure-hizli) var(--egri-cikis); }
   .oda.secili { background: var(--ton); color: var(--ton-ustu); }
   .oda:active { background: var(--basili); }
   .ad { font-size: .9375rem; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

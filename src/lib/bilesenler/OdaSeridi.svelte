@@ -252,7 +252,7 @@
     flex: none;
     width: 48px;
     height: 48px;
-    border-radius: 16px;
+    border-radius: var(--kose-3);
     display: grid;
     place-items: center;
     background: var(--vurgu);
@@ -289,7 +289,7 @@
   .zemin-hap {
     position: absolute;
     inset: 0;
-    border-radius: 10px;
+    border-radius: var(--kose-1);
     background: var(--ton);
     opacity: 0;
     transition: opacity var(--sure-hizli) linear;

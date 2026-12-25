@@ -136,7 +136,7 @@
 <style>
   /* Keep below AltSayfa (30/31) so a sheet opened from the menu always rises cleanly above the closing menu. */
   /* AltSayfa'nın (30/31) altında kalır; menüden açılan sayfa kapanan menünün üstünde temizce açılır. */
-  .perde { position: fixed; inset: 0; z-index: 28; contain: layout style; background: color-mix(in srgb, var(--zemin) 55%, transparent); }
+  .perde { position: fixed; inset: 0; z-index: 28; contain: layout style; background: var(--perde-renk); }
   /* Two surfaces: the reactions float above the actions (Material). Only the actions scroll: a scrolling frame around both would cut
      their shadows off.
      İki yüzey: tepkiler eylemlerin üstünde yüzer (Material). Yalnızca eylemler kayar: ikisini saran bir kaydırma çerçevesi gölgelerini keserdi. */
@@ -153,7 +153,7 @@
   :global([data-sekil="yatay"]) .genis .govde > :not(.satir) { grid-column: 1 / -1; }
   :global([data-sekil="yatay"]) .genis .karolar button { min-height: 3.25rem; }
   :global([data-sekil="yatay"]) .genis .ust { align-self: flex-start; width: min(22rem, 100%); }
-  .kart { background: var(--yuzey-ust); border-radius: 1rem; box-shadow: var(--kat-2); }
+  .kart { background: var(--menu-zemin); border-radius: var(--kose-3); box-shadow: var(--kat-2); }
   .ust { flex: none; padding: .25rem .5rem; }
   .govde { min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 8px; display: grid; grid-template-columns: minmax(0, 1fr); }
   .baslik { padding: 6px 10px 10px; border-bottom: 1px solid var(--kenar-ince); margin-bottom: 4px; min-width: 0; }
@@ -163,9 +163,9 @@
   .kim small { flex: none; margin-left: auto; color: var(--yazi-2); font-variant-numeric: tabular-nums; }
   .ne { font-size: .875rem; line-height: 1.4; color: var(--yazi-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .karolar { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 4px; padding-bottom: 6px; }
-  .karolar button { position: relative; overflow: hidden; min-height: 4.25rem; padding: 8px 2px; display: grid; align-content: center; justify-items: center; gap: 4px; border-radius: .75rem; background: var(--ton); color: var(--ton-ustu); }
+  .karolar button { position: relative; overflow: hidden; min-height: 4.25rem; padding: 8px 2px; display: grid; align-content: center; justify-items: center; gap: 4px; border-radius: var(--kose-2); background: var(--ton); color: var(--ton-ustu); }
   .karolar span { max-width: 100%; font-size: min(.75rem, 13px); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .satir { position: relative; overflow: hidden; width: 100%; min-height: 3rem; display: flex; align-items: center; gap: .875rem; padding: .25rem .75rem; border-radius: .75rem; text-align: left; font-size: .9375rem; line-height: 1.3; color: var(--yazi); }
+  .satir { position: relative; overflow: hidden; width: 100%; min-height: 3rem; display: flex; align-items: center; gap: .875rem; padding: .25rem .75rem; border-radius: var(--kose-2); text-align: left; font-size: .9375rem; line-height: 1.3; color: var(--yazi); }
   .satir :global(svg) { color: var(--yazi-2); flex: none; }
   .et { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .tehlike, .tehlike :global(svg) { color: var(--hata); }

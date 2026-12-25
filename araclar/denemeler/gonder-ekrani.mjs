@@ -1,5 +1,5 @@
-// What may enter the send screen: files, folders as one ZIP, never something empty; closing it throws away what was still on its way.
-// Gönderme ekranına ne girebilir: dosyalar, tek ZIP olarak klasörler, asla boş bir şey; kapatmak yolda olanı atar.
+// What may enter a chat's tray: files, folders as one ZIP, never something empty; every chat has its own; emptying throws away what was on its way.
+// Bir sohbetin tepsisine ne girebilir: dosyalar, tek ZIP olarak klasörler, asla boş bir şey; her sohbetinki ayrıdır; boşaltmak yolda olanı atar.
 import assert from "node:assert/strict";
 
 const dosyaOgesi = (d) => ({ kind: "file", webkitGetAsEntry: () => ({ isDirectory: false }), getAsFile: () => d });
@@ -21,10 +21,11 @@ export default async function (t, yukle) {
   globalThis.window ??= globalThis;
   const onceki = globalThis.__TAURI_INTERNALS__;
   globalThis.__TAURI_INTERNALS__ = { transformCallback: () => 1, invoke: async (ad) => ({ yukleme_siniri: 100_000_000, medya_yetenekleri: { videoSikistirma: true, sistemBildirimi: false } })[ad] ?? null };
-  const { gonderEkrani: ekran, EN_COK_OGE } = await yukle("/src/lib/durum/gonderEkrani.svelte.ts");
+  const { gonderEkrani, EN_COK_OGE } = await yukle("/src/lib/durum/gonderEkrani.svelte.ts");
   const { aktarilanlar } = await yukle("/src/lib/medya/gelen.ts");
   const { zipOku } = await yukle("/src/lib/medya/zip.ts");
-  const ver = (...items) => ekran.getir("!oda", aktarilanlar({ items, files: [] }));
+  const ekran = gonderEkrani.tepsi("!oda");
+  const ver = (...items) => ekran.getir(aktarilanlar({ items, files: [] }));
   const adlar = () => ekran.ogeler.map((o) => o.dosya.name);
 
   await t.test("bırakılan klasör boş dosya değil, içindekilerle bir ZIP olur", async () => {
@@ -32,20 +33,20 @@ export default async function (t, yukle) {
     assert.deepEqual(adlar(), ["proje.zip"]);
     const kayitlar = await zipOku(ekran.ogeler[0].dosya);
     assert.deepEqual(kayitlar.map((k) => k.yol).sort(), ["proje/a.txt", "proje/c.txt", "proje/src/b.txt"]);
-    ekran.kapat();
+    ekran.bosalt();
   });
 
-  await t.test("boş dosya alınmaz, ekran boş yere açık kalmaz", async () => {
+  await t.test("boş dosya alınmaz, tepsi boş yere durmaz", async () => {
     await ver(dosyaOgesi(new File([], "bos.txt")), klasorOgesi(klasorGirdisi("bos", [])));
-    assert.equal(ekran.odaId, null);
+    assert.equal(ekran.dolu, false);
   });
 
-  await t.test("açık ekrana eklenir, sınırda durur", async () => {
+  await t.test("dolu tepsiye eklenir, sınırda durur", async () => {
     await ver(dosyaOgesi(new File(["x"], "ilk.txt")));
     await ver(...Array.from({ length: 12 }, (_, i) => dosyaOgesi(new File(["x"], `${i}.txt`))));
     assert.equal(ekran.ogeler.length, EN_COK_OGE);
     assert.equal(adlar()[0], "ilk.txt");
-    ekran.kapat();
+    ekran.bosalt();
   });
 
   await t.test("okunamayan dosya geri çıkarılır", async () => {
@@ -54,20 +55,28 @@ export default async function (t, yukle) {
     await ver(dosyaOgesi(new File(["x"], "iyi.txt")), dosyaOgesi(d));
     await new Promise((r) => setTimeout(r, 5));
     assert.deepEqual(adlar(), ["iyi.txt"]);
-    ekran.kapat();
+    ekran.bosalt();
   });
 
-  await t.test("paketlenirken kapatılan ekran sonradan dolmaz", async () => {
+  await t.test("paketlenirken boşaltılan tepsi sonradan dolmaz", async () => {
     let birak;
     const yavas = { name: "yavas.txt", isDirectory: false, file: (coz) => (birak = () => coz(new File(["x"], "yavas.txt"))) };
     const is = ver(klasorOgesi(klasorGirdisi("buyuk", [yavas])));
     await new Promise((r) => setTimeout(r, 5));
     assert.equal(ekran.bekleniyor, "buyuk");
-    ekran.kapat();
+    ekran.bosalt();
     birak();
     await is;
     assert.equal(ekran.ogeler.length, 0);
-    assert.equal(ekran.odaId, null);
+    assert.equal(ekran.dolu, false);
+  });
+
+  await t.test("her sohbetin tepsisi ayrıdır, dönünce yerinde durur", async () => {
+    await ver(dosyaOgesi(new File(["x"], "a.txt")));
+    assert.equal(gonderEkrani.tepsi("!baska").dolu, false);
+    assert.equal(gonderEkrani.tepsi("!oda").ogeler[0].dosya.name, "a.txt");
+    gonderEkrani.kapat();
+    assert.equal(gonderEkrani.tepsi("!oda").dolu, false);
   });
   globalThis.__TAURI_INTERNALS__ = onceki;
 }

@@ -154,7 +154,7 @@
   .alt { font-size: .9375rem; color: var(--yazi-2); }
   /* Floating label: the label sits inside the box and floats up when the field has text or focus (placeholder=" " trick). */
   /* Kayan etiket: etiket kutunun içinde durur; alan doluyken ya da odaktayken yukarı kayar (placeholder=" " hilesi). */
-  .yuzen { position: relative; display: block; border-radius: 16px; background: var(--yuzey-2); border: 1px solid transparent; }
+  .yuzen { position: relative; display: block; border-radius: var(--kose-3); background: var(--yuzey-2); border: 1px solid transparent; }
   .yuzen:focus-within { border-color: var(--vurgu); }
   .yuzen.hatali { border-color: var(--hata); }
   .yuzen input { width: 100%; height: 56px; padding: 22px 76px 6px 16px; background: none; border: 0; outline: none; color: var(--yazi); font-size: 1rem; }
@@ -164,10 +164,10 @@
   .alan-hata { margin-top: -6px; }
   .sunucu-satir { font-size: .875rem; color: var(--yazi-2); display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
   .sunucu-satir button { min-height: 44px; padding: 0 4px; color: var(--yazi); font-weight: 600; }
-  .buyuk { height: 56px; border-radius: .75rem; font-size: 1rem; }
+  .buyuk { height: 56px; border-radius: var(--kose-2); font-size: 1rem; }
   .tonlu-yuzey { background: var(--yuzey-2); color: var(--yazi); }
   .kayit { align-self: center; min-height: 48px; padding: 0 16px; color: var(--vurgu); font-weight: 600; font-size: .9375rem; }
-  .ayrinti-kutu { width: 100%; text-align: left; padding: 8px 12px; border-radius: 16px; background: color-mix(in srgb, var(--hata) 12%, var(--zemin)); }
+  .ayrinti-kutu { width: 100%; text-align: left; padding: 8px 12px; border-radius: var(--kose-3); background: color-mix(in srgb, var(--hata) 12%, var(--zemin)); }
   .ayrinti-baslik { min-height: 44px; display: inline-flex; align-items: center; gap: 4px; color: var(--hata); font-weight: 600; font-size: .875rem; }
   .ok { display: inline-flex; transition: transform var(--sure-hizli) var(--egri-cikis); }
   .ok.acik { transform: rotate(180deg); }

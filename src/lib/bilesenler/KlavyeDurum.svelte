@@ -184,7 +184,7 @@
     bottom: calc(max(var(--alt-yer), env(safe-area-inset-bottom)) + 8px);
     height: 1.75rem;
     padding: 0 .5rem 0 .25rem;
-    border-radius: .75rem;
+    border-radius: var(--kose-2);
     display: inline-flex;
     align-items: center;
     gap: .375rem;
@@ -203,7 +203,7 @@
     align-items: center;
     height: 1.25rem;
     padding: 0 .4375rem;
-    border-radius: .5rem;
+    border-radius: var(--kose-1);
     background: var(--ton);
     color: var(--ton-ustu);
     font-family: var(--mono-tipi);
@@ -218,7 +218,7 @@
 
   .bekleyen {
     padding: .125rem .375rem;
-    border-radius: .375rem;
+    border-radius: var(--kose-0);
     background: var(--yuzey-3);
     color: var(--vurgu);
     font-family: var(--mono-tipi);
@@ -227,7 +227,7 @@
   }
   .esc-ipucu {
     padding: .125rem .3125rem;
-    border-radius: .3125rem;
+    border-radius: var(--kose-0);
     background: var(--yuzey-3);
     color: var(--yazi-2);
     font-family: var(--mono-tipi);
@@ -249,7 +249,7 @@
     translate: -50% 0;
     bottom: calc(max(var(--alt-yer), env(safe-area-inset-bottom)) + 10px);
     width: min(29rem, calc(100vw - 1.5rem));
-    border-radius: 1rem;
+    border-radius: var(--kose-3);
     background: var(--yuzey-2);
     border: 1px solid var(--kenar);
     box-shadow: var(--kat-2);
@@ -263,7 +263,7 @@
   .oneri {
     min-height: 2.25rem;
     padding: .25rem .625rem;
-    border-radius: .625rem;
+    border-radius: var(--kose-1);
     display: flex;
     align-items: center;
     gap: .625rem;
@@ -278,7 +278,7 @@
   .oneri kbd {
     flex: none;
     padding: .125rem .4375rem;
-    border-radius: .375rem;
+    border-radius: var(--kose-0);
     background: var(--yuzey-3);
     color: var(--yazi);
     font-family: var(--mono-tipi);

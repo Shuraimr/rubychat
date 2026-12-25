@@ -20,7 +20,7 @@
 
 <style>
   .izgara { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
-  .kutucuk { width: calc((100% - 24px) / 4); min-width: 72px; min-height: 72px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 8px 4px; border-radius: 12px; background: var(--yuzey-2); border: 1px solid var(--kenar-ince); }
+  .kutucuk { width: calc((100% - 24px) / 4); min-width: 72px; min-height: 72px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 8px 4px; border-radius: var(--kose-2); background: var(--yuzey-2); border: 1px solid var(--kenar-ince); }
   .simge { font-size: 2rem; line-height: 1.1; }
   .ad { font-size: .75rem; color: var(--yazi-2); text-align: center; overflow-wrap: anywhere; }
 </style>

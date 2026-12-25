@@ -212,7 +212,7 @@
 <YeniSayfalar {sayfa} onkapat={() => (sayfa = null)} />
 
 <style>
-  .perde { position: absolute; inset: 0; z-index: 5; background: color-mix(in srgb, var(--zemin) 50%, transparent); opacity: 0; visibility: hidden; transition: opacity var(--sure-cikis) linear, visibility 0s var(--sure-cikis); }
+  .perde { position: absolute; inset: 0; z-index: 5; background: var(--perde-renk); opacity: 0; visibility: hidden; transition: opacity var(--sure-cikis) linear, visibility 0s var(--sure-cikis); }
   .perde.acik { opacity: 1; visibility: visible; transition: opacity var(--sure-orta) linear; }
   .kap { position: absolute; z-index: 6; left: 0; right: 0; bottom: 0; padding: 0 14px calc(14px + env(safe-area-inset-bottom)); pointer-events: none; transition: transform var(--sure-orta) var(--egri-cikis), opacity var(--sure-orta) var(--egri-cikis); }
   .kap > * { pointer-events: auto; }
@@ -224,7 +224,7 @@
     --yuzen-parlak: color-mix(in srgb, var(--yazi) 12%, transparent);
     --yuzen-ic: color-mix(in srgb, var(--yazi) 5%, transparent);
     position: relative;
-    border-radius: 20px;
+    border-radius: var(--kose-4);
     background: var(--panel-zemin);
     border: 1px solid color-mix(in srgb, var(--kenar) 65%, transparent);
     box-shadow: inset 0 1px 0 var(--yuzen-parlak), inset 0 0 0 1px var(--yuzen-ic), var(--kat-1), var(--kat-2);
@@ -240,7 +240,7 @@
     --yuzen-ic: color-mix(in srgb, var(--yuzey-ust) 60%, transparent);
   }
   /* The upper storey (running call) shares the dock's outline · Üst kat (süren arama) dock'un çizgisini paylaşır */
-  .kat { overflow: hidden; border-radius: 20px 20px 0 0; }
+  .kat { overflow: hidden; border-radius: var(--kose-4) var(--kose-4) 0 0; }
   .kat :global(.cubuk) { padding-top: 0; min-height: 52px; background: transparent; border-bottom: 1px solid var(--kenar-ince); color: var(--yazi); }
   .kat :global(.cubuk > svg), .kat :global(.don > svg) { color: var(--cozum); }
   .kat :global(.kapat) { color: var(--hata); }
@@ -248,10 +248,10 @@
   .dock { touch-action: none; position: relative; height: 64px; padding: 0 6px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .iz { position: absolute; inset: 0 6px; pointer-events: none; }
   .gosterge { position: absolute; left: 0; top: 14px; width: 20%; height: 36px; display: flex; justify-content: center; }
-  .hap { width: min(60px, 100%); height: 36px; border-radius: 12px; background: var(--ton); }
+  .hap { width: min(60px, 100%); height: 36px; border-radius: var(--kose-2); background: var(--ton); }
   .oge { position: relative; min-width: 0; display: flex; align-items: center; justify-content: center; color: var(--yazi-2); -webkit-tap-highlight-color: transparent; }
   /* Material state layer: the same pill as the indicator, only while pressed · Material durum katmanı: göstergeyle aynı hap, yalnızca basılıyken */
-  .oge::before { content: ""; position: absolute; left: 50%; top: 14px; width: min(60px, 100%); height: 36px; border-radius: 12px; transform: translateX(-50%); background: currentColor; opacity: 0; transition: opacity var(--sure-yavas) var(--egri-cikis), transform var(--sure-yavas) var(--egri-cikis); }
+  .oge::before { content: ""; position: absolute; left: 50%; top: 14px; width: min(60px, 100%); height: 36px; border-radius: var(--kose-2); transform: translateX(-50%); background: currentColor; opacity: 0; transition: opacity var(--sure-yavas) var(--egri-cikis), transform var(--sure-yavas) var(--egri-cikis); }
   .oge:active::before { opacity: .12; transform: translateX(-50%); transition-duration: calc(60ms * var(--hareket)), var(--sure-orta); }
   .simge { position: relative; display: inline-flex; align-items: center; }
   .simge :global(svg) { width: 28px !important; height: 28px !important; }
@@ -261,22 +261,22 @@
   .yeni::before { display: none; }
   /* The keyboard ring takes the shape seen, the pill or the filled button, not the bare column around it · Klavye halkası görünen biçimi alır: hapı ya da dolu düğmeyi; çevresindeki çıplak sütunu değil */
   .oge:focus-visible { outline: none; }
-  .oge:focus-visible::after { content: ""; position: absolute; left: 50%; top: 14px; width: min(60px, 100%); height: 36px; border-radius: 12px; transform: translateX(-50%); outline: 2px solid var(--vurgu); outline-offset: -2px; pointer-events: none; }
+  .oge:focus-visible::after { content: ""; position: absolute; left: 50%; top: 14px; width: min(60px, 100%); height: 36px; border-radius: var(--kose-2); transform: translateX(-50%); outline: 2px solid var(--vurgu); outline-offset: -2px; pointer-events: none; }
   .yeni:focus-visible::after { display: none; }
   .yeni:focus-visible .fab { outline: 2px solid currentColor; outline-offset: -4px; }
-  .fab { position: relative; overflow: hidden; width: 52px; height: 48px; border-radius: 16px; display: inline-flex; align-items: center; justify-content: center; background: var(--vurgu); color: var(--vurgu-ustu); }
+  .fab { position: relative; overflow: hidden; width: 52px; height: 48px; border-radius: var(--kose-3); display: inline-flex; align-items: center; justify-content: center; background: var(--vurgu); color: var(--vurgu-ustu); }
   .fab::after { content: ""; position: absolute; inset: 0; background: currentColor; opacity: 0; transition: opacity var(--sure-orta) var(--egri-cikis); }
   .yeni:active .fab::after { opacity: .14; transition-duration: calc(60ms * var(--hareket)); }
-  .acik .fab { border-radius: 16px; }
+  .acik .fab { border-radius: var(--kose-3); }
   .fab :global(svg) { width: 28px !important; height: 28px !important; }
   .cevir { display: inline-flex; transition: transform var(--sure-yavas) var(--egri-ac); }
   .acik .cevir { transform: rotate(135deg); }
-  .sayac { position: absolute; left: 16px; top: -6px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; background: var(--vurgu); color: var(--vurgu-ustu); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; animation: pop var(--sure-pop) var(--egri-cikis); }
+  .sayac { position: absolute; left: 16px; top: -6px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: var(--kose-1); display: inline-flex; align-items: center; justify-content: center; background: var(--vurgu); color: var(--vurgu-ustu); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; animation: pop var(--sure-pop) var(--egri-cikis); }
   @keyframes pop { from { transform: scale(.4); } }
   /* Active profile ring fades with opacity on a pseudo-element instead of animating box-shadow. */
   /* Etkin profil halkası box-shadow canlandırmak yerine sözde öğede opaklıkla belirir. */
-  .yuz { position: relative; display: inline-flex; border-radius: 10px; }
-  .yuz::after { content: ""; position: absolute; inset: -2px; border-radius: 12px; border: 2px solid var(--vurgu); opacity: 0; pointer-events: none; transition: opacity var(--sure-orta) var(--egri-cikis); }
+  .yuz { position: relative; display: inline-flex; border-radius: var(--kose-1); }
+  .yuz::after { content: ""; position: absolute; inset: -2px; border-radius: var(--kose-2); border: 2px solid var(--vurgu); opacity: 0; pointer-events: none; transition: opacity var(--sure-orta) var(--egri-cikis); }
   .aktif .yuz::after { opacity: 1; }
   .nokta { position: absolute; right: -4px; top: -3px; width: 8px; height: 8px; border-radius: 4px; background: var(--bekliyor); border: 2px solid var(--yuzey-2); }
 

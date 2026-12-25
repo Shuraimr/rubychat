@@ -271,7 +271,7 @@
     width: min(600px, 100%);
     height: auto;
     max-height: min(86vh, 760px);
-    border-radius: 1rem;
+    border-radius: var(--kose-3);
     border: 1px solid var(--kenar-ince);
     box-shadow: var(--kat-2);
     padding-top: 0;
@@ -354,7 +354,7 @@
   .kart {
     background: var(--yuzey-1);
     border: 1px solid var(--kenar-ince);
-    border-radius: 16px;
+    border-radius: var(--kose-3);
     overflow: hidden;
   }
   .satir-kapsam + .satir-kapsam {
@@ -372,7 +372,7 @@
     flex: none;
     width: 30px;
     height: 30px;
-    border-radius: 8px;
+    border-radius: var(--kose-1);
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -412,7 +412,7 @@
     flex: none;
     min-height: 44px;
     padding: 0 14px;
-    border-radius: 12px;
+    border-radius: var(--kose-2);
     background: var(--ton);
     color: var(--ton-ustu);
     font-size: .8125rem;
@@ -430,7 +430,7 @@
   .yardim-notu {
     margin: 0 14px 12px 56px;
     padding: 10px 12px;
-    border-radius: 12px;
+    border-radius: var(--kose-2);
     background: var(--yuzey-2);
     border: 1px solid var(--kenar-ince);
     font-size: .8125rem;

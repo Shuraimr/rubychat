@@ -745,9 +745,14 @@ async fn mesaj_isleri(app: &AppHandle, ekran: &Ekran, d: &mut Defter, o: &Odalar
         kucuk_genislik: None,
         kucuk_yukseklik: None,
         aciklama: Some("bir nokta".into()),
+        html: None,
+        bahsedilenler: vec![],
+        oda_bahset: false,
+        yanit_olay_id: Some(ilk.clone()),
     };
     d.al("resim yolladım", komutlar::medya_gonder(app.clone(), durum(app), istek).await);
     d.bak("resim açıklamasıyla gitti", ekran.satir(&oda, |o| o["tur"] == "resim", |o| o["durum"] == "gonderildi" && o["metin"] == "bir nokta").await);
+    d.bak("resim ilk mesaja yanıt olarak gitti", ekran.satir(&oda, |o| o["tur"] == "resim", |o| o["yanit"]["olayId"] == ilk.as_str()).await);
     d.bak("resim açılıyor", resim_aciliyor(app, ekran, &oda).await);
     d.bak("Ayşe resmi görüyor", olana_dek(|| ayse.okudu(&oda, "nokta.png")).await);
 

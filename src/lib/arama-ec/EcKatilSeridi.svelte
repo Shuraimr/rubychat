@@ -47,7 +47,7 @@
     background: var(--ton); color: var(--ton-ustu); font-size: .9375rem;
   }
   .metin { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  button { min-height: 44px; padding: 0 16px; border-radius: 22px; font-weight: 600; color: inherit; }
+  button { min-height: 44px; padding: 0 16px; border-radius: var(--kose-2); font-weight: 600; color: inherit; }
   .katil { background: var(--cozum); color: var(--zemin); }
   .ikincil { border: 1px solid color-mix(in srgb, var(--ton-ustu) 40%, transparent); }
   button:active { opacity: .85; }

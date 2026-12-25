@@ -723,6 +723,13 @@ pub struct MedyaGonderIstegi {
     pub kucuk_genislik: Option<u32>,
     pub kucuk_yukseklik: Option<u32>,
     pub aciklama: Option<String>,
+    /// The caption is an ordinary message text: formatted, with mentions, maybe a reply · Açıklama sıradan bir mesaj metnidir: biçimli, bahsetmeli, belki yanıt
+    pub html: Option<String>,
+    #[serde(default)]
+    pub bahsedilenler: Vec<String>,
+    #[serde(default)]
+    pub oda_bahset: bool,
+    pub yanit_olay_id: Option<String>,
 }
 
 /// UI → Rust: transcode a picked video (Android: Media3 Transformer). · Seçilen videoyu yeniden kodla (Android: Media3 Transformer).

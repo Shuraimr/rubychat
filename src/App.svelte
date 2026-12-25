@@ -22,6 +22,7 @@
   import Acilis from "./lib/bilesenler/Acilis.svelte";
   import KullaniciKarti from "./lib/bilesenler/KullaniciKarti.svelte";
   import IstekKatmani from "./lib/bilesenler/IstekKatmani.svelte";
+  import Istekler from "./lib/ekranlar/Istekler.svelte";
   import HizliGecis from "./lib/bilesenler/HizliGecis.svelte";
   import BaglantiOnay from "./lib/bilesenler/BaglantiOnay.svelte";
   import Baslangic from "./lib/bilesenler/Baslangic.svelte";
@@ -412,6 +413,8 @@
         {:else if !duzen.listeGizli || sabitSutun}
           <Ray />
         {/if}
+        <!-- Requests cover the list, never the chat · İstekler listeyi örter, sohbeti asla -->
+        {#if istekler.acik}<section class="istek-yer" class:serbest={duzen.kompakt}><div><Istekler onkapat={() => (istekler.acik = false)} /></div></section>{/if}
         {#if duzen.kompakt ? sabitSutun || cekmeceAcik || doluListe : !duzen.listeGizli || sabitSutun}
           <section
             class="liste-sutunu"
@@ -535,7 +538,7 @@
   />
 {/if}
 <!-- Beside the chat, not in it: turning the phone or resizing the window rebuilds the chat. · Sohbetin içinde değil yanında: telefonu döndürmek ya da pencereyi boyutlandırmak sohbeti yeniden kurar. -->
-{#if oturum.ben && gonderEkrani.odaId}<TembelKatman ad="medyaAkisi" />{/if}
+{#if oturum.ben && gonderEkrani.duzenlenen}<TembelKatman ad="medyaAkisi" />{/if}
 {#if oturum.ben}<BirakmaAlani />{/if}
 {#if oturum.ben && dosyaBakisi.kaynak}{#key dosyaBakisi.kaynak}<TembelKatman ad="dosyaBakisi" kaynak={dosyaBakisi.kaynak} />{/key}{/if}
 <BaglantiOnay />
@@ -577,14 +580,19 @@
   .liste-sutunu { position: relative; width: 360px; flex: none; min-width: 0; min-height: 0; overflow: hidden; border-right: 1px solid var(--kenar-ince); background: var(--zemin); display: flex; flex-direction: column; }
   @media (min-width: 1180px) { .liste-sutunu { width: 380px; } }
   /* Compact: the list slides over the room beside the strip; without a room it takes the room's place. · Kompakt: liste şeridin yanında odanın üstüne gelir; oda yoksa onun yerini alır. */
-  .liste-sutunu.cekmece { position: absolute; z-index: 24; top: 0; bottom: 0; left: var(--serit-en, 76px); width: min(380px, calc(100% - var(--serit-en, 76px) - 32px)); border: 1px solid color-mix(in srgb, var(--kenar) 65%, transparent); border-left: 0; border-radius: 0 1.25rem 1.25rem 0; box-shadow: var(--kat-2); }
+  .liste-sutunu.cekmece { position: absolute; z-index: 24; top: 0; bottom: 0; left: var(--serit-en, 76px); width: min(380px, calc(100% - var(--serit-en, 76px) - 32px)); border: 1px solid color-mix(in srgb, var(--kenar) 65%, transparent); border-left: 0; border-radius: 0 var(--kose-4) var(--kose-4) 0; box-shadow: var(--kat-2); }
   /* Drawer close button sits on the right side of the drawer header; leave space so header actions never collide. */
   /* Çekmece kapatma düğmesi çekmece başlığının sağında durur; başlık eylemleriyle çakışmaması için yer bırakılır. */
-  .cekmece-kapat { position: absolute; z-index: 4; top: calc(env(safe-area-inset-top) + .75rem); right: .75rem; width: 44px; height: 44px; border-radius: .75rem; display: inline-flex; align-items: center; justify-content: center; background: var(--yuzey-2); color: var(--yazi-2); }
+  .cekmece-kapat { position: absolute; z-index: 4; top: calc(env(safe-area-inset-top) + .75rem); right: .75rem; width: 44px; height: 44px; border-radius: var(--kose-2); display: inline-flex; align-items: center; justify-content: center; background: var(--yuzey-2); color: var(--yazi-2); }
   @media (hover: hover) { .cekmece-kapat:hover { background: var(--uzerine-2); color: var(--yazi); } }
   .cekmece-kapat:active { background: var(--yuzey-3); }
   .liste-sutunu.cekmece :global(header.ust), .liste-sutunu.cekmece :global(header.baslik) { padding-right: calc(.75rem + 44px + 8px); }
   :global([data-yogunluk="kompakt"]) .liste-sutunu.sohbet-cekmece > .cekmece-kapat { top: calc(env(safe-area-inset-top) + .5rem); }
+  /* Takes no room of its own: whatever stands beside the rail stays where it is underneath · Kendi yeri yoktur: rayın yanında ne varsa altında yerinde kalır */
+  .istek-yer { position: relative; z-index: 27; flex: none; width: 0; margin-right: calc(-1 * var(--panel-ara, 0px)); }
+  .istek-yer > div { position: absolute; inset: 0 auto 0 0; width: 360px; overflow: hidden; border-radius: var(--istek-kose, 0); }
+  .istek-yer.serbest > div { --istek-kose: 0 var(--kose-4) var(--kose-4) 0; box-shadow: var(--kat-2); }
+  @media (min-width: 1180px) { .istek-yer > div { width: 380px; } }
   .liste-sutunu.dolu { flex: 1; width: auto; border-right: 0; }
   .sekme-icerik { flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; }
   /* Compact Explore: permanent 400px directory column beside the strip (never a drawer). · Kompakt Keşfet: şeridin yanında kalıcı 400px dizin sütunu (çekmece değil). */
@@ -598,7 +606,7 @@
   .ayar-paneli { position: absolute; inset: 0; z-index: 22; display: flex; flex-direction: column; background: var(--zemin); }
   /* The list beside it is the way back · Geri dönüş yolu yanındaki listedir */
   .ayar-paneli :global(.baslik > .geri) { display: none; }
-  .cekmece-perde { position: absolute; z-index: 23; inset: 0; background: color-mix(in srgb, var(--zemin) 55%, transparent); }
+  .cekmece-perde { position: absolute; z-index: 23; inset: 0; background: var(--perde-renk); }
   .oda-sutunu.yok { display: none; }
   .oda-sutunu { position: relative; flex: 1; min-width: 0; min-height: 0; overflow: hidden; display: flex; flex-direction: column; background: var(--zemin); }
   .kesfet-perde { position: absolute; z-index: 1; inset: 0 0 0 var(--serit-en); background: rgb(0 0 0 / .45); }
@@ -606,7 +614,7 @@
   .kesfet-kart {
     position: absolute; z-index: 2; top: min(12%, 7rem); left: var(--serit-en); right: 0; margin-inline: auto; width: min(32rem, calc(100% - var(--serit-en) - 2rem)); max-height: calc(100% - 2 * min(12%, 7rem));
     display: flex; flex-direction: column; overflow: hidden; outline: none; background: var(--yuzey-1); transform-origin: center top;
-    border: 1px solid color-mix(in srgb, var(--kenar) 65%, transparent); border-radius: 1rem; box-shadow: var(--kat-2);
+    border: 1px solid color-mix(in srgb, var(--kenar) 65%, transparent); border-radius: var(--kose-3); box-shadow: var(--kat-2);
   }
   .telefon { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
   /* No z-index on purpose: a stacking context here would trap the context menu's highlighted message under its own scrim. */

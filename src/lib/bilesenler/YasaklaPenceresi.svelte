@@ -66,7 +66,7 @@
 <style>
   .perde { position: fixed; inset: 0; z-index: 40; background: color-mix(in srgb, var(--zemin) 70%, transparent); }
   .kap { position: fixed; inset: 0; z-index: 41; display: flex; align-items: center; justify-content: center; padding: 16px; pointer-events: none; }
-  .pencere { pointer-events: auto; width: min(380px, 100%); display: grid; justify-items: center; gap: 12px; padding: 24px 20px 20px; border-radius: 1rem; background: var(--yuzey-1); border: 1px solid var(--kenar-ince); box-shadow: var(--kat-2); }
+  .pencere { pointer-events: auto; width: min(380px, 100%); display: grid; justify-items: center; gap: 12px; padding: 24px 20px 20px; border-radius: var(--kose-3); background: var(--yuzey-1); border: 1px solid var(--kenar-ince); box-shadow: var(--kat-2); }
   h2 { font-size: 1.25rem; text-align: center; }
   .alt { font-size: .875rem; color: var(--yazi-2); text-align: center; }
   .sebep { width: 100%; }

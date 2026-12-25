@@ -86,7 +86,7 @@
   .bekleyen {
     flex: none;
     padding: .125rem .375rem;
-    border-radius: .375rem;
+    border-radius: var(--kose-0);
     background: var(--yuzey-3);
     color: var(--vurgu);
     font-family: var(--mono-tipi);
@@ -102,7 +102,7 @@
   }
   kbd {
     padding: .125rem .3125rem;
-    border-radius: .3125rem;
+    border-radius: var(--kose-0);
     background: var(--yuzey-2);
     border: 1px solid var(--kenar-ince);
     font-family: var(--mono-tipi);

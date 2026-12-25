@@ -20,7 +20,7 @@
   .inis { position: absolute; right: calc(14px + var(--pay-sag)); bottom: 100%; height: 48px; font-size: 1rem; pointer-events: none; }
   /* Landscape phone: over the end of the composer, in the same column (--yan, YazmaAlani) · Yatay telefon: yazma alanının ucunun üstünde, aynı sütunda (--yan, YazmaAlani) */
   :global([data-sekil="yatay"]) .inis { right: var(--yan, calc(14px + var(--pay-sag))); }
-  .in { position: relative; pointer-events: auto; width: 44px; height: 44px; border-radius: .75rem; display: inline-flex; align-items: center; justify-content: center; background: var(--yuzey-2); color: var(--yazi); box-shadow: var(--kat-2); animation: in-gel var(--sure-orta) var(--egri-ac) backwards; }
+  .in { position: relative; pointer-events: auto; width: 44px; height: 44px; border-radius: var(--kose-2); display: inline-flex; align-items: center; justify-content: center; background: var(--yuzey-2); color: var(--yazi); box-shadow: var(--kat-2); animation: in-gel var(--sure-orta) var(--egri-ac) backwards; }
   .in.var { color: var(--vurgu); }
   @keyframes in-gel { from { transform: translate3d(0, 12px, 0) scale(.75); opacity: 0; } }
   .sayi { position: absolute; top: -6px; right: -4px; border: 2px solid var(--zemin); }

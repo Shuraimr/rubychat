@@ -21,6 +21,7 @@
   import Baslik from "../bilesenler/Baslik.svelte";
   import BosDurum, { hataCoz, zamanAsimli, type FormHata } from "../bilesenler/BosDurum.svelte";
   import GuvenlikSatiri from "../bilesenler/GuvenlikSatiri.svelte";
+  import Gelismis from "../bilesenler/Gelismis.svelte";
   import Ikon from "../bilesenler/Ikon.svelte";
   import Maskot from "../bilesenler/Maskot.svelte";
   import SilOnay from "../bilesenler/SilOnay.svelte";
@@ -208,37 +209,9 @@
             onEylem={() => (g.kurtarma === "kapali" ? sifreleme.ac("kurtarma-olustur") : sifreleme.ac("kurtarma-gir"))}
             eylemKilitli={g.kurtarma === "kapali" && g.caprazImza !== "hazir"}
           />
-          <!-- The switch says on or off by itself; only the download needs words. · Anahtar açık mı kapalı mı kendisi söyler; yalnızca indirme söz ister. -->
-          <div class="ay-satir">
-            <span class="ay-simge"><Ikon ad="bulut" boyut={20} /></span>
-            <span class="ay-metin"><strong>{t("guvenlik.yedek")}</strong><span>{g.yedek === "yukleniyor" ? t("durum.indiriliyor") : t("guvenlik.yedekAcAlt")}</span></span>
-            <Anahtar acik={g.yedek !== "kapali"} degis={(v) => void yedekDegis(v)} etiket={t("guvenlik.yedek")} kilitli={yedekMesgul || g.kurtarma === "kapali"} />
-          </div>
-          <GuvenlikSatiri
-            baslik={t("guvenlik.caprazImza")}
-            durum={g.caprazImza === "hazir" ? t("durum.hazir") : g.caprazImza === "bekliyor" ? t("durum.bekliyor") : t("durum.kurulmadi")}
-            ton={g.caprazImza === "hazir" ? "tamam" : g.caprazImza === "bekliyor" ? "notr" : "bekliyor"}
-          />
-          {#if g.kurtarma === "hazir"}
-            <div class="ay-satir">
-              <span class="ay-simge"><Ikon ad="anahtar" boyut={20} /></span>
-              <span class="ay-yan">
-                <span class="ay-metin"><strong>{t("guvenlik.anahtarSifirla")}</strong><span>{t("guvenlik.anahtarSifirlaAlt")}</span></span>
-                <button type="button" class="buton cizgili kucuk" disabled={sifirlaMesgul} onclick={() => (sifirlaOnay = true)}>
-                  {#if sifirlaMesgul}<span class="yuklenme"></span>{/if}{t("guvenlik.sifirla")}
-                </button>
-              </span>
-            </div>
-          {/if}
         {:else}
           <GuvenlikSatiri baslik={t("guvenlik.cihazDogrulama")} durum={t("durum.bekliyor")} ton="notr" />
         {/if}
-        <GuvenlikSatiri
-          baslik={t("guvenlik.gizliDepo")}
-          alt={t(`guvenlik.gizli.${oturum.ben?.gizliDepo ?? "dosya"}`)}
-          durum={oturum.ben?.gizliDepo === "dosya" ? t("durum.korunmuyor") : t("durum.korunuyor")}
-          ton={oturum.ben?.gizliDepo === "dosya" ? "bekliyor" : "tamam"}
-        />
       </div>
       {#if oturum.ben?.gizliDepo === "dosya"}<p class="uyari-not">{t("guvenlik.gizliDosyaNotu")}</p>{/if}
     </section>
@@ -285,6 +258,43 @@
         {/if}
       </div>
     </section>
+
+    <Gelismis alt={t("gelismis.guvenlik")}>
+      <section class="ay-bolum">
+        <div class="ay-kart">
+          {#if g}
+            <!-- The switch says on or off by itself; only the download needs words. · Anahtar açık mı kapalı mı kendisi söyler; yalnızca indirme söz ister. -->
+            <div class="ay-satir">
+              <span class="ay-simge"><Ikon ad="bulut" boyut={20} /></span>
+              <span class="ay-metin"><strong>{t("guvenlik.yedek")}</strong><span>{g.yedek === "yukleniyor" ? t("durum.indiriliyor") : t("guvenlik.yedekAcAlt")}</span></span>
+              <Anahtar acik={g.yedek !== "kapali"} degis={(v) => void yedekDegis(v)} etiket={t("guvenlik.yedek")} kilitli={yedekMesgul || g.kurtarma === "kapali"} />
+            </div>
+            <GuvenlikSatiri
+              baslik={t("guvenlik.caprazImza")}
+              durum={g.caprazImza === "hazir" ? t("durum.hazir") : g.caprazImza === "bekliyor" ? t("durum.bekliyor") : t("durum.kurulmadi")}
+              ton={g.caprazImza === "hazir" ? "tamam" : g.caprazImza === "bekliyor" ? "notr" : "bekliyor"}
+            />
+            {#if g.kurtarma === "hazir"}
+              <div class="ay-satir">
+                <span class="ay-simge"><Ikon ad="anahtar" boyut={20} /></span>
+                <span class="ay-yan">
+                  <span class="ay-metin"><strong>{t("guvenlik.anahtarSifirla")}</strong><span>{t("guvenlik.anahtarSifirlaAlt")}</span></span>
+                  <button type="button" class="buton cizgili kucuk" disabled={sifirlaMesgul} onclick={() => (sifirlaOnay = true)}>
+                    {#if sifirlaMesgul}<span class="yuklenme"></span>{/if}{t("guvenlik.sifirla")}
+                  </button>
+                </span>
+              </div>
+            {/if}
+          {/if}
+          <GuvenlikSatiri
+            baslik={t("guvenlik.gizliDepo")}
+            alt={t(`guvenlik.gizli.${oturum.ben?.gizliDepo ?? "dosya"}`)}
+            durum={oturum.ben?.gizliDepo === "dosya" ? t("durum.korunmuyor") : t("durum.korunuyor")}
+            ton={oturum.ben?.gizliDepo === "dosya" ? "bekliyor" : "tamam"}
+          />
+        </div>
+      </section>
+    </Gelismis>
   </div>
 
   {#if sifirlaOnay}
@@ -379,7 +389,7 @@
   .cihaz-eylem { flex: none; display: flex; }
   .mono { font-family: var(--mono-tipi); overflow-wrap: anywhere; }
   .nrm { font-size: .9375rem; line-height: 1.45; color: var(--yazi-2); }
-  .anahtar-kod { display: block; padding: .875rem 1rem; border-radius: .75rem; background: var(--yuzey-2); font-family: var(--mono-tipi); font-size: .9375rem; line-height: 1.6; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
+  .anahtar-kod { display: block; padding: .875rem 1rem; border-radius: var(--kose-2); background: var(--yuzey-2); font-family: var(--mono-tipi); font-size: .9375rem; line-height: 1.6; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
   .maskot-yer { display: flex; justify-content: center; }
   .uyari-not { font-size: .8125rem; line-height: 1.45; color: var(--bekliyor); padding: 0 .375rem; }
   .form { display: grid; gap: 12px; }

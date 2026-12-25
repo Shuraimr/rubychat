@@ -13,8 +13,8 @@
   import Secici from "./Secici.svelte";
   import SohbetZemini from "./SohbetZemini.svelte";
 
-  /** odaId null = global only (Ayarlar › Görünüm) · odaId null = yalnızca genel (Ayarlar › Görünüm) */
-  let { odaId = null, onkapat }: { odaId?: string | null; onkapat: () => void } = $props();
+  /** odaId null = global only; gomulu = in the page itself, not a sheet (Ayarlar › Görünüm) · odaId null = yalnızca genel; gomulu = ayrı sayfa değil, sayfanın içinde (Ayarlar › Görünüm) */
+  let { odaId = null, gomulu = false, onkapat = () => {} }: { odaId?: string | null; gomulu?: boolean; onkapat?: () => void } = $props();
 
   // Scope: "bu sohbet" is on while the room has its own override · Kapsam: odanın kendi ayarı varken "bu sohbet" açık
   const buSohbet = $derived(!!odaId && sohbetGorunumu.ozelMi(odaId));
@@ -74,7 +74,7 @@
   }
 </script>
 
-<AltSayfa baslik={t("ozellestir.baslik")} {onkapat}>
+{#snippet icerik()}
   {#if odaId}<Secici secenekler={kapsamlar} deger={buSohbet ? "bu" : "tum"} sec={(id) => kapsamSec(id === "bu")} etiket={t("ozellestir.baslik")} />{/if}
 
   <!-- Live preview: the same variables the room uses · Canlı önizleme: odanın kullandığı aynı değişkenler -->
@@ -125,21 +125,23 @@
       <button type="button" class="buton metin kucuk sifirla" onclick={() => yaz("yazi", 1)}>{t("gorunum.varsayilan")}</button>
     {/if}
   </section>
-</AltSayfa>
+{/snippet}
+
+{#if gomulu}{@render icerik()}{:else}<AltSayfa baslik={t("ozellestir.baslik")} {onkapat}>{@render icerik()}</AltSayfa>{/if}
 
 <style>
-  .onizleme { position: relative; overflow: hidden; isolation: isolate; min-height: 11rem; display: grid; align-content: end; gap: var(--grup-aralik, .5rem); padding: 1rem; border-radius: 1rem; border: 1px solid var(--kenar-ince); }
+  .onizleme { position: relative; overflow: hidden; isolation: isolate; min-height: 11rem; display: grid; align-content: end; gap: var(--grup-aralik, .5rem); padding: 1rem; border-radius: var(--kose-3); border: 1px solid var(--kenar-ince); }
   .o-gelen, .o-giden { position: relative; z-index: 1; max-width: 78%; padding: var(--balon-dolgu); border-radius: var(--balon-r); }
-  .o-gelen { background: var(--gelen-dolgu); justify-self: start; border-bottom-left-radius: .375rem; }
-  .o-giden { background: var(--giden-dolgu); justify-self: end; border-bottom-right-radius: .375rem; }
+  .o-gelen { background: var(--gelen-dolgu); justify-self: start; border-bottom-left-radius: var(--kose-0); }
+  .o-giden { background: var(--giden-dolgu); justify-self: end; border-bottom-right-radius: var(--kose-0); }
   .bolum { display: grid; gap: .5rem; }
   .bolum-ust { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   h3 { font-family: var(--yazi-tipi); font-size: .875rem; font-weight: 600; color: var(--vurgu); }
-  .deger { padding: .125rem .5rem; border-radius: .625rem; background: var(--ton); color: var(--ton-ustu); font-size: .75rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .deger { padding: .125rem .5rem; border-radius: var(--kose-1); background: var(--ton); color: var(--ton-ustu); font-size: .75rem; font-weight: 600; font-variant-numeric: tabular-nums; }
   /* Nine tiles: five and four · Dokuz karo: beş ve dört */
   .karolar { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .5rem; }
-  .karo { position: relative; aspect-ratio: 3 / 4; border-radius: 1rem; border: 1px solid var(--kenar); display: inline-flex; align-items: center; justify-content: center; color: var(--yazi); outline: 2px solid transparent; outline-offset: 2px; transition: transform var(--sure-hizli) var(--egri-cikis); }
-  .karo.aktif { outline-color: var(--vurgu); border-radius: 1rem; }
+  .karo { position: relative; aspect-ratio: 3 / 4; border-radius: var(--kose-3); border: 1px solid var(--kenar); display: inline-flex; align-items: center; justify-content: center; color: var(--yazi); outline: 2px solid transparent; outline-offset: 2px; transition: transform var(--sure-hizli) var(--egri-cikis); }
+  .karo.aktif { outline-color: var(--vurgu); border-radius: var(--kose-3); }
   /* Chosen = the ring outside, keyboard = the ring inside · Seçili = dıştaki halka, klavye = içteki halka */
   .karo:is(:focus-visible, :has(input:focus-visible)) { outline-color: currentColor; outline-offset: -4px; }
   /* Black in both themes, so its tick and ring are always light · İki temada da siyah; tiki ve halkası hep açık renkli */

@@ -266,7 +266,7 @@
     position: relative;
     display: block;
     max-width: 100%;
-    border-radius: 12px;
+    border-radius: var(--kose-2);
   }
   .kutu {
     overflow: hidden;
@@ -345,7 +345,7 @@
   }
   .durum {
     padding: 2px 8px;
-    border-radius: 8px;
+    border-radius: var(--kose-1);
     background: var(--zemin);
     color: var(--yazi);
     font-size: 0.75rem;
@@ -366,7 +366,7 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    border-radius: 12px;
+    border-radius: var(--kose-2);
     text-align: left;
     color: inherit;
   }
@@ -374,7 +374,7 @@
     flex: none;
     width: 44px;
     height: 44px;
-    border-radius: 12px;
+    border-radius: var(--kose-2);
     display: grid;
     place-items: center;
     background: var(--yuzey-3);
@@ -400,7 +400,7 @@
     flex: none;
     width: 44px;
     height: 44px;
-    border-radius: 12px;
+    border-radius: var(--kose-2);
     border: 0;
     display: grid;
     place-items: center;
