@@ -231,7 +231,7 @@ kendi baş yorumlarından üretildi; yeni dosya eklersen baş yorumunu yaz, kata
 | `odalar.svelte.ts` | 498 | Room list state: initial snapshot from "odalar-guncellendi" / odalariAl, then incremental deltas from "odalar-fark", filtered locally. |  |
 | `odayaGir.svelte.ts` | 155 | One way into a room, wherever it was found (Discover, a space, a link, an address). Each of those screens used to decide on its own and |  |
 | `onYukle.svelte.ts` | 214 | Decides which rooms are kept warm. Score = how often and how recently the user visits (halves every 5 days) + unread / mention / pinned. |  |
-| `oturum.svelte.ts` | 215 | Session state (Svelte 5 runes). Single source of truth for "who is logged in". |  |
+| `oturum.svelte.ts` | 219 | Session state (Svelte 5 runes). Single source of truth for "who is logged in". |  |
 | `rubychatAlan.ts` | 23 | Single source of truth for the official rubychat community Matrix space (used in Explore and Ben › About). |  |
 | `sifreleme.svelte.ts` | 234 | End-to-end encryption UI state (Svelte 5 runes): verification, recovery key, cross-signing password, which sheet is open. |  |
 | `sohbetChipleri.svelte.ts` | 101 | The filter chips above the chat list: the user can hide and reorder them (the "+" chip opens the editor). "Tümü" always stays, first. |  |

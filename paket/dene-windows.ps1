@@ -114,6 +114,14 @@ try {
   Cek '4-giris'
   $girdi = $false
   if ($Sunucu -and $hazir) { Sayfa 'giris' 'giriş ve yazışma'; $girdi = $LASTEXITCODE -eq 0; Cek '4-sohbet' }
+  if ($girdi) {
+    # A folder on the clipboard, as Explorer copies it (only Windows PowerShell can put one there). · Panoda, Dosya Gezgini'nin kopyaladığı gibi bir klasör (onu yalnızca Windows PowerShell koyabilir).
+    $env:DENEME_KLASORU = "$env:TEMP\proje"
+    New-Item "$env:DENEME_KLASORU\src" -ItemType Directory -Force | Out-Null
+    Set-Content "$env:DENEME_KLASORU\oku.txt" ('satır ' * 200); Set-Content "$env:DENEME_KLASORU\src\ana.js" 'console.log(1)'
+    powershell.exe -NoProfile -STA -Command "Set-Clipboard -Path '$env:DENEME_KLASORU'"
+    Sayfa 'klasor' 'klasör yapıştırma ve bırakma'; Cek '4-klasor'
+  }
 
   # ---- A link while it runs goes to the same window · Açıkken gelen bağlantı aynı pencereye gider ----
   Start-Process $program -ArgumentList 'matrix:r/matrix:matrix.org'
