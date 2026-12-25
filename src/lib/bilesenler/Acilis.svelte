@@ -18,7 +18,7 @@
 
 <div class="acilis" class:devam role="status" aria-label={t("uygulama.yukleniyor")} out:acilisCik>
   <!-- index.html cannot know the setting, so the scenery comes up here behind the raccoon it already drew · index.html ayarı bilemez; manzara, onun çizdiği rakunun arkasında burada belirir -->
-  {#if tercihler.d.surumManzarasi}<div class="manzara-kat"><KartManzarasi sayfa /></div>{/if}
+  {#if tercihler.d.surumManzarasi}<div class="manzara-kat"><KartManzarasi sayfa sabit /></div>{/if}
   <span class="yuz"><Maskot poz="sarilan" boyut={152} /></span>
   <span class="ad">rubychat</span>
   <span class="cizgi"><span></span></span>
