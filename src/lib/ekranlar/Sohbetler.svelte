@@ -460,7 +460,7 @@
   :global([data-yogunluk="kompakt"]) .tepsi { margin: 0 10px 6px; }
   :global([data-yogunluk="kompakt"]) .tepe.yuzen .tepsi { margin: 0; }
   :global([data-yogunluk="kompakt"]) .iskelet { min-height: var(--liste-satir-boy); padding: 0 .75rem; }
-  .alt-bosluk { flex: none; height: var(--dock-yer, 4.75rem); }
+  .alt-bosluk { flex: none; height: var(--dock-yer, calc(var(--alt-satir) + 2 * var(--alt-satir-pay) + .5rem)); }
   .istek-karti { width: calc(100% - 1.5rem); margin: 0 .75rem .5rem; min-height: 4rem; padding: .625rem 1rem; display: flex; align-items: center; gap: .75rem; text-align: left; background: var(--ton); color: var(--ton-ustu); border-radius: 1rem; }
   .istek-karti small { color: inherit; opacity: .85; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .yuzler { display: flex; flex: none; }

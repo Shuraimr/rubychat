@@ -649,15 +649,15 @@
   /* Messages fade out under the pill instead of being cut by a line · Mesajlar çizgiyle kesilmek yerine hapın altında solar */
   .yazma::before { content: ""; position: absolute; z-index: -1; inset: -16px 0 0; background: linear-gradient(transparent, var(--sohbet-zemin, var(--zemin)) 60%); pointer-events: none; }
   .cevrimdisi { display: flex; align-items: center; gap: 6px; min-height: 1.75em; padding: .25em 1rem 0; font-size: .75em; font-weight: 500; color: var(--bekliyor); }
-  .satir { display: flex; align-items: flex-end; gap: .5em; padding: .5em .75rem; }
-  :global([data-yogunluk="kompakt"]) .satir { padding: .375em .5rem; }
+  .satir { display: flex; align-items: flex-end; gap: .5em; padding: var(--alt-satir-pay) .75rem; }
+  :global([data-yogunluk="kompakt"]) .satir { padding-inline: .5rem; }
   /* Landscape phone: the same centred column as the messages, and less air around the pill · Yatay telefon: mesajlarla aynı ortalı sütun, hapın çevresinde daha az boşluk */
   :global([data-sekil="yatay"]) .yazma { --yan: max(12px, env(safe-area-inset-left), env(safe-area-inset-right), calc((100% - var(--yatay-sutun)) / 2)); padding-left: var(--yan); padding-right: var(--yan); }
   :global([data-sekil="yatay"]) .satir { padding: .25em 0 .375em; }
-  .yan, .gonder { pointer-events: auto; flex: none; width: clamp(44px, 3.25em, 64px); height: clamp(44px, 3.25em, 64px); border-radius: 1em; display: inline-flex; align-items: center; justify-content: center; }
+  .yan, .gonder { pointer-events: auto; flex: none; width: var(--alt-satir); height: var(--alt-satir); border-radius: 1em; display: inline-flex; align-items: center; justify-content: center; }
   .yan { background: var(--ton); color: var(--ton-ustu); }
   /* Opaque tonal surface, no border: the shape itself is the field. · Opak tonlu yüzey, kenarlık yok: biçimin kendisi alandır. */
-  .kutu { position: relative; pointer-events: auto; flex: 1; min-width: 0; min-height: clamp(44px, 3.25em, 64px); display: flex; align-items: flex-end; border-radius: 1em; background: var(--yuzey-ust); }
+  .kutu { position: relative; pointer-events: auto; flex: 1; min-width: 0; min-height: var(--alt-satir); display: flex; align-items: flex-end; border-radius: 1em; background: var(--yuzey-ust); }
   textarea {
     flex: 1; min-width: 0; min-height: 44px; resize: none; background: none; border: 0; outline: none;
     scrollbar-width: none; padding: .875em 0 .875em clamp(14px, 1.25em, 24px); line-height: 1.5em; font-size: 1em; color: var(--yazi);

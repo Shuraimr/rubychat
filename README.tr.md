@@ -7,14 +7,14 @@
 
 <p align="center">
   <a href="https://github.com/Shuraimr/rubychat/releases/latest"><img alt="Son sürüm" src="https://img.shields.io/github/v/release/Shuraimr/rubychat?label=s%C3%BCr%C3%BCm&color=9DB4FF&labelColor=1E1E21"></a>
-  <img alt="Platformlar" src="https://img.shields.io/badge/platform-Android%20%C2%B7%20Linux-9DB4FF?labelColor=1E1E21">
+  <img alt="Platformlar" src="https://img.shields.io/badge/platform-Android%20%C2%B7%20Linux%20%C2%B7%20Windows-9DB4FF?labelColor=1E1E21">
   <a href="LICENSE"><img alt="Lisans" src="https://img.shields.io/badge/lisans-AGPL--3.0--or--later-9DB4FF?labelColor=1E1E21"></a>
   <a href="https://matrix.org"><img alt="Matrix" src="https://img.shields.io/badge/protokol-Matrix-9DB4FF?labelColor=1E1E21"></a>
 </p>
 
 <p align="center"><a href="README.md">English</a> · <b>Türkçe</b></p>
 
-rubychat, açık ve merkezsiz mesajlaşma ağı [Matrix](https://matrix.org) için bir sohbet uygulaması. Önce telefon için yapıldı, Linux masaüstünde de çalışır. Herhangi bir Matrix sunucusundaki hesabınla giriş yaparsın ve başka sunuculardaki insanlarla konuşursun. Sohbetler uçtan uca şifrelidir, anahtarlar cihazından çıkmaz.
+rubychat, açık ve merkezsiz mesajlaşma ağı [Matrix](https://matrix.org) için bir sohbet uygulaması. Önce telefon için yapıldı; masaüstünde Linux ve Windows'ta da çalışır. Herhangi bir Matrix sunucusundaki hesabınla giriş yaparsın ve başka sunuculardaki insanlarla konuşursun. Sohbetler uçtan uca şifrelidir, anahtarlar cihazından çıkmaz.
 
 [rubyyard](https://github.com/Shuraimr/rubyyard) ailesinin parçasıdır; [Tauri 2](https://tauri.app), [matrix-rust-sdk](https://github.com/matrix-org/matrix-rust-sdk) ve [Svelte 5](https://svelte.dev) ile yazıldı.
 
@@ -37,6 +37,7 @@ Bütün paketler [Releases](https://github.com/Shuraimr/rubychat/releases) sayfa
 
 <p align="center">
   <img src="docs/readme/ekran-masaustu-tr.png" alt="Masaüstü: sohbet listesi, Kitap kulübü odası ve Kişiler paneli" width="100%">
+  <img src="docs/readme/ekran-acilis-tr.png" alt="Masaüstü: gün batımında rakunlu açılış sayfası" width="100%">
 </p>
 <p align="center">
   <img src="docs/readme/ekran-telefon-liste-tr.png" alt="Telefon: sohbet listesi" width="32%">
@@ -49,20 +50,22 @@ Bütün paketler [Releases](https://github.com/Shuraimr/rubychat/releases) sayfa
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="docs/readme/ozellik-acik.png">
-  <img src="docs/readme/ozellik-koyu.png" alt="Uçtan uca şifreli · Alanlar ve keşif · Telefon ve masaüstü · Kendini günceller" width="100%">
+  <img src="docs/readme/ozellik-koyu.png" alt="Uçtan uca şifreli · Alanlar ve keşif · Telefon ve bilgisayar · Kendini günceller" width="100%">
 </picture>
 
 - **Mesajlaşma:** yanıt, düzenleme, silme, iletme, tepkiler, sabit mesajlar, anketler, çıkartmalar ve çıkartma paketleri, okundu bilgisi, "yazıyor" göstergesi.
-- **Fotoğraf ve video:** göndermeden önce sıkıştırılır; fotoğrafı kırpabilir, videoyu kesebilirsin.
+- **Fotoğraf ve video:** göndermeden önce fotoğrafı kırpıp döndürebilir, videoyu kesebilir, kaliteyi seçebilirsin.
+- **Dosya ve klasör:** pencereye sürükle bırak ya da yapıştır. Klasörler tek bir ZIP olarak gider.
+- **Kod (deneysel, kapalı gelir):** kod dosyalarını, ZIP'lerin içini ve GitHub depolarını uygulamada görüntüle.
 - **Şifreleme:** varsayılan olarak açık; cihaz doğrulama (emoji karşılaştırma), çapraz imza, anahtar yedeği ve kurtarma.
 - **Kişiler ve odalar:** özel mesajlar, davetler ve katılma istekleri, Kişiler paneli, engelleme ve şikâyet, yönetim (davet, çıkarma, yasaklama, yetki seviyeleri).
 - **Alanlar ve keşif:** herhangi bir sunucunun oda dizinine göz at, katılmadan önce odayı önizle, alan aç ve yönet.
 - **Bağlantılar:** `matrix.to` ve `matrix:` bağlantıları Android'de ve Linux'ta rubychat'te açılır.
-- **Aramalar:** bire bir sesli arama; Element Call ile grup aramaları deneysel.
+- **Aramalar:** bire bir sesli arama; Element Call ile grup aramaları deneysel. Uygulama içi aramalar Windows'ta henüz yok.
 - **Arama:** sohbetlerde ve cihazında tutulan mesajlarda ara.
 - **Giriş:** şifre, OAuth (sunucunun hesap sayfası üzerinden yeni Matrix girişi) ya da giriş yapılmış başka bir cihazdan QR kodu.
 - **Klavye:** Ctrl+Space ile oda paleti; isteğe bağlı Vim tarzı gezinme (Ctrl+H / Ctrl+L, j / k).
-- **Görünüm:** koyu ve açık tema, beş vurgu rengi, ayarlanabilir yazı boyutu ve sohbet sıklığı.
+- **Görünüm:** koyu ve açık tema, beş vurgu rengi, ayarlanabilir yazı boyutu ve sohbet sıklığı. Açılıştaki manzara günün saatine göre değişir.
 
 Matrix tarafında henüz eksik olanlar: [docs/MATRIX-EKSIKLER.md](docs/MATRIX-EKSIKLER.md).
 

@@ -66,6 +66,10 @@
   /* Desktop-only chat area scale (Görünüm › Sohbet boyutu); leaves the rest of the app untouched */
   /* Yalnızca masaüstünde sohbet alanı ölçeği (Görünüm › Sohbet boyutu); uygulamanın geri kalanını etkilemez */
   --sohbet-olcek: 1;
+  /* The bottom row of a wide window: the composer and the search beside it share one height and one gap, at every chat size */
+  /* Geniş pencerenin alt satırı: yazma alanı ile yanındaki arama, her sohbet boyutunda aynı yükseklikte ve aynı boşlukta durur */
+  --alt-satir: clamp(44px, calc(3.25rem * var(--sohbet-olcek)), 64px);
+  --alt-satir-pay: calc(.5rem * var(--sohbet-olcek));
   /* Chat & list density defaults (Varsayılan); overridden by data-yogunluk="rahat" / "kompakt" below */
   /* Sohbet ve liste yoğunluğu varsayılanları (Varsayılan); aşağıda data-yogunluk="rahat" / "kompakt" ile değişir */
   --balon-dolgu: .5em .75em;
@@ -228,6 +232,7 @@
   --serit-avatar: 46px;
 }
 :root[data-yogunluk="kompakt"] {
+  --alt-satir-pay: calc(.375rem * var(--sohbet-olcek));
   --balon-dolgu: .3125em .625em;
   --balon-r: .875em;
   --balon-aralik: 1px;
