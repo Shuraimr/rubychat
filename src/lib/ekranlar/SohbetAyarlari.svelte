@@ -104,6 +104,18 @@
       <p class="ay-not">{t("ayar.onizlemeAlt")}</p>
     </section>
 
+    <section class="ay-bolum">
+      <h2>{t("ayar.dosyaBakisi")}</h2>
+      <div class="ay-kart">
+        <div class="ay-satir">
+          <span class="ay-simge"><Ikon ad="klasor" boyut={20} /></span>
+          <span class="ay-metin"><strong>{t("ayar.dosyaBakisiAc")}</strong><span>{t("ayar.dosyaBakisiAlt")}</span></span>
+          <Anahtar acik={tercihler.d.dosyaBakisi} degis={(v) => tercihler.yaz("dosyaBakisi", v)} etiket={t("ayar.dosyaBakisiAc")} />
+        </div>
+      </div>
+      <p class="ay-not">{t("ayar.dosyaBakisiNot")}</p>
+    </section>
+
     <section class="ay-bolum ay-tam">
       <h2>{t("ayar.gif")}</h2>
       <div class="ay-kart govde">

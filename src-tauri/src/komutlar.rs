@@ -628,6 +628,24 @@ pub async fn medya_kaydet(app: AppHandle, durum: State<'_, AppState>, kaynak_id:
     medya::kaydet_telefona(&app, &durum, &kaynak_id).await
 }
 
+/// Raw bytes, not JSON: the webview gets an ArrayBuffer. · JSON değil ham bayt: webview bir ArrayBuffer alır.
+#[tauri::command]
+pub async fn medya_oku(durum: State<'_, AppState>, kaynak_id: String, en_cok: usize) -> Sonuc<tauri::ipc::Response> {
+    Ok(tauri::ipc::Response::new(medya::oku(&durum, &kaynak_id, en_cok).await?))
+}
+
+/// Saves the file to Downloads and lets the person choose the program on the system's own "open with" window. The system never picks one by
+/// itself: opening a received `.js` or `.bat` with its default program would run it. Returns where the file went.
+/// Dosyayı İndirilenler'e kaydeder ve programı kişiye sistemin kendi "birlikte aç" penceresinde seçtirir. Sistem kendiliğinden seçmez: gelen
+/// bir `.js` ya da `.bat` dosyasını varsayılan programıyla açmak onu çalıştırırdı. Dosyanın nereye gittiğini döndürür.
+#[tauri::command]
+pub async fn medya_birlikte_ac(app: AppHandle, durum: State<'_, AppState>, kaynak_id: String) -> Sonuc<String> {
+    let yol = medya::kaydet_telefona(&app, &durum, &kaynak_id).await?;
+    #[cfg(any(target_os = "linux", windows))]
+    crate::masaustu::birlikte_ac(&app, std::path::Path::new(&yol)).map_err(Hata::Diger)?;
+    Ok(yol)
+}
+
 // ---- Notifications · Bildirimler ----
 
 /// "verildi" | "verilmedi" | "desteklenmiyor"

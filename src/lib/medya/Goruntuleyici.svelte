@@ -524,7 +524,7 @@
     if (paylasimTuru === "os") {
       paylasiliyor = true;
       try {
-        await medyaDosyasiPaylas(medyaUrl(md.kaynakId), md.dosyaAdi, md.mime);
+        await medyaDosyasiPaylas(md.kaynakId, md.dosyaAdi, md.mime);
       } catch {
         bildirim.goster(t("medya.paylasilamadi"), 3500, { tur: "hata" });
       } finally {

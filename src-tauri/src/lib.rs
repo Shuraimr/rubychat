@@ -288,6 +288,8 @@ pub fn run() {
             komutlar::video_sikistir,
             komutlar::video_sikistirmayi_iptal,
             komutlar::medya_kaydet,
+            komutlar::medya_oku,
+            komutlar::medya_birlikte_ac,
             komutlar::bildirim_izni_durumu,
             komutlar::bildirim_izni_iste,
             komutlar::bildirim_ayarlarini_ac,

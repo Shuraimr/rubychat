@@ -69,6 +69,33 @@ pub(crate) fn veriyolu() -> Result<DBusConnection, glib::Error> {
     gio::bus_get_sync(BusType::Session, Cancellable::NONE)
 }
 
+/// The desktop's own "open with" window, through the portal: works the same in every package and also outside the Flatpak's box.
+/// Masaüstünün kendi "birlikte aç" penceresi, portal üzerinden: her pakette aynı çalışır, Flatpak kutusunun dışına da böyle ulaşılır.
+pub fn birlikte_ac(_app: &AppHandle, dosya: &std::path::Path) -> Result<(), String> {
+    let f = std::fs::OpenOptions::new().read(true).write(true).open(dosya).map_err(|e| e.to_string())?;
+    let secenek = VariantDict::new(None);
+    secenek.insert("ask", true);
+    secenek.insert("writable", true);
+    let arg = Variant::tuple_from_iter(["".to_variant(), glib::variant::Handle(0).to_variant(), secenek.end()]);
+    veriyolu()
+        .and_then(|yol| {
+            yol.call_with_unix_fd_list_sync(
+                Some("org.freedesktop.portal.Desktop"),
+                "/org/freedesktop/portal/desktop",
+                "org.freedesktop.portal.OpenURI",
+                "OpenFile",
+                Some(&arg),
+                None,
+                DBusCallFlags::NONE,
+                30_000,
+                Some(&gio::UnixFDList::from_array([f])),
+                Cancellable::NONE,
+            )
+        })
+        .map(|_| ())
+        .map_err(|e| e.to_string())
+}
+
 /// Call first. `false` = another copy is running and was asked to show itself (or open the argv links): exit.
 /// Önce çağır. `false` = başka kopya çalışıyor ve kendini göstermesi (ya da argv bağlantılarını açması) istendi: çık.
 pub fn ilk_kopya_mi() -> bool {

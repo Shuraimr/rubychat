@@ -15,6 +15,7 @@ import { trDuzen } from "./tr-duzen";
 import { trOdabilgi } from "./tr-odabilgi";
 import { trHiz } from "./tr-hiz";
 import { trAyarlar } from "./tr-ayarlar";
+import { trDosyabak } from "./tr-dosyabak";
 import { trMedya } from "./tr-medya";
 import { trGezinti } from "./tr-gezinti";
 import { trMesajbilgi } from "./tr-mesajbilgi";
@@ -753,6 +754,7 @@ export const tr = {
   ...trOda,
   ...trEngel,
   ...trMedya2,
+  ...trDosyabak,
   ...trKesfet,
   ...trGizlilik,
   ...trMasaustu,

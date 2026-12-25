@@ -14,6 +14,7 @@ import { enDuzen } from "./en-duzen";
 import { enOdabilgi } from "./en-odabilgi";
 import { enHiz } from "./en-hiz";
 import { enAyarlar } from "./en-ayarlar";
+import { enDosyabak } from "./en-dosyabak";
 import { enMedya } from "./en-medya";
 import { enGezinti } from "./en-gezinti";
 import { enMesajbilgi } from "./en-mesajbilgi";
@@ -891,6 +892,7 @@ export const en: Record<Anahtar, string> = {
   ...enOda,
   ...enEngel,
   ...enMedya2,
+  ...enDosyabak,
   ...enKesfet,
   ...enGizlilik,
   ...enMasaustu,

@@ -22,6 +22,7 @@ import type {
 import type { YerelDurum } from "../lib/arama-ec/tipler";
 import { SIRADAN_ODA, vitrinVerisiOlustur } from "./veri";
 import { ekMesajOlayBilgisi, ekMesajVeriHazirla } from "./ek-mesaj";
+import { dosyaOrnekleri, ornekBaytlar } from "./dosya-ornek";
 import { ekMedyaVeriHazirla } from "./ek-medya";
 import { gecmisDilimi, gecmisKomut, gecmisKonsolu, gecmisKur, engelliler, odaAcik } from "./ek-gecmis";
 import { ekGizlilikKomut } from "./ek-gizlilik";
@@ -141,6 +142,7 @@ if (new URLSearchParams(location.search).has("medya")) {
     yanit: null,
     medya: { tur: "video", kaynakId: "ornek.webm", kucukId: null, genislik: 640, yukseklik: 360, sureMs: 8000, boyut: 261_424, dosyaAdi: "ornek.webm", mime: "video/webm", ilerleme: null },
   });
+  liste.push(...dosyaOrnekleri(ornek));
 }
 ekMedyaVeriHazirla(veri);
 // Last: the older messages go in front of everything above. · En son: eski mesajlar yukarıdakilerin hepsinin önüne girer.
@@ -968,6 +970,10 @@ function isleyici(komut: string, payload?: InvokeArgs): unknown {
       return { kimlik: "vitrin-video", boyut: 0, genislik: 0, yukseklik: 0, sureMs: 0 };
     case "medya_kaydet":
       return "";
+    case "medya_oku":
+      return ornekBaytlar(String(arg.kaynakId));
+    case "medya_birlikte_ac":
+      return `/home/ece/İndirilenler/${String(arg.kaynakId)}`;
     case "oda_galerisi":
       return vitrinGaleri(
         String(arg.tur ?? "medya"),

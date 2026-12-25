@@ -21,6 +21,8 @@ export interface TercihDeger {
   baglantiOnizleme: OnizlemeKipi;
   sifreliOnizle: boolean;
   resimKalitesi: MedyaKalitesi;
+  /** Experimental: code files, ZIPs and GitHub repositories open in the app, read-only (dosyabak/) · Deneysel: kod dosyaları, ZIP'ler ve GitHub depoları uygulamada salt okunur açılır (dosyabak/) */
+  dosyaBakisi: boolean;
   bildirimAcik: boolean;
   bildirimOnizleme: boolean;
   bildirimTitresim: boolean;
@@ -74,7 +76,7 @@ export interface TercihDeger {
 }
 
 const VARSAYILAN: TercihDeger = {
-  titresim: true, saat24: true, enterGonder: true, gelenGiden: true, odaRenkleri: true, baglantiOnizleme: "hepsi", sifreliOnizle: false, resimKalitesi: "standart",
+  titresim: true, saat24: true, enterGonder: true, gelenGiden: true, odaRenkleri: true, baglantiOnizleme: "hepsi", sifreliOnizle: false, resimKalitesi: "standart", dosyaBakisi: false,
   bildirimAcik: true, bildirimOnizleme: true, bildirimTitresim: true, bildirimTamMetin: false, arkaPlan: true, acilistaBaslat: false,
   klipyAnahtar: "", kompakt: "otomatik", listeGizli: false, sohbetKlasoru: true, kisilerPaneli: false, kesfetTam: false, surumManzarasi: true, kesfetUzun: false, ctrlKisayol: false, kisayolIpucuAcik: false,
   guncellemeOtomatik: true, guncellemeBeta: false, guncellemeAtlanan: null,
@@ -88,7 +90,7 @@ function oku(): TercihDeger {
   try {
     const ham = localStorage.getItem(ANAHTAR);
     const h = JSON.parse(ham ?? "{}") as Record<string, unknown>;
-    for (const k of ["titresim", "saat24", "enterGonder", "gelenGiden", "odaRenkleri", "sifreliOnizle", "bildirimAcik", "bildirimOnizleme", "bildirimTitresim", "bildirimTamMetin", "arkaPlan", "acilistaBaslat", "listeGizli", "sohbetKlasoru", "kisilerPaneli", "kesfetTam", "surumManzarasi", "kesfetUzun", "ctrlKisayol", "kisayolIpucuAcik", "guncellemeOtomatik", "guncellemeBeta", "raporGosterildi", "rubychatKartiKapali", "gizlilikUstveriSil", "gizlilikDosyaAdiGizle", "gizlilikGizliOkundu", "gizlilikYaziyorKapat", "gizlilikCevrimiciGizle"] as const) {
+    for (const k of ["titresim", "saat24", "enterGonder", "gelenGiden", "odaRenkleri", "sifreliOnizle", "dosyaBakisi", "bildirimAcik", "bildirimOnizleme", "bildirimTitresim", "bildirimTamMetin", "arkaPlan", "acilistaBaslat", "listeGizli", "sohbetKlasoru", "kisilerPaneli", "kesfetTam", "surumManzarasi", "kesfetUzun", "ctrlKisayol", "kisayolIpucuAcik", "guncellemeOtomatik", "guncellemeBeta", "raporGosterildi", "rubychatKartiKapali", "gizlilikUstveriSil", "gizlilikDosyaAdiGizle", "gizlilikGizliOkundu", "gizlilikYaziyorKapat", "gizlilikCevrimiciGizle"] as const) {
       if (typeof h[k] === "boolean") g[k] = h[k] as boolean;
     }
     if (typeof h.turGoruldu === "boolean") {

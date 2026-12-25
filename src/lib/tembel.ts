@@ -27,6 +27,7 @@ const tablo = {
   arama: () => import("./ekranlar/Arama.svelte"),
   tur: () => import("./bilesenler/Tur.svelte"),
   klavyeYardim: () => import("./bilesenler/KlavyeYardim.svelte"),
+  dosyaBakisi: () => import("./dosyabak/DosyaBakisi.svelte"),
   odaPaleti: () => import("./bilesenler/OdaPaleti.svelte"),
 } satisfies Record<string, () => Promise<Modul>>;
 

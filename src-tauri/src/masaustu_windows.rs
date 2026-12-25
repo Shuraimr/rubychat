@@ -28,14 +28,14 @@ use tokio::{
 };
 use tracing::{error, warn};
 use windows::{
-    core::{IInspectable, HSTRING},
+    core::{IInspectable, HSTRING, PCWSTR},
     Data::Xml::Dom::XmlDocument,
     Foundation::TypedEventHandler,
     Win32::{
         Foundation::{ERROR_FILE_NOT_FOUND, WIN32_ERROR},
         System::Registry::{RegDeleteKeyValueW, RegSetKeyValueW, HKEY_CURRENT_USER, REG_SZ},
         UI::{
-            Shell::SetCurrentProcessExplicitAppUserModelID,
+            Shell::{SHOpenWithDialog, SetCurrentProcessExplicitAppUserModelID, OAIF_EXEC, OAIF_HIDE_REGISTRATION, OPENASINFO},
             WindowsAndMessaging::{AllowSetForegroundWindow, ASFW_ANY},
         },
     },
@@ -50,6 +50,19 @@ static UYGULAMA: OnceLock<AppHandle> = OnceLock::new();
 /// Windows'un bizi tanıdığı ad: görev çubuğu, bildirimler. Kurucu, Başlat menüsü kısayoluna aynısını yazar.
 fn aumid() -> HSTRING {
     HSTRING::from(format!("{KIMLIK}{}", crate::profil_eki()))
+}
+
+/// Windows' own "Open with" window. It belongs on the main thread, which has COM set up. · Windows'un kendi "Birlikte aç" penceresi. COM'u kurulu olan ana iş parçacığında açılır.
+pub fn birlikte_ac(app: &AppHandle, dosya: &std::path::Path) -> Result<(), String> {
+    let yol = HSTRING::from(dosya);
+    app.run_on_main_thread(move || {
+        let bilgi = OPENASINFO { pcszFile: PCWSTR(yol.as_ptr()), pcszClass: PCWSTR::null(), oaifInFlags: OAIF_EXEC | OAIF_HIDE_REGISTRATION };
+        // An error here is mostly the person closing the window. · Buradaki hata çoğunlukla kişinin pencereyi kapatmasıdır.
+        if let Err(e) = unsafe { SHOpenWithDialog(None, &bilgi) } {
+            warn!("birlikte aç: {e}");
+        }
+    })
+    .map_err(|e| e.to_string())
 }
 
 // ---- One running copy · Tek çalışan kopya ----

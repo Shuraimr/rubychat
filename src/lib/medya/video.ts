@@ -179,7 +179,7 @@ export async function medyaDosyaIndir(
   durumDegis?.(true);
   try {
     const yol = await medyaKaydet(kaynakId);
-    const ad = yol.split("/").pop() || dosyaAdi || yol;
+    const ad = yol.split(/[\\/]/).pop() || dosyaAdi || yol;
     bildirim.goster(m("kaydedildi", { ad }), 3500, { tur: "tamam" });
     return true;
   } catch {
