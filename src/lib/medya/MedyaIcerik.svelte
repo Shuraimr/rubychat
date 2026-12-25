@@ -25,7 +25,7 @@
   import { dosyaBakisi } from "../dosyabak/durum.svelte";
   import { bakilabilirMi, dosyaKaynagi } from "../dosyabak/kaynak";
   import { t, yerel } from "../i18n";
-  import Goruntuleyici from "./Goruntuleyici.svelte";
+  import TembelKatman from "../bilesenler/TembelKatman.svelte";
   import IlerlemeHalkasi from "./IlerlemeHalkasi.svelte";
   import { boyutYaz, m } from "./metin";
   import Oynatici from "./Oynatici.svelte";
@@ -246,7 +246,8 @@
   {/if}
   {#if oge.metin}<p class="aciklama">{oge.metin}</p>{/if}
   {#if gorAcik}
-    <Goruntuleyici
+    <TembelKatman
+      ad="goruntuleyici"
       baslangicId={oge.id}
       baslangicZamani={gorBaslangicZamani}
       onkapat={() => {

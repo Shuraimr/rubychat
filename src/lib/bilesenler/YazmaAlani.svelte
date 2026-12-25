@@ -30,7 +30,7 @@
   } from "../bicim/bahis";
   import { markdownCevir } from "../bicim/markdown";
   import { emojiJetonu } from "../emoji/paketler.svelte";
-  import KameraCekim from "../medya/KameraCekim.svelte";
+  import TembelKatman from "./TembelKatman.svelte";
   import { gezinme } from "../durum/gezinme.svelte";
   import { gonderEkrani } from "../durum/gonderEkrani.svelte";
   import { odalar } from "../durum/odalar.svelte";
@@ -46,7 +46,6 @@
   import AnketOlustur from "./AnketOlustur.svelte";
   import AsagiIn from "./AsagiIn.svelte";
   import Avatar from "./Avatar.svelte";
-  import EmojiPaneli from "./EmojiPaneli.svelte";
   import Ikon, { type IkonAdi } from "./Ikon.svelte";
   import KisayolIpucu from "./KisayolIpucu.svelte";
   import YanitOnizleme from "./YanitOnizleme.svelte";
@@ -626,7 +625,7 @@
   </div>
   {#if panelKuruldu}
     <div class="emoji acilir" class:acik={emojiAcik} inert={!emojiAcik}>
-      <EmojiPaneli acik={emojiAcik} ekle={emojiEkle} sil={geriSil} odakGeri={() => kutu?.focus({ preventScroll: true })} {odaId} ozelEkle={ozelEmojiEkle} {cikartmaGonder} {gifGonder} />
+      <TembelKatman ad="emojiPaneli" acik={emojiAcik} ekle={emojiEkle} sil={geriSil} odakGeri={() => kutu?.focus({ preventScroll: true })} {odaId} ozelEkle={ozelEmojiEkle} {cikartmaGonder} {gifGonder} />
     </div>
   {/if}
 </div>
@@ -637,7 +636,7 @@
 {/snippet}
 
 {#if anketAcik}<AnketOlustur {odaId} onkapat={() => (anketAcik = false)} />{/if}
-{#if kameraAcik}<KameraCekim oncek={kameradanAl} onkapat={() => (kameraAcik = false)} />{/if}
+{#if kameraAcik}<TembelKatman ad="kamera" oncek={kameradanAl} onkapat={() => (kameraAcik = false)} />{/if}
 
 <style>
   /* Floats over the messages, like the header card. Scales with --sohbet-olcek via font-size/em while popovers reset to 1rem. */

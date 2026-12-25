@@ -15,7 +15,7 @@
   import Baslik from "../bilesenler/Baslik.svelte";
   import BosDurum from "../bilesenler/BosDurum.svelte";
   import Ikon from "../bilesenler/Ikon.svelte";
-  import OdaKesfet from "../bilesenler/OdaKesfet.svelte";
+  import TembelKatman from "../bilesenler/TembelKatman.svelte";
   import { alanlar } from "../durum/alanlar.svelte";
   import { gezinme } from "../durum/gezinme.svelte";
   import { altKaydirma } from "../durum/kabuk.svelte";
@@ -130,7 +130,7 @@
   {/each}
 </div>
 
-{#if kesfetAcik}<OdaKesfet ilkTur={kesfetTur} onkapat={() => (kesfetAcik = false)} />{/if}
+{#if kesfetAcik}<TembelKatman ad="kesfet" ilkTur={kesfetTur} onkapat={() => (kesfetAcik = false)} />{/if}
 
 <style>
   .alanlar { container-type: inline-size; position: relative; overflow: hidden; flex: 1; min-height: 0; display: flex; flex-direction: column; }

@@ -7,10 +7,10 @@
 <script lang="ts">
   import { asagiKaydir } from "../asagiKaydir";
   import Ikon from "../bilesenler/Ikon.svelte";
+  import TembelKatman from "../bilesenler/TembelKatman.svelte";
   import { gezinme } from "../durum/gezinme.svelte";
   import { t } from "../i18n";
   import { sureYaz } from "../zaman-bicim";
-  import YerelArama from "./YerelArama.svelte";
   import { ec } from "./ec.svelte";
   import { androidMi } from "./ses";
 
@@ -22,7 +22,7 @@
 </script>
 
 {#if ec.yerel}
-  <YerelArama />
+  <TembelKatman ad="yerelArama" />
 {:else if ec.gorunur}
   <div
     class="kapsam"

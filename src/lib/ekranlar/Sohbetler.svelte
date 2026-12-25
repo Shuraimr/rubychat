@@ -21,7 +21,7 @@
   import { klavye } from "../klavyeKisayol.svelte";
   import { hataBildir } from "../mesaj/eylemler";
   import Maskot from "../bilesenler/Maskot.svelte";
-  import SohbetSatiri from "../bilesenler/SohbetSatiri.svelte";
+  import SohbetListesi from "../bilesenler/SohbetListesi.svelte";
   import Sayfalayici from "../bilesenler/Sayfalayici.svelte";
   import SohbetAramasi from "./SohbetAramasi.svelte";
   import YeniSayfalar from "../bilesenler/YeniSayfalar.svelte";
@@ -311,9 +311,7 @@
                   <BosDurum maskot="arama" boyut={96} baslik={t("sohbetler.sonucYok")} />
                 {/if}
               {:else}
-                {#each satirlar as oda (oda.id)}
-                  <SohbetSatiri {oda} secili={!telefon && gezinme.acikOdaId === oda.id} taslak={odalar.taslaklar[oda.id] ?? ""} sec={odaSec} uzun={odaMenusu} />
-                {/each}
+                <SohbetListesi {satirlar} seciliId={telefon ? null : gezinme.acikOdaId} sec={odaSec} uzun={odaMenusu} />
               {/if}
               <!-- Room for the bottom bar (dock on phones, search pill + "+" on wide desktop) · Alt çubuk için yer (telefonda dock, geniş masaüstünde arama hapı + "+") -->
               {#if telefon || !duzen.kompakt}<div class="alt-bosluk"></div>{/if}

@@ -4,8 +4,8 @@
 -->
 <script lang="ts">
   import AdresleKatil from "./AdresleKatil.svelte";
-  import OdaKesfet from "./OdaKesfet.svelte";
   import OdaOlustur from "./OdaOlustur.svelte";
+  import TembelKatman from "./TembelKatman.svelte";
   import type { YeniSayfa } from "./YeniMenusu.svelte";
   import YeniSohbet from "./YeniSohbet.svelte";
 
@@ -15,7 +15,7 @@
 {#if sayfa === "kisi"}
   <YeniSohbet {onkapat} />
 {:else if sayfa === "kesfet"}
-  <OdaKesfet {onkapat} />
+  <TembelKatman ad="kesfet" {onkapat} />
 {:else if sayfa === "katil"}
   <AdresleKatil {onkapat} />
 {:else if sayfa}

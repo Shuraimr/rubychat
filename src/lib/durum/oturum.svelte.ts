@@ -3,7 +3,9 @@
 import * as komutlar from "../api/komutlar";
 import type { Ben, GirisIstegi, Hata } from "../api/tipler";
 import { oturumGecersiz } from "../api/olaylar";
+import { dosyaBakisi } from "../dosyabak/durum.svelte";
 import { bildirim } from "./bildirim.svelte";
+import { gonderEkrani } from "./gonderEkrani.svelte";
 import { t } from "../i18n";
 
 /** Our own name + avatar: shown instantly from the last run, refreshed once per app start. · Kendi adımız + avatarımız: son çalıştırmadan anında gösterilir, her açılışta bir kez yenilenir. */
@@ -185,6 +187,8 @@ class Oturum {
       // Even if the server logout fails we drop the local session. · Sunucudan çıkış başarısız olsa da yerel oturumu bırakırız.
       console.error(e);
     } finally {
+      gonderEkrani.kapat();
+      dosyaBakisi.kapat();
       this.ben = null;
       this.profil = null;
       this.#profilIstendi = false;

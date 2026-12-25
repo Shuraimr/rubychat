@@ -7,8 +7,8 @@
 <script lang="ts">
   import { t } from "../i18n";
   import { gorselUrl } from "../medya";
-  import Goruntuleyici from "../medya/Goruntuleyici.svelte";
   import Avatar from "./Avatar.svelte";
+  import TembelKatman from "./TembelKatman.svelte";
 
   let { harf, mxc, anahtar, ad = "", boyut = 72 }: { harf: string; mxc: string | null; anahtar?: string; ad?: string; boyut?: number } = $props();
 
@@ -22,7 +22,7 @@
     <Avatar {harf} {mxc} {boyut} {anahtar} />
   </button>
   {#if acik}
-    <Goruntuleyici baslangicId={url} resim={{ url, kucukUrl: null, ad }} onkapat={() => (acik = false)} />
+    <TembelKatman ad="goruntuleyici" baslangicId={url} resim={{ url, kucukUrl: null, ad }} onkapat={() => (acik = false)} />
   {/if}
 {:else}
   <Avatar {harf} {mxc} {boyut} {anahtar} />

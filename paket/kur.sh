@@ -24,7 +24,11 @@ printf '%s  %s\n' "$2" "$y" | sha256sum -c --quiet - || exit 65
 if [ $son = deb ]; then
   [ "$(dpkg-deb -f "$y" Package)" = rubychat ] || exit 65
   # Another update may be running: wait for it instead of failing. · Başka bir güncelleme sürüyor olabilir: hata vermek yerine onu bekle.
-  apt-get install -y -o DPkg::Lock::Timeout=120 "$y"
+  # A new dependency may not be where the old package lists say: read the lists again and retry. · Yeni bir bağımlılık eski paket listelerinin dediği yerde olmayabilir: listeleri yenileyip yeniden dene.
+  apt-get install -y -o DPkg::Lock::Timeout=120 "$y" || {
+    apt-get update -q -o DPkg::Lock::Timeout=120 || true
+    apt-get install -y -o DPkg::Lock::Timeout=120 "$y"
+  }
 else
   [ "$(rpm -qp --nosignature --qf '%{NAME}' "$y")" = rubychat ] || exit 65
   # The checksum above came from the release itself; the package carries no signature of its own. · Özet sürümün kendisinden geldi; paketin ayrıca imzası yok.
