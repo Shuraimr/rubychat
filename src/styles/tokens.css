@@ -105,8 +105,8 @@
   --kisi-5-zemin: #44172A; --kisi-5-yazi: #FFB3C1; --kisi-5-isim: #F7A0B0;
   --kisi-6-zemin: #0F353C; --kisi-6-yazi: #9ADFEB; --kisi-6-isim: #86CFDC;
 
-  /* What stands in the scenery's sky: the moon here, the sun in the light theme · Manzaranın göğünde duran: burada ay, açık temada güneş */
-  --gok-cismi: #EFE9CF; --gunes: 0;
+  /* The scenery's sky through the day; the clock chooses, the theme sets how deep · Manzaranın göğü gün boyunca: saati saat, koyuluğu tema belirler */
+  --gok-sabah: #77607F; --gok-gun: #4A6FA8; --gok-aksam: #7C4660; --gok-gece: color-mix(in srgb, var(--zemin) 34%, var(--ton));
   /* Edge of a page sliding in over another: a shadow in the dark; on light ground that was a grey smear, so a fine line and a breath of shade
      Başka sayfanın üstüne kayan sayfanın kenarı: koyuda gölge; açık zeminde gri bir leke oluyordu, orada ince çizgi ve çok hafif bir gölge */
   --kat-sayfa: -8px 0 24px rgb(0 0 0 / .25);
@@ -134,7 +134,7 @@
     --kisi-4-zemin: #DCCBFF; --kisi-4-yazi: #3A1F86; --kisi-4-isim: #6546B0;
     --kisi-5-zemin: #FFC9D4; --kisi-5-yazi: #7A0F28; --kisi-5-isim: #A92C4A;
     --kisi-6-zemin: #BDE4EB; --kisi-6-yazi: #07363F; --kisi-6-isim: #17616F;
-    --gok-cismi: #FFF8E6; --gunes: 1;
+    --gok-sabah: #FFD8C4; --gok-gun: #A4CAFB; --gok-aksam: #F6B49E; --gok-gece: #7486CC;
   --kat-sayfa: -1px 0 0 var(--kenar-ince), -4px 0 14px rgb(28 45 80 / .07);
     --uzerine-zemin: color-mix(in srgb, var(--yuzey-2) 55%, transparent);
     color-scheme: light;
@@ -155,7 +155,7 @@
   --kisi-4-zemin: #DCCBFF; --kisi-4-yazi: #3A1F86; --kisi-4-isim: #6546B0;
   --kisi-5-zemin: #FFC9D4; --kisi-5-yazi: #7A0F28; --kisi-5-isim: #A92C4A;
   --kisi-6-zemin: #BDE4EB; --kisi-6-yazi: #07363F; --kisi-6-isim: #17616F;
-  --gok-cismi: #FFF8E6; --gunes: 1;
+  --gok-sabah: #FFD8C4; --gok-gun: #A4CAFB; --gok-aksam: #F6B49E; --gok-gece: #7486CC;
   --kat-sayfa: -1px 0 0 var(--kenar-ince), -4px 0 14px rgb(28 45 80 / .07);
     --uzerine-zemin: color-mix(in srgb, var(--yuzey-2) 55%, transparent);
   color-scheme: light;

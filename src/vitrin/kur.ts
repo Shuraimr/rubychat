@@ -1,5 +1,6 @@
 // Showcase mode ("vitrin") IPC mock: for local development and README screenshots only, never bundled into release builds.
 // Vitrin kipi IPC taklidi: yalnızca geliştirme ve README görselleri içindir, yayına girmez.
+import { saat } from "../lib/durum/saat.svelte";
 import type { InvokeArgs } from "@tauri-apps/api/core";
 import { emit } from "@tauri-apps/api/event";
 import { mockIPC, mockWindows } from "@tauri-apps/api/mocks";
@@ -34,6 +35,9 @@ import { odaKomut, odaSistemiKur } from "./ek-odalar";
 import { bildirimYolla, vitrinGuncelleme, vitrinKurulum } from "./ek-bildirim";
 
 /** `&surum=0.2.0-beta.1` shows the app as that version. · `&surum=0.2.0-beta.1` uygulamayı o sürümmüş gibi gösterir. */
+// ?vitrin&saat=12 shows the scenery of that hour · ?vitrin&saat=12 o saatin manzarasını gösterir
+const SAAT = new URLSearchParams(location.search).get("saat");
+if (SAAT !== null) saat.deneme = Number(SAAT) || 0;
 const SURUM = new URLSearchParams(location.search).get("surum") ?? "3.1.0";
 
 const SIFRELEME_HAZIR: SifrelemeDurumu = {

@@ -299,7 +299,7 @@ export const en: Record<Anahtar, string> = {
   "gorunum.koyu": "Dark",
   "gorunum.acik": "Light",
   "gorunum.manzara": "Release scenery",
-  "gorunum.manzaraAlt": "Snowy mountains on empty pages, at start-up and on the rubychat card.",
+  "gorunum.manzaraAlt": "Snowy mountains on empty pages, at start-up and on the rubychat card; the sky follows the clock.",
   "gorunum.amoled": "AMOLED black",
   "gorunum.amoledAlt": "In dark theme, surfaces become pure black; saves battery on OLED screens.",
   "gorunum.vurgu": "Accent colour",

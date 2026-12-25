@@ -249,7 +249,7 @@ export const tr = {
   "gorunum.koyu": "Koyu",
   "gorunum.acik": "Açık",
   "gorunum.manzara": "Sürüm manzarası",
-  "gorunum.manzaraAlt": "Karlı dağlar boş sayfalarda, açılışta ve rubychat kartında durur.",
+  "gorunum.manzaraAlt": "Karlı dağlar boş sayfalarda, açılışta ve rubychat kartında durur; gökyüzü saate göre değişir.",
   "gorunum.amoled": "AMOLED siyah",
   "gorunum.amoledAlt": "Koyu temada yüzeyler saf siyah olur; OLED ekranda pil tasarrufu sağlar.",
   "gorunum.vurgu": "Vurgu rengi",
