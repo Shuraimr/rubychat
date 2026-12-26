@@ -38,7 +38,7 @@ import { bildirimYolla, vitrinGuncelleme, vitrinKurulum } from "./ek-bildirim";
 // ?vitrin&saat=12 shows the scenery of that hour · ?vitrin&saat=12 o saatin manzarasını gösterir
 const SAAT = new URLSearchParams(location.search).get("saat");
 if (SAAT !== null) saat.deneme = Number(SAAT) || 0;
-const SURUM = new URLSearchParams(location.search).get("surum") ?? "3.1.0";
+const SURUM = new URLSearchParams(location.search).get("surum") ?? "3.2.0";
 
 const SIFRELEME_HAZIR: SifrelemeDurumu = {
   caprazImza: "hazir",

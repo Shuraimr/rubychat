@@ -16,6 +16,7 @@
   <url type="bugtracker">https://github.com/Shuraimr/rubychat/issues</url>
   <content_rating type="oars-1.1"><content_attribute id="social-chat">intense</content_attribute></content_rating>
   <releases>
+    <release version="3.2.0" date="2026-12-26" type="stable"/>
     <release version="3.1.0" date="2026-12-25" type="stable"/>
     <release version="3.0.0" date="2026-12-24" type="stable"/>
     <release version="0.2.0" date="2026-12-23" type="stable"/>
