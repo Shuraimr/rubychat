@@ -109,3 +109,4 @@ Denenecek:
 - [ ] matrix-sdk 0.20.1'e geçiş: eski hesap, eski mesajlar, şifreli odalar, arama. Depo yeni biçime geçer; sonra 3.1.0'a dönüş açılmayabilir
 - [ ] Android: uzun oturum ve uzun arama sonrası uygulama kapanmıyor
 - [ ] Kalite menüsü: Düşük her zaman en hafifi
+- [ ] Yeni cihazda girişten sonra doğrulama: istek öteki cihazda (Element ve rubychat) ilk seferde görünüyor; 15 saniye yanıt yoksa "Yeniden gönder" çıkıyor ve çalışıyor

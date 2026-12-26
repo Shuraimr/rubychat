@@ -36,6 +36,18 @@
     }
   });
 
+  // The request may never show up over there (that device was asleep); after a while offer to send it again.
+  // İstek öteki tarafta hiç görünmeyebilir (o cihaz uykudaydı); bir süre sonra yeniden göndermek önerilir.
+  const YANIT_BEKLE = 15_000;
+  const yanitBekliyor = $derived(sifreleme.katman === "dogrulama" && !sifreleme.mesgul && dog.asama === "istek_gonderildi");
+  let gecikti = $state(false);
+  $effect(() => {
+    gecikti = false;
+    if (!yanitBekliyor) return;
+    const z = setTimeout(() => (gecikti = true), YANIT_BEKLE);
+    return () => clearTimeout(z);
+  });
+
   const hepsiTamam = $derived(!!d && d.cihazDogrulandi && d.kurtarma === "hazir");
 
   async function kopyala() {
@@ -132,6 +144,10 @@
     {#if dog.asama === "istek_gonderildi" || dog.asama === "yok"}
       <div class="durum bekliyor"><span class="yuklenme"></span><strong>{t("dogrulama.bekle")}</strong></div>
       <p class="aciklama">{t("dogrulama.bekleAlt")}</p>
+      {#if gecikti}
+        <p class="aciklama">{t("dogrulama.gorunmedi")}</p>
+        <button class="buton cizgili" onclick={() => sifreleme.dogrulamaYenile()}>{t("dogrulama.yenidenGonder")}</button>
+      {/if}
       {#if d?.kurtarma === "eksik"}
         <p class="aciklama">{t("dogrulama.baskaCihazYok")}</p>
         <button class="buton cizgili" onclick={async () => { await sifreleme.dogrulamaKapat(); sifreleme.ac("kurtarma-gir", "kurulum"); }}>{t("kurulum.anahtarla")}</button>

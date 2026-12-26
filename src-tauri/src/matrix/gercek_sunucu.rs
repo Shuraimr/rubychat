@@ -1157,6 +1157,14 @@ async fn emojiyle_dogrulama(app: &AppHandle, ekran: &Ekran, d: &mut Defter, sunu
         std::future::ready(())
     });
     let sifreleme = oteki.c.encryption();
+    // The other device here is the bare SDK: it does not wait before asking, as the app does (`taninmayi_bekle`), so the test waits for it.
+    // Buradaki öteki cihaz çıplak SDK'dır: uygulama gibi (`taninmayi_bekle`) istemeden önce beklemez; onun yerine deneme bekler.
+    let kimlik = oteki.c.device_id().expect("girişli").to_owned();
+    let taniyor = || async {
+        let Ok(c) = durum(app).client().await else { return false };
+        c.encryption().get_device(oteki.id(), &kimlik).await.is_ok_and(|c| c.is_some())
+    };
+    d.bak("yeni cihaz tanındı", olana_dek(taniyor).await);
     let Ok(Some(kimligim)) = sifreleme.request_user_identity(oteki.id()).await else { return d.bak("öteki cihaz kimliğimi bulamadı", false) };
     let Ok(istek) = kimligim.request_verification().await else { return d.bak("öteki cihaz isteyemedi", false) };
     d.bak("öteki cihazın isteği geldi", asama(app, DogrulamaAsamasi::GelenIstek).await);

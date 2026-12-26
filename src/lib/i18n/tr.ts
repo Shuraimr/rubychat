@@ -320,6 +320,8 @@ export const tr = {
   "dogrulama.baslik": "Cihazı doğrula",
   "dogrulama.bekle": "Öteki cihazında onayla",
   "dogrulama.bekleAlt": "Element ya da oturum açık başka bir cihazında gelen doğrulama isteğini kabul et.",
+  "dogrulama.gorunmedi": "İstek öteki cihazda görünmedi mi? Uygulamayı orada aç, sonra yeniden gönder.",
+  "dogrulama.yenidenGonder": "Yeniden gönder",
   "dogrulama.gelenBaslik": "Başka bir cihaz doğrulama istiyor",
   "dogrulama.gelenAlt": "{cihaz} seninle doğrulama başlatmak istiyor. Bu isteği sen yapmadıysan reddet.",
   "dogrulama.kabul": "Kabul et",

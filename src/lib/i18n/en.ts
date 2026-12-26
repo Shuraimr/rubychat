@@ -369,6 +369,8 @@ export const en: Record<Anahtar, string> = {
   "dogrulama.baslik": "Verify device",
   "dogrulama.bekle": "Confirm on your other device",
   "dogrulama.bekleAlt": "Accept the verification request in Element or another signed-in device.",
+  "dogrulama.gorunmedi": "Didn't the request show up there? Open the app on that device, then send it again.",
+  "dogrulama.yenidenGonder": "Send again",
   "dogrulama.gelenBaslik": "Another device wants verification",
   "dogrulama.gelenAlt": "{cihaz} wants to start verification with you. Decline if you didn't make this request.",
   "dogrulama.kabul": "Accept",

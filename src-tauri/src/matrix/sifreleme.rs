@@ -27,7 +27,9 @@ use matrix_sdk::{
         verification::{SasState, SasVerification, VerificationRequest, VerificationRequestState},
     },
     ruma::{
+        api::client::keys::get_keys::v3::Request as AnahtarSorgusu,
         events::key::verification::request::ToDeviceKeyVerificationRequestEvent,
+        UserId,
     },
     Client,
 };
@@ -472,9 +474,39 @@ async fn sas_izle(app: &AppHandle, sas: SasVerification) {
     }
 }
 
+/// Our other devices drop a request from a device they do not know yet, and nobody is told. Right after a login that is exactly what happens:
+/// the app asks by itself while its keys are still on their way. So a new device first waits until the server has its keys, and then as long
+/// as the others need to hear about it.
+/// Öteki cihazlarımız henüz tanımadıkları cihazın isteğini atar ve bunu kimseye söylemez. Girişten hemen sonra tam bu olur: uygulama,
+/// anahtarları daha yoldayken kendiliğinden ister. Bu yüzden yeni cihaz önce anahtarlarının sunucuya varmasını, sonra ötekilerin haberi
+/// alacağı kadar bekler.
+async fn taninmayi_bekle(client: &Client, ben: &UserId) {
+    const YENI_CIHAZ_MS: u64 = 60_000;
+    const HABER_SURESI: Duration = Duration::from_secs(2);
+    let Ok(Some(cihaz)) = client.encryption().get_own_device().await else { return };
+    if simdi_ms().saturating_sub(cihaz.first_time_seen_ts().0.into()) > YENI_CIHAZ_MS {
+        return;
+    }
+    let sunucuda = async {
+        loop {
+            let mut sorgu = AnahtarSorgusu::new();
+            sorgu.device_keys.insert(ben.to_owned(), Vec::new());
+            if client.send(sorgu).await.is_ok_and(|y| y.device_keys.get(ben).is_some_and(|c| c.contains_key(cihaz.device_id()))) {
+                return;
+            }
+            tokio::time::sleep(Duration::from_millis(500)).await;
+        }
+    };
+    if tokio::time::timeout(Duration::from_secs(10), sunucuda).await.is_err() {
+        warn!("cihazın anahtarları hâlâ sunucuda görünmüyor; doğrulama yine de isteniyor");
+    }
+    tokio::time::sleep(HABER_SURESI).await;
+}
+
 /// Asks our other devices to verify this one. · Öteki cihazlarımızdan bu cihazı doğrulamalarını ister.
 pub async fn dogrulama_baslat(app: &AppHandle, client: &Client) -> Sonuc<()> {
     let Some(me) = client.user_id() else { return Err(Hata::OturumYok) };
+    taninmayi_bekle(client, me).await;
     let kimlik = client
         .encryption()
         .request_user_identity(me)
