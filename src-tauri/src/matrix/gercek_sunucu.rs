@@ -1274,7 +1274,9 @@ async fn uygulama_gercek_sunucuda() {
         println!("RUBYCHAT_DENEME_SUNUCU yok: atlandı");
         return;
     };
-    let _ = tracing_subscriber::fmt().with_env_filter("rubychat_lib=warn,matrix_sdk=error").with_ansi(false).try_init();
+    // More detail on request (the workflow's "gunluk" box). · İstenince daha çok ayrıntı (iş akışındaki "gunluk" kutusu).
+    let suzgec = std::env::var("RUBYCHAT_DENEME_GUNLUK").ok().filter(|s| !s.is_empty()).unwrap_or_else(|| "rubychat_lib=warn,matrix_sdk=error".into());
+    let _ = tracing_subscriber::fmt().with_env_filter(suzgec).with_ansi(false).try_init();
     let uygulama = tauri::Builder::default().any_thread().build(crate::baglam()).expect("uygulama kurulamadı");
     uygulama.manage(AppState::default());
     let app = uygulama.handle().clone();

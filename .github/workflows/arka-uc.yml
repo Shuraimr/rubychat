@@ -15,6 +15,10 @@ on:
   pull_request:
     paths: ["src-tauri/**", "!src-tauri/gen/**", ".github/workflows/arka-uc.yml"]
   workflow_dispatch:
+    inputs:
+      gunluk:
+        description: "Gerçek sunucu denemesinde ayrıntılı günlük (tracing süzgeci, ör. matrix_sdk_crypto=debug)"
+        default: ""
 
 permissions:
   contents: read
@@ -87,6 +91,7 @@ jobs:
       - name: Gerçek sunucuda deneme
         env:
           RUBYCHAT_DENEME_SUNUCU: http://localhost:8008
+          RUBYCHAT_DENEME_GUNLUK: ${{ inputs.gunluk }}
           XDG_DATA_HOME: ${{ runner.temp }}/veri
         run: xvfb-run -a cargo test --locked --lib --manifest-path src-tauri/Cargo.toml --config 'profile.dev.package."*".opt-level=0' --config 'profile.dev.debug=false' gercek_sunucu -- --nocapture
       - name: Sunucunun günlüğü
