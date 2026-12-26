@@ -270,6 +270,11 @@ code, kbd, pre, .mono { font-family: var(--mono-tipi); }
 .ay-bolum > h2 { font-family: var(--yazi-tipi); font-size: .875rem; font-weight: 600; color: var(--vurgu); padding: 0 1rem; }
 .ay-not { font-size: .8125rem; line-height: 1.45; color: var(--yazi-2); padding: 0 1rem; }
 .ay-kart { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; min-width: 0; }
+/* Rows stand in a column, not in grid tracks: when the scrollbar narrowed the page, WebKit (Linux) kept the old track height and a title that
+   had wrapped touched the edge of its card. · Satırlar ızgara izinde değil sütunda durur: kaydırma çubuğu sayfayı daraltınca WebKit (Linux) eski iz
+   yüksekliğini koruyor, iki satıra inen başlık kartının kenarına yapışıyordu. */
+.ay-kart:not(.govde) { display: flex; flex-direction: column; }
+.ay-kart:not(.govde) > * { flex: none; }
 .ay-kart:not(.govde) > * { background: var(--yuzey-2); border-radius: .25rem; }
 .ay-kart:not(.govde) > :first-child { border-top-left-radius: var(--kose-3); border-top-right-radius: var(--kose-3); }
 .ay-kart:not(.govde) > :last-child { border-bottom-left-radius: var(--kose-3); border-bottom-right-radius: var(--kose-3); }

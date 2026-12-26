@@ -132,6 +132,9 @@ Denenecek:
 - [ ] Oda ayarları: kısa sayfa, satıra dokununca açılan kartlar; ad, konu, adres, "Kim katılabilir", "Geçmişi kim görür", kaydet çubuğu
 - [ ] Grup, alan ve profil resmi olarak SVG seçiliyor; saydam logonun arkası siyah değil beyaz
 - [ ] Sohbet bilgisi › Görünüm kartı sayfa başlığının üstüne taşmıyor
+- [ ] Linux, pencere telefon genişliğinde: alttaki Profil ve Sohbetler düğmeleri doğru sayfada duruyor (yarı yolda Alanlar'a dönüyordu)
+- [ ] Linux, dar pencere: Ayarlar'da iki satıra inen başlıklar (Gizlilik, Klavye kısayolları) kartın kenarına yapışmıyor
+- [ ] Telefon: Sohbet bilgisi'nde iki satırlık konu yazısı sola yaslı, üstündeki ad ortada (görüldü, dokunulmadı)
 - [ ] Sohbet içi arama: yazma alanının yerinde; Kimden kartı, Medya, ˄ ˅, Liste; Vim'de `/`
 - [ ] Telefon: videoya dokununca düzenleyicide ilk kare görünüyor (3.1.0'da boştu); kalite menüsü hiçbir şeyin altında kalmıyor
 - [ ] Telefon: "Konu" kutusu yazıyla birlikte büyüyor; kaydırılan satırlar sistem tuşlarının arkasında sönüyor

@@ -33,6 +33,9 @@
   let yedekZ: ReturnType<typeof setTimeout> | undefined;
   let bitisZ: ReturnType<typeof setTimeout> | undefined;
   let programliZ: ReturnType<typeof setTimeout> | undefined;
+  let yapisZ: ReturnType<typeof setTimeout> | undefined;
+  /** Where the strip is going by itself, null when it is not · Şeridin kendi gittiği yer; gitmiyorsa null */
+  let gidilenSol: number | null = null;
 
   function kaydirmaAyarla(aktif: boolean) {
     if (surukleniyor === aktif) return;
@@ -65,6 +68,28 @@
     }
   });
 
+  // Snapping pauses while the strip scrolls by itself. WebKit (Linux) snaps again on every layout on the way, so pressing Profil from
+  // Sohbetler turned back halfway and stayed on Alanlar.
+  // Şerit kendi kayarken yapışma durur. WebKit (Linux) yoldaki her yerleşimde yeniden yapıştırıyordu: Sohbetler'den Profil'e basınca
+  // yarı yoldan dönüp Alanlar'da kalıyordu.
+  function yapisGeri() {
+    clearTimeout(yapisZ);
+    gidilenSol = null;
+    if (el) el.style.scrollSnapType = "";
+  }
+  function yumusakKay(kap: HTMLDivElement, left: number) {
+    kap.style.scrollSnapType = "none";
+    gidilenSol = left;
+    kap.scrollTo({ left, behavior: "smooth" });
+    // Where `scrollend` never comes or the device stalls: go straight there, or snapping would pull it to the page it is passing.
+    // `scrollend` hiç gelmezse ya da cihaz takılırsa: doğrudan oraya git, yoksa yapışma o an geçtiği sayfaya çekerdi.
+    clearTimeout(yapisZ);
+    yapisZ = setTimeout(() => {
+      if (Math.abs(kap.scrollLeft - left) > 1) kap.scrollTo({ left, behavior: "instant" });
+      yapisGeri();
+    }, 700);
+  }
+
   function git(yumusak: boolean) {
     const i = sayfalar.indexOf(secili);
     if (!el || i < 0 || !el.clientWidth) return;
@@ -76,7 +101,8 @@
     programli = true;
     clearTimeout(programliZ);
     const akici = yumusak && hareketVar();
-    el.scrollTo({ left: hedef, behavior: akici ? "smooth" : "instant" });
+    if (akici) yumusakKay(el, hedef);
+    else el.scrollTo({ left: hedef, behavior: "instant" });
     // Safety clear when instant scrolling or interrupted smooth scrolling skips scrollend · Anlık ya da kesilen yumuşak kaydırma scrollend üretmezse güvenlik temizliği
     programliZ = setTimeout(() => (programli = false), akici ? 500 : 60);
   }
@@ -104,11 +130,13 @@
     clearTimeout(yedekZ);
     clearTimeout(bitisZ);
     clearTimeout(programliZ);
+    clearTimeout(yapisZ);
     kaydirmaAyarla(false);
   });
 
   function dokunBasla() {
     if (kilitli || !el) return;
+    yapisGeri();
     parmakta = true;
     programli = false;
     clearTimeout(programliZ);
@@ -248,6 +276,7 @@
         yon = Math.abs(dx) > Math.abs(dy) * 1.2 ? "x" : "y";
         if (yon === "y") return;
         kap.setPointerCapture(id);
+        yapisGeri();
         kap.style.scrollSnapType = "none";
         window.getSelection()?.removeAllRanges();
         fareSurukluyor = true;
@@ -303,14 +332,11 @@
     // Genişliğin dörtte biri ya da bir savurma (px/ms) bir sayfa götürür; bir kaydırmada asla birden fazla değil.
     if (Math.abs(gidilen) > w * 0.25 || Math.abs(hiz) > 0.35) hedef = taban + (gidilen > 0 || (Math.abs(gidilen) <= w * 0.25 && hiz > 0) ? -1 : 1);
     hedef = Math.max(0, Math.min(sayfalar.length - 1, hedef));
-    kap.scrollTo({ left: hedef * w, behavior: hareketVar() ? "smooth" : "instant" });
-    // Snap comes back once the strip has settled (it would fight the smooth scroll). · Şerit oturunca yapışma geri gelir (yumuşak kaydırmayla çatışırdı).
-    const geri = () => {
-      kap.style.scrollSnapType = "";
-      kap.removeEventListener("scrollend", geri);
-    };
-    kap.addEventListener("scrollend", geri);
-    setTimeout(geri, 600);
+    if (hareketVar()) yumusakKay(kap, hedef * w);
+    else {
+      kap.scrollTo({ left: hedef * w, behavior: "instant" });
+      yapisGeri();
+    }
     // Without further scroll events (already on a page) settle now. · Başka kaydırma olayı gelmeyecekse (zaten sayfadaysa) hemen otur.
     if (Math.abs(kap.scrollLeft - hedef * w) < 1) {
       clearTimeout(yedekZ);
@@ -339,6 +365,8 @@
   function durdu(e?: Event) {
     // scrollend of a nested pager / list bubbles up: only ours counts. · İçteki sayfalayıcının / listenin scrollend'i yukarı çıkar: yalnızca bizimki sayılır.
     if (!el || parmakta || (e && e.target !== el)) return;
+    // Still on its way: a page it only passes must not be chosen. · Hâlâ yolda: yalnızca geçtiği sayfa seçilmemeli.
+    if (gidilenSol !== null && Math.abs(el.scrollLeft - gidilenSol) > 1) return;
     clearTimeout(yedekZ);
     programli = false;
     clearTimeout(programliZ);
@@ -346,6 +374,7 @@
     const hedef = Math.round(f);
     const id = sayfalar[hedef];
     if (Math.abs(f - hedef) < 0.02) {
+      yapisGeri();
       ilerle?.(hedef);
       if (id && id !== secili) sec(id);
       if (surukleniyor) {
