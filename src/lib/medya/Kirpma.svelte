@@ -173,7 +173,7 @@
   .se::after { right: 18px; bottom: 18px; border-left: 0; border-top: 0; }
   .alt { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); }
   .oranlar { display: flex; flex-wrap: wrap; gap: 4px; }
-  .oranlar button { min-height: 44px; padding: 0 12px; border-radius: 12px; font-size: .875rem; color: var(--yazi-2); }
+  .oranlar button { min-height: 44px; padding: 0 12px; border-radius: var(--kose-2); font-size: .875rem; color: var(--yazi-2); }
   .oranlar button[aria-pressed="true"] { background: var(--ton); color: var(--ton-ustu); }
   @media (hover: hover) { .oranlar button[aria-pressed="false"]:hover { background: var(--uzerine); color: var(--yazi); } }
   .araclar { display: flex; margin-left: auto; }

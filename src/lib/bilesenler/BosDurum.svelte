@@ -147,6 +147,6 @@
   h2 { font-size: 1.0625rem; font-weight: 600; margin-top: 4px; }
   p { font-size: .875rem; line-height: 1.45; color: var(--yazi-2); max-width: 320px; text-wrap: balance; }
   .buton { width: auto; min-width: 140px; margin-top: 12px; }
-  .ikincil { min-height: 44px; padding: 0 16px; border-radius: .75rem; color: var(--vurgu); font-size: .875rem; font-weight: 600; }
+  .ikincil { min-height: 44px; padding: 0 16px; border-radius: var(--kose-2); color: var(--vurgu); font-size: .875rem; font-weight: 600; }
   @media (hover: hover) { .ikincil:hover { background: var(--uzerine); } }
 </style>

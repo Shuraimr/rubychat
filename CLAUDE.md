@@ -1,6 +1,6 @@
 # rubychat
 
-Matrix istemcisi (rubyyard ailesi): telefon öncelikli, masaüstünde de çalışır. Tauri 2 + matrix-rust-sdk 0.19 + Svelte 5 + TypeScript.
+Matrix istemcisi (rubyyard ailesi): telefon öncelikli, masaüstünde de çalışır. Tauri 2 + matrix-rust-sdk 0.20 + Svelte 5 + TypeScript.
 Genel kurallar (dil, rapor, model iş bölümü, derleme, adb) `~/.claude/CLAUDE.md`'de; burada yalnızca bu projeye özel olanlar var.
 
 ## Ne okunur (görev → dosya)
@@ -12,7 +12,7 @@ Genel kurallar (dil, rapor, model iş bölümü, derleme, adb) `~/.claude/CLAUDE
 | Son durum, sürümler, geçmiş | `docs/DURUM.md` |
 | Mimari, şifreleme komutları | `docs/MIMARI.md` (değişince güncelle) |
 | Onaylı ama kodlanmamış işler | `docs/gorevler/*.md`, `docs/YAPILACAKLAR.md` |
-| Matrix SDK API'si | Tahmin etme: `~/.cargo/registry/src/*/matrix-sdk-0.19*/` ve `matrix-sdk-ui-*` kaynağı |
+| Matrix SDK API'si | Tahmin etme: `~/.cargo/registry/src/*/matrix-sdk-0.20*/` ve `matrix-sdk-ui-*` kaynağı |
 
 Figma: `K9YG3sSUj7x2vH97ZdiERK` (tek kaynak). Kod giriş noktaları: `src/lib/api/komutlar.ts` (TEK invoke yeri), `olaylar.ts` (TEK listen yeri),
 `tipler.ts` ↔ `src-tauri/src/tipler.rs`, `src-tauri/src/matrix/`.

@@ -91,9 +91,9 @@
     padding: 2px 12px 8px;
     overflow: hidden;
   }
-  .isk-ara { height: 44px; border-radius: .75rem; flex: none; }
+  .isk-ara { height: 44px; border-radius: var(--kose-2); flex: none; }
   .isk-serit { display: flex; gap: 8px; flex: none; padding: 2px 0; }
-  .isk-sekme { width: 32px; height: 32px; border-radius: 16px; flex: none; }
+  .isk-sekme { width: 32px; height: 32px; border-radius: var(--kose-3); flex: none; }
   .isk-izgara {
     flex: 1;
     display: grid;
@@ -103,5 +103,5 @@
     align-content: start;
     overflow: hidden;
   }
-  .isk-hucre { width: 32px; height: 32px; border-radius: 10px; justify-self: center; align-self: center; }
+  .isk-hucre { width: 32px; height: 32px; border-radius: var(--kose-1); justify-self: center; align-self: center; }
 </style>

@@ -8,6 +8,7 @@
   import { onDestroy } from "svelte";
   import { titret } from "../dokunma";
   import { duzen } from "../durum/duzen.svelte";
+  import { istekler } from "../durum/istekler.svelte";
   import { gezinme, KAL, type Sekme } from "../durum/gezinme.svelte";
   import { odalar } from "../durum/odalar.svelte";
   import { oturum } from "../durum/oturum.svelte";
@@ -64,6 +65,8 @@
 
   function ac(s: Sekme) {
     // The same button again closes the drawer. · Aynı düğme yine basılınca çekmeceyi kapatır.
+    // Requests stand in the list's place: its button brings the list back first · İstekler listenin yerinde duruyor: düğmesi önce listeyi geri getirir
+    if (duzen.cekmece && gezinme.sekme === s && istekler.acik) return istekler.kapat();
     if (duzen.cekmece && gezinme.sekme === s && !gezinme.benAlt) return duzen.cekmeceKapat();
     gezinme.sekmeSec(s);
     duzen.cekmeceAc();
@@ -252,7 +255,7 @@
     flex: none;
     width: 48px;
     height: 48px;
-    border-radius: 16px;
+    border-radius: var(--kose-3);
     display: grid;
     place-items: center;
     background: var(--vurgu);
@@ -289,7 +292,7 @@
   .zemin-hap {
     position: absolute;
     inset: 0;
-    border-radius: 10px;
+    border-radius: var(--kose-1);
     background: var(--ton);
     opacity: 0;
     transition: opacity var(--sure-hizli) linear;

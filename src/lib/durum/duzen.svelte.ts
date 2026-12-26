@@ -2,6 +2,7 @@
 // Masaüstü düzeni: pencere kompakt mı, liste gizli mi, kompakt liste çekmecesi açık mı ve sağ Kişiler paneli durumu.
 import { untrack } from "svelte";
 import { gezinme } from "./gezinme.svelte";
+import { istekler } from "./istekler.svelte";
 import { tercihler } from "./tercihler.svelte";
 
 // Below this, rail + list leave the room less than about 660px. · Bunun altında ray + liste odaya yaklaşık 660px'ten az bırakır.
@@ -66,6 +67,7 @@ class Duzen {
     // Two overlays on both sides of the room at once is never wanted: the People overlay gives way to the list drawer.
     // Odanın iki yanında aynı anda iki kaplama hiç istenmez: Kişiler kaplaması liste çekmecesine yer açar.
     if (this.kisilerKaplama) this.kisilerKapat();
+    if (istekler.acik) istekler.kapat();
     this.cekmece = true;
     this.#katman = gezinme.katmanAc(() => {
       this.#katman = 0;
@@ -74,6 +76,8 @@ class Duzen {
   }
   cekmeceKapat() {
     if (!this.cekmece && !this.#katman) return;
+    // Its requests go with it, their back step first · İçindeki istekler de gider, önce onların geri adımı
+    if (this.cekmece && istekler.acik) istekler.kapat();
     this.cekmece = false;
     if (!this.#katman) return;
     const k = this.#katman;

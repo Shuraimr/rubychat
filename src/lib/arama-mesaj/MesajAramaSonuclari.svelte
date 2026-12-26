@@ -94,7 +94,7 @@
   .satir {
     content-visibility: auto; contain-intrinsic-size: auto 4rem; contain: layout style;
     /* The same inset card as a chat row · Sohbet satırıyla aynı içerlek kart */
-    width: calc(100% - 16px); margin: 0 8px; border-radius: 12px;
+    width: calc(100% - 16px); margin: 0 8px; border-radius: var(--kose-2);
     min-height: 64px; padding: 10px 8px; display: flex; align-items: center; gap: 12px; text-align: left;
   }
   @media (hover: hover) { .satir:hover { background: var(--uzerine-zemin); } }

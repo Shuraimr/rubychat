@@ -26,6 +26,7 @@
     kilitli = false,
     gonder,
     kopyala,
+    etiketsiz = false,
   }: {
     /** The part before ":server" · ":sunucu"dan önceki parça */
     deger: string;
@@ -42,6 +43,8 @@
     gonder?: () => void;
     /** Offered while the field shows the address the room really has · Alan odanın gerçek adresini gösterirken sunulur */
     kopyala?: () => void;
+    /** The card around it is already called that · Çevresindeki kartın adı zaten bu */
+    etiketsiz?: boolean;
   } = $props();
 
   const sunucu = $derived(oturum.ben?.kullaniciId.split(":").slice(1).join(":") ?? "");
@@ -82,7 +85,7 @@
 </script>
 
 <div class="alan">
-  <span class="alan-ust"><span class="etiket">{t("alanYonet.adres")}</span></span>
+  {#if !etiketsiz}<span class="alan-ust"><span class="etiket">{t("alanYonet.adres")}</span></span>{/if}
   <label class="alan-kutu" class:hatali={durum === "dolu"}>
     <span class="sabit" aria-hidden="true">#</span>
     <input

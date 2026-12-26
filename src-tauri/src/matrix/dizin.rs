@@ -416,7 +416,14 @@ fn yazici_dongusu(
     };
 
     loop {
-        match rx.recv_timeout(Duration::from_millis(500)) {
+        // Nothing waiting for a commit: sleep until there is work. This used to look twice a second, day and night, and kept a phone's
+        // processor from resting. · Commit bekleyen yok: iş gelene dek uyu. Önceden gece gündüz saniyede iki kez bakıyor, telefonun
+        // işlemcisini dinlendirmiyordu.
+        let gelen = match ilk_bekleyen {
+            Some(t) => rx.recv_timeout(COMMIT_SURESI.saturating_sub(t.elapsed())),
+            None => rx.recv().map_err(|_| RecvTimeoutError::Disconnected),
+        };
+        match gelen {
             Ok(Komut::Ekle(b)) => {
                 // Delete-then-add makes indexing the same event twice harmless (restart, live + backfill overlap).
                 // Sil-sonra-ekle, aynı olayı iki kez dizinlemeyi zararsız yapar (yeniden başlatma, canlı + doldurma çakışması).

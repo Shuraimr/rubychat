@@ -95,18 +95,18 @@
   .not { font-size: .75em; opacity: .75; }
   .secenekler { display: grid; gap: .375em; }
   .secenek {
-    position: relative; overflow: hidden; min-height: 44px; display: flex; align-items: center; gap: .625em; padding: 0 .75em 0 .625em; text-align: left; border-radius: .625em;
+    position: relative; overflow: hidden; min-height: 44px; display: flex; align-items: center; gap: .625em; padding: 0 .75em 0 .625em; text-align: left; border-radius: calc(.625em * var(--kose-oran));
     background: color-mix(in srgb, currentColor 10%, transparent); border: 1px solid color-mix(in srgb, currentColor 22%, transparent); font-size: .875em;
   }
   .secenek:disabled { opacity: 1; cursor: default; }
   .secenek.secili { border-color: var(--vurgu); }
   /* Poll bar fills with scaleX (compositor-only, no layout reflow). · Anket çubuğu scaleX ile dolar (yalnızca birleştirici, düzen hesabı yok). */
   .dolgu { position: absolute; inset: 0; background: color-mix(in srgb, var(--vurgu) 28%, transparent); transform-origin: left center; transition: transform var(--sure-ekran) var(--egri-ac); }
-  .isaret { position: relative; flex: none; width: 18px; height: 18px; border-radius: 9px; border: 2px solid color-mix(in srgb, currentColor 40%, transparent); display: inline-flex; align-items: center; justify-content: center; }
+  .isaret { position: relative; flex: none; width: 18px; height: 18px; border-radius: 50%; border: 2px solid color-mix(in srgb, currentColor 40%, transparent); display: inline-flex; align-items: center; justify-content: center; }
   .secili .isaret { background: var(--vurgu); border-color: var(--vurgu); color: var(--vurgu-ustu); }
   .metin { position: relative; flex: 1; min-width: 0; overflow-wrap: anywhere; }
   .oy { position: relative; flex: none; font-weight: 600; font-variant-numeric: tabular-nums; }
   .alt { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: .75em; opacity: .9; min-height: 44px; }
-  .eylem { min-height: 44px; padding: 0 12px; border-radius: 10px; font-weight: 600; color: var(--vurgu); }
+  .eylem { min-height: 44px; padding: 0 12px; border-radius: var(--kose-1); font-weight: 600; color: var(--vurgu); }
   :global(.balon.kendi) .eylem { color: inherit; text-decoration: underline; }
 </style>

@@ -44,8 +44,6 @@ import type {
   SifrelemeDurumu,
   TurnSunucu,
   Uye,
-  VideoSikistirIstegi,
-  VideoSonucu,
   BulunanKisi,
   KisiBilgisi,
   KisiProfili,
@@ -205,12 +203,15 @@ export const medyaTemizle = (kimlikler: string[]) => cagir<void>("medya_temizle"
 /** Returns once the file is in the send queue; the local echo then shows the upload. · Dosya gönderim kuyruğuna girince döner; yükleme yerel yankıda görünür. */
 export const medyaGonder = (istek: MedyaGonderIstegi) => cagir<void>("medya_gonder", { istek });
 export const medyaGonderimiIptal = (odaId: string, ogeId: string) => cagir<void>("medya_gonderimi_iptal", { odaId, ogeId });
-export const videoSikistir = (istek: VideoSikistirIstegi) => cagir<VideoSonucu>("video_sikistir", { istek });
 export const videoSikistirmayiIptal = () => cagir<void>("video_sikistirmayi_iptal");
 /** Saves received media to the gallery / downloads; returns a file name (Android) or a path (desktop). · Alınan medyayı galeriye / indirilenlere kaydeder; dosya adı (Android) ya da yol (masaüstü) döner. */
 export const medyaKaydet = (kaynakId: string) => cagir<string>("medya_kaydet", { kaynakId });
 /** The bytes of a received file; nothing is saved. · Alınan dosyanın baytları; hiçbir şey kaydedilmez. */
 export const medyaOku = (kaynakId: string, enCok: number) => cagir<ArrayBuffer>("medya_oku", { kaynakId, enCok });
+/** Linux: address the players get received files from (`medya_sunucu.rs`); null elsewhere. · Linux: oynatıcıların gelen dosyaları aldığı adres (`medya_sunucu.rs`); başka yerde null. */
+export const medyaSunucusu = () => cagir<string | null>("medya_sunucusu");
+/** Leaves a line in the app's log; `kod` is MediaError.code. · Uygulamanın günlüğüne bir satır bırakır; `kod` MediaError.code'dur. */
+export const medyaOynatilamadi = (kod: number) => cagir<void>("medya_oynatilamadi", { kod });
 /** Desktop: saves to Downloads, then the system asks which program opens it; returns the path. · Masaüstü: İndirilenler'e kaydeder, sonra hangi programla açılacağını sistem sorar; yolu döner. */
 export const medyaBirlikteAc = (kaynakId: string) => cagir<string>("medya_birlikte_ac", { kaynakId });
 /** Paginated media, files or links from room history (`matrix/galeri.rs`). · Oda geçmişinden sayfalanmış medya, dosya ya da bağlantılar (`matrix/galeri.rs`). */

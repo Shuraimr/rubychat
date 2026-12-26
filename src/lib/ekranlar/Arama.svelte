@@ -117,28 +117,28 @@
   }
   /* Tablet: centred card inside the room column. · Tablet: oda sütununda ortalı kart. */
   .kapsam.genis { position: absolute; z-index: 20; align-items: center; justify-content: center; background: color-mix(in srgb, var(--zemin) 50%, transparent); }
-  .genis .kart { flex: none; width: min(420px, calc(100% - 32px)); min-height: 520px; background: var(--yuzey-1); border-radius: 24px; box-shadow: var(--kat-2); padding: 8px 24px 32px; }
+  .genis .kart { flex: none; width: min(420px, calc(100% - 32px)); min-height: 520px; background: var(--yuzey-1); border-radius: var(--kose-4); box-shadow: var(--kat-2); padding: 8px 24px 32px; }
   .ust { width: 100%; display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
   .kucult { margin-left: -4px; }
   .sifre-cip { display: inline-flex; align-items: center; gap: 4px; font-size: .75rem; font-weight: 500; color: var(--cozum); }
 
   .orta { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; min-height: 0; }
-  .halka { position: relative; display: inline-flex; border-radius: 24px; margin-bottom: 12px; }
+  .halka { position: relative; display: inline-flex; border-radius: var(--kose-4); margin-bottom: 12px; }
   /* Outgoing: the ring pulses (1.6 s); on a running call the ring stays; incoming: two quiet static rings. All of it stills under reduced motion. */
   /* Giden: halka nabız atar (1,6 sn); süren aramada halka sabit; gelen: iki sakin sabit halka. Azaltılmış harekette hepsi durur. */
-  .halka::before, .halka::after { content: ""; position: absolute; border-radius: 32px; pointer-events: none; opacity: 0; }
+  .halka::before, .halka::after { content: ""; position: absolute; border-radius: calc(32px * var(--kose-oran)); pointer-events: none; opacity: 0; }
   .halka.calar::after { inset: -8px; border: 2px solid var(--vurgu); animation: nabiz calc(1600ms * var(--hareket)) var(--egri-cikis) infinite; }
   @media (prefers-reduced-motion: reduce) { .halka.calar::after { animation: none; opacity: .55; } }
   :global([data-az-animasyon]) .halka.calar::after { animation: none; opacity: .55; }
-  .halka.gelen::before { inset: -10px; border: 1px solid var(--vurgu); opacity: .9; border-radius: 34px; }
-  .halka.gelen::after { inset: -22px; border: 1px solid var(--vurgu); opacity: .5; border-radius: 42px; }
-  .halka.bagli::after { inset: -12px; border: 8px solid var(--ton); opacity: 1; border-radius: 36px; }
+  .halka.gelen::before { inset: -10px; border: 1px solid var(--vurgu); opacity: .9; border-radius: calc(34px * var(--kose-oran)); }
+  .halka.gelen::after { inset: -22px; border: 1px solid var(--vurgu); opacity: .5; border-radius: calc(42px * var(--kose-oran)); }
+  .halka.bagli::after { inset: -12px; border: 8px solid var(--ton); opacity: 1; border-radius: calc(36px * var(--kose-oran)); }
   @keyframes nabiz { 0% { opacity: .7; transform: scale(.94); } 100% { opacity: 0; transform: scale(1.18); } }
   h2 { font-family: var(--baslik-tipi); font-size: 1.5rem; line-height: 1.25; font-weight: 600; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
   .durum { font-size: .9375rem; color: var(--yazi-2); }
   .durum.sayac { font-variant-numeric: tabular-nums; }
   .cip-dugme {
-    display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid var(--kenar); color: var(--yazi); font-size: .8125rem; font-weight: 500;
+    display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: var(--kose-2); border: 1px solid var(--kenar); color: var(--yazi); font-size: .8125rem; font-weight: 500;
   }
   .cip-dugme.acik { background: var(--ton); color: var(--ton-ustu); border-color: transparent; }
   .cip-dugme:active { background: var(--yuzey-3); }
@@ -149,10 +149,10 @@
   .dugme-kutu { display: grid; justify-items: center; gap: 8px; min-width: 64px; }
   .dugme-kutu span { font-size: .75rem; color: var(--yazi-2); }
   .dugme {
-    width: 64px; height: 64px; border-radius: 32px; display: inline-flex; align-items: center; justify-content: center;
+    width: 64px; height: 64px; border-radius: calc(32px * var(--kose-oran)); display: inline-flex; align-items: center; justify-content: center;
     background: var(--yuzey-2); color: var(--yazi); transition: opacity var(--sure-hizli) var(--egri-cikis);
   }
-  .dugme.buyuk { width: 72px; height: 72px; border-radius: 36px; }
+  .dugme.buyuk { width: 72px; height: 72px; border-radius: calc(36px * var(--kose-oran)); }
   .dugme:active { background: var(--yuzey-3); }
   .dugme.aktif { background: var(--ton); color: var(--ton-ustu); }
   .dugme.kirmizi { background: var(--hata); color: var(--zemin); }

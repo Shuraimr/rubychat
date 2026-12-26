@@ -26,6 +26,7 @@
   import { bakilabilirMi, dosyaKaynagi } from "../dosyabak/kaynak";
   import { t, yerel } from "../i18n";
   import TembelKatman from "../bilesenler/TembelKatman.svelte";
+  import { calmaUrl } from "./calma.svelte";
   import IlerlemeHalkasi from "./IlerlemeHalkasi.svelte";
   import { boyutYaz, m } from "./metin";
   import Oynatici from "./Oynatici.svelte";
@@ -186,7 +187,7 @@
         <Oynatici
           tur="video"
           kip="satirici"
-          src={medyaUrl(md.kaynakId)}
+          src={calmaUrl(md.kaynakId)}
           poster={kucukSrc}
           dosyaAdi={md.dosyaAdi}
           sureBilgisi={md.sureMs ? md.sureMs / 1000 : null}
@@ -203,7 +204,7 @@
     <Oynatici
       tur="ses"
       kip="satirici"
-      src={medyaUrl(md.kaynakId)}
+      src={calmaUrl(md.kaynakId)}
       dosyaAdi={md.dosyaAdi}
       sureBilgisi={md.sureMs ? md.sureMs / 1000 : null}
       anahtar={md.kaynakId}
@@ -263,10 +264,16 @@
 <style>
   .kutu,
   .video-sar {
+    --medya-r: var(--medya-kose, var(--kose-2));
     position: relative;
     display: block;
     max-width: 100%;
-    border-radius: 12px;
+    border-radius: var(--medya-r);
+  }
+  /* At the top of the bubble (no name or quote above it) each corner follows the bubble's own · Balonun tepesindeyken (üstünde ad ya da alıntı yokken) her köşe balonunkini izler */
+  .kutu:first-child,
+  .video-sar:first-child {
+    --medya-r: var(--medya-sol, var(--medya-kose, var(--kose-2))) var(--medya-sag, var(--medya-kose, var(--kose-2))) var(--medya-kose, var(--kose-2)) var(--medya-kose, var(--kose-2));
   }
   .kutu {
     overflow: hidden;
@@ -345,7 +352,7 @@
   }
   .durum {
     padding: 2px 8px;
-    border-radius: 8px;
+    border-radius: var(--kose-1);
     background: var(--zemin);
     color: var(--yazi);
     font-size: 0.75rem;
@@ -366,7 +373,7 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    border-radius: 12px;
+    border-radius: var(--kose-2);
     text-align: left;
     color: inherit;
   }
@@ -374,7 +381,7 @@
     flex: none;
     width: 44px;
     height: 44px;
-    border-radius: 12px;
+    border-radius: var(--kose-2);
     display: grid;
     place-items: center;
     background: var(--yuzey-3);
@@ -400,7 +407,7 @@
     flex: none;
     width: 44px;
     height: 44px;
-    border-radius: 12px;
+    border-radius: var(--kose-2);
     border: 0;
     display: grid;
     place-items: center;

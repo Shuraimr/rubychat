@@ -2,7 +2,6 @@
 export const enG = {
   // Modes & status indicator · Kipler ve durum göstergesi
   "klavye.kipNormal": "NORMAL",
-  "klavye.kipAra": "SEARCH",
   "klavye.kipKomut": "COMMAND",
   "klavye.komutYer": "Type a command (q, settings, new, search…)",
   "klavye.komutEtiket": "Command line",
@@ -70,8 +69,6 @@ export const enG = {
   "klavye.okunmamisYok": "No unread chats.",
   "klavye.susturuldu": "Chat muted.",
   "klavye.sesiAcildi": "Chat unmuted.",
-  "klavye.normalBos": "j k move · i type · ? shortcuts",
-  "klavye.normalMesaj": "r reply · y copy · o open · m menu",
   "hakkinda.maskot": "The rubychat mascot",
   "hakkinda.tesekkur": "Thank you, truly, for choosing us!",
   "hakkinda.yenilikler": "What's new and updates",

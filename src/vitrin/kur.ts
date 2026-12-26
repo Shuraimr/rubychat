@@ -38,7 +38,7 @@ import { bildirimYolla, vitrinGuncelleme, vitrinKurulum } from "./ek-bildirim";
 // ?vitrin&saat=12 shows the scenery of that hour · ?vitrin&saat=12 o saatin manzarasını gösterir
 const SAAT = new URLSearchParams(location.search).get("saat");
 if (SAAT !== null) saat.deneme = Number(SAAT) || 0;
-const SURUM = new URLSearchParams(location.search).get("surum") ?? "3.1.0";
+const SURUM = new URLSearchParams(location.search).get("surum") ?? "3.2.0";
 
 const SIFRELEME_HAZIR: SifrelemeDurumu = {
   caprazImza: "hazir",
@@ -970,8 +970,9 @@ function isleyici(komut: string, payload?: InvokeArgs): unknown {
     case "medya_gonderimi_iptal":
     case "video_sikistirmayi_iptal":
       return null;
-    case "video_sikistir":
-      return { kimlik: "vitrin-video", boyut: 0, genislik: 0, yukseklik: 0, sureMs: 0 };
+    case "medya_sunucusu":
+    case "medya_oynatilamadi":
+      return null;
     case "medya_kaydet":
       return "";
     case "medya_oku":

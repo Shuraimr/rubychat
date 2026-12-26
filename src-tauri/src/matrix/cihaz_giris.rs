@@ -90,7 +90,7 @@ fn ag(e: impl std::fmt::Display) -> Hata {
 
 /// (status is ok, body) · (durum iyi mi, gövde)
 async fn yolla(client: &Client, adres: &str, tur: &str, govde: String) -> Sonuc<(bool, Vec<u8>)> {
-    let y = client.http_client().post(adres).header("content-type", tur).header("accept", "application/json").body(govde).send().await.map_err(ag)?;
+    let y = client.http_client().raw().post(adres).header("content-type", tur).header("accept", "application/json").body(govde).send().await.map_err(ag)?;
     let iyi = y.status().is_success();
     Ok((iyi, y.bytes().await.map_err(ag)?.to_vec()))
 }
@@ -223,7 +223,7 @@ pub async fn bekle() -> Sonuc<Onay> {
     let g = loop {
         deneme += 1;
         let y = async {
-            let y = b.client.http_client().get(&adres).header("authorization", format!("Bearer {}", belirtec.access_token)).send().await.map_err(ag)?;
+            let y = b.client.http_client().raw().get(&adres).header("authorization", format!("Bearer {}", belirtec.access_token)).send().await.map_err(ag)?;
             let y = y.error_for_status().map_err(ag)?;
             y.bytes().await.map_err(ag)
         }

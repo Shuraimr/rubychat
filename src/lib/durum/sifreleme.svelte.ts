@@ -148,14 +148,28 @@ class Sifreleme {
   async dogrulamaBaslat(donus: Katman = "kurulum") {
     this.hata = null;
     this.mesgul = true;
+    const acikti = this.katman !== null;
     try {
       await komutlar.dogrulamaBaslat();
+      // On a new device this takes a few seconds; closing the sheet meanwhile means "not now". · Yeni cihazda birkaç saniye sürer; arada sayfayı kapatmak "şimdi değil" demektir.
+      if (acikti && this.katman === null) {
+        await komutlar.dogrulamaIptal();
+        return;
+      }
       this.ac("dogrulama", donus);
     } catch (e) {
       this.hata = hataMetni(e);
     } finally {
       this.mesgul = false;
     }
+  }
+
+  /** The other device was asleep and missed the request: take it back and ask again. · Öteki cihaz uykudaydı, isteği kaçırdı: geri al, yeniden iste. */
+  async dogrulamaYenile() {
+    await this.#calistir(async () => {
+      await komutlar.dogrulamaIptal();
+      await komutlar.dogrulamaBaslat();
+    });
   }
 
   /** Cancel (if still running) and reset the flow, then leave the sheet. · (Sürüyorsa) iptal et ve akışı sıfırla, sonra sayfadan çık. */

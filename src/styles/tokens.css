@@ -13,6 +13,7 @@
   --hata: #F7A0B0;
   --cozum: #4FD08A;      /* "processed" green · "işlendi" yeşili */
   --bekliyor: #F5C46B;   /* "pending" yellow · "bekliyor" sarısı */
+  --isaret: #EBC56B; --isaret-ustu: #241A00; /* found words, like a marker pen · bulunan sözcükler, fosforlu kalem gibi */
   --vurgu: #9DB4FF;
   --vurgu-ustu: #0A1433;
   --ton: #1F2A4D;
@@ -73,7 +74,12 @@
   /* Chat & list density defaults (Varsayılan); overridden by data-yogunluk="rahat" / "kompakt" below */
   /* Sohbet ve liste yoğunluğu varsayılanları (Varsayılan); aşağıda data-yogunluk="rahat" / "kompakt" ile değişir */
   --balon-dolgu: .5em .75em;
-  --balon-r: 1em;
+  --balon-r: calc(1em * var(--kose-oran));
+  /* Corners, four steps for the whole app (Görünüm › Köşeler; data-kose below). 1 small parts · 2 buttons, fields, rows · 3 cards and menus ·
+     4 sheets and windows. A menu with 6px of padding and rows of step 2 inside step 3 has parallel corners. --kose-oran does the same for em sizes.
+     Köşeler, bütün uygulamada dört basamak (Görünüm › Köşeler; data-kose aşağıda). 1 küçük parçalar · 2 düğme, alan, satır · 3 kart ve menü ·
+     4 sayfa ve pencere. 6px boşluklu menüde, 3. basamağın içindeki 2. basamak satırların köşeleri paralel olur. --kose-oran em ölçüleri içindir. */
+  --kose-0: 7px; --kose-1: 10px; --kose-2: 14px; --kose-3: 20px; --kose-4: 24px; --kose-oran: 1.2;
   --balon-aralik: 2px;
   /* Another person starts after a clear pause; one person's messages stay together · Başka biri belirgin bir aradan sonra başlar; aynı kişinin mesajları bir arada durur */
   --grup-aralik: 1em;
@@ -127,7 +133,7 @@
   :root:not([data-tema="koyu"]) {
     --zemin: #E1E7F0; --yuzey-1: #F3F6FA; --yuzey-2: #FFFFFF; --yuzey-3: #D3DBE7; --yuzey-ust: #FFFFFF;
     --kenar: #AEBBCC; --kenar-ince: #C8D2DF; --yazi: #0B1220; --yazi-2: #3D4858;
-    --hata: #A92C4A; --cozum: #1F6B55; --bekliyor: #744700;
+    --hata: #A92C4A; --cozum: #1F6B55; --bekliyor: #744700; --isaret: #FFDF85;
     --vurgu: #2E4BB8; --vurgu-ustu: #FFFFFF; --ton: #CFDAFF; --ton-ustu: #13235E;
     --kat-1: 0 0 0 1px rgb(11 18 32 / .08), 0 1px 2px rgb(11 18 32 / .1);
     --kat-2: 0 1px 2px rgb(0 0 0 / .1), 0 10px 28px -8px rgb(0 0 0 / .14);
@@ -148,7 +154,7 @@
 :root[data-tema="acik"] {
   --zemin: #E1E7F0; --yuzey-1: #F3F6FA; --yuzey-2: #FFFFFF; --yuzey-3: #D3DBE7; --yuzey-ust: #FFFFFF;
   --kenar: #AEBBCC; --kenar-ince: #C8D2DF; --yazi: #0B1220; --yazi-2: #3D4858;
-  --hata: #A92C4A; --cozum: #1F6B55; --bekliyor: #744700;
+  --hata: #A92C4A; --cozum: #1F6B55; --bekliyor: #744700; --isaret: #FFDF85;
   --vurgu: #2E4BB8; --vurgu-ustu: #FFFFFF; --ton: #CFDAFF; --ton-ustu: #13235E;
   --kat-1: 0 0 0 1px rgb(11 18 32 / .08), 0 1px 2px rgb(11 18 32 / .1);
   --kat-2: 0 1px 2px rgb(0 0 0 / .1), 0 10px 28px -8px rgb(0 0 0 / .14);
@@ -208,6 +214,9 @@
 :root[data-font="maple"] { --ray-yazi: .625rem; }
 :root[data-font="maple"] :is(code, kbd, pre, .mono) { letter-spacing: normal; }
 
+:root[data-kose="koseli"] { --kose-0: 5px; --kose-1: 8px; --kose-2: 12px; --kose-3: 16px; --kose-4: 20px; --kose-oran: 1; }
+:root[data-kose="yuvarlak"] { --kose-0: 9px; --kose-1: 12px; --kose-2: 18px; --kose-3: 24px; --kose-4: 30px; --kose-oran: 1.4; }
+
 /* ---- Text size ---- */
 /* ---- Yazı boyutu ---- */
 :root[data-boyut="kucuk"] { --yazi-olcegi: .875; }
@@ -217,7 +226,7 @@
 /* ---- Sohbet ve liste yoğunluğu (Görünüm › Sohbet yoğunluğu): >=44px dokunma alanını koruyarak tutarlı yükseklik, avatar ve boşluklar ---- */
 :root[data-yogunluk="rahat"] {
   --balon-dolgu: .625em .9375em;
-  --balon-r: 1.125em;
+  --balon-r: calc(1.125em * var(--kose-oran));
   --balon-aralik: 3px;
   --grup-aralik: 1.375em;
   --sohbet-satir-yukseklik: 1.5;
@@ -234,7 +243,7 @@
 :root[data-yogunluk="kompakt"] {
   --alt-satir-pay: calc(.375rem * var(--sohbet-olcek));
   --balon-dolgu: .3125em .625em;
-  --balon-r: .875em;
+  --balon-r: calc(.875em * var(--kose-oran));
   --balon-aralik: 1px;
   --grup-aralik: .625em;
   --sohbet-satir-yukseklik: 1.34;
@@ -275,15 +284,17 @@
   --tepe-oran: 96%;
   --panel-zemin: color-mix(in srgb, var(--yuzey-2) var(--panel-oran), transparent);
   --panel-zemin-3: color-mix(in srgb, var(--yuzey-3) var(--panel-oran), transparent);
-  /* Cards that open over the messages and are READ (menus, emoji picker, forms beside their button) are solid: even 3 % of the text
-     behind them showed between their own words. Only "belirgin" lets a little through. Bars keep --panel-zemin.
-     Mesajların üstünde açılıp OKUNAN kartlar (menüler, emoji seçici, düğmesinin yanındaki formlar) doludur: arkadaki yazının %3'ü bile
-     kendi sözlerinin arasında görünüyordu. Yalnızca "belirgin" birazını geçirir. Çubuklar --panel-zemin'de kalır. */
-  --menu-oran: 100%;
+  /* Cards that open over the chat (menus, emoji picker, sheets) let a hint of it through, so it never looks switched off (user, 2026-12-25);
+     more than this and the words behind get between their own. The scrim around them is light for the same reason.
+     Sohbetin üstünde açılan kartlar (menüler, emoji seçici, sayfalar) onu biraz geçirir; sohbet kapanmış gibi görünmez (kullanıcı, 2026-12-25).
+     Bundan fazlasında arkadaki sözler kendi sözlerinin arasına girer. Çevrelerindeki perde de aynı yüzden hafiftir. */
+  --menu-oran: 96%;
+  --perde-oran: 36%;
+  --perde-renk: color-mix(in srgb, var(--zemin) var(--perde-oran), transparent);
   /* A card opened by a button that holds tiles and fields (the sheet's ground, so the tiles stand out), and a plain menu.
      Düğmeyle açılan, içinde karo ve alan taşıyan kart (sayfanın zemini; karolar seçilsin diye) ve düz menü. */
   --kart-zemin: color-mix(in srgb, var(--yuzey-1) var(--menu-oran), transparent);
   --menu-zemin: color-mix(in srgb, var(--yuzey-ust) var(--menu-oran), transparent);
 }
-:root[data-panel-saydam="kapali"] { --panel-oran: 100%; --tepe-oran: 100%; }
-:root[data-panel-saydam="belirgin"] { --panel-oran: 74%; --tepe-oran: 86%; --menu-oran: 92%; }
+:root[data-panel-saydam="kapali"] { --panel-oran: 100%; --tepe-oran: 100%; --menu-oran: 100%; --perde-oran: 55%; }
+:root[data-panel-saydam="belirgin"] { --panel-oran: 74%; --tepe-oran: 86%; --menu-oran: 86%; --perde-oran: 22%; }

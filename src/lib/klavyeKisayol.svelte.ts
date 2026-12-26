@@ -18,6 +18,7 @@ import { tercihler } from "./durum/tercihler.svelte";
 import { hareketVar } from "./hareket";
 import { t, type Anahtar } from "./i18n";
 import { gercekOlay, hataBildir, iletilebilir } from "./mesaj/eylemler";
+import { ORTULU } from "./ortulu";
 
 /** What the open room offers to the keyboard · Açık odanın klavyeye sundukları */
 export interface OdaKlavye {
@@ -343,7 +344,7 @@ export function konumKaydet(odaId: string, hedefOlayId?: string) {
 // ---- DOM helpers · DOM yardımcıları ----
 // Check `[inert]` ancestry first (free) before forcing layout (`getClientRects`) or style (`getComputedStyle`).
 // Düzen (`getClientRects`) ya da stil (`getComputedStyle`) okumadan önce ücretsiz `[inert]` ata kontrolü yap.
-const gorunur = (e: Element) => !e.closest("[inert]") && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== "hidden";
+const gorunur = (e: Element) => !e.closest(ORTULU) && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== "hidden";
 const metinAlani = (e: Element | null): e is HTMLElement =>
   !!e && (e.matches('textarea, [contenteditable="true"]') || (e instanceof HTMLInputElement && !["checkbox", "radio", "range", "color", "button", "file"].includes(e.type)));
 
@@ -414,20 +415,21 @@ function listedeMi(): boolean {
   // Walk ancestors directly instead of running document-wide querySelectorAll + getComputedStyle on every keydown.
   // Her tuş basımında tüm belgede querySelectorAll + getComputedStyle yerine doğrudan ata düğümleri yürüt.
   const kap = odak.closest<HTMLElement>(".liste-sutunu, .serit, .ekran:not([inert])");
-  return !!kap && !kap.closest(".oda") && !kap.closest("[inert]");
+  return !!kap && !kap.closest(".oda") && !kap.closest(ORTULU);
 }
 
 function listeSatiriMi(el: Element | null): el is HTMLElement {
   if (!(el instanceof HTMLElement)) return false;
-  if (el.closest("[inert]") || el.closest(".oda")) return false;
+  if (el.closest(ORTULU) || el.closest(".oda")) return false;
   return el.matches(".serit button.oda, .liste button.satir, .liste .satir > button.govde:not([disabled])");
 }
 
 function aktifListeKapsayici(k: HTMLElement): HTMLElement[] {
   if (k.matches(".serit")) return [k];
-  const sayfalayici = k.querySelector<HTMLElement>(".sayfalayici");
+  const kullanilan = (s: string) => [...k.querySelectorAll<HTMLElement>(s)].find((e) => !e.closest(ORTULU));
+  const sayfalayici = kullanilan(".sayfalayici");
   if (!sayfalayici) {
-    const l = k.querySelector<HTMLElement>(".liste");
+    const l = kullanilan(".liste");
     return l ? [l] : [];
   }
   // Measure only the active non-inert pager leaf once instead of calling getBoundingClientRect on every chat row across all tabs.
@@ -483,7 +485,7 @@ function listeOynat(adim: number) {
   // Zaten bir listenin içindeyken hızlı yol: diğer sekmeleri ölçmeden kendi `.liste`/`.serit` kapsayıcısında kal.
   if (aktif instanceof HTMLElement) {
     const kap = aktif.closest<HTMLElement>(".liste, .serit");
-    if (kap && !kap.closest("[inert]") && !kap.closest(".oda")) {
+    if (kap && !kap.closest(ORTULU) && !kap.closest(".oda")) {
       const secici = kap.matches(".serit") ? "button.oda" : LISTE_SATIR_SECICI;
       const l = [...kap.querySelectorAll<HTMLElement>(secici)];
       const i = l.indexOf(aktif);
@@ -522,7 +524,7 @@ function paneldeMi(): boolean {
   const odak = document.activeElement;
   if (!odak || odak === document.body) return false;
   const p = odak.closest<HTMLElement>("[data-kisiler-paneli]");
-  return !!p && !p.closest("[inert]");
+  return !!p && !p.closest(ORTULU);
 }
 
 function panelSatirlari(kapsam?: HTMLElement | null): HTMLElement[] {
@@ -604,7 +606,7 @@ interface Bolge {
 /** The panels on screen from left to right; the room's header stands above its messages · Ekrandaki paneller soldan sağa; odanın başlığı mesajların üstünde durur */
 function bolgeler(): Bolge[] {
   const bul = (ad: BolgeAdi, secici: string): Bolge[] => {
-    const el = [...document.querySelectorAll<HTMLElement>(secici)].find((e) => !e.closest("[inert]") && gorunur(e));
+    const el = [...document.querySelectorAll<HTMLElement>(secici)].find((e) => !e.closest(ORTULU) && gorunur(e));
     return el ? [{ ad, el }] : [];
   };
   const sayfa = bul("sayfa", ".kabuk .ayar-paneli");

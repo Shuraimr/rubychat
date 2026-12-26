@@ -1,6 +1,18 @@
 // Turkish strings: panel translucency setting (Settings › Appearance).
 // Türkçe metinler: panel saydamlığı ayarı (Ayarlar › Görünüm).
 export const trGorunum2 = {
+  "gorunum.kose": "Köşe yarıçapı",
+  "gorunum.koseli": "Köşeli",
+  "gorunum.yumusak": "Yumuşak",
+  "gorunum.yuvarlak": "Yuvarlak",
+  "gelismis.baslik": "Gelişmiş",
+  "gelismis.gorunum": "Yazı tipi, sohbet arka planı, paneller, hareket",
+  "gelismis.sohbet": "Bağlantılar, dosyalar, GIF, aramalar",
+  "gelismis.bildirim": "Titreşim, açılışta başlatma",
+  "gelismis.gizlilik": "Gönderilen dosyalardaki bilgiler",
+  "gelismis.guvenlik": "Anahtar yedeği, çapraz imza, gizli depo",
+  "gelismis.hesap": "Sunucunun sürümü ve desteklediği özellikler",
+  "ayar.aramalar": "Aramalar",
   "gorunum.panelBirlesim": "Paneller",
   "gorunum.panelBirlesimAlt": "Bitişik panelleri ince bir çizgi ayırır. Ayrık paneller renkli zeminde, aralıklı ve köşeleri yuvarlak durur.",
   "gorunum.panelBitisik": "Bitişik",

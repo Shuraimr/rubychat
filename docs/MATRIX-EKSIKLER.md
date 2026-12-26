@@ -1,6 +1,6 @@
 # Matrix özellik denetimi (2026-12-22)
 
-rubychat'te karşılığı OLMAYAN Matrix özellikleri. matrix-sdk 0.19 hepsini destekliyor; yeni crate gerekmez.
+rubychat'te karşılığı OLMAYAN Matrix özellikleri. matrix-sdk 0.20 hepsini destekliyor; yeni crate gerekmez.
 Önceki denetimden (2026-11-27) sonra eklenenler en altta.
 
 ## Önemli (her gün kullanılır)
@@ -24,7 +24,7 @@ Sunucu ACL (`m.room.server_acl`), widget'lar, üçüncü taraf davetleri (`m.roo
 anahtarlarını dosyaya dışa/içe aktarma, QR ile doğrulama, başkalarını doğrulama.
 
 ## Bilinen arka uç sınırları
-- `sifreleme.rs` `izleyici` şifreleme durumunu 20 sn'de bir de yoklar (akışların kaçırdığı durum için).
+- `sifreleme.rs` `izleyici` şifreleme durumunu ayrıca yoklar (akışların kaçırdığı durum için): değişimden 20 sn sonra, hiçbir şey olmadıkça ara 10 dakikaya dek uzar.
 
 ## 2026-12-22 turunda eklenenler
 Engelleme listesi, mesaj şikâyeti, okunmadı işaretle, kalıcı taslaklar, salt okunur oda ve taşınmış odadan yenisine geçiş, oda olayı satırları

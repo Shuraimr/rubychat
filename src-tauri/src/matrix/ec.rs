@@ -51,8 +51,8 @@ const GOMULU_KLASOR: &str = "element-call";
 /// Fallback when the bundled copy is missing or fails to load: the hosted EC. Pinned in ONE place; the UI asks for it with `yedek = true`.
 /// Paketlenmiş kopya yoksa ya da yüklenmezse yedek: barındırılan EC. TEK yerde sabitlenir; arayüz `yedek = true` ile ister.
 pub const EC_YEDEK_URL: &str = "https://call.element.io/";
-/// matrix-sdk 0.19.1 knows EC widget capabilities up to this EC generation; newer ECs may ask for MSC4533 permissions we cannot grant.
-/// matrix-sdk 0.19.1 EC yetkilerini bu EC kuşağına kadar bilir; daha yeni EC'ler verebileceğimizden fazlasını (MSC4533) isteyebilir.
+/// The Element Call generation our permissions are written for; newer ones may ask for more (MSC4533), which we keep closed until it is tried in a real call.
+/// Yetkilerimizin yazıldığı Element Call kuşağı; daha yenileri fazlasını (MSC4533) isteyebilir, gerçek bir aramada denenene dek kapalı tutuyoruz.
 #[cfg_attr(windows, allow(dead_code))]
 pub const EC_SURUM: &str = "0.28.2";
 
@@ -186,6 +186,8 @@ impl CapabilitiesProvider for EcYetkileri {
                 send_delayed_event: true,
                 download_file: true,
                 rtc_transports: true,
+                // Newer permissions stay closed until Element Call needs them. · Daha yeni yetkiler, Element Call gerek duyana dek kapalı kalır.
+                ..Default::default()
             }
         }
     }

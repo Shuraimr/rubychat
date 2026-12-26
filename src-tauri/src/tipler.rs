@@ -723,32 +723,13 @@ pub struct MedyaGonderIstegi {
     pub kucuk_genislik: Option<u32>,
     pub kucuk_yukseklik: Option<u32>,
     pub aciklama: Option<String>,
-}
-
-/// UI → Rust: transcode a picked video (Android: Media3 Transformer). · Seçilen videoyu yeniden kodla (Android: Media3 Transformer).
-#[derive(serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct VideoSikistirIstegi {
-    /// Local id the UI uses to match `medya-ilerleme` events · Arayüzün `medya-ilerleme` olaylarını eşlediği yerel kimlik
-    pub yerel_id: String,
-    pub kimlik: String,
-    /// Target height in px (480 / 720); 0 = keep the original size · Hedef yükseklik (480 / 720); 0 = özgün boyut
-    pub yukseklik: u32,
-    pub bitrate_bps: u32,
-    pub basla_ms: u64,
-    /// 0 = until the end · 0 = sona kadar
-    pub bitis_ms: u64,
-    pub sessiz: bool,
-}
-
-#[derive(Serialize, Clone, Debug)]
-#[serde(rename_all = "camelCase")]
-pub struct VideoSonucu {
-    pub kimlik: String,
-    pub boyut: u64,
-    pub genislik: u32,
-    pub yukseklik: u32,
-    pub sure_ms: u64,
+    /// The caption is an ordinary message text: formatted, with mentions, maybe a reply · Açıklama sıradan bir mesaj metnidir: biçimli, bahsetmeli, belki yanıt
+    pub html: Option<String>,
+    #[serde(default)]
+    pub bahsedilenler: Vec<String>,
+    #[serde(default)]
+    pub oda_bahset: bool,
+    pub yanit_olay_id: Option<String>,
 }
 
 #[derive(Serialize, Clone, Copy, Debug, PartialEq, Eq)]

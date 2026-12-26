@@ -81,6 +81,15 @@ function bosluk(once: ZamanOgesi): ZamanOgesi {
   return b;
 }
 
+/** Every message once, at its newest place. Two rows with one name stop the whole room from being drawn. Dates may repeat (see `Gunler`).
+ *  Her mesaj bir kez, en yeni yerinde. Aynı adlı iki satır bütün odanın çizilmesini durdurur. Tarihler yinelenebilir (bkz. `Gunler`). */
+function tekle(ogeler: ZamanOgesi[]): ZamanOgesi[] {
+  const son = new Map<string, number>();
+  ogeler.forEach((o, i) => o.tur !== "tarih_ayirici" && son.set(o.id, i));
+  const tekrarsiz = ogeler.filter((o, i) => o.tur === "tarih_ayirici" || son.get(o.id) === i);
+  return tekrarsiz.length === ogeler.length ? ogeler : tekrarsiz;
+}
+
 export interface Birlesik {
   ogeler: ZamanOgesi[];
   /** Index of the first row the backend itself has · Arka ucun kendisinde olan ilk satırın sırası */
@@ -93,7 +102,8 @@ export interface Birlesik {
  * Hatırlanan eski mesajları arka ucun listesinin önüne koyar. İkisinin de bildiği mesajdan sonra söz arka ucundur. Birbirlerine değmiyorlarsa
  * eksik mesajlar gelene dek aralarına boşluk satırı girer.
  */
-export function birlestir(eskiler: readonly ZamanOgesi[], canli: ZamanOgesi[], basa: boolean): Birlesik {
+export function birlestir(eskiler: readonly ZamanOgesi[], gelen: ZamanOgesi[], basa: boolean): Birlesik {
+  const canli = tekle(gelen);
   if (basa || eskiler.length === 0) return { ogeler: canli, canliBas: 0 };
   const yerleri = new Map<string, number>();
   eskiler.forEach((o, i) => o.olayId && yerleri.set(o.olayId, i));
@@ -114,6 +124,11 @@ export function birlestir(eskiler: readonly ZamanOgesi[], canli: ZamanOgesi[], b
     if (!son || son.zaman > ilk.zaman) return { ogeler: canli, canliBas: 0 };
     on = [...eskiler, bosluk(son)];
   }
+  // The backend may have put the same messages in another order since: whatever it has is drawn from its list only.
+  // Arka uç aynı mesajları bu arada başka sıraya koymuş olabilir: onda olan, yalnızca onun listesinden çizilir.
+  const onda = new Set(canli.map((o) => o.olayId));
+  if (on.some((o) => o.olayId && onda.has(o.olayId))) on = on.filter((o) => !o.olayId || !onda.has(o.olayId));
+  while (on.length > 0 && on[on.length - 1].tur === "tarih_ayirici") on.pop();
   if (on.length === 0) return { ogeler: canli, canliBas: 0 };
   // The day goes on: no second date chip in the middle of it · Gün sürüyor: ortasına ikinci tarih hapı girmez
   const gunSuruyor = canli[0]?.tur === "tarih_ayirici" && sonuncu(on, (o) => o.tur === "tarih_ayirici")?.id === canli[0].id;

@@ -14,6 +14,7 @@
   import { sohbetRenk } from "../kisiRenk";
   import BosDurum from "../bilesenler/BosDurum.svelte";
   import Ikon, { type IkonAdi } from "../bilesenler/Ikon.svelte";
+  import KlasorSekmeleri from "../bilesenler/KlasorSekmeleri.svelte";
   import OkunmamisRozeti from "../bilesenler/OkunmamisRozeti.svelte";
   import { titret } from "../dokunma";
   import SohbetSatiri from "../bilesenler/SohbetSatiri.svelte";
@@ -87,6 +88,7 @@
     { id: "gruplar", ad: "sohbetler.gruplar", ikon: "sohbet" },
     { id: "alanlar", ad: "alanlar.baslik", ikon: "izgara" },
   ];
+  const kapsamSekmeleri = $derived(kapsamlar.map((k) => ({ id: k.id, ad: t(k.ad) })));
   function kapsamda(o: OdaOzeti): boolean {
     if (kapsam === "mesajlar") return false;
     if (kapsam === "alanlar") return o.alan;
@@ -235,7 +237,12 @@
       <YeniMenusu bind:this={yeniMenu} acik={yeniAcik} onkapat={yeniKapat} konum="sol" onsec={gezinme.genis ? undefined : onsec} />
     </div>
   {/if}
-  {#if aramaModu}
+  {#if aramaModu && !dock}
+    <!-- Beside a room: the same tray as the folders above the list, not a second kind of button · Odanın yanında: listenin üstündeki klasörlerle aynı tepsi, ikinci bir düğme türü değil -->
+    <div class="kapsam-tepsi">
+      <KlasorSekmeleri sekmeler={kapsamSekmeleri} secili={kapsam} ilerleme={kapsamlar.findIndex((k) => k.id === kapsam)} sec={(id) => { titret("tik"); kapsam = id as Kapsam; alan?.focus(); }} />
+    </div>
+  {:else if aramaModu}
     <div class="kapsamlar" role="radiogroup" aria-label={t("sohbetler.kapsam")}>
       {#each kapsamlar as k (k.id)}
         <button class="cip-k" class:secili={kapsam === k.id} role="radio" aria-checked={kapsam === k.id} type="button" onmousedown={(e) => e.preventDefault()} onclick={() => { titret("tik"); kapsam = k.id; }}><Ikon ad={kapsam === k.id ? "onay" : k.ikon} boyut={18} />{t(k.ad)}</button>
@@ -267,7 +274,7 @@
 </div>
 
 <style>
-  .hap { flex: none; display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem; padding: 0 .875rem; border-radius: .75rem; background: var(--yuzey-2); font-size: .875rem; font-weight: 500; color: var(--yazi); }
+  .hap { flex: none; display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem; padding: 0 .875rem; border-radius: var(--kose-2); background: var(--yuzey-2); font-size: .875rem; font-weight: 500; color: var(--yazi); }
   .hap.aktif { background: color-mix(in srgb, var(--vurgu) 18%, var(--zemin)); color: var(--vurgu); font-weight: 600; }
   /* Search results panel · Arama sonuç paneli */
   .arama-paneli { position: absolute; inset: 0; z-index: 3; contain: layout style; background: var(--zemin); display: flex; flex-direction: column; animation: belir var(--sure-orta) var(--egri-ac); }
@@ -278,7 +285,7 @@
   .bolum-baslik { display: flex; align-items: center; justify-content: space-between; padding: .75rem 1rem .5rem; font-size: .875rem; font-weight: 600; color: var(--vurgu); }
   .bolum-baslik button { min-height: 2.75rem; padding: 0 .5rem; margin: -.75rem -.5rem; color: var(--vurgu); text-transform: none; letter-spacing: 0; font-size: .8125rem; }
   .kisayollar { display: flex; gap: .25rem; overflow-x: auto; scrollbar-width: none; padding: 0 .625rem .25rem; }
-  .kisayol { flex: none; width: 5rem; padding: .375rem .125rem; display: grid; justify-items: center; gap: .375rem; border-radius: 1rem; }
+  .kisayol { flex: none; width: 5rem; padding: .375rem .125rem; display: grid; justify-items: center; gap: .375rem; border-radius: var(--kose-3); }
   .k-yuz { position: relative; display: inline-flex; }
   .k-sayi { position: absolute; right: -6px; top: -4px; display: inline-flex; }
   .k-sayi :global(.rozet) { box-shadow: 0 0 0 2px var(--zemin); }
@@ -295,8 +302,9 @@
   .alt-cubuk { position: absolute; z-index: 4; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: .75rem; padding: .5rem .75rem calc(.75rem + env(safe-area-inset-bottom)); pointer-events: none; transition: transform var(--sure-orta) var(--egri-ac), opacity var(--sure-cikis) linear; }
   .alt-cubuk.aramada { flex-wrap: wrap; row-gap: .5rem; }
   .kapsamlar { pointer-events: auto; flex: 0 0 calc(100% + 1.5rem); margin: 0 -.75rem; padding: 0 .75rem; box-sizing: border-box; display: flex; gap: .5rem; overflow-x: auto; scrollbar-width: none; animation: belir var(--sure-orta) var(--egri-ac); }
-  .cip-k { flex: none; min-height: 2.75rem; padding: 0 1rem 0 .75rem; display: inline-flex; align-items: center; gap: .5rem; border-radius: .875rem; background: var(--yuzey-3); color: var(--yazi-2); font-size: .875rem; font-weight: 500; }
-  .cip-k.secili { background: var(--ton); color: var(--ton-ustu); border-radius: .75rem; }
+  .kapsam-tepsi { pointer-events: auto; flex: 0 0 100%; min-width: 0; overflow: hidden; border-radius: var(--kose-3); background: var(--panel-zemin); box-shadow: var(--kat-2); animation: belir var(--sure-orta) var(--egri-ac); }
+  .cip-k { flex: none; min-height: 2.75rem; padding: 0 1rem 0 .75rem; display: inline-flex; align-items: center; gap: .5rem; border-radius: var(--kose-2); background: var(--yuzey-3); color: var(--yazi-2); font-size: .875rem; font-weight: 500; }
+  .cip-k.secili { background: var(--ton); color: var(--ton-ustu); border-radius: var(--kose-2); }
   .alt-cubuk.gizli { transform: translate3d(0, calc(100% + 1rem), 0); opacity: 0; }
   .alt-cubuk.gizli > * { pointer-events: none; }
   .yeni-perde { position: absolute; inset: 0; z-index: 3; background: transparent; }
@@ -305,18 +313,18 @@
      2026-12-17). So "new chat" is a rounded-square pencil (compose, not attach) and the search field is outlined, not filled.
      Açık bir odanın yanında bu çubuk yazma alanının kendi yuvarlak "+"sı ve hapının yanında duruyordu: yan yana iki aynı ikili
      (kullanıcı, 2026-12-17). Bu yüzden "yeni sohbet" köşeli kalemdir (ekle değil, yaz) ve arama alanı dolgulu değil çerçevelidir. */
-  .fab { width: 48px; height: 48px; border-radius: 16px; display: inline-flex; align-items: center; justify-content: center; background: var(--vurgu); color: var(--vurgu-ustu); --odak-renk: currentColor; --odak-ic: -4px; box-shadow: var(--kat-2); transition: opacity var(--sure-hizli) var(--egri-cikis); }
+  .fab { width: 48px; height: 48px; border-radius: var(--kose-3); display: inline-flex; align-items: center; justify-content: center; background: var(--vurgu); color: var(--vurgu-ustu); --odak-renk: currentColor; --odak-ic: -4px; box-shadow: var(--kat-2); transition: opacity var(--sure-hizli) var(--egri-cikis); }
   .fab:active { opacity: .82; }
   .cevir { display: inline-flex; transition: transform var(--sure-orta) var(--egri-ac); }
   .fab.acik .cevir { animation: fab-don var(--sure-orta) var(--egri-ac); }
   @keyframes fab-don { from { transform: rotate(-90deg); opacity: 0; } }
-  .arama-hapi { background: var(--zemin); box-shadow: inset 0 0 0 1px var(--kenar); pointer-events: auto; flex: 1; min-width: 0; min-height: 3rem; display: flex; align-items: center; border-radius: .75rem; overflow: hidden; view-transition-name: arama-hapi; }
+  .arama-hapi { background: var(--zemin); box-shadow: inset 0 0 0 1px var(--kenar); pointer-events: auto; flex: 1; min-width: 0; min-height: 3rem; display: flex; align-items: center; border-radius: var(--kose-2); overflow: hidden; view-transition-name: arama-hapi; }
   .arama-hapi.odakta { box-shadow: inset 0 0 0 2px var(--vurgu); }
   .ara-simge { flex: none; width: 3rem; min-height: 3rem; border-radius: inherit; display: inline-flex; align-items: center; justify-content: center; color: var(--yazi-2); }
   .arama-hapi input { flex: 1; min-width: 0; min-height: 3rem; padding-right: .875rem; background: none; border: 0; outline: none; color: var(--yazi); font-size: 1rem; text-overflow: ellipsis; }
   .arama-hapi input.dolu { padding-right: 0; }
   .arama-hapi input::placeholder { color: var(--yazi-2); }
-  .temizle { flex: none; width: 2.75rem; height: 2.75rem; border-radius: .75rem; display: inline-flex; align-items: center; justify-content: center; color: var(--yazi-2); }
+  .temizle { flex: none; width: 2.75rem; height: 2.75rem; border-radius: var(--kose-2); display: inline-flex; align-items: center; justify-content: center; color: var(--yazi-2); }
   /* Beside a room: level with the composer · Odanın yanında: yazma alanıyla aynı hizada */
   .alt-cubuk:not(.dockta) { padding-block: var(--alt-satir-pay) max(var(--alt-satir-pay), env(safe-area-inset-bottom)); }
   .alt-cubuk:not(.dockta) :is(.arama-hapi, .ara-simge, input) { min-height: var(--alt-satir); }
@@ -330,7 +338,7 @@
     --yuzen-parlak: color-mix(in srgb, var(--yazi) 12%, transparent);
     --yuzen-ic: color-mix(in srgb, var(--yazi) 5%, transparent);
     min-height: 3.5rem;
-    border-radius: 1rem;
+    border-radius: var(--kose-3);
     background: var(--panel-zemin-3);
     border: 1px solid color-mix(in srgb, var(--kenar) 65%, transparent);
     box-shadow: inset 0 1px 0 var(--yuzen-parlak), inset 0 0 0 1px var(--yuzen-ic), var(--kat-1), var(--kat-2);

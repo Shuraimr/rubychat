@@ -90,13 +90,8 @@ export const enL = {
   "rubychatAlan.ac": "Open space",
   "rubychatAlan.kapat": "Dismiss card",
   "kesfet.sonMesajlar": "Recent messages",
-  "kesfet.onizlemeKapali": "This room's history is not open for preview.",
   "kesfet.onizle": "Preview {ad}",
 
   // Settings bottom: about rubychat · Ayarlar en alt: rubychat hakkında
-  "benHakkinda.bolum": "About rubychat",
-  "benHakkinda.alt": "Open source · AGPL-3.0",
-  "benHakkinda.aciklama": "Built for the rubyyard community; works with any Matrix server. Its code, releases and issue tracker live on GitHub.",
-  "benHakkinda.github": "GitHub",
   "benHakkinda.turuIzle": "Replay tour",
 };

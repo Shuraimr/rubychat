@@ -76,15 +76,15 @@
   p { margin: 0; }
   p:not(:last-child) { margin-bottom: .5em; }
   .baslik { font-weight: 700; }
-  pre { margin: .25em 0; padding: .4em .55em; border-radius: .5em; background: color-mix(in srgb, currentColor 12%, transparent); font-family: var(--mono-tipi); font-size: .875em; white-space: pre-wrap; overflow-x: auto; }
+  pre { margin: .25em 0; padding: .4em .55em; border-radius: calc(.5em * var(--kose-oran)); background: color-mix(in srgb, currentColor 12%, transparent); font-family: var(--mono-tipi); font-size: .875em; white-space: pre-wrap; overflow-x: auto; }
   code { font-family: var(--mono-tipi); font-size: .875em; padding: 0 4px; border-radius: 4px; background: color-mix(in srgb, currentColor 12%, transparent); }
   /* <code> inside <pre> is another component instance, so it needs a global selector · <pre> içindeki <code> başka bir bileşen örneğidir, bu yüzden global seçici ister */
   :global(.bicimli pre code) { padding: 0; background: none; }
-  .koda-bak { min-height: 32px; padding: 0 10px; margin-bottom: .25em; border-radius: 8px; font: inherit; font-size: .8125em; font-weight: 600; background: color-mix(in srgb, currentColor 12%, transparent); color: inherit; }
+  .koda-bak { min-height: 32px; padding: 0 10px; margin-bottom: .25em; border-radius: var(--kose-1); font: inherit; font-size: .8125em; font-weight: 600; background: color-mix(in srgb, currentColor 12%, transparent); color: inherit; }
   blockquote { margin: .25em 0; padding: 0 0 0 10px; border-left: 3px solid color-mix(in srgb, currentColor 40%, transparent); opacity: .9; }
   ul, ol { margin: .25em 0; padding-left: 1.4em; }
   .baglanti { display: inline; padding: 0; color: inherit; text-decoration: underline; text-underline-offset: 2px; font: inherit; text-align: left; overflow-wrap: anywhere; }
-  .pill { display: inline; padding: 1px 6px; border-radius: 8px; font: inherit; font-weight: 600; text-align: left; overflow-wrap: anywhere; background: var(--ton); color: var(--ton-ustu); transition: opacity var(--sure-hizli) var(--egri-cikis); }
+  .pill { display: inline; padding: 1px 6px; border-radius: var(--kose-1); font: inherit; font-weight: 600; text-align: left; overflow-wrap: anywhere; background: var(--ton); color: var(--ton-ustu); transition: opacity var(--sure-hizli) var(--egri-cikis); }
   .pill.ben { background: var(--vurgu); color: var(--vurgu-ustu); --odak-renk: currentColor; --odak-ic: -4px; }
   .pill:active { opacity: .82; }
   /* Spoiler: solid tonal cover revealed via opacity only (no blur filter). · Spoiler: yalnızca opaklıkla açılan düz tonlu örtü (blur filtresi yok). */

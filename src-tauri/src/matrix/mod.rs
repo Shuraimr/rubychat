@@ -35,3 +35,19 @@ pub mod zaman;
 pub mod olay_bilgisi;
 pub mod yazanlar;
 pub mod gizlilik;
+
+use std::sync::Arc;
+
+use matrix_sdk::{
+    event_cache::{EventCacheDropHandles, EventCacheError, RoomEventCache},
+    Room,
+};
+
+/// The messages of a room we already have, without opening its timeline. Keep the second value alive for as long as the cache is used.
+/// Odanın elimizdeki mesajları, çizelgesini açmadan. İkinci değer, önbellek kullanıldığı sürece elde tutulmalıdır.
+pub async fn oda_onbellegi(room: &Room) -> Result<(RoomEventCache, Arc<EventCacheDropHandles>), EventCacheError> {
+    let client = room.client();
+    // Always there: we never switch the cache off when building the client. · Hep vardır: istemciyi kurarken önbelleği kapatmıyoruz.
+    let onbellek = client.event_cache().ok_or_else(|| EventCacheError::RoomNotFound { room_id: room.room_id().to_owned() })?;
+    onbellek.room(room.room_id()).await
+}

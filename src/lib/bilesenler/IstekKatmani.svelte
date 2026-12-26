@@ -1,12 +1,13 @@
 <!--
-  Requests layer: the full-screen "İstekler" page (incoming invitations, people asking to enter my rooms, my own pending requests)
+  Requests layer: the phone's "İstekler" page (incoming invitations, people asking to enter my rooms, my own pending requests)
   and the "ask to join" sheet. Lives at the root, so it opens over any page.
-  İstekler katmanı: tam ekran "İstekler" sayfası (gelen davetler, odalarıma girmek isteyenler, kendi bekleyen isteklerim) ve
+  İstekler katmanı: telefondaki "İstekler" sayfası (gelen davetler, odalarıma girmek isteyenler, kendi bekleyen isteklerim) ve
   "katılma isteği gönder" sayfası. Kökte durur; her sayfanın üstünde açılır.
 -->
 <script lang="ts">
   import { isteklerDegisti } from "../api/olaylar";
   import { istekler, istekSayfasi } from "../durum/istekler.svelte";
+  import { gezinme } from "../durum/gezinme.svelte";
   import { odalar } from "../durum/odalar.svelte";
   import Istekler from "../ekranlar/Istekler.svelte";
   import { t } from "../i18n";
@@ -50,7 +51,8 @@
   }
 </script>
 
-{#if istekler.acik}<Istekler onkapat={() => (istekler.acik = false)} />{/if}
+<!-- In a wide window App.svelte puts it over the chat list instead. · Geniş pencerede onu App.svelte sohbet listesinin üstüne koyar. -->
+{#if istekler.acik && !gezinme.genis}<Istekler onkapat={() => (istekler.acik = false)} />{/if}
 
 {#if istekSayfasi.hedef}
   <AltSayfa baslik={t("istek.gonderBaslik")} onkapat={() => (istekSayfasi.hedef = null)}>

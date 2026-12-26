@@ -268,7 +268,7 @@
   }
 </script>
 
-<div class="ekran" in:kayGir|global out:kayCik|global onintrostart={(e) => (katman = gezinme.katmanTazele(katman, () => onkapat(), e))} use:geriKaydir={{ etkin: () => gezinme.katmanUstteMi(katman), geri: () => gezinme.katmanKapat(katman) }}>
+<div class="ekran tus-ortu" in:kayGir|global out:kayCik|global onintrostart={(e) => (katman = gezinme.katmanTazele(katman, () => onkapat(), e))} use:geriKaydir={{ etkin: () => gezinme.katmanUstteMi(katman), geri: () => gezinme.katmanKapat(katman) }}>
   <Baslik baslik={t("bilgi.baslik")} geri={() => gezinme.katmanKapat(katman)} {kenar} />
   <div class="ay-icerik bilgi" onscroll={(e) => (kenar = e.currentTarget.scrollTop > 0)}>
     {#if b}
@@ -507,20 +507,20 @@
   .gizli-dosya { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; overflow: hidden; }
   /* The room's name only: the section titles below keep the settings size. · Yalnızca odanın adı: aşağıdaki bölüm başlıkları ayar boyunda kalır. */
   .kimlik h2 { font-size: 1.5rem; line-height: 1.25; margin: 0; max-width: 100%; overflow-wrap: anywhere; }
-  .ad-dugme { min-height: 44px; max-width: 100%; padding: 4px 10px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; color: var(--yazi); transition: background-color var(--sure-hizli) var(--egri-cikis); }
+  .ad-dugme { min-height: 44px; max-width: 100%; padding: 4px 10px; border-radius: var(--kose-2); display: inline-flex; align-items: center; justify-content: center; gap: 8px; color: var(--yazi); transition: background-color var(--sure-hizli) var(--egri-cikis); }
   @media (hover: hover) { .ad-dugme:hover { background: var(--uzerine); } }
   .ad-dugme:active { background: var(--basili); }
   .ad-dugme:disabled { opacity: .55; }
   .ad-kalem { flex: none; display: inline-flex; color: var(--yazi-2); }
   .ad-duzenle-kutu { width: min(100%, 24rem); display: grid; gap: 8px; justify-items: center; }
-  .ad-girdi { width: 100%; min-width: 0; min-height: 44px; padding: 6px 12px; box-sizing: border-box; font-family: var(--baslik-tipi); font-size: 1.375rem; font-weight: 700; line-height: 1.25; text-align: center; color: var(--yazi); background: var(--yuzey-2); border: 1px solid var(--vurgu); border-radius: 12px; outline: none; }
+  .ad-girdi { width: 100%; min-width: 0; min-height: 44px; padding: 6px 12px; box-sizing: border-box; font-family: var(--baslik-tipi); font-size: 1.375rem; font-weight: 700; line-height: 1.25; text-align: center; color: var(--yazi); background: var(--yuzey-2); border: 1px solid var(--vurgu); border-radius: var(--kose-2); outline: none; }
   .ad-girdi.hatali { border-color: var(--hata); }
   .ad-duzenle-eylem { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
   .konu { max-width: 32rem; margin: -2px 0 4px; }
-  .sifre { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px 0 6px; border-radius: 16px; background: color-mix(in srgb, var(--cozum) 16%, var(--zemin)); color: var(--cozum); font-size: .8125rem; font-weight: 600; }
+  .sifre { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px 0 6px; border-radius: var(--kose-3); background: color-mix(in srgb, var(--cozum) 16%, var(--zemin)); color: var(--cozum); font-size: .8125rem; font-weight: 600; }
   .eylemler { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; min-width: 0; }
   .eylem {
-    min-width: 0; min-height: 72px; border-radius: 1rem; background: var(--yuzey-2);
+    min-width: 0; min-height: 72px; border-radius: var(--kose-3); background: var(--yuzey-2);
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 8px 6px;
     font-size: min(.8125rem, 14px); font-weight: 600; text-align: center; line-height: 1.4; overflow: hidden;
     transition: background-color var(--sure-hizli) var(--egri-cikis);
@@ -540,7 +540,7 @@
     :global([data-sekil="yatay"]) .bilgi > .kimlik ~ .ay-bolum { grid-row: 1 / span 3; }
     :global([data-sekil="yatay"]) .bilgi > .ay-bolum ~ .ay-bolum { grid-row: 4; }
   }
-  .isk-avatar { width: 96px; height: 96px; border-radius: 1rem; }
-  .isk-baslik { width: 10rem; height: 1.5rem; border-radius: .75rem; }
-  .isk-cip { width: 11rem; height: 2rem; border-radius: 1rem; }
+  .isk-avatar { width: 96px; height: 96px; border-radius: var(--kose-3); }
+  .isk-baslik { width: 10rem; height: 1.5rem; border-radius: var(--kose-2); }
+  .isk-cip { width: 11rem; height: 2rem; border-radius: var(--kose-3); }
 </style>

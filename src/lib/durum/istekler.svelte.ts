@@ -17,6 +17,8 @@ class Istekler {
     this.acik = true;
     void this.yenile();
   }
+  /** Closes the screen together with its back step; the open screen puts its own here · Ekranı geri adımıyla birlikte kapatır; açık ekran buraya kendisininkini koyar */
+  kapat: () => void = () => (this.acik = false);
   async yenile() {
     this.yukleniyor = true;
     try {

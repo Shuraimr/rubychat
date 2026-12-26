@@ -126,7 +126,7 @@
   h3 { font-family: var(--yazi-tipi); font-size: .8125rem; font-weight: 600; color: var(--yazi-2); margin-bottom: -4px; }
   .liste { list-style: none; margin: 0 -8px; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }
   .satir {
-    width: 100%; min-height: 56px; display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: 16px; text-align: left; color: var(--yazi);
+    width: 100%; min-height: 56px; display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: var(--kose-3); text-align: left; color: var(--yazi);
     transition: background-color var(--sure-hizli) var(--egri-cikis);
   }
   @media (hover: hover) { .satir:not(:disabled):hover { background: var(--uzerine); } }
@@ -137,12 +137,12 @@
   .yazilar b, .yazilar small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .yazilar b { font-weight: 600; font-size: .9375rem; }
   .yazilar small { font-size: .8125rem; color: var(--yazi-2); }
-  .kutu { flex: none; width: 1.375rem; height: 1.375rem; margin-right: 4px; display: grid; place-items: center; border: 2px solid var(--kenar); border-radius: .4375rem; }
+  .kutu { flex: none; width: 1.375rem; height: 1.375rem; margin-right: 4px; display: grid; place-items: center; border: 2px solid var(--kenar); border-radius: var(--kose-0); }
   .kutu.dolu { background: var(--vurgu); border-color: var(--vurgu); color: var(--vurgu-ustu); }
   .bos { padding: 16px 8px; font-size: .875rem; color: var(--yazi-2); text-align: center; }
   .iskelet { min-height: 56px; display: flex; align-items: center; gap: 12px; padding: 8px; }
-  .isk-av { width: 40px; height: 40px; border-radius: 12px; flex: none; }
+  .isk-av { width: 40px; height: 40px; border-radius: var(--kose-2); flex: none; }
   .isk-metin { flex: 1; min-width: 0; display: grid; gap: 6px; }
-  .isk-ad { height: 13px; border-radius: 6px; }
-  .isk-alt { height: 11px; border-radius: 5px; }
+  .isk-ad { height: 13px; border-radius: var(--kose-0); }
+  .isk-alt { height: 11px; border-radius: var(--kose-0); }
 </style>

@@ -55,7 +55,7 @@
   .emoji { font-size: 1.25rem; line-height: 1; }
   .sayi { font-weight: 600; }
   img { width: 24px; height: 24px; object-fit: contain; }
-  .kisi { content-visibility: auto; contain-intrinsic-size: auto 52px; min-height: 52px; display: flex; align-items: center; gap: 12px; text-align: left; border-radius: 12px; padding: 4px 4px; transition: background var(--sure-hizli) var(--egri-cikis); }
+  .kisi { content-visibility: auto; contain-intrinsic-size: auto 52px; min-height: 52px; display: flex; align-items: center; gap: 12px; text-align: left; border-radius: var(--kose-2); padding: 4px 4px; transition: background var(--sure-hizli) var(--egri-cikis); }
   .kisi:active { background: var(--basili); }
   .ad { font-size: .9375rem; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 </style>

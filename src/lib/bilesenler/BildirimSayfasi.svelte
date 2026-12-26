@@ -261,7 +261,7 @@
     min-height: 56px;
     min-width: 0;
     padding: 10px 8px;
-    border-radius: 14px;
+    border-radius: var(--kose-2);
     box-sizing: border-box;
     display: flex;
     align-items: center;
@@ -353,7 +353,7 @@
   .cip-ic {
     height: 36px;
     padding: 0 14px;
-    border-radius: .75rem;
+    border-radius: var(--kose-2);
     background: var(--yuzey-3);
     border: 1.5px solid transparent;
     color: var(--yazi);
@@ -401,7 +401,7 @@
     display: block;
     height: 14px;
     width: 55%;
-    border-radius: 7px;
+    border-radius: var(--kose-0);
   }
   .iskelet-cubuk.kisa {
     height: 12px;

@@ -91,13 +91,13 @@
 </section>
 
 <style>
-  .kisi { flex: 1; min-width: 0; min-height: 44px; margin: 0 -.375rem; padding: 0 .375rem; border-radius: .75rem; display: flex; align-items: center; gap: 12px; text-align: left; }
+  .kisi { flex: 1; min-width: 0; min-height: 44px; margin: 0 -.375rem; padding: 0 .375rem; border-radius: var(--kose-2); display: flex; align-items: center; gap: 12px; text-align: left; }
   .metin { flex: 1; min-width: 0; display: grid; gap: .125rem; }
   .metin strong { font-size: 1rem; font-weight: 500; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .metin small { font-size: .8125rem; line-height: 1.35; color: var(--yazi-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .kaldir { flex: none; min-height: 44px; margin: 0 -.375rem; padding: 0 .625rem; border-radius: .75rem; font-size: .875rem; font-weight: 600; color: var(--vurgu); white-space: nowrap; }
+  .kaldir { flex: none; min-height: 44px; margin: 0 -.375rem; padding: 0 .625rem; border-radius: var(--kose-2); font-size: .875rem; font-weight: 600; color: var(--vurgu); white-space: nowrap; }
   .kaldir:disabled { opacity: .5; }
   .bekler { min-height: 60px; }
-  .isk-av { flex: none; width: 40px; height: 40px; border-radius: 10px; }
-  .isk-metin { width: 45%; height: 14px; border-radius: 7px; }
+  .isk-av { flex: none; width: 40px; height: 40px; border-radius: var(--kose-1); }
+  .isk-metin { width: 45%; height: 14px; border-radius: var(--kose-0); }
 </style>

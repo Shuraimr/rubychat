@@ -270,6 +270,9 @@ async fn odayi_ekle(client: &Client, alan: &Room, alan_yolu: Vec<OwnedServerName
         if let Some(kural) = uyelere_acan_kural(&oda, alan.room_id()) {
             if yazabilir(&oda, StateEventType::RoomJoinRules).await {
                 oda.privacy_settings().update_join_rule(kural).await?;
+                // The next rule is built on the one we know: added to another space right away, the room would lose this space's permission.
+                // Sonraki kural bildiğimizin üstüne kurulur: oda hemen başka bir alana eklenirse bu alanın izni silinirdi.
+                yansisin(|| async { uyelere_acan_kural(&oda, alan.room_id()).is_none() }).await;
             }
         }
     }

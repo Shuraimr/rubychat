@@ -11,15 +11,20 @@
 
 <script lang="ts">
   import { onDestroy, onMount, untrack } from "svelte";
-  import { uygulamaSurumu } from "../api/komutlar";
+  import { alanaKatil, uygulamaSurumu } from "../api/komutlar";
   import AltSayfa from "../bilesenler/AltSayfa.svelte";
   import Baslik from "../bilesenler/Baslik.svelte";
-  import BosDurum from "../bilesenler/BosDurum.svelte";
+  import BosDurum, { hataCoz } from "../bilesenler/BosDurum.svelte";
   import Ikon from "../bilesenler/Ikon.svelte";
   import Maskot from "../bilesenler/Maskot.svelte";
   import { baglantiAc } from "../durum/baglantiOnay.svelte";
+  import { bildirim } from "../durum/bildirim.svelte";
   import { gezinme } from "../durum/gezinme.svelte";
+  import { kurulum, kurulumRaporuAc } from "../durum/kurulum.svelte";
   import { guncelleme } from "../durum/guncelleme.svelte";
+  import { icerideAc } from "../durum/odayaGir.svelte";
+  import { oturum } from "../durum/oturum.svelte";
+  import { RUBYCHAT_ALAN_AD, RUBYCHAT_ALAN_ID, rubychatUyeMi, rubychatVia } from "../durum/rubychatAlan";
   import { acilisOrtalamasi } from "../durum/onYukle.svelte";
   import { t } from "../i18n";
 
@@ -91,6 +96,26 @@
     }
   });
   onDestroy(() => clearTimeout(lisansTimer));
+
+  // rubychat's own community · rubychat'in kendi topluluğu
+  const rubychatUye = $derived(rubychatUyeMi());
+  let alanKatiliyor = $state(false);
+  async function rubychatAlanAc() {
+    if (rubychatUye) {
+      icerideAc(RUBYCHAT_ALAN_ID, RUBYCHAT_ALAN_AD, true);
+      return;
+    }
+    if (alanKatiliyor) return;
+    alanKatiliyor = true;
+    try {
+      const id = await alanaKatil(RUBYCHAT_ALAN_ID, rubychatVia(oturum.ben?.kullaniciId));
+      icerideAc(id, RUBYCHAT_ALAN_AD, true);
+    } catch (e) {
+      bildirim.goster(hataCoz(e).metin, 4500, { tur: "hata" });
+    } finally {
+      alanKatiliyor = false;
+    }
+  }
 </script>
 
 <div class="ay-sayfa">
@@ -114,6 +139,21 @@
           <span class="ay-simge"><Ikon ad="indir" boyut={20} /></span>
           <span class="ay-metin"><strong>{t("hakkinda.yenilikler")}</strong><span>{t("hakkinda.yeniliklerAlt")}</span></span>
           <Ikon ad="sagOk" boyut={20} />
+        </button>
+        <button type="button" class="ay-satir dugme" data-dalga onclick={() => kurulum.turAc()}>
+          <span class="ay-simge"><Ikon ad="oynat" boyut={20} /></span>
+          <span class="ay-metin"><strong>{t("benHakkinda.turuIzle")}</strong></span>
+          <Ikon ad="sagOk" boyut={20} />
+        </button>
+        <button type="button" class="ay-satir dugme" data-dalga onclick={() => kurulumRaporuAc()}>
+          <span class="ay-simge"><Ikon ad="kalkanOnay" boyut={20} /></span>
+          <span class="ay-metin"><strong>{t("kurulumRaporu.baslik")}</strong><span>{t("kurulumRaporu.benAlt")}</span></span>
+          <Ikon ad="sagOk" boyut={20} />
+        </button>
+        <button type="button" class="ay-satir dugme" data-dalga disabled={alanKatiliyor} onclick={() => void rubychatAlanAc()}>
+          <span class="ay-simge"><Ikon ad="izgara" boyut={20} /></span>
+          <span class="ay-metin"><strong>{t("rubychatAlan.baslik")}</strong><span>{rubychatUye ? t("rubychatAlan.ac") : t("rubychatAlan.katil")}</span></span>
+          {#if alanKatiliyor}<span class="yuklenme"></span>{:else}<Ikon ad="sagOk" boyut={20} />{/if}
         </button>
         <button type="button" class="ay-satir dugme" data-dalga onclick={() => baglantiAc(DEPO)}>
           <span class="ay-simge"><Ikon ad="baglanti" boyut={20} /></span>
@@ -172,19 +212,19 @@
 <style>
   .lisans-metin { margin: 0; font-family: var(--mono-tipi); font-size: .75rem; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--yazi-2); user-select: text; -webkit-user-select: text; }
   .lisans-iskelet { display: grid; gap: 10px; padding: 6px 0; }
-  .lisans-satir { height: 12px; border-radius: 6px; }
+  .lisans-satir { height: 12px; border-radius: var(--kose-0); }
   .ay-bolum { align-self: start; }
   .ust { display: grid; justify-items: center; gap: 4px; text-align: center; padding-top: 8px; }
   .ust h2 { font-size: 1.5rem; }
-  .maskot-dugme { position: relative; isolation: isolate; border-radius: 2rem; line-height: 0; }
+  .maskot-dugme { position: relative; isolation: isolate; border-radius: calc(2rem * var(--kose-oran)); line-height: 0; }
   /* Under the keyboard ring · Klavye halkasının altında */
   .maskot-dugme .zipla { position: relative; z-index: -1; }
   .sevindi .zipla { display: inline-block; animation: zipla var(--sure-yay-uzun) var(--egri-yay); }
   @keyframes zipla { from { transform: translateY(6px) scale(.94); } }
-  .soz p { position: relative; margin: 6px 0 8px; padding: .625rem 1rem; max-width: 20rem; border-radius: 1.125rem; background: var(--ton); color: var(--ton-ustu); font-size: .9375rem; font-weight: 600; line-height: 1.4; animation: soz-gel var(--sure-orta) var(--egri-cikis); }
+  .soz p { position: relative; margin: 6px 0 8px; padding: .625rem 1rem; max-width: 20rem; border-radius: var(--kose-3); background: var(--ton); color: var(--ton-ustu); font-size: .9375rem; font-weight: 600; line-height: 1.4; animation: soz-gel var(--sure-orta) var(--egri-cikis); }
   /* Its point looks up at the mascot · Ucu maskota bakar */
   .soz p::before { content: ""; position: absolute; top: -5px; left: calc(50% - 6px); width: 12px; height: 12px; border-radius: 3px; background: inherit; transform: rotate(45deg); }
   @keyframes soz-gel { from { opacity: 0; transform: translateY(-6px); } }
-  .surum { margin-top: 8px; padding: .125rem .625rem; border: 1px solid var(--kenar); border-radius: 1rem; color: var(--yazi-2); font-size: .8125rem; font-variant-numeric: tabular-nums; }
+  .surum { margin-top: 8px; padding: .125rem .625rem; border: 1px solid var(--kenar); border-radius: var(--kose-3); color: var(--yazi-2); font-size: .8125rem; font-variant-numeric: tabular-nums; }
   .eser .tur { flex: none; color: var(--yazi-2); font-family: var(--mono-tipi); font-size: .75rem; }
 </style>

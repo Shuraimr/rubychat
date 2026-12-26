@@ -29,5 +29,5 @@
 {/if}
 
 <style>
-  .profil-avatar { flex: none; display: block; padding: 0; border-radius: 16px; cursor: zoom-in; }
+  .profil-avatar { flex: none; display: block; padding: 0; border-radius: var(--kose-3); cursor: zoom-in; }
 </style>

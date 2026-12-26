@@ -28,6 +28,7 @@
   import AltSayfa from "../bilesenler/AltSayfa.svelte";
   import Baslik from "../bilesenler/Baslik.svelte";
   import BosDurum, { hataCoz, zamanAsimli, type FormHata } from "../bilesenler/BosDurum.svelte";
+  import Gelismis from "../bilesenler/Gelismis.svelte";
   import Ikon, { type IkonAdi } from "../bilesenler/Ikon.svelte";
   import SilOnay from "../bilesenler/SilOnay.svelte";
   import { disariAc } from "../disAc";
@@ -265,30 +266,6 @@
         </section>
       {/if}
 
-      <section class="ay-bolum">
-        <h2>{t("hesap.sunucuBilgisi")}</h2>
-        <div class="ay-kart">
-          <div class="ay-satir">
-            <span class="ay-simge"><Ikon ad="bulut" boyut={20} /></span>
-            <span class="ay-metin"><strong>{t("ben.sunucu")}</strong><span class="mono">{bilgi.sunucu}</span></span>
-          </div>
-          <div class="ay-satir">
-            <span class="ay-simge"><Ikon ad="kilit" boyut={20} /></span>
-            <span class="ay-metin"><strong>{t("hesap.girisTuru")}</strong><span>{bilgi.oidc ? t("hesap.oidc") : t("hesap.klasikGiris")}</span></span>
-          </div>
-          <div class="ay-satir">
-            <span class="ay-simge"><Ikon ad="yenile" boyut={20} /></span>
-            <span class="ay-metin"><strong>{t("hesap.slidingSync")}</strong><span>{bilgi.slidingSync ? t("hesap.var") : t("hesap.yok")}</span></span>
-          </div>
-          {#if bilgi.surumler.length > 0}
-            <div class="ay-satir">
-              <span class="ay-simge"><Ikon ad="bilgi" boyut={20} /></span>
-              <span class="ay-metin"><strong>{t("hesap.surumler")}</strong><span class="mono">{bilgi.surumler.slice(-3).join(", ")}</span></span>
-            </div>
-          {/if}
-        </div>
-      </section>
-
       {#if !bilgi.oidc || !bilgi.hesapUrl}
         <section class="ay-bolum ay-tam">
           <h2>{t("ayarlar.bolumTehlike")}</h2>
@@ -301,6 +278,32 @@
           </div>
         </section>
       {/if}
+
+      <Gelismis alt={t("gelismis.hesap")}>
+        <section class="ay-bolum">
+          <h2>{t("hesap.sunucuBilgisi")}</h2>
+          <div class="ay-kart">
+            <div class="ay-satir">
+              <span class="ay-simge"><Ikon ad="bulut" boyut={20} /></span>
+              <span class="ay-metin"><strong>{t("ben.sunucu")}</strong><span class="mono">{bilgi.sunucu}</span></span>
+            </div>
+            <div class="ay-satir">
+              <span class="ay-simge"><Ikon ad="kilit" boyut={20} /></span>
+              <span class="ay-metin"><strong>{t("hesap.girisTuru")}</strong><span>{bilgi.oidc ? t("hesap.oidc") : t("hesap.klasikGiris")}</span></span>
+            </div>
+            <div class="ay-satir">
+              <span class="ay-simge"><Ikon ad="yenile" boyut={20} /></span>
+              <span class="ay-metin"><strong>{t("hesap.slidingSync")}</strong><span>{bilgi.slidingSync ? t("hesap.var") : t("hesap.yok")}</span></span>
+            </div>
+            {#if bilgi.surumler.length > 0}
+              <div class="ay-satir">
+                <span class="ay-simge"><Ikon ad="bilgi" boyut={20} /></span>
+                <span class="ay-metin"><strong>{t("hesap.surumler")}</strong><span class="mono">{bilgi.surumler.slice(-3).join(", ")}</span></span>
+              </div>
+            {/if}
+          </div>
+        </section>
+      </Gelismis>
     {/if}
   </div>
 </div>

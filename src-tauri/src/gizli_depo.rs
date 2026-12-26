@@ -142,17 +142,13 @@ mod android {
         let vm = unsafe { JavaVM::from_raw(ctx.vm().cast()) }.map_err(hata)?;
         let mut env = vm.attach_current_thread().map_err(hata)?;
         let context = unsafe { JObject::from_raw(ctx.context().cast()) };
-        let yukleyici = env
-            .call_method(&context, "getClassLoader", "()Ljava/lang/ClassLoader;", &[])
-            .and_then(|v| v.l())
-            .map_err(hata)?;
-        let ad = env.new_string(SINIF).map_err(hata)?;
-        let sinif = env
-            .call_method(&yukleyici, "loadClass", "(Ljava/lang/String;)Ljava/lang/Class;", &[JValue::Object(&ad)])
-            .and_then(|v| v.l())
-            .map_err(hata)?;
-        let sinif = jni::objects::JClass::from(sinif);
-        let sonuc = f(&mut env, &context, &sinif);
+        // Gives back the Java references made in here (see android_jni.rs). · Burada oluşan Java başvurularını geri verir (bkz. android_jni.rs).
+        let sonuc = env.with_local_frame(16, |env| -> jni::errors::Result<T> {
+            let yukleyici = env.call_method(&context, "getClassLoader", "()Ljava/lang/ClassLoader;", &[])?.l()?;
+            let ad = env.new_string(SINIF)?;
+            let sinif = env.call_method(&yukleyici, "loadClass", "(Ljava/lang/String;)Ljava/lang/Class;", &[JValue::Object(&ad)])?.l()?;
+            f(env, &context, &jni::objects::JClass::from(sinif))
+        });
         // A pending Java exception must be cleared, or the next JNI call on this thread would abort.
         // Bekleyen Java istisnası temizlenmeli; yoksa bu iş parçacığındaki sonraki JNI çağrısı çöker.
         if env.exception_check().unwrap_or(false) {

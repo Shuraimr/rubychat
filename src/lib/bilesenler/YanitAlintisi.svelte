@@ -25,7 +25,7 @@
 
 <style>
   .alinti {
-    display: grid; gap: 1px; width: 100%; min-height: max(2.5em, 40px); margin: 0 0 .25em; padding: .25em .5em; text-align: left; border-radius: .5em;
+    display: grid; gap: 1px; width: 100%; min-height: max(2.5em, 40px); margin: 0 0 .25em; padding: .25em .5em; text-align: left; border-radius: calc(.5em * var(--kose-oran));
     background: color-mix(in srgb, currentColor 10%, transparent); border-left: 3px solid var(--vurgu);
   }
   .ad { font-size: .75em; font-weight: 600; color: var(--vurgu); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

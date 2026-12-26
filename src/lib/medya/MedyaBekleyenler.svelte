@@ -11,6 +11,7 @@
   import { medya } from "../durum/medya.svelte";
   import IlerlemeHalkasi from "./IlerlemeHalkasi.svelte";
   import { m } from "./metin";
+  import { BLOB_DENEME } from "./oynatici";
 
   let { odaId }: { odaId: string } = $props();
   const liste = $derived(medya.oda(odaId));
@@ -19,6 +20,13 @@
     if (!g || !y) return { g: 220, y: 160 };
     const s = Math.min(260 / g, 340 / y);
     return { g: Math.max(120, Math.round(g * s)), y: Math.max(80, Math.round(y * s)) };
+  }
+  function yenidenAc(e: Event) {
+    const v = e.currentTarget as HTMLVideoElement;
+    const deneme = Number(v.dataset.deneme ?? 0);
+    if (deneme >= BLOB_DENEME) return;
+    v.dataset.deneme = String(deneme + 1);
+    v.load();
   }
 </script>
 
@@ -29,7 +37,7 @@
       <div class="gorsel" style:height={b.tur === "dosya" ? "72px" : `${k.y}px`}>
         {#if b.onizleme && b.tur !== "dosya"}
           {#if b.tur === "video"}
-            <video src={b.onizleme} muted playsinline preload="metadata"></video>
+            <video src={b.onizleme} muted playsinline preload="metadata" onerror={yenidenAc}></video>
           {:else}
             <img src={b.onizleme} alt="" draggable="false" />
           {/if}
@@ -61,13 +69,13 @@
     max-width: 100%;
     min-width: 160px;
     padding: 4px;
-    border-radius: 16px 16px 4px 16px;
+    border-radius: var(--kose-3) var(--kose-3) 4px var(--kose-3);
     background: var(--ton);
     color: var(--ton-ustu);
   }
   .gorsel {
     position: relative;
-    border-radius: 12px;
+    border-radius: var(--kose-2);
     overflow: hidden;
     background: var(--yuzey-3);
   }
@@ -97,7 +105,7 @@
   }
   .durum {
     padding: 2px 8px;
-    border-radius: 8px;
+    border-radius: var(--kose-1);
     background: var(--zemin);
     color: var(--yazi);
     font-size: 12px;

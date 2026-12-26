@@ -35,8 +35,8 @@ export const trAyarlar = {
   "ayarlar.bolumKanallar": "Denetim ve kanal",
   "ayarlar.bolumYonetim": "Yönetim",
   "ayarlar.bolumTehlike": "Tehlikeli işlemler",
-  "ayarlar.bolumKimlik": "Kimlik ve açıklama",
-  "ayarlar.bolumErisim": "Erişim ve özellikler",
+  "ayarlar.bolumErisim": "Erişim",
+  "ayarlar.odaResmi": "Resim",
   "ayarlar.bolumBilgi": "Uygulama bilgileri",
 
   // Gem accent names (reactive for language switch) · Vurgu taşı adları (dil değişiminde tepkisel)

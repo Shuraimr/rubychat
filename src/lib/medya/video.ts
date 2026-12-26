@@ -6,6 +6,7 @@ import { medyaKaydet } from "../api/komutlar";
 import { bildirim } from "../durum/bildirim.svelte";
 import { kucukResim, type HazirResim, type MedyaKalitesi } from "./resim";
 import { m } from "./metin";
+import { BLOB_DENEME, medyaBellegiBirak } from "./oynatici";
 
 /** Default fallback server upload limit when unknown (100 MiB). · Bilinmeyen sunucu yükleme sınırı için varsayılan (100 MiB). */
 export const VARSAYILAN_SINIR_BAYT = 100 * 1024 * 1024;
@@ -72,17 +73,20 @@ export function videoPlani(
   const tavan = VIDEO_TAVAN[kalite];
   const sesBps = sessiz ? 0 : SES_BITRATE;
   const butceVideo = Math.max(150_000, Math.floor((maksBayt * 8) / s) - sesBps);
-  const bitrateBps = Math.min(tavan.bitrate, butceVideo);
+  const hedefBps = Math.min(tavan.bitrate, butceVideo);
+  const kaynakBps = (dosyaBoyutu * 8) / Math.max(0.5, toplamSure);
+  // Never more than the file already has: a small video written anew at "Low" used to come out heavier than it was.
+  // Dosyada zaten olandan fazlası asla: "Düşük"te yeniden yazılan hafif bir video, eskisinden ağır çıkıyordu.
+  const bitrateBps = Math.round(Math.min(hedefBps, Math.max(150_000, kaynakBps - SES_BITRATE)));
   const siniraSigdirildi = butceVideo < tavan.bitrate;
 
-  const merdiven = bitrateBps >= 3_000_000 ? 1080 : bitrateBps >= 1_200_000 ? 720 : bitrateBps >= 600_000 ? 540 : 360;
+  const merdiven = hedefBps >= 3_000_000 ? 1080 : hedefBps >= 1_200_000 ? 720 : hedefBps >= 600_000 ? 540 : 360;
   const yukseklik = Math.min(tavan.yukseklik, merdiven);
   const maksFps = yukseklik <= 720 ? Math.min(tavan.maksFps, 30) : tavan.maksFps;
 
   const kaynakKisa = kaynakG > 0 && kaynakY > 0 ? Math.min(kaynakG, kaynakY) : 0;
-  const kaynakBps = (dosyaBoyutu * 8) / Math.max(0.5, toplamSure);
-  const zatenUygun = orijinalTahmin <= maksBayt && (kaynakKisa === 0 || kaynakKisa <= yukseklik) && kaynakBps <= bitrateBps * 1.15;
-  const tahminiBoyut = zatenUygun ? orijinalTahmin : Math.min(maksBayt, Math.round(((bitrateBps + sesBps) * s) / 8));
+  const zatenUygun = orijinalTahmin <= maksBayt && (kaynakKisa === 0 || kaynakKisa <= yukseklik) && kaynakBps <= hedefBps * 1.15;
+  const tahminiBoyut = zatenUygun ? orijinalTahmin : Math.min(maksBayt, orijinalTahmin, Math.round(((bitrateBps + sesBps) * s) / 8));
 
   return { yukseklik, bitrateBps, maksFps, tahminiBoyut, siniraSigdirildi, siniriAsiyor: false, zatenUygun };
 }
@@ -94,16 +98,24 @@ export interface VideoMeta {
 }
 
 /** A hidden <video> element for a blob URL, ready once metadata is known. · Blob adresi için gizli <video>; üstveri gelince hazır. */
-export function videoAc(url: string): Promise<HTMLVideoElement> {
-  return new Promise((coz, red) => {
+export async function videoAc(url: string): Promise<HTMLVideoElement> {
+  for (let i = 1; ; i++) {
     const v = document.createElement("video");
     v.preload = "auto";
     v.muted = true;
     v.playsInline = true;
-    v.onloadedmetadata = () => coz(v);
-    v.onerror = () => red(new Error("video açılamadı"));
-    v.src = url;
-  });
+    const acildi = await new Promise<boolean>((coz) => {
+      v.onloadedmetadata = () => coz(true);
+      v.onerror = () => coz(false);
+      // Sometimes neither comes; the last try waits as long as it takes. · Bazen ikisi de gelmez; son deneme ne kadar gerekirse bekler.
+      if (i <= BLOB_DENEME) setTimeout(() => coz(false), 6000);
+      v.src = url;
+    });
+    v.onloadedmetadata = v.onerror = null;
+    if (acildi) return v;
+    medyaBellegiBirak(v);
+    if (i > BLOB_DENEME) throw new Error("video açılamadı");
+  }
 }
 
 export function metaOku(v: HTMLVideoElement): VideoMeta {

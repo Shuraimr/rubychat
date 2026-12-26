@@ -1,12 +1,26 @@
 // Measures the total height of fixed bottom bars ([data-alt-cubuk]) and writes it to --alt-yer,
 // so toasts sit above them and nothing overlaps. Same idea as rubyyard.
+// Only the few things that stand on it get the value (`use:altYer`), never the page root: a variable on <html> is inherited by every
+// element, so each change (settings opened, one more line in the composer) made WebKit restyle the whole app, 50 to 90 ms.
 // Ekranın altına sabitlenen çubukların ([data-alt-cubuk]) toplam yüksekliğini ölçüp --alt-yer'e yazar;
 // böylece bildirimler onların üstünde durur ve hiçbir şey üst üste binmez. rubyyard'daki fikrin aynısı.
+// Değer sayfanın köküne değil, yalnızca onun üstünde duran birkaç parçaya yazılır (`use:altYer`): <html>'deki değişken her öğeye geçer; her
+// değişim (ayarların açılması, yazma alanında bir satır fazlası) WebKit'e bütün uygulamayı yeniden stillendiriyordu, 50-90 ms.
+import { ORTULU } from "./ortulu";
+
+const duranlar = new Set<HTMLElement>();
+let son = "0px";
+
+/** For what stands above the bottom bars · Alt çubukların üstünde duranlar için */
+export function altYer(el: HTMLElement) {
+  duranlar.add(el);
+  el.style.setProperty("--alt-yer", son);
+  return { destroy: () => void duranlar.delete(el) };
+}
+
 export function altYeriOlc(): () => void {
-  const kok = document.documentElement;
   const gozlemci = new ResizeObserver(guncelle);
   const izlenen = new Set<Element>();
-  let son = "";
 
   // The space is measured up to the highest VISIBLE bar's top, not as a sum: a sheet that opens over the dock covers it, and
   // summing both pushed toasts off the top of the screen. Hidden bars (a minimised call, a layer under `inert`) do not count.
@@ -16,11 +30,13 @@ export function altYeriOlc(): () => void {
     let ust = window.innerHeight;
     document.querySelectorAll("[data-alt-cubuk]").forEach((e) => {
       const r = e.getBoundingClientRect();
-      if (r.height <= 0 || e.closest("[inert]") || getComputedStyle(e).visibility === "hidden") return;
+      if (r.height <= 0 || e.closest(ORTULU) || getComputedStyle(e).visibility === "hidden") return;
       ust = Math.min(ust, r.top);
     });
     const deger = `${Math.max(0, Math.round(window.innerHeight - ust))}px`;
-    if (deger !== son) kok.style.setProperty("--alt-yer", (son = deger));
+    if (deger === son) return;
+    son = deger;
+    for (const e of duranlar) e.style.setProperty("--alt-yer", deger);
   }
 
   function tara() {
@@ -44,7 +60,7 @@ export function altYeriOlc(): () => void {
       if (k.type === "attributes" || [...k.addedNodes].some(ilgili) || [...k.removedNodes].some(ilgili)) return planla();
     }
   });
-  degisim.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-alt-cubuk", "inert"] });
+  degisim.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-alt-cubuk", "data-ortulu", "inert"] });
   window.addEventListener("resize", guncelle);
   tara();
   return () => {

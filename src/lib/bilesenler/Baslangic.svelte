@@ -64,21 +64,21 @@
   .basla { container-type: size; position: relative; isolation: isolate; flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; padding: 1.5rem; }
   /* The scene's own height, see KartManzarasi; the bubble stands on the raccoon's head · Sahnenin kendi boyu, bkz. KartManzarasi; balon rakunun başının üstünde durur */
   .manzarali { --sahne: clamp(9rem, 38vh, 22rem); padding-bottom: calc(var(--sahne) * .66 + 7.5rem); }
-  .balon { position: absolute; bottom: calc(var(--sahne) * .63 + .75rem); left: 26%; max-width: min(16rem, 66%); display: grid; gap: .125rem; padding: .75rem 1rem; border-radius: 1.125rem 1.125rem 1.125rem .25rem; background: var(--yuzey-2); color: var(--yazi); }
+  .balon { position: absolute; bottom: calc(var(--sahne) * .63 + .75rem); left: 26%; max-width: min(16rem, 66%); display: grid; gap: .125rem; padding: .75rem 1rem; border-radius: var(--kose-3) var(--kose-3) var(--kose-3) .25rem; background: var(--yuzey-2); color: var(--yazi); }
   .balon strong { font-family: var(--baslik-tipi); font-size: 1.125rem; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
   .balon span { text-wrap: balance; }
   .balon span, .selam p { font-size: .9375rem; line-height: 1.4; color: var(--yazi-2); }
   .selam { display: grid; gap: .25rem; text-align: center; overflow-wrap: anywhere; }
   h2 { font-size: 1.25rem; font-weight: 600; }
   .yollar { width: min(28rem, 100%); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
-  .yollar button { display: flex; align-items: center; gap: .625rem; min-height: 3rem; padding: 0 .875rem; border-radius: .75rem; background: var(--yuzey-2); color: var(--yazi); font-size: .9375rem; font-weight: 600; text-align: start; }
+  .yollar button { display: flex; align-items: center; gap: .625rem; min-height: 3rem; padding: 0 .875rem; border-radius: var(--kose-2); background: var(--yuzey-2); color: var(--yazi); font-size: .9375rem; font-weight: 600; text-align: start; }
   .yollar button > :global(svg) { color: var(--vurgu); }
   .yollar span { flex: 1; min-width: 0; }
   kbd { flex: none; font-size: .75rem; font-weight: 500; color: var(--yazi-2); }
   @media (hover: hover) { .yollar button:hover { background: var(--uzerine-zemin); } .ipucu button:hover { color: var(--yazi); } }
   .ipucu { display: flex; align-items: center; gap: .25rem; max-width: min(28rem, 100%); font-size: .875rem; line-height: 1.45; color: var(--yazi-2); }
   .ipucu b { font-weight: 600; color: var(--yazi); }
-  .ipucu button { flex: none; display: inline-flex; padding: .25rem; border-radius: .5rem; color: var(--yazi-2); }
+  .ipucu button { flex: none; display: inline-flex; padding: .25rem; border-radius: var(--kose-1); color: var(--yazi-2); }
   /* Heights here are what is left above the scene and the bubble · Buradaki boylar, sahne ve balonun üstünde kalan yerdir */
   @container (max-height: 13rem) { .ipucu { display: none; } }
   @container (max-height: 9.5rem) { .balon { display: none; } }

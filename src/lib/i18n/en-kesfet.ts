@@ -4,10 +4,8 @@ import type { trKesfet } from "./tr-kesfet";
 
 export const enKesfet: Record<keyof typeof trKesfet, string> = {
   // Showcase section headings and controls · Vitrin bölüm başlıkları ve denetimleri
-  "kesfet.oneCikan": "Featured",
   "kesfet.populer": "Popular rooms",
   "kesfet.alanlarBolum": "Spaces",
-  "kesfet.konular": "By topic",
   "kesfet.baskaSunucular": "Explore other servers",
   "kesfet.filtrele": "Filter",
   "kesfet.konu": "Topic",
@@ -18,7 +16,6 @@ export const enKesfet: Record<keyof typeof trKesfet, string> = {
   "kesfet.tumunuGor": "All ({n})",
   "kesfet.dahaAz": "Show less",
   "kesfet.suzgecKaldir": "Clear",
-  "kesfet.sonucSayisi": "{n} rooms",
   "kesfet.yukleniyor": "Loading rooms…",
   "kesfet.dizinBosBaslik": "No public rooms here",
   "kesfet.baskaSunucuDene": "Try another server",

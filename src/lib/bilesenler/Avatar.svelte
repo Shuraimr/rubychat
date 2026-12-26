@@ -34,7 +34,7 @@
   class="avatar"
   style:width="{boyut / 16}rem"
   style:height="{boyut / 16}rem"
-  style:border-radius="{yaricap / 16}rem"
+  style:border-radius="calc({yaricap / 16}rem * var(--kose-oran))"
   style:font-size="{(boyut * 0.42) / 16}rem"
   style:background={renk ? `var(--kisi-${renk}-zemin)` : undefined}
   style:color={renk ? `var(--kisi-${renk}-yazi)` : undefined}

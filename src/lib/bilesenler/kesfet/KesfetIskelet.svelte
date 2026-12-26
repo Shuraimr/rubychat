@@ -103,7 +103,7 @@
   .baslik-yer {
     height: 16px;
     width: 128px;
-    border-radius: 8px;
+    border-radius: var(--kose-1);
   }
   .baslik-yer.kisa-baslik {
     width: 104px;
@@ -138,7 +138,7 @@
   }
   .kart-iskelet {
     padding: 12px;
-    border-radius: .75rem;
+    border-radius: var(--kose-2);
     background: var(--yuzey-2);
     border: 1px solid var(--kenar-ince);
     display: grid;
@@ -147,7 +147,7 @@
   .kart-avatar {
     width: 44px;
     height: 44px;
-    border-radius: 11px;
+    border-radius: var(--kose-1);
     background: var(--yuzey-3);
   }
   .kart-dugme-yer {
@@ -155,7 +155,7 @@
     width: 5.5rem;
     justify-self: end;
     margin-top: 4px;
-    border-radius: .625rem;
+    border-radius: var(--kose-1);
     background: var(--yuzey-3);
   }
   .cip-serit {
@@ -183,7 +183,7 @@
     flex: none;
     width: 44px;
     height: 44px;
-    border-radius: 11px;
+    border-radius: var(--kose-1);
   }
   .satir-metin {
     flex: 1;
@@ -193,7 +193,7 @@
   }
   .cubuk {
     height: 14px;
-    border-radius: 6px;
+    border-radius: var(--kose-0);
     background: var(--yuzey-3);
   }
   .cubuk.kisa {
@@ -203,6 +203,6 @@
     flex: none;
     width: 72px;
     height: 44px;
-    border-radius: .75rem;
+    border-radius: var(--kose-2);
   }
 </style>

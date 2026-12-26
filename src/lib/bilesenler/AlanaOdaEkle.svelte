@@ -236,7 +236,7 @@
   .satir {
     content-visibility: auto;
     contain-intrinsic-size: auto 56px;
-    width: 100%; min-height: 56px; padding: 8px; border-radius: 14px; display: flex; align-items: center; gap: 12px; text-align: left;
+    width: 100%; min-height: 56px; padding: 8px; border-radius: var(--kose-2); display: flex; align-items: center; gap: 12px; text-align: left;
     transition: background-color var(--sure-hizli) var(--egri-cikis);
   }
   @media (hover: hover) { .satir:not(:disabled):hover { background: var(--uzerine); } }
@@ -247,7 +247,7 @@
   .ad { font-size: .9375rem; font-weight: 600; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
   .alt { font-size: .8125rem; color: var(--yazi-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .kutu {
-    flex: none; width: 24px; height: 24px; border-radius: 6px; border: 2px solid var(--kenar);
+    flex: none; width: 24px; height: 24px; border-radius: var(--kose-0); border: 2px solid var(--kenar);
     display: inline-flex; align-items: center; justify-content: center;
   }
   .kutu.secili { background: var(--vurgu); border-color: var(--vurgu); color: var(--vurgu-ustu); }

@@ -52,7 +52,7 @@
   .tur { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
   .konular { display: flex; flex-wrap: wrap; gap: 6px; }
   .secenek {
-    min-width: 0; min-height: 44px; padding: 6px 12px; border-radius: .625rem; background: var(--yuzey-2); color: var(--yazi);
+    min-width: 0; min-height: 44px; padding: 6px 12px; border-radius: var(--kose-1); background: var(--yuzey-2); color: var(--yazi);
     font-size: .875rem; font-weight: 500; line-height: 1.25; overflow-wrap: anywhere; transition: background-color var(--sure-hizli) var(--egri-cikis);
   }
   @media (pointer: fine) { .secenek { min-height: 36px; padding-block: 4px; } }

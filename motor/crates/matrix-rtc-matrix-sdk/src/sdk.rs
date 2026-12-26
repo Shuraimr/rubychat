@@ -350,8 +350,8 @@ impl MatrixBackend for SdkMatrixBackend {
         content: Value,
         duration_ms: u64,
     ) -> Result<String, CommandError> {
-        // matrix-sdk 0.19.1 has no sticky events (MSC4354); we only join in the room-state format, which never sends one.
-        // matrix-sdk 0.19.1'de yapışkan olay (MSC4354) yok; yalnızca oda durumu biçiminde katılırız, o da hiç göndermez.
+        // We ask matrix-sdk for no sticky events (MSC4354): we only join in the room-state format, which never sends one.
+        // matrix-sdk'den yapışkan olay (MSC4354) istemeyiz: yalnızca oda durumu biçiminde katılırız, o da hiç göndermez.
         let _ = (room_id, event_type, content, duration_ms);
         Err(CommandError::from_message("sticky events are not supported by this matrix-sdk"))
     }
@@ -371,7 +371,7 @@ impl MatrixBackend for SdkMatrixBackend {
         let raw = serde_json::value::to_raw_value(&content).map_err(local_error)?;
         // NOTE the argument order: `state_key` comes *before* `event_type`
         // here, unlike every other ruma send.
-        let request = delayed_state_event::unstable::Request::new_raw(
+        let request = delayed_state_event::msc4140::Request::new_raw(
             room_id,
             state_key,
             StateEventType::from(event_type),
@@ -413,7 +413,7 @@ impl MatrixBackend for SdkMatrixBackend {
         // MSC4140's "heartbeat ping": one request, never a moment with no
         // delayed leave armed.
         let request =
-            update_delayed_event::unstable_v1::Request::new(delay_id, UpdateAction::Restart);
+            update_delayed_event::msc4140_v1::Request::new(delay_id, UpdateAction::Restart);
         self.client
             .send(request)
             .with_request_config(rtc_request_config())
@@ -428,7 +428,7 @@ impl MatrixBackend for SdkMatrixBackend {
         delay_id: String,
     ) -> Result<(), CommandError> {
         let request =
-            update_delayed_event::unstable_v1::Request::new(delay_id, UpdateAction::Cancel);
+            update_delayed_event::msc4140_v1::Request::new(delay_id, UpdateAction::Cancel);
         self.client
             .send(request)
             .with_request_config(rtc_request_config())

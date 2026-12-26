@@ -326,7 +326,7 @@
   .simge-kutu {
     width: 48px;
     height: 48px;
-    border-radius: 14px;
+    border-radius: var(--kose-2);
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -386,7 +386,7 @@
 
   .notlar-kutu {
     background: var(--yuzey-2);
-    border-radius: 16px;
+    border-radius: var(--kose-3);
     padding: 14px 16px;
     max-height: 240px;
     overflow-y: auto;
@@ -427,7 +427,7 @@
   }
   .notlar-kutu code {
     padding: 1px 5px;
-    border-radius: 6px;
+    border-radius: var(--kose-0);
     background: var(--yuzey-3);
     font-size: .8125rem;
   }
@@ -437,7 +437,7 @@
     padding: 14px 16px;
     list-style: none;
     background: var(--yuzey-2);
-    border-radius: 16px;
+    border-radius: var(--kose-3);
     display: grid;
     gap: 12px;
   }
@@ -498,7 +498,7 @@
     padding: 14px 16px;
     list-style: none;
     background: var(--yuzey-2);
-    border-radius: 16px;
+    border-radius: var(--kose-3);
     display: grid;
     gap: 10px;
   }
@@ -542,7 +542,7 @@
     align-items: flex-start;
     gap: 12px;
     padding: 12px 14px;
-    border-radius: 16px;
+    border-radius: var(--kose-3);
     background: var(--yuzey-2);
   }
   .tamam-simge {
@@ -573,7 +573,7 @@
     display: grid;
     gap: 10px;
     padding: 14px;
-    border-radius: 16px;
+    border-radius: var(--kose-3);
     background: var(--yuzey-2);
     border: 1px solid var(--kenar-ince);
   }

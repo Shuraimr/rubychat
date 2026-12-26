@@ -300,7 +300,7 @@
   /* In the room column it is a page: the same card with air around it · Oda sütununda bir sayfadır: aynı kart, çevresinde boşlukla */
   .sutun { flex: 1; padding: 1.25rem; }
   .sutun > * { max-width: 38rem; margin-inline: auto; }
-  .sutun > .kunye { border-radius: 1rem; }
+  .sutun > .kunye { border-radius: var(--kose-3); }
   .sutun > .oniz-gerisi { padding: 1.25rem 0 0; }
   /* A scrollbar beside it cut a strip off the coloured card · Yanındaki kaydırma çubuğu renkli karttan bir şerit kesiyordu */
   .oniz-gomulu:not(.sutun) { scrollbar-width: none; }
@@ -315,14 +315,14 @@
   .gomulu-ust { display: flex; align-items: center; gap: 1rem; padding-right: 2rem; }
   .gomulu-baslik { flex: 1; min-width: 0; display: grid; gap: .25rem; justify-items: start; }
   .gomulu-baslik h2 { font-family: var(--baslik-tipi); font-size: 1.375rem; font-weight: 700; line-height: 1.25; color: var(--yazi); overflow-wrap: anywhere; }
-  .gomulu-adres { display: inline-flex; align-items: center; gap: .375rem; max-width: 100%; border-radius: .375rem; font-family: var(--mono-tipi); font-size: .8125rem; line-height: 1.35; color: var(--yazi-2); text-align: start; overflow-wrap: anywhere; }
+  .gomulu-adres { display: inline-flex; align-items: center; gap: .375rem; max-width: 100%; border-radius: var(--kose-0); font-family: var(--mono-tipi); font-size: .8125rem; line-height: 1.35; color: var(--yazi-2); text-align: start; overflow-wrap: anywhere; }
   @media (hover: hover) { .gomulu-adres:hover { color: var(--yazi); } }
   .bilgiler { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .5rem 1.125rem; }
   .bilgiler li { display: inline-flex; align-items: center; gap: .4375rem; font-size: .875rem; line-height: 1.35; color: var(--yazi); }
   .bilgiler li :global(svg) { flex: none; color: var(--yazi-2); }
   /* Keeps its place until the server has answered · Sunucu yanıtlayana dek yerini tutar */
   .bilgiler .bekler { visibility: hidden; }
-  .benzer > button { border-radius: .75rem; width: 100%; display: flex; align-items: center; gap: .75rem; min-height: 3.25rem; padding: .4375rem .625rem .4375rem .875rem; text-align: start; color: var(--yazi); transition: background-color var(--sure-hizli) var(--egri-cikis); }
+  .benzer > button { border-radius: var(--kose-2); width: 100%; display: flex; align-items: center; gap: .75rem; min-height: 3.25rem; padding: .4375rem .625rem .4375rem .875rem; text-align: start; color: var(--yazi); transition: background-color var(--sure-hizli) var(--egri-cikis); }
   .benzer > button > :global(svg) { flex: none; color: var(--yazi-2); }
   @media (hover: hover) { .benzer > button:hover { background: var(--uzerine-2); } }
   .benzer > button:active { background: var(--basili-2); }
@@ -362,7 +362,7 @@
   .oniz-kutu {
     background: var(--yuzey-2);
     border: 1px solid var(--kenar-ince);
-    border-radius: .75rem;
+    border-radius: var(--kose-2);
     overflow: hidden;
   }
   .oniz-satir {
@@ -409,11 +409,11 @@
   .oniz-iskelet .satir-1 {
     height: 14px;
     width: 85%;
-    border-radius: 6px;
+    border-radius: var(--kose-0);
   }
   .oniz-iskelet .satir-2 {
     height: 14px;
     width: 60%;
-    border-radius: 6px;
+    border-radius: var(--kose-0);
   }
 </style>

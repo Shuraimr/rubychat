@@ -88,7 +88,7 @@
     content-visibility: auto; contain-intrinsic-size: auto calc(var(--liste-satir-boy, 4.5rem) - 2 * var(--liste-satir-py, .5rem)); contain: layout style paint;
     /* One shape for every state: hover, press, focus and selection all fill the same inset card, so they never disagree. */
     /* Her durumda tek biçim: üzerine gelme, basma, odak ve seçim aynı içerlek kartı doldurur; birbirini tutmamaları biter. */
-    position: relative; width: calc(100% - 16px); margin: 0 8px; border-radius: 12px;
+    position: relative; width: calc(100% - 16px); margin: 0 8px; border-radius: var(--kose-2);
     min-height: var(--liste-satir-boy, 4.5rem); padding: var(--liste-satir-py, .5rem) calc(var(--liste-satir-px, 1rem) - 8px);
     display: flex; align-items: center; gap: var(--liste-satir-ara, 1rem); text-align: left;
   }
@@ -97,7 +97,7 @@
   .satir :global(.avatar) {
     width: var(--liste-avatar, 3.25rem) !important;
     height: var(--liste-avatar, 3.25rem) !important;
-    border-radius: calc(var(--liste-avatar, 3.25rem) * 0.25) !important;
+    border-radius: calc(var(--liste-avatar, 3.25rem) * 0.25 * var(--kose-oran)) !important;
     font-size: calc(var(--liste-avatar, 3.25rem) * 0.42) !important;
   }
   @media (hover: hover) { .satir:hover { background: var(--uzerine-zemin); } }

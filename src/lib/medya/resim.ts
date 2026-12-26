@@ -48,13 +48,25 @@ export interface Duzenleme {
 export const bosDuzenleme = (): Duzenleme => ({ dondur: 0, cevir: false, kirp: null });
 export const duzenlendiMi = (d: Duzenleme): boolean => d.dondur !== 0 || d.cevir || d.kirp !== null;
 
-/** Decodes a file. imageOrientation "from-image" applies the EXIF rotation, so phone photos come out upright. Null if the WebView cannot decode it (HEIC...). */
-/** Dosyayı çözer. imageOrientation "from-image" EXIF dönüşünü uygular; telefon fotoğrafları dik çıkar. WebView çözemezse (HEIC...) null. */
+/** Decodes a file, SVG included. imageOrientation "from-image" applies the EXIF rotation, so phone photos come out upright. Null if the WebView cannot decode it (HEIC...). */
+/** Dosyayı çözer, SVG dahil. imageOrientation "from-image" EXIF dönüşünü uygular; telefon fotoğrafları dik çıkar. WebView çözemezse (HEIC...) null. */
 export async function resmiCoz(dosya: Blob): Promise<ImageBitmap | null> {
   try {
     return await createImageBitmap(dosya, { imageOrientation: "from-image" });
   } catch {
-    return null;
+    return svgDosyasiCoz(dosya);
+  }
+}
+
+/** An SVG picked as an avatar or a wallpaper. Not every file chooser says what it is, so a file without a type is asked by its first lines.
+ *  Avatar ya da duvar kâğıdı olarak seçilen SVG. Her dosya seçici türünü söylemez; türsüz dosyaya ilk satırlarından bakılır. */
+async function svgDosyasiCoz(dosya: Blob): Promise<ImageBitmap | null> {
+  if (dosya.type !== "image/svg+xml" && !/<svg[\s>]/i.test(await dosya.slice(0, 4096).text())) return null;
+  const url = URL.createObjectURL(new Blob([dosya], { type: "image/svg+xml" }));
+  try {
+    return await svgCoz(url);
+  } finally {
+    URL.revokeObjectURL(url);
   }
 }
 
@@ -218,21 +230,45 @@ export async function kucukResim(kaynak: CanvasImageSource & Boyut, kenar = 800)
   return { blob: await blobaCevir(t, 0.7, 0.75), genislik: t.width, yukseklik: t.height };
 }
 
-/** Bytes per pixel · Piksel başına bayt */
-const TAHMIN: Record<MedyaKalitesi, number> = { dusuk: 0.14, standart: 0.17, yuksek: 0.17, orijinal: 0.4 };
+/**
+ * What this very picture weighs, encoded at the size of "Low" with the two encoder qualities in use. A guess per pixel is no good: a drawing
+ * and a photo differ tenfold, and one measured quality beside three guessed ones once made "Standard" look lighter than "Low".
+ * Bu resmin gerçekte tuttuğu yer: "Düşük"ün boyutunda, kullandığımız iki kodlayıcı kalitesiyle kodlanmış hâli. Piksel başına tahmin işe
+ * yaramaz: çizimle fotoğraf arasında on kat fark var; ölçülen tek kalite, tahmin edilen üçünün yanında "Standart"ı "Düşük"ten hafif gösterdi.
+ */
+export interface ResimOlcumu {
+  piksel: number;
+  /** Bytes at the quality of "Low" · "Düşük"ün kalitesinde bayt */
+  dusuk: number;
+  /** Bytes at the quality of "Standard" and "High" · "Standart" ve "Yüksek"in kalitesinde bayt */
+  standart: number;
+}
 
-/** Rough size before encoding; shown with "≈" until the real encode finishes. · Kodlamadan önce kaba boyut. */
-export function tahminiResimBoyutu(b: Boyut, d: Duzenleme, kalite: MedyaKalitesi): number {
+async function resimOlc(tuval: Tuval, kaynakMime: string): Promise<ResimOlcumu> {
+  const saydam = seffafMi(tuval, kaynakMime);
+  const olc = async (q: number) => (await blobaCevir(tuval, q, q, saydam)).size;
+  return { piksel: tuval.width * tuval.height, dusuk: await olc(KODLAMA.dusuk), standart: await olc(KODLAMA.standart) };
+}
+
+/** Until it is measured: a photo's usual weight · Ölçülene dek: bir fotoğrafın olağan ağırlığı */
+const OLAGAN: ResimOlcumu = { piksel: 1280 * 960, dusuk: 150_000, standart: 200_000 };
+
+/** What the picture will weigh at a quality. A better quality never comes out lighter: neither its pixels nor its encoding is less.
+ *  Resmin bir kalitede tutacağı yer. Daha iyi kalite asla daha hafif çıkmaz: ne pikseli ne kodlaması daha azdır. */
+export function tahminiResimBoyutu(b: Boyut, d: Duzenleme, kalite: MedyaKalitesi, olcum: ResimOlcumu | null = null): number {
   const { g, y } = gidenBoyut(b, d);
   const olcek = Math.min(1, UZUN_KENAR[kalite] / Math.max(g, y));
-  return Math.round(g * olcek * y * olcek * TAHMIN[kalite]);
+  const o = olcum ?? OLAGAN;
+  // Twice the pixels are not twice the bytes: neighbours in a larger picture are more alike. · İki kat piksel iki kat bayt değildir: büyük resimde komşular birbirine daha çok benzer.
+  const buyume = ((g * olcek * y * olcek) / o.piksel) ** 0.8;
+  return Math.round((kalite === "dusuk" ? o.dusuk : o.standart) * buyume * (kalite === "orijinal" ? 2.3 : 1));
 }
 
 // ---- Jobs (resimIsi.ts) · İşler ----
 
 export interface Isler {
-  /** Size and a small picture · Boyut ve küçük resim */
-  incele: { istek: { kenar: number }; sonuc: { boyut: Boyut; kucuk: HazirResim } };
+  /** Size, a small picture and, if asked, what it weighs · Boyut, küçük resim ve istenirse tuttuğu yer */
+  incele: { istek: { kenar: number; olc?: boolean }; sonuc: { boyut: Boyut; kucuk: HazirResim; olcum: ResimOlcumu | null } };
   /** The edited picture for the screen · Ekran için düzenlenmiş resim */
   ciz: { istek: { duz: Duzenleme; kenar: number }; sonuc: Blob };
   /** The picture to send, with its thumbnail · Gönderilecek resim, küçük resmiyle */
@@ -246,7 +282,11 @@ export async function resimIsiYap(i: ResimIstegi): Promise<Isler[Is]["sonuc"] | 
   const b = await resmiCoz(i.dosya);
   if (!b) return null;
   try {
-    if (i.is === "incele") return { boyut: { width: b.width, height: b.height }, kucuk: await kucukResim(b, i.kenar) };
+    if (i.is === "incele") {
+      // The small picture is drawn from the measured one, so the big one is scaled down once. · Küçük resim, ölçülenden çizilir; büyük resim bir kez küçültülür.
+      const orta = i.olc ? cizCanvas(b, bosDuzenleme(), UZUN_KENAR.dusuk) : null;
+      return { boyut: { width: b.width, height: b.height }, kucuk: await kucukResim(orta ?? b, i.kenar), olcum: orta && (await resimOlc(orta, i.dosya.type)) };
+    }
     if (i.is === "ciz") return await blobaCevir(cizCanvas(b, i.duz, i.kenar), 0.8, 0.85);
     const hazir = await resimSigdir(b, i.duz, i.kalite, i.maksBayt, i.mime);
     return { ...hazir, kucuk: await kucukResim(duzenlendiMi(i.duz) ? cizCanvas(b, i.duz, 800) : b) };

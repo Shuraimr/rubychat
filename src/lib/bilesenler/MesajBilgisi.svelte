@@ -394,14 +394,14 @@
     font-variant-numeric: tabular-nums;
     color: var(--yazi);
     background: var(--yuzey-2);
-    border-radius: 10px;
+    border-radius: var(--kose-1);
     padding: 1px 7px;
     font-size: .75rem;
   }
   .kart {
     background: var(--yuzey-2);
     border: 1px solid var(--kenar-ince);
-    border-radius: 16px;
+    border-radius: var(--kose-3);
     min-width: 0;
     overflow: hidden;
   }
@@ -492,8 +492,8 @@
   .bos { margin: 0; padding: 12px 14px; font-size: .875rem; color: var(--yazi-2); }
   .okuyan-yer { min-height: 48px; }
   .okuyan-iskelet { min-height: 48px; padding: 6px 12px; display: flex; align-items: center; gap: 10px; }
-  .ok-isk-av { width: 36px; height: 36px; border-radius: 10px; flex: none; }
-  .ok-isk-ad { height: 12px; width: 45%; border-radius: 6px; }
+  .ok-isk-av { width: 36px; height: 36px; border-radius: var(--kose-1); flex: none; }
+  .ok-isk-ad { height: 12px; width: 45%; border-radius: var(--kose-0); }
 
   .kimlik-satir {
     display: flex;

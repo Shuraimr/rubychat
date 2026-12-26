@@ -41,6 +41,7 @@
   import { katmanAc } from "./katman";
   import Oynatici from "./Oynatici.svelte";
   import { dosyaPaylasilabilirMi, medyaDosyasiPaylas } from "./oynatici";
+  import { calmaUrl } from "./calma.svelte";
   import { medyaUrl } from "./url";
   import { medyaDosyaIndir } from "./video";
 
@@ -626,7 +627,7 @@
             <Oynatici
               tur="video"
               kip="tam"
-              src={medyaUrl(md.kaynakId)}
+              src={calmaUrl(md.kaynakId)}
               poster={md.kucukId ? medyaUrl(md.kucukId) : null}
               dosyaAdi={md.dosyaAdi}
               sureBilgisi={md.sureMs ? md.sureMs / 1000 : null}
@@ -803,7 +804,7 @@
      Koyu çizgili SVG çizimlerini yalnızca tema değişkenleriyle koyu temada okunur tut. */
   .tam.vektor {
     background: var(--yazi);
-    border-radius: 8px;
+    border-radius: var(--kose-1);
   }
   :global([data-tema="acik"]) .tam.vektor {
     background: var(--yuzey-2);
@@ -836,7 +837,7 @@
     z-index: 2;
     max-width: 280px;
     padding: 20px;
-    border-radius: 16px;
+    border-radius: var(--kose-3);
     background: var(--yuzey-2);
     border: 1px solid var(--kenar);
     color: var(--yazi);
@@ -854,7 +855,7 @@
   .tekrar-dugme {
     min-height: 44px;
     padding: 0 16px;
-    border-radius: 12px;
+    border-radius: var(--kose-2);
     background: var(--vurgu);
     color: var(--vurgu-ustu); --odak-renk: currentColor; --odak-ic: -4px;
     font-weight: 600;
@@ -921,7 +922,7 @@
     display: grid;
     place-items: center;
     overflow: hidden;
-    border-radius: 10px;
+    border-radius: var(--kose-1);
     background: var(--yuzey-3);
     color: var(--yazi);
   }
@@ -981,7 +982,7 @@
   .dugme {
     min-width: 44px;
     height: 44px;
-    border-radius: 12px;
+    border-radius: var(--kose-2);
     color: var(--yazi);
     display: inline-flex;
     align-items: center;

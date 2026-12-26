@@ -285,7 +285,7 @@ pub async fn hesap_bilgisi(durum: State<'_, AppState>) -> Sonuc<HesapBilgisi> {
         Ok(v) => v.versions.iter().map(|x| x.as_str().map(str::to_owned).unwrap_or_else(|| format!("{x:?}"))).collect::<Vec<_>>(),
         Err(_) => Vec::new(),
     };
-    let sliding_sync = matches!(client.sliding_sync_version(), matrix_sdk::sliding_sync::Version::Native);
+    let sliding_sync = matches!(client.sliding_sync_version(), matrix_sdk::sliding_sync::Version::Unstable);
     Ok(HesapBilgisi { sunucu, oidc, hesap_url, eylemler, surumler, sliding_sync })
 }
 

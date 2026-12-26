@@ -163,7 +163,7 @@ fn son_olaydan(room: &Room) -> Option<SonIleti> {
 /// Odanın bellek içi olay önbelleğinde en yeni anlamlı mesaj için sondan yürür. Ağa hiç çıkmaz.
 /// Bayat `LatestEvents` durumlarını (dinleyici sınırı dışındaki odalar, gecikme, klasik eşitleme) da iyileştirir.
 async fn onbellekten(room: &Room) -> Option<SonIleti> {
-    let (onbellek, _birak) = room.event_cache().await.ok()?;
+    let (onbellek, _birak) = super::oda_onbellegi(room).await.ok()?;
     // Walks backwards and stops at the first meaningful message; nothing is cloned. · Sondan yürür, ilk anlamlı mesajda durur; hiçbir şey kopyalanmaz.
     let bul = onbellek.rfind_map_event_in_memory_by(|o| ham_anlamli(o.raw(), room.own_user_id()));
     bul.await.ok()?

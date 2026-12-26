@@ -72,20 +72,6 @@ object VideoSikistir {
   }
 
   @JvmStatic
-  fun calistir(
-    ctx: Context,
-    girdi: String,
-    cikti: String,
-    hedefYukseklik: Int,
-    bitrate: Int,
-    baslaMs: Long,
-    bitisMs: Long,
-    sessiz: Boolean,
-  ): String {
-    return akilliCalistir(ctx, girdi, cikti, hedefYukseklik, bitrate, 30, baslaMs, bitisMs, sessiz, false)
-  }
-
-  @JvmStatic
   fun akilliCalistir(
     ctx: Context,
     girdi: String,

@@ -1,10 +1,3 @@
-// Scroll a message row into the middle of the timeline and tint its bubble for a moment so the user sees which message matched.
-// Bir mesaj satırını zaman çizelgesinin ortasına kaydır ve balonunu bir an renklendir; kullanıcı eşleşen mesajı görsün.
-
-export function satiriBul(olayId: string): HTMLElement | null {
-  return document.querySelector<HTMLElement>(`[data-olay-id="${CSS.escape(olayId)}"]`);
-}
-
 /** The bubble itself takes the accent tone for a moment, then goes back (styles: temel.css, `data-vardi`). Nothing is laid over the text.
  *  Balonun kendisi bir an vurgu tonunu alır, sonra eski rengine döner (stil: temel.css, `data-vardi`). Yazının üstüne bir şey binmez. */
 export function vurgula(el: HTMLElement) {

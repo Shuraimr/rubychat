@@ -240,27 +240,11 @@ export interface MedyaGonderIstegi {
   kucukGenislik: number | null;
   kucukYukseklik: number | null;
   aciklama: string | null;
-}
-
-export interface VideoSikistirIstegi {
-  /** local id that `medya-ilerleme` events carry · `medya-ilerleme` olaylarının taşıdığı yerel kimlik */
-  yerelId: string;
-  kimlik: string;
-  /** short-edge limit in px (480 / 720); 0 = keep size · kısa kenar sınırı (px); 0 = boyutu koru */
-  yukseklik: number;
-  bitrateBps: number;
-  baslaMs: number;
-  /** 0 = until the end · 0 = sona kadar */
-  bitisMs: number;
-  sessiz: boolean;
-}
-
-export interface VideoSonucu {
-  kimlik: string;
-  boyut: number;
-  genislik: number;
-  yukseklik: number;
-  sureMs: number;
+  /** The caption is an ordinary message text: formatted, with mentions, maybe a reply · Açıklama sıradan bir mesaj metnidir: biçimli, bahsetmeli, belki yanıt */
+  html: string | null;
+  bahsedilenler: string[];
+  odaBahset: boolean;
+  yanitOlayId: string | null;
 }
 
 /** Event "medya-ilerleme": compress stage of a send · "medya-ilerleme" olayı: bir gönderimin sıkıştırma aşaması */

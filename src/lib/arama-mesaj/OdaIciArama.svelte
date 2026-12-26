@@ -1,19 +1,22 @@
 <!--
-  In-chat search bar (design 22/04): replaces the composer. Shows "3/17" with ˄ ˅ to step between matches (the current bubble is outlined and
-  the words highlighted by the room), and chips Kimden (sender filter) / Medya (media in the loaded history) / ≡ Liste (the results as a list).
-  Results come from the instant message index limited to this room (MesajAramasi); stepping uses the same jump as search results (atlama).
-  It is a back-button layer: back / ✕ closes it and the composer returns.
-  Sohbet içi arama çubuğu (tasarım 22/04): yazma alanının yerine geçer. "3/17" ile eşleşmeler arasında ˄ ˅ adımlar (şu anki balon çerçeveli,
-  kelimeler oda tarafından vurgulu) ve Kimden (gönderen süzgeci) / Medya (yüklenen geçmişteki medya) / ≡ Liste (sonuçlar liste olarak) çipleri.
-  Sonuçlar bu odayla sınırlı anlık mesaj dizininden gelir (MesajAramasi); adımlama arama sonuçlarıyla aynı atlamayı kullanır (atlama).
-  Geri tuşu katmanıdır: geri / ✕ kapatır ve yazma alanı döner.
+  In-chat search bar: stands exactly where the composer does, in its shape and height, so opening it moves nothing (user, 2026-12-26: "too crude").
+  One row where there is room: back, the words, the filters (Kimden: who wrote it, Medya: media in the loaded history), then "3/17", ˄ ˅ and Liste
+  (the results as a list). In a narrow room the filters and the steps float in a row above the field. The steps appear only with results to walk
+  through. Results come from the instant message index limited to this room (MesajAramasi); stepping uses the same jump as search results (atlama).
+  It is a back-button layer: back closes it and the composer returns.
+  Sohbet içi arama çubuğu: yazma alanının tam yerinde, onun biçiminde ve yüksekliğinde durur; açılınca hiçbir şey yerinden oynamaz (kullanıcı,
+  2026-12-26: "aşırı kaba"). Yer varsa tek satır: geri, aranan sözcük, süzgeçler (Kimden: kim yazmış, Medya: yüklenen geçmişteki medya), sonra
+  "3/17", ˄ ˅ ve Liste (sonuçlar liste olarak). Dar odada süzgeçler ve oklar alanın üstünde bir satırda yüzer. Oklar yalnızca gezilecek sonuç
+  varken görünür. Sonuçlar bu odayla sınırlı anlık mesaj dizininden gelir (MesajAramasi); adımlama arama sonuçlarıyla aynı atlamayı kullanır (atlama).
+  Geri tuşu katmanıdır: geri kapatır ve yazma alanı döner.
 -->
 <script lang="ts">
   import { onDestroy, onMount, untrack } from "svelte";
-  import AltSayfa from "../bilesenler/AltSayfa.svelte";
+  import Avatar from "../bilesenler/Avatar.svelte";
   import Ikon from "../bilesenler/Ikon.svelte";
   import { gezinme } from "../durum/gezinme.svelte";
   import { zaman } from "../durum/zaman.svelte";
+  import { menuCik, menuGir } from "../gecis";
   import { t } from "../i18n";
   import { atlama, EN_AZ_KARAKTER, MesajAramasi } from "./durum.svelte";
   import MesajAramaSonuclari from "./MesajAramaSonuclari.svelte";
@@ -27,6 +30,7 @@
     adimBagla,
     durumDegis,
     vurguDegis,
+    yukseklik = $bindable(0),
   }: {
     odaId: string;
     onkapat: () => void;
@@ -41,12 +45,15 @@
     /** The words of the current results and the events they matched (the room highlights only those bubbles)
      *  Güncel sonuçların kelimeleri ve eşleştikleri olaylar (oda yalnızca o balonları vurgular) */
     vurguDegis?: (v: { sorgu: string; idler: Set<string> }) => void;
+    /** Height of the bar; the messages leave that much room under them · Çubuğun yüksekliği; mesajlar altında o kadar yer bırakır */
+    yukseklik?: number;
   } = $props();
 
   const motor = new MesajAramasi();
   let alan: HTMLInputElement | undefined = $state();
   let kimden = $state<string | null>(null);
   let kimdenAcik = $state(false);
+  let kimdenKatmani = 0;
   let liste = $state(false);
   let medyaKipi = $state(false);
   let sira = $state(0);
@@ -76,6 +83,7 @@
     durumDegis?.({ sira: 0, toplam: 0 });
     // Top one first, so each history entry can be removed. · Önce üstteki; her history girdisi silinebilsin.
     if (listeKatmani) gezinme.katmanBirak(listeKatmani);
+    if (kimdenKatmani) gezinme.katmanBirak(kimdenKatmani);
     if (katman) gezinme.katmanBirak(katman);
     motor.temizle();
     aktifOlay = null;
@@ -178,40 +186,73 @@
     if (listeKatmani) gezinme.katmanKapat(listeKatmani);
   }
 
-  // Senders seen in the loaded history, for the Kimden chip · Kimden çipi için yüklenen geçmişte görülen göndericiler
+  // The names open beside their button, like the "+" menu · Adlar, "+" menüsü gibi kendi düğmesinin yanında açılır
+  function kimdenDegis() {
+    if (kimdenAcik) return kimdenKapat();
+    kimdenAcik = true;
+    kimdenKatmani = gezinme.katmanAc(() => {
+      kimdenKatmani = 0;
+      kimdenAcik = false;
+    });
+  }
+  function kimdenKapat() {
+    if (kimdenKatmani) gezinme.katmanKapat(kimdenKatmani);
+  }
+  function kimdenSec(ad: string | null) {
+    kimden = ad;
+    kimdenKapat();
+  }
+
+  // Senders seen in the loaded history, for the Kimden filter · Kimden süzgeci için yüklenen geçmişte görülen göndericiler
   const gondericiler = $derived.by(() => {
-    const m = new Map<string, string>();
-    for (const o of zaman.ogeler) if (!o.kendi && o.gonderen && o.gonderenAd) m.set(o.gonderen, o.gonderenAd);
-    return [...m.values()].sort((a, b) => a.localeCompare(b, "tr"));
+    const m = new Map<string, { id: string; ad: string; mxc: string | null }>();
+    for (const o of zaman.ogeler) if (!o.kendi && o.gonderen && o.gonderenAd) m.set(o.gonderen, { id: o.gonderen, ad: o.gonderenAd, mxc: o.gonderenAvatarMxc });
+    return [...m.values()].sort((a, b) => a.ad.localeCompare(b.ad, "tr"));
   });
 </script>
 
-<div class="cubuk" data-alt-cubuk>
-  <div class="cipler">
-    <button class="hap" class:aktif={!!kimden} onclick={() => (kimdenAcik = true)}>{kimden ? `${t("aramaOda.kimden")}: ${kimden}` : t("aramaOda.kimden")}<Ikon ad="asagiOk" boyut={14} /></button>
-    <button class="hap" class:aktif={medyaKipi} aria-pressed={medyaKipi} onclick={() => (medyaKipi = !medyaKipi)}>{t("aramaOda.medya")}</button>
-    <button class="hap" onclick={listeAc}><Ikon ad="dosya" boyut={14} />{t("aramaOda.liste")}</button>
-  </div>
+<div class="arama" data-alt-cubuk bind:clientHeight={yukseklik}>
+  <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+  {#if kimdenAcik}<div class="disari" onclick={kimdenKapat}></div>{/if}
   <div class="satir">
-    <button class="ikon" aria-label={t("aramaOda.kapat")} onclick={() => gezinme.katmanKapat(katman)}><Ikon ad="geri" boyut={20} /></button>
-    <input bind:this={alan} bind:value={sorgu} type="search" enterkeyhint="search" placeholder={t("aramaOda.yer")} aria-label={t("aramaOda.yer")} autocomplete="off" autocapitalize="off" spellcheck="false" onkeydown={tus} />
-    {#if sorgu}
-      <button type="button" class="ikon" aria-label={t("eylem.temizle")} onmousedown={(e) => e.preventDefault()} onclick={() => { sorgu = ""; alan?.focus(); }}><Ikon ad="kapat" boyut={18} /></button>
-    {/if}
-    {#if gecerli || medyaKipi}<span class="sayac" aria-live="polite">{toplam ? `${sira + 1}/${toplam}` : "0/0"}</span>{/if}
-    <button class="ok" aria-label={t("aramaOda.onceki")} disabled={!toplam} onclick={() => adim(-1)}><Ikon ad="yukari" boyut={20} /></button>
-    <button class="ok" aria-label={t("aramaOda.sonraki")} disabled={!toplam} onclick={() => adim(1)}><Ikon ad="asagi" boyut={20} /></button>
+    <div class="dizi">
+      <button class="yan" type="button" aria-label={t("aramaOda.kapat")} onclick={() => gezinme.katmanKapat(katman)}><Ikon ad="geri" boyut={22} /></button>
+      <div class="alan">
+        <div class="yazi">
+          <Ikon ad="ara" boyut={20} />
+          <input bind:this={alan} bind:value={sorgu} type="search" enterkeyhint="search" placeholder={t("aramaOda.yer")} aria-label={t("aramaOda.yer")} autocomplete="off" autocapitalize="off" spellcheck="false" onkeydown={tus} />
+          {#if sorgu}
+            <button type="button" class="sil" aria-label={t("eylem.temizle")} onmousedown={(e) => e.preventDefault()} onclick={() => { sorgu = ""; alan?.focus(); }}><Ikon ad="kapat" boyut={18} /></button>
+          {/if}
+        </div>
+        <div class="suz">
+          <div class="kim">
+            <button type="button" class="hap" class:aktif={!!kimden} aria-haspopup="menu" aria-expanded={kimdenAcik} onclick={kimdenDegis}><span>{kimden ?? t("aramaOda.kimden")}</span><Ikon ad="asagiOk" boyut={14} /></button>
+            {#if kimdenAcik}
+              <div class="kisiler acilir acik" role="menu" aria-label={t("aramaOda.kimdenBaslik")} in:menuGir|global out:menuCik|global>
+                <button type="button" class="acilir-satir" role="menuitemradio" aria-checked={!kimden} onclick={() => kimdenSec(null)}><span class="herkes"><Ikon ad="kisi" boyut={18} /></span><span>{t("aramaOda.herkes")}</span>{#if !kimden}<Ikon ad="onay" boyut={18} />{/if}</button>
+                {#each gondericiler as g (g.id)}
+                  <button type="button" class="acilir-satir" role="menuitemradio" aria-checked={kimden === g.ad} onclick={() => kimdenSec(g.ad)}><Avatar harf={g.ad.charAt(0).toUpperCase()} mxc={g.mxc} boyut={32} anahtar={g.id} /><span>{g.ad}</span>{#if kimden === g.ad}<Ikon ad="onay" boyut={18} />{/if}</button>
+                {/each}
+              </div>
+            {/if}
+          </div>
+          <button type="button" class="hap" class:aktif={medyaKipi} aria-pressed={medyaKipi} onclick={() => (medyaKipi = !medyaKipi)}>{t("aramaOda.medya")}</button>
+        </div>
+        {#if gecerli || medyaKipi}
+          <div class="adim">
+            <span class="sayac" aria-live="polite">{toplam ? `${sira + 1}/${toplam}` : "0"}</span>
+            {#if toplam}
+              <button type="button" class="ok" aria-label={t("aramaOda.onceki")} onmousedown={(e) => e.preventDefault()} onclick={() => adim(-1)}><Ikon ad="yukari" boyut={20} /></button>
+              <button type="button" class="ok" aria-label={t("aramaOda.sonraki")} onmousedown={(e) => e.preventDefault()} onclick={() => adim(1)}><Ikon ad="asagi" boyut={20} /></button>
+              <button type="button" class="hap" onclick={listeAc}>{t("aramaOda.liste")}</button>
+            {/if}
+          </div>
+        {/if}
+      </div>
+    </div>
   </div>
 </div>
-
-{#if kimdenAcik}
-  <AltSayfa baslik={t("aramaOda.kimdenBaslik")} onkapat={() => (kimdenAcik = false)}>
-    <div class="gonderen-liste">
-      <button class="g" class:aktif={!kimden} onclick={() => { kimden = null; kimdenAcik = false; }}>{t("aramaOda.herkes")}</button>
-      {#each gondericiler as g (g)}<button class="g" class:aktif={kimden === g} onclick={() => { kimden = g; kimdenAcik = false; }}>{g}</button>{/each}
-    </div>
-  </AltSayfa>
-{/if}
 
 {#if liste}
   <div class="liste-katman">
@@ -233,22 +274,65 @@
 {/if}
 
 <style>
-  .cubuk { flex: none; background: var(--yuzey-1); border-top: 1px solid var(--kenar-ince); padding: 8px calc(8px + var(--pay-sag)) calc(8px + env(safe-area-inset-bottom)) calc(8px + var(--pay-sol)); display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
-  /* Landscape phone: chips beside the field, a second row would cost a sixth of the screen · Yatay telefon: çipler alanın yanında, ikinci satır ekranın altıda birini yerdi */
-  :global([data-sekil="yatay"]) .cubuk { grid-template-columns: minmax(16rem, 1fr) auto; align-items: center; padding-top: 6px; padding-bottom: calc(6px + env(safe-area-inset-bottom)); }
-  :global([data-sekil="yatay"]) .cipler { order: 1; }
-  .cipler { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
-  .hap { flex: none; min-height: 44px; display: inline-flex; align-items: center; gap: 6px; padding: 0 16px; border-radius: .75rem; background: var(--yuzey-2); font-size: .875rem; font-weight: 500; }
-  .hap.aktif { background: color-mix(in srgb, var(--vurgu) 18%, var(--zemin)); color: var(--vurgu); font-weight: 600; }
-  .satir { display: flex; align-items: center; gap: 4px; min-height: 52px; padding: 0 4px; border-radius: .75rem; background: var(--yuzey-2); }
-  .ikon { flex: none; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; color: var(--yazi-2); border-radius: .75rem; }
-  input { flex: 1; min-width: 0; height: 48px; background: none; border: 0; outline: none; color: var(--yazi); font-size: 1rem; }
-  .sayac { flex: none; font-size: .875rem; color: var(--yazi-2); font-variant-numeric: tabular-nums; padding: 0 4px; }
-  .ok { flex: none; width: 44px; height: 44px; border-radius: .75rem; background: var(--yuzey-3); display: inline-flex; align-items: center; justify-content: center; }
-  .ok:disabled { opacity: .38; }
-  .gonderen-liste { display: grid; }
-  .g { min-height: 52px; text-align: left; padding: 0 8px; border-radius: 12px; font-size: 1rem; }
-  .g.aktif { color: var(--vurgu); font-weight: 600; }
+  /* Same place, height, corners and fade as the composer (YazmaAlani.svelte) · Yazma alanıyla aynı yer, yükseklik, köşe ve solma (YazmaAlani.svelte) */
+  .arama { position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; font-size: calc(1rem * var(--sohbet-olcek, 1)); padding-bottom: max(0px, calc(env(safe-area-inset-bottom) - var(--klavye-simdi, 0px))); pointer-events: none; }
+  .arama::before { content: ""; position: absolute; z-index: -1; inset: -16px 0 0; background: linear-gradient(transparent, var(--sohbet-zemin, var(--zemin)) 60%); }
+  .arama :is(button, input, .yazi, .kisiler, .disari) { pointer-events: auto; }
+  .disari { position: fixed; inset: 0; z-index: -1; }
+  .satir { container-type: inline-size; margin: var(--alt-satir-pay) .75rem; }
+  :global([data-yogunluk="kompakt"]) .satir { margin-inline: .5rem; }
+  :global([data-sekil="yatay"]) .satir { margin: .25em max(12px, env(safe-area-inset-left), env(safe-area-inset-right), calc((100% - var(--yatay-sutun)) / 2)) .375em; }
+
+  /* Narrow room: filters left, steps right, the field under them · Dar oda: süzgeçler solda, oklar sağda, alan altlarında */
+  .dizi { display: grid; grid-template-columns: var(--alt-satir) minmax(0, 1fr) auto; gap: .5em; align-items: center; }
+  .alan { display: contents; }
+  .suz { grid-area: 1 / 1 / 2 / 3; min-width: 0; display: flex; gap: 6px; }
+  .adim { grid-area: 1 / 3; }
+  .yan { grid-area: 2 / 1; width: var(--alt-satir); height: var(--alt-satir); display: inline-flex; align-items: center; justify-content: center; border-radius: calc(1em * var(--kose-oran)); background: var(--ton); color: var(--ton-ustu); }
+  .yazi { grid-area: 2 / 2 / 3 / 4; }
+  .yazi { min-width: 0; min-height: var(--alt-satir); display: flex; align-items: center; gap: .625em; padding-left: clamp(12px, 1em, 20px); border-radius: calc(1em * var(--kose-oran)); background: var(--yuzey-ust); }
+  .yazi > :global(svg) { flex: none; color: var(--yazi-2); }
+  input { flex: 1; min-width: 0; align-self: stretch; background: none; border: 0; outline: none; color: var(--yazi); font-size: 1em; }
+  input::-webkit-search-cancel-button { display: none; }
+  .sil { flex: none; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--kose-2); color: var(--yazi-2); }
+
+  /* 36px to look at, 44px to touch · Göze 36px, parmağa 44px */
+  .hap, .ok { position: relative; height: 36px; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--kose-1); font-size: .875rem; font-weight: 500; }
+  .hap::after, .ok::after { content: ""; position: absolute; inset: -4px 0; }
+  .hap { min-width: 0; gap: 4px; padding: 0 10px; white-space: nowrap; }
+  .suz > .hap, .adim > .hap { flex: none; }
+  .hap > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hap > :global(svg) { flex: none; }
+  .ok { flex: none; width: 36px; }
+  .suz > .hap, .kim > .hap { background: var(--yuzey-ust); }
+  .suz .hap.aktif { background: var(--ton); color: var(--ton-ustu); font-weight: 600; }
+  .adim { flex: none; display: flex; align-items: center; padding-left: 10px; border-radius: var(--kose-1); background: var(--yuzey-ust); }
+  .sayac { height: 36px; display: inline-flex; align-items: center; padding-right: 6px; font-size: .8125rem; color: var(--yazi-2); font-variant-numeric: tabular-nums; }
+  @media (hover: hover) { .hap:hover:not(.aktif), .ok:hover, .sil:hover { background-image: linear-gradient(var(--uzerine), var(--uzerine)); } }
+
+  .kim { position: relative; min-width: 0; display: flex; }
+  .kisiler { position: absolute; z-index: 4; left: 0; bottom: calc(100% + 10px); width: max-content; min-width: 13rem; max-width: 17rem; max-height: min(24rem, calc(var(--gorunen-yukseklik, 100vh) - var(--tepe-yer, 88px) - var(--yazma-yer, 72px) - 20px)); overflow-y: auto; overscroll-behavior: contain; padding: 6px; font-size: 1rem; transform-origin: 1.5rem 100%; }
+  .kisiler .acilir-satir { min-height: 2.75rem; padding: 4px 10px; gap: .625rem; }
+  .kisiler .acilir-satir > span:not(.herkes) { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .kisiler .acilir-satir > :global(svg) { color: var(--vurgu); }
+  .herkes { flex: none; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--kose-1); background: var(--yuzey-3); color: var(--yazi-2); }
+
+  /* Room enough: everything inside one field · Yer varsa: her şey tek alanın içinde */
+  @container (min-width: 36rem) {
+    .dizi { display: flex; align-items: stretch; }
+    .yan { flex: none; }
+    .alan { flex: 1; min-width: 0; display: flex; align-items: center; gap: 2px; padding-right: 8px; border-radius: calc(1em * var(--kose-oran)); background: var(--yuzey-ust); }
+    .yazi { flex: 1; background: none; }
+    .suz { flex: 0 1 auto; gap: 2px; }
+    .hap { padding: 0 12px; }
+    .ok { width: 40px; }
+    .suz > .hap, .kim > .hap { background-color: transparent; color: var(--yazi-2); }
+    .suz .hap.aktif { background-color: var(--ton); color: var(--ton-ustu); }
+    .adim { position: relative; margin-left: 9px; padding-left: 12px; background: none; }
+    .adim::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 1px; background: var(--kenar-ince); }
+    .kisiler { left: auto; right: 0; bottom: calc(100% + 18px); transform-origin: calc(100% - 1.5rem) 100%; }
+  }
+
   .liste-katman { position: absolute; inset: 0; bottom: 0; z-index: 15; display: flex; flex-direction: column; background: var(--zemin); }
   .liste-ust { flex: none; display: flex; align-items: center; gap: 4px; padding: calc(env(safe-area-inset-top) + 4px) calc(12px + var(--pay-sag)) 4px calc(4px + var(--pay-sol)); min-height: 56px; }
   .liste-icerik { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 8px; }

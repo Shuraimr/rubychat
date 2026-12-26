@@ -91,6 +91,6 @@
     background: var(--zemin); text-align: center; color: var(--yazi);
   }
   .not { font-size: .8125rem; color: var(--yazi-2); max-width: 32ch; }
-  .kapat { min-height: 44px; padding: 0 24px; border-radius: 22px; background: var(--yuzey-2); color: var(--yazi); font-weight: 600; }
+  .kapat { min-height: 44px; padding: 0 24px; border-radius: var(--kose-2); background: var(--yuzey-2); color: var(--yazi); font-weight: 600; }
   .kapat:active { background: var(--yuzey-3); }
 </style>

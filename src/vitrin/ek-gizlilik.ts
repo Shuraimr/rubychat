@@ -2,16 +2,10 @@
 // Wired into src/vitrin/kur.ts by the integrator so parallel tasks never collide on kur.ts.
 // Görev H (gizlilik ayarları ve akıllı medya sıkıştırma) için vitrin IPC taklit işleyicileri.
 // Paralel görevler kur.ts üzerinde çakışmasın diye kur.ts içine bağlama sırasında eklenir.
-import type { AkilliVideoIstegi, AkilliVideoSonucu, GizlilikAyarlari } from "../lib/api/tipler";
+import type { AkilliVideoIstegi, AkilliVideoSonucu } from "../lib/api/tipler";
 
 /** Default simulated homeserver upload limit in showcase mode (50 MiB). · Vitrin kipinde örnek sunucu yükleme sınırı (50 MiB). */
 const VITRIN_YUKLEME_SINIRI = 50 * 1024 * 1024;
-
-let sonGizlilik: GizlilikAyarlari = {
-  gizliOkundu: false,
-  yaziyorKapat: false,
-  cevrimiciGizle: false,
-};
 
 /**
  * Handles Task H commands inside `kur.ts`'s `isleyici`. Returns `undefined` when the command belongs elsewhere.
@@ -19,17 +13,8 @@ let sonGizlilik: GizlilikAyarlari = {
  */
 export function ekGizlilikKomut(komut: string, arg: Record<string, unknown>): { yakalandi: true; sonuc: unknown } | { yakalandi: false } {
   switch (komut) {
-    case "gizlilik_ayarla": {
-      const a = arg.ayar as Partial<GizlilikAyarlari> | undefined;
-      if (a) {
-        sonGizlilik = {
-          gizliOkundu: Boolean(a.gizliOkundu),
-          yaziyorKapat: Boolean(a.yaziyorKapat),
-          cevrimiciGizle: Boolean(a.cevrimiciGizle),
-        };
-      }
+    case "gizlilik_ayarla":
       return { yakalandi: true, sonuc: null };
-    }
     case "yukleme_siniri":
       return { yakalandi: true, sonuc: VITRIN_YUKLEME_SINIRI };
     case "video_akilli_sikistir": {
@@ -49,8 +34,4 @@ export function ekGizlilikKomut(komut: string, arg: Record<string, unknown>): { 
     default:
       return { yakalandi: false };
   }
-}
-
-export function ekGizlilikDurum(): GizlilikAyarlari {
-  return { ...sonGizlilik };
 }

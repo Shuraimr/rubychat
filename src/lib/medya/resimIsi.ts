@@ -49,10 +49,10 @@ export function resimIsi<K extends Is>(is: K, dosya: Blob, istek: Isler[K]["iste
 }
 
 /** Size and small picture of any picture file, null when it cannot be decoded. An SVG is drawn here: a worker cannot. · Herhangi bir resim dosyasının boyutu ve küçük resmi, çözülemiyorsa null. SVG burada çizilir: işçi çizemez. */
-export async function resmiIncele(dosya: Blob, mime: string, kenar: number): Promise<Isler["incele"]["sonuc"] | null> {
-  if (mime !== "image/svg+xml") return resimIsi("incele", dosya, { kenar });
+export async function resmiIncele(dosya: Blob, mime: string, kenar: number, olc = false): Promise<Isler["incele"]["sonuc"] | null> {
+  if (mime !== "image/svg+xml") return resimIsi("incele", dosya, { kenar, olc });
   const url = URL.createObjectURL(dosya);
   const b = await svgCoz(url);
   URL.revokeObjectURL(url);
-  return b && { boyut: { width: b.width, height: b.height }, kucuk: await kucukResim(b, kenar) };
+  return b && { boyut: { width: b.width, height: b.height }, kucuk: await kucukResim(b, kenar), olcum: null };
 }

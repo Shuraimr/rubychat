@@ -178,7 +178,7 @@
   .profil-ad strong { font-size: 1.25rem; font-weight: 600; overflow-wrap: anywhere; }
   .profil-ad span { font-size: .875rem; color: var(--yazi-2); overflow-wrap: anywhere; }
   .aciklama { margin: 0; font-size: .875rem; line-height: 1.45; color: var(--yazi-2); min-height: 2.6em; }
-  .isk-satir { display: block; height: 12px; width: 80%; border-radius: 6px; margin-top: 4px; }
+  .isk-satir { display: block; height: 12px; width: 80%; border-radius: var(--kose-0); margin-top: 4px; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   /* "İptal" goes back to the search (the card's own back arrow leads to the New menu). · "İptal" aramaya döner (kartın kendi geri oku Yeni menüsüne gider). */
   .profil-eylem { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }

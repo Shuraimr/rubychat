@@ -90,13 +90,8 @@ export const trL = {
   "rubychatAlan.ac": "Alanı aç",
   "rubychatAlan.kapat": "Kartı gizle",
   "kesfet.sonMesajlar": "Son mesajlar",
-  "kesfet.onizlemeKapali": "Bu odanın geçmişi önizlemeye kapalı.",
   "kesfet.onizle": "Önizle: {ad}",
 
   // Settings bottom: about rubychat · Ayarlar en alt: rubychat hakkında
-  "benHakkinda.bolum": "rubychat hakkında",
-  "benHakkinda.alt": "Açık kaynak · AGPL-3.0",
-  "benHakkinda.aciklama": "rubyyard topluluğu için yazıldı; her Matrix sunucusuyla çalışır. Kodu, sürümleri ve hata kayıtları GitHub'da.",
-  "benHakkinda.github": "GitHub",
   "benHakkinda.turuIzle": "Turu tekrar izle",
 } as const;

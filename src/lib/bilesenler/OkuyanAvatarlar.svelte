@@ -44,12 +44,12 @@
      pushed the next message down whenever somebody read and pulled the sender's picture off the bubble's corner. */
   /* Balonun yanında, saatinin hizasında, kuyruğun karşı tarafında. Balona tutturulur, altında satır değildir: satır, biri okudukça sonraki
      mesajı aşağı itiyor ve gönderenin resmini balonun köşesinden koparıyordu. */
-  .okuyanlar.kucuk-hedef { position: absolute; z-index: 1; bottom: .125rem; left: calc(100% + .25rem); padding: .1875rem; border-radius: .5625rem; transition: background-color var(--sure-hizli) linear; }
+  .okuyanlar.kucuk-hedef { position: absolute; z-index: 1; bottom: .125rem; left: calc(100% + .25rem); padding: .1875rem; border-radius: var(--kose-1); transition: background-color var(--sure-hizli) linear; }
   .okuyanlar.kendi { left: auto; right: calc(100% + .25rem); }
   @media (hover: hover) { .okuyanlar:hover { background: var(--uzerine); } }
   .okuyanlar:active { background: var(--basili); }
   .yigin { display: flex; align-items: center; }
-  .yigin > * { display: flex; border-radius: .375rem; box-shadow: 0 0 0 1.5px var(--sohbet-zemin, var(--zemin)); }
+  .yigin > * { display: flex; border-radius: var(--kose-0); box-shadow: 0 0 0 1.5px var(--sohbet-zemin, var(--zemin)); }
   .yigin > * + * { margin-left: -.3125rem; }
   .fazla {
     min-width: 1.125rem; height: 1.125rem; padding: 0 .1875rem; align-items: center; justify-content: center;

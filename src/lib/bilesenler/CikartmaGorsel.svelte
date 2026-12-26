@@ -28,5 +28,5 @@
 
 <style>
   .cikartma { display: block; object-fit: contain; max-width: 100%; height: auto; }
-  .yedek { display: flex; align-items: center; justify-content: center; text-align: center; padding: 8px; font-size: .75rem; color: var(--yazi-2); border: 1px dashed var(--kenar); border-radius: 12px; overflow: hidden; }
+  .yedek { display: flex; align-items: center; justify-content: center; text-align: center; padding: 8px; font-size: .75rem; color: var(--yazi-2); border: 1px dashed var(--kenar); border-radius: var(--kose-2); overflow: hidden; }
 </style>

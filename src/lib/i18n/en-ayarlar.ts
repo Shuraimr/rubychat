@@ -37,8 +37,8 @@ export const enAyarlar: Record<keyof typeof trAyarlar, string> = {
   "ayarlar.bolumKanallar": "Checks & channel",
   "ayarlar.bolumYonetim": "Management",
   "ayarlar.bolumTehlike": "Danger zone",
-  "ayarlar.bolumKimlik": "Identity & description",
-  "ayarlar.bolumErisim": "Access & features",
+  "ayarlar.bolumErisim": "Access",
+  "ayarlar.odaResmi": "Picture",
   "ayarlar.bolumBilgi": "App details",
 
   // Gem accent names · Vurgu taşı adları

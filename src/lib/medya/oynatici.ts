@@ -50,6 +50,14 @@ export function arabellekOrani(el: HTMLMediaElement, sure: number): number {
   return Math.max(0, Math.min(1, bitis / sure));
 }
 
+/**
+ * How often a video in a blob is opened again before it counts as broken. WebKitGTK 2.54 reads the wrong bytes of a blob after a jump in
+ * about one try of three and calls a sound file broken; every try is a new chance (received files avoid blobs: medya_sunucu.rs).
+ * Blob içindeki bir video bozuk sayılmadan önce kaç kez yeniden açılır. WebKitGTK 2.54 yaklaşık üç denemede bir, sarmadan sonra blob'un
+ * yanlış baytlarını okuyup sağlam dosyaya bozuk der; her deneme yeni bir şanstır (gelen dosyalar blob kullanmaz: medya_sunucu.rs).
+ */
+export const BLOB_DENEME = 5;
+
 /** Releases decoder buffers and network streams on an off-screen or unmounted media element. */
 /** Ekran dışındaki ya da kaldırılan bir medya öğesinin çözücü tamponlarını ve ağ akışlarını serbest bırakır. */
 export function medyaBellegiBirak(el: HTMLMediaElement | null | undefined): void {

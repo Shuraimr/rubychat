@@ -26,6 +26,16 @@ export interface VideoAyari {
   yukseklik: number;
 }
 
+/** The message that goes with the files, as the composer made it · Dosyalarla giden mesaj, yazma alanının hazırladığı gibi */
+export interface EkYazisi {
+  metin: string;
+  html: string | null;
+  bahsedilenler: string[];
+  odaBahset: boolean;
+  yanitOlayId: string | null;
+}
+const YAZISIZ: EkYazisi = { metin: "", html: null, bahsedilenler: [], odaBahset: false, yanitOlayId: null };
+
 /** One item the user chose in the flow · Kullanıcının akışta seçtiği tek öğe */
 export interface GonderilecekOge {
   dosya: File;
@@ -148,8 +158,8 @@ class MedyaDurumu {
     this.#iptal.delete(yerelId);
   }
 
-  /** Queues the items one after another. The caption goes on the first item. · Öğeleri sırayla kuyruğa alır. Açıklama ilk öğeye konur. */
-  gonder(odaId: string, ogeler: GonderilecekOge[], aciklama: string) {
+  /** Queues the items one after another. What was written (and the reply) goes with the first item. · Öğeleri sırayla kuyruğa alır. Yazılan (ve yanıt) ilk öğeyle gider. */
+  gonder(odaId: string, ogeler: GonderilecekOge[], yazi: EkYazisi) {
     void this.baslat();
     const kayitlar = ogeler.map((o, i) => {
       const giden = o.boyut && gidenBoyut(o.boyut, o.duz);
@@ -164,7 +174,7 @@ class MedyaDurumu {
         asama: "hazirlaniyor",
         yuzde: 0,
       };
-      return { o, b, aciklama: i === 0 ? aciklama.trim() : "" };
+      return { o, b, yazi: i === 0 ? yazi : YAZISIZ };
     });
     this.bekleyenler = [...this.bekleyenler, ...kayitlar.map((k) => k.b)];
     // The Proxy wrappers of $state: always edit through the array element. · $state sarmalayıcıları: değişikliği hep dizi öğesinden yap.
@@ -177,7 +187,7 @@ class MedyaDurumu {
           birak(k.o);
           continue;
         }
-        await this.#isle(canli, k.o, k.aciklama);
+        await this.#isle(canli, k.o, k.yazi);
       }
     })();
   }
@@ -206,13 +216,12 @@ class MedyaDurumu {
     // Webview okuyamıyor (HEIC...): olduğu gibi gider; üstverisi silinemiyorsa gönderme ekranı sormuştur.
     if (!h) return { veri: veri ?? o.dosya, mime, genislik: null, yukseklik: null, kucuk: null };
     b.yuzde = 50;
-    const kuculdu = !o.boyut || h.genislik < o.boyut.width;
-    // Encoding made it no smaller: the file itself goes, instead of losing quality for nothing. · Kodlamak küçültmedi: boşuna kalite kaybetmek yerine dosyanın kendisi gider.
-    if (veri && !kuculdu && veri.size <= h.blob.size) return { veri, mime, genislik: h.genislik, yukseklik: h.yukseklik, kucuk: h.kucuk };
+    // Encoding made it no lighter: the file itself goes, instead of losing quality for nothing. · Kodlamak hafifletmedi: boşuna kalite kaybetmek yerine dosyanın kendisi gider.
+    if (veri && veri.size <= h.blob.size) return { veri, mime, genislik: o.boyut?.width ?? h.genislik, yukseklik: o.boyut?.height ?? h.yukseklik, kucuk: h.kucuk };
     return { veri: h.blob, mime: h.blob.type, genislik: h.genislik, yukseklik: h.yukseklik, kucuk: h.kucuk };
   }
 
-  async #isle(b: Bekleyen, o: GonderilecekOge, aciklama: string) {
+  async #isle(b: Bekleyen, o: GonderilecekOge, yazi: EkYazisi) {
     const temizlenecek: string[] = [];
     try {
       const iptalli = () => this.#iptal.has(b.yerelId);
@@ -313,7 +322,11 @@ class MedyaDurumu {
         kucukMime: kucuk?.blob.type ?? null,
         kucukGenislik: kucuk?.genislik ?? null,
         kucukYukseklik: kucuk?.yukseklik ?? null,
-        aciklama: aciklama || null,
+        aciklama: yazi.metin || null,
+        html: yazi.html,
+        bahsedilenler: yazi.bahsedilenler,
+        odaBahset: yazi.odaBahset,
+        yanitOlayId: yazi.yanitOlayId,
       });
       // The Rust side removes the cache file it sent; ours (the pre-transcode copy) goes now. · Rust yolladığı önbellek dosyasını siler; bizimki (dönüşüm öncesi kopya) şimdi gider.
       await medyaTemizle(temizlenecek.filter((k) => k !== kimlik)).catch(() => {});

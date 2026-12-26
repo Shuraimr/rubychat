@@ -142,7 +142,7 @@
   .secilenler { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
   .secilenler li { max-width: 100%; }
   .cipli {
-    max-width: 100%; min-height: 2.25rem; display: flex; align-items: center; gap: 6px; padding: 0 .625rem 0 .875rem; border-radius: .75rem;
+    max-width: 100%; min-height: 2.25rem; display: flex; align-items: center; gap: 6px; padding: 0 .625rem 0 .875rem; border-radius: var(--kose-2);
     background: var(--ton); color: var(--ton-ustu); font-size: .875rem; font-weight: 500;
   }
   .cipli > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

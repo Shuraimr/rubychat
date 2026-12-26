@@ -17,11 +17,34 @@ use std::sync::{Arc, Mutex};
 
 use crate::durum::AppState;
 
-fn yanit(kod: u16, tur: &str, govde: Vec<u8>) -> Response<Vec<u8>> {
+/// Everything here was made by someone else, so every answer says: this is only a picture, a video or a sound. Opened directly as a page it may
+/// run no script and load nothing, and the webview must not guess another type for it.
+/// Buradaki her şeyi başkası yaptı; bu yüzden her yanıt şunu der: bu yalnızca bir resim, video ya da sestir. Doğrudan sayfa gibi açılırsa betik
+/// çalıştıramaz, bir şey yükleyemez; webview de ona başka bir tür yakıştırmamalıdır.
+pub(crate) const POLITIKA: &str = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; sandbox";
+
+fn baslat(kod: u16, tur: &str) -> tauri::http::response::Builder {
     Response::builder()
         .status(kod)
         .header("Content-Type", tur)
-        .header("Cache-Control", "private, max-age=86400")
+        .header("X-Content-Type-Options", "nosniff")
+        .header("Content-Security-Policy", POLITIKA)
+}
+
+/// The type the sender wrote, only when it is a picture, a video or a sound; "text/html" would be a page of theirs in our app.
+/// Gönderenin yazdığı tür, yalnızca resim, video ya da sesse; "text/html" uygulamamızın içinde onun sayfası olurdu.
+fn medya_turu(m: &str) -> Option<&str> {
+    let tur = m.split(';').next().unwrap_or_default().trim();
+    let (ana, alt) = tur.split_once('/')?;
+    let duz = !alt.is_empty() && alt.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '+' | '.' | '_'));
+    (duz && ["image", "video", "audio"].iter().any(|t| ana.eq_ignore_ascii_case(t))).then_some(tur)
+}
+
+/// An error is not kept: with a day in the webview's cache, "Try again" would show the old failure without asking.
+/// Hata saklanmaz: webview önbelleğinde bir gün dursa "Tekrar dene" hiç sormadan eski hatayı gösterirdi.
+fn yanit(kod: u16, tur: &str, govde: Vec<u8>) -> Response<Vec<u8>> {
+    baslat(kod, tur)
+        .header("Cache-Control", if kod == 200 { "private, max-age=86400" } else { "no-store" })
         .body(govde)
         .unwrap_or_else(|_| Response::new(Vec::new()))
 }
@@ -59,14 +82,8 @@ fn svg_mi(b: &[u8]) -> bool {
     metin.starts_with('<') && metin.to_ascii_lowercase().contains("<svg")
 }
 
-/// SVG answers carry a policy that forbids scripts and outside loads: an `<img>` never runs them anyway, and even a file opened
-/// directly can then never run code in the app's origin.
-/// SVG yanıtları betikleri ve dış yüklemeleri yasaklayan bir politika taşır: `<img>` onları zaten çalıştırmaz; doğrudan açılan
-/// bir dosya bile böylece uygulamanın kökeninde kod çalıştıramaz.
-const SVG_POLITIKA: &str = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; sandbox";
-
 /// Only plain id characters: keeps weird input out of the mxc URI. · Yalnızca düz kimlik karakterleri: tuhaf girdi mxc adresine girmesin.
-fn temiz(s: &str) -> bool {
+pub(crate) fn temiz(s: &str) -> bool {
     !s.is_empty() && s.len() < 256 && s.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.' | ':'))
 }
 
@@ -82,7 +99,7 @@ fn video_tur_bul(b: &[u8]) -> Option<&'static str> {
     }
 }
 
-enum DosyaGovdesi {
+pub(crate) enum DosyaGovdesi {
     /// Owned freshly fetched bytes: moved into a 200 response with zero copy, and only wrapped in `Arc` + cached on Range requests.
     /// Yeni indirilmiş sahiplenilen baytlar: 200 yanıtına sıfır kopyayla taşınır, yalnızca Range isteklerinde `Arc`'a alınıp önbelleklenir.
     Tek(Vec<u8>),
@@ -96,6 +113,79 @@ impl DosyaGovdesi {
             Self::Paylasilan(b) => b.as_slice(),
         }
     }
+
+    /// Keeps the file for the next request and hands it out without copying. · Dosyayı sonraki istek için saklar ve kopyalamadan verir.
+    #[cfg(target_os = "linux")]
+    pub(crate) fn sakla(self, id: &str) -> Arc<Vec<u8>> {
+        match self {
+            Self::Tek(b) => {
+                let b = Arc::new(b);
+                son_dosya_koy(id, b.clone());
+                b
+            }
+            Self::Paylasilan(b) => b,
+        }
+    }
+}
+
+/// Why a file could not be fetched, without its address or anything else that says whose it is.
+/// Dosyanın neden alınamadığı; adresini ya da kimin olduğunu söyleyen hiçbir şey olmadan.
+fn neden(e: &matrix_sdk::Error) -> String {
+    match e.as_client_api_error() {
+        Some(h) => format!("sunucu {}", h.status_code.as_u16()),
+        // The variant's name only: the text after it may hold the address. · Yalnızca türün adı: ardındaki metinde adres olabilir.
+        None => format!("{e:?}").chars().take_while(char::is_ascii_alphanumeric).collect(),
+    }
+}
+
+/// A registered file, decrypted, and its type; an HTTP status when there is none. · Kayıtlı dosya, çözülmüş hâlde, ve türü; yoksa HTTP durumu.
+pub(crate) async fn dosya_getir(app: &AppHandle, id: &str) -> Result<(DosyaGovdesi, String), u16> {
+    let state = app.state::<AppState>();
+    let kayit = state.medya_kaynaklari.lock().ok().and_then(|k| k.harita.get(id).cloned());
+    let Some(kayit) = kayit else {
+        tracing::warn!("istenen medya kayıtta yok");
+        return Err(404);
+    };
+    let Ok(client) = state.client().await else { return Err(401) };
+    let govde = match son_dosya_al(id) {
+        Some(b) => DosyaGovdesi::Paylasilan(b),
+        None => {
+            let params = MediaRequestParameters { source: kayit.kaynak, format: MediaFormat::File };
+            match client.media().get_media_content(&params, true).await {
+                Ok(b) => DosyaGovdesi::Tek(b),
+                Err(e) => {
+                    tracing::warn!("medya alınamadı: {}", neden(&e));
+                    return Err(404);
+                }
+            }
+        }
+    };
+    let dilim = govde.as_slice();
+    let tur = kayit
+        .mime
+        .as_deref()
+        .and_then(medya_turu)
+        .or_else(|| video_tur_bul(dilim))
+        .unwrap_or_else(|| tur_bul(dilim))
+        .to_owned();
+    Ok((govde, tur))
+}
+
+/// First and last byte asked for by "bytes=START-END" (END optional); None = not such a request, send everything. The caller checks that
+/// they lie in the file. An open end gets at most `acik_uc` bytes.
+/// "bytes=BAŞ-SON" (SON isteğe bağlı) ile istenen ilk ve son bayt; None = böyle bir istek değil, hepsini gönder. Dosyanın içinde olduklarını
+/// çağıran denetler. Açık uç en çok `acik_uc` bayt alır.
+pub(crate) fn aralik_coz(deger: &str, toplam: usize, acik_uc: usize) -> Option<(usize, usize)> {
+    let (a, b) = deger.strip_prefix("bytes=")?.split(',').next()?.split_once('-')?;
+    let (a, b) = (a.trim(), b.trim());
+    // "bytes=-N" = the last N bytes (players ask for the end of an MP4 this way). · "bytes=-N" = son N bayt (oynatıcılar MP4'ün sonunu böyle ister).
+    if a.is_empty() {
+        let n: usize = b.parse().ok()?;
+        return Some((toplam.saturating_sub(n), toplam.saturating_sub(1)));
+    }
+    let bas: usize = a.parse().ok()?;
+    let son: usize = if b.is_empty() { bas.saturating_add(acik_uc - 1) } else { b.parse().ok()? };
+    Some((bas, son.min(toplam.saturating_sub(1))))
 }
 
 /// `medya://localhost/m/<id>`: a full media file or a message thumbnail registered by the timeline mapper (see `durum::MedyaKayit`).
@@ -105,51 +195,14 @@ impl DosyaGovdesi {
 /// Şifreli medyada da çalışır (SDK, kayıttaki `EncryptedFile` ile çözer) ve Android video oynatıcının sarma için istediği `Range`
 /// isteklerini yanıtlar.
 async fn kayitli_sun(app: &AppHandle, istek: &Request<Vec<u8>>, id: &str) -> Response<Vec<u8>> {
-    let state = app.state::<AppState>();
-    let kayit = state.medya_kaynaklari.lock().ok().and_then(|k| k.harita.get(id).cloned());
-    let Some(kayit) = kayit else { return yanit(404, "text/plain", vec![]) };
-    let Ok(client) = state.client().await else { return yanit(401, "text/plain", vec![]) };
-    let govde = match son_dosya_al(id) {
-        Some(b) => DosyaGovdesi::Paylasilan(b),
-        None => {
-            let params = MediaRequestParameters { source: kayit.kaynak, format: MediaFormat::File };
-            match client.media().get_media_content(&params, true).await {
-                Ok(b) => DosyaGovdesi::Tek(b),
-                Err(_) => return yanit(404, "text/plain", vec![]),
-            }
-        }
+    let (govde, tur) = match dosya_getir(app, id).await {
+        Ok(d) => d,
+        Err(kod) => return yanit(kod, "text/plain", vec![]),
     };
-    let dilim = govde.as_slice();
-    let tur = kayit
-        .mime
-        .as_deref()
-        .filter(|m| !m.is_empty() && *m != "application/octet-stream")
-        .or_else(|| video_tur_bul(dilim))
-        .unwrap_or_else(|| tur_bul(dilim))
-        .to_owned();
-    let politika = (tur == "image/svg+xml").then_some(SVG_POLITIKA);
-    let toplam = dilim.len();
-    // "bytes=START-END" (END optional). Anything else = send the whole body. · "bytes=BAŞ-SON" (SON isteğe bağlı). Başka her şey = tamamını gönder.
-    let aralik = istek
-        .headers()
-        .get("range")
-        .and_then(|v| v.to_str().ok())
-        .and_then(|v| v.strip_prefix("bytes="))
-        .and_then(|v| v.split(',').next())
-        .and_then(|v| {
-            let (a, b) = v.split_once('-')?;
-            let (a, b) = (a.trim(), b.trim());
-            // "bytes=-N" = the last N bytes (players ask for the end of an MP4 this way). · "bytes=-N" = son N bayt (oynatıcılar MP4'ün sonunu böyle ister).
-            if a.is_empty() {
-                let n: usize = b.parse().ok()?;
-                return Some((toplam.saturating_sub(n), toplam.saturating_sub(1)));
-            }
-            let bas: usize = a.parse().ok()?;
-            // An open end gets a slice, not the rest of a possibly huge file; the player asks for the next one.
-            // Açık uç bir dilim alır, olası dev dosyanın kalanını değil; oynatıcı sonrakini ister.
-            let son: usize = if b.is_empty() { bas.saturating_add(ACIK_UC_DILIM - 1) } else { b.parse().ok()? };
-            Some((bas, son.min(toplam.saturating_sub(1))))
-        });
+    let toplam = govde.as_slice().len();
+    // An open end gets a slice, not the rest of a possibly huge file; the player asks for the next one.
+    // Açık uç bir dilim alır, olası dev dosyanın kalanını değil; oynatıcı sonrakini ister.
+    let aralik = istek.headers().get("range").and_then(|v| v.to_str().ok()).and_then(|v| aralik_coz(v, toplam, ACIK_UC_DILIM));
     match aralik {
         Some((bas, son)) if bas <= son && bas < toplam => {
             let parca = govde.as_slice()[bas..=son].to_vec();
@@ -158,11 +211,7 @@ async fn kayitli_sun(app: &AppHandle, istek: &Request<Vec<u8>>, id: &str) -> Res
             if let DosyaGovdesi::Tek(b) = govde {
                 son_dosya_koy(id, Arc::new(b));
             }
-            let mut r = Response::builder().status(206);
-            if let Some(p) = politika {
-                r = r.header("Content-Security-Policy", p);
-            }
-            r.header("Content-Type", tur)
+            baslat(206, &tur)
                 .header("Accept-Ranges", "bytes")
                 .header("Content-Range", format!("bytes {bas}-{son}/{toplam}"))
                 .header("Cache-Control", "private, max-age=86400")
@@ -179,11 +228,7 @@ async fn kayitli_sun(app: &AppHandle, istek: &Request<Vec<u8>>, id: &str) -> Res
                 DosyaGovdesi::Tek(b) => b,
                 DosyaGovdesi::Paylasilan(b) => Arc::unwrap_or_clone(b),
             };
-            let mut r = Response::builder().status(200);
-            if let Some(p) = politika {
-                r = r.header("Content-Security-Policy", p);
-            }
-            r.header("Content-Type", tur)
+            baslat(200, &tur)
                 .header("Accept-Ranges", "bytes")
                 .header("Cache-Control", "private, max-age=86400")
                 .body(baytlar)
@@ -261,5 +306,47 @@ pub async fn sun(app: &AppHandle, istek: Request<Vec<u8>>) -> Response<Vec<u8>> 
             y
         }
         Err(_) => yanit(404, "text/plain", vec![]),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn gonderenin_turu_yalnizca_medyaysa_gecer() {
+        assert_eq!(medya_turu("image/png"), Some("image/png"));
+        assert_eq!(medya_turu("image/svg+xml; charset=utf-8"), Some("image/svg+xml"));
+        assert_eq!(medya_turu("VIDEO/mp4"), Some("VIDEO/mp4"));
+        for kotu in ["", "text/html", "application/xhtml+xml", "image/", "image", "image/png\r\nX: y", "imagex/png"] {
+            assert_eq!(medya_turu(kotu), None, "{kotu}");
+        }
+    }
+
+    #[test]
+    fn istenen_aralik_dogru_okunur() {
+        assert_eq!(aralik_coz("bytes=0-1445", 5000, 100), Some((0, 1445)));
+        assert_eq!(aralik_coz("bytes=10-", 5000, 100), Some((10, 109)));
+        assert_eq!(aralik_coz("bytes=10-", 5000, usize::MAX), Some((10, 4999)));
+        assert_eq!(aralik_coz("bytes=0-", 5000, usize::MAX), Some((0, 4999)));
+        assert_eq!(aralik_coz("bytes=-20", 5000, 100), Some((4980, 4999)));
+        assert_eq!(aralik_coz("bytes=-9000", 5000, 100), Some((0, 4999)));
+        assert_eq!(aralik_coz("bytes=4000-9000", 5000, 100), Some((4000, 4999)));
+        for tuhaf in ["", "bytes=", "bytes=a-b", "bytes=-", "satir=1-2", "bytes=-1-2"] {
+            assert_eq!(aralik_coz(tuhaf, 5000, 100), None, "{tuhaf}");
+        }
+    }
+
+    #[test]
+    fn hata_yaniti_saklanmaz() {
+        assert_eq!(yanit(404, "text/plain", vec![]).headers()["Cache-Control"], "no-store");
+        assert_ne!(yanit(200, "image/png", vec![]).headers()["Cache-Control"], "no-store");
+    }
+
+    #[test]
+    fn her_yanit_sayfa_olmayi_yasaklar() {
+        let y = yanit(200, "image/svg+xml", vec![]);
+        assert!(y.headers()["Content-Security-Policy"].to_str().unwrap().contains("sandbox"));
+        assert_eq!(y.headers()["X-Content-Type-Options"], "nosniff");
     }
 }

@@ -20,8 +20,6 @@ export const enOda = {
   "oda.adresVar": "Copy this address to share it.",
   "oda.adresKopyala": "Copy address",
   "oda.adresYok": "Without an address, only people with the link can find it.",
-  "oda.adresKaydedildi": "Address saved",
-  "oda.adresKaldirildi": "Address removed",
   "hata.adres_dolu": "This address is taken, try another one.",
 
   "olustur.uzun": "Creating is taking a while. It will show up in your list once the server is done.",

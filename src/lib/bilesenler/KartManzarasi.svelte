@@ -1,12 +1,12 @@
 <!--
   The release's scenery, in the accent's own tones: a far ridge, one snowy mountain and the near hill with its pines, under a sky that
-  follows the device's clock (low sun in the morning, high sun with clouds at noon, sunset, then moon and stars); `rakun` seats the raccoon ON that hill. It fills the "About rubychat" card, the empty pages and the splash.
+  follows the device's clock (low sun in the morning, high sun with clouds at noon, sunset, then moon and stars); `rakun` seats the raccoon ON that hill. It fills the empty pages and the splash.
   Each depth is a plane of its own: with a mouse the near ones shift a few pixels, the far ones hardly (see derinlik.ts).
   Touch, reduced motion and the splash keep it still.
   Off with one switch in Görünüm (`surumManzarasi`); the caller asks for that, so a page without it keeps its own mascot.
   Sürümün manzarası, vurgu renginin tonlarında: uzak sırt, karlı tek dağ ve çamlarıyla yakın tepe; gök cihazın saatini izler
   (sabah alçak güneş, öğlen bulutlarla yüksek güneş, gün batımı, sonra ay ve yıldızlar);
-  `rakun`, rakunu o tepenin ÜSTÜNE oturtur. "rubychat hakkında" kartını, boş sayfaları ve açılışı doldurur.
+  `rakun`, rakunu o tepenin ÜSTÜNE oturtur. Boş sayfaları ve açılışı doldurur.
   Her derinlik ayrı bir düzlemdir: fareyle yakındakiler birkaç piksel kayar, uzaktakiler neredeyse hiç (bkz. derinlik.ts).
   Dokunmatikte, az harekette ve açılışta kımıldamaz.
   Görünüm'deki tek anahtarla kapanır (`surumManzarasi`); bunu çağıran sorar, manzarasız sayfa kendi maskotunu gösterir.
@@ -15,16 +15,12 @@
   import { derinlik } from "../derinlik";
   import { saat } from "../durum/saat.svelte";
   import { gokyuzu } from "../selam";
-  import { yilbasiMi } from "../yilbasi";
 
   let {
-    ortu = yilbasiMi(new Date()),
     sayfa = false,
     rakun = false,
     sabit = false,
   }: {
-    /** Snow resting on the card's top edge around New Year · Yılbaşı çevresinde kartın üst kenarına oturan kar */
-    ortu?: boolean;
     /** Along the bottom of a whole page, on the page's own ground · Bütün bir sayfanın altında, sayfanın kendi zemininde */
     sayfa?: boolean;
     rakun?: boolean;
@@ -77,17 +73,6 @@
       {#if rakun}<img class="rakun" src="{import.meta.env.BASE_URL}maskot/tepede.svg" alt="" draggable="false" />{/if}
     </div>
   </div>
-  {#if ortu && !sayfa}
-    <!-- The cap keeps its height and is cut, not stretched, on wide cards · Örtü geniş kartta esnemez, yüksekliğini korur -->
-    <svg class="ortu" width="100%" height="32">
-      <defs>
-        <pattern id="kar-ortusu" width="240" height="40" patternUnits="userSpaceOnUse">
-          <path class="kar" d="M0 0h240v11c-9 0-12 5-20 5s-10-6-19-6-13 11-24 11-13-9-23-9-12 5-21 5-11-7-21-7-13 9-24 9-13-8-22-8-11 4-19 4-9-4-17-4S9 11 0 11z" />
-        </pattern>
-      </defs>
-      <rect width="100%" height="32" fill="url(#kar-ortusu)" />
-    </svg>
-  {/if}
 </div>
 
 <style>
@@ -117,7 +102,6 @@
   .dag { left: calc(50% - var(--birim) * 56); bottom: 0; width: calc(var(--birim) * 148); height: calc(var(--birim) * 102); }
   .camlar { right: 2%; bottom: calc(var(--birim) * 15); width: calc(var(--birim) * 56); height: calc(var(--birim) * 50); }
   .rakun { left: .5rem; bottom: calc(var(--birim) * 11); width: calc(var(--birim) * 88); height: calc(var(--birim) * 72); }
-  .ortu { position: absolute; inset: 0 0 auto; display: block; }
 
   .uzak { fill: color-mix(in srgb, var(--vurgu) 6%, var(--uzakta)); }
   .kaya-golge { fill: color-mix(in srgb, var(--vurgu) 14%, var(--uzakta)); }

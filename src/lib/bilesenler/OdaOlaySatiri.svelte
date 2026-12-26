@@ -53,7 +53,7 @@
 <style>
   /* No bubble: nobody said this. It keeps its em sizes, so the chat zoom moves it along. · Balon yok: bunu kimse söylemedi. Ölçüleri em, sohbet ölçeğiyle büyür. */
   .olay { contain: layout style; display: grid; justify-items: center; font-size: .75em; line-height: 1.45; color: var(--yazi-2); text-align: center; }
-  .baslik { display: inline-flex; align-items: center; justify-content: center; max-width: min(100%, 44em); padding: .75em 1em .5em; border-radius: 1em; font: inherit; color: inherit; }
+  .baslik { display: inline-flex; align-items: center; justify-content: center; max-width: min(100%, 44em); padding: .75em 1em .5em; border-radius: calc(1em * var(--kose-oran)); font: inherit; color: inherit; }
   button.baslik { min-height: 44px; transition: background-color var(--sure-hizli) var(--egri-cikis); }
   @media (hover: hover) { button.baslik:hover { color: var(--yazi); } }
   button.baslik:active { background: var(--yuzey-2); }
@@ -63,7 +63,7 @@
   /* Right behind the last word, on its line · Son sözcüğün hemen ardında, onun satırında */
   .ok { display: inline-flex; vertical-align: middle; margin-left: .25em; transition: transform var(--sure-menu) var(--egri-ac); }
   .ok.acik { transform: rotate(180deg); }
-  ol { list-style: none; display: grid; gap: .25em; width: min(100%, 30em); margin: 0 0 .5em; padding: .625em 1em; border-radius: 1.25em; background: var(--yuzey-1); text-align: start; animation: belir var(--sure-menu) var(--egri-ac) backwards; }
+  ol { list-style: none; display: grid; gap: .25em; width: min(100%, 30em); margin: 0 0 .5em; padding: .625em 1em; border-radius: calc(1.25em * var(--kose-oran)); background: var(--yuzey-1); text-align: start; animation: belir var(--sure-menu) var(--egri-ac) backwards; }
   li { display: flex; align-items: baseline; justify-content: space-between; gap: 1em; }
   li > span { min-width: 0; overflow-wrap: anywhere; }
   li.eski { color: var(--yazi-2); opacity: .8; }

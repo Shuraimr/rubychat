@@ -36,6 +36,18 @@
     }
   });
 
+  // The request may never show up over there (that device was asleep); after a while offer to send it again.
+  // İstek öteki tarafta hiç görünmeyebilir (o cihaz uykudaydı); bir süre sonra yeniden göndermek önerilir.
+  const YANIT_BEKLE = 15_000;
+  const yanitBekliyor = $derived(sifreleme.katman === "dogrulama" && !sifreleme.mesgul && dog.asama === "istek_gonderildi");
+  let gecikti = $state(false);
+  $effect(() => {
+    gecikti = false;
+    if (!yanitBekliyor) return;
+    const z = setTimeout(() => (gecikti = true), YANIT_BEKLE);
+    return () => clearTimeout(z);
+  });
+
   const hepsiTamam = $derived(!!d && d.cihazDogrulandi && d.kurtarma === "hazir");
 
   async function kopyala() {
@@ -132,6 +144,10 @@
     {#if dog.asama === "istek_gonderildi" || dog.asama === "yok"}
       <div class="durum bekliyor"><span class="yuklenme"></span><strong>{t("dogrulama.bekle")}</strong></div>
       <p class="aciklama">{t("dogrulama.bekleAlt")}</p>
+      {#if gecikti}
+        <p class="aciklama">{t("dogrulama.gorunmedi")}</p>
+        <button class="buton cizgili" onclick={() => sifreleme.dogrulamaYenile()}>{t("dogrulama.yenidenGonder")}</button>
+      {/if}
       {#if d?.kurtarma === "eksik"}
         <p class="aciklama">{t("dogrulama.baskaCihazYok")}</p>
         <button class="buton cizgili" onclick={async () => { await sifreleme.dogrulamaKapat(); sifreleme.ac("kurtarma-gir", "kurulum"); }}>{t("kurulum.anahtarla")}</button>
@@ -267,7 +283,7 @@
 <style>
   .aciklama { font-size: .875rem; line-height: 1.43; color: var(--yazi-2); }
   /* Option card: icon, title, one line of help (design section 12a) · Seçenek kartı: simge, başlık, bir satır yardım (tasarım bölüm 12a) */
-  .secenek { width: 100%; min-height: 64px; display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 12px; text-align: left; background: var(--yuzey-2); border: 1px solid var(--kenar-ince); }
+  .secenek { width: 100%; min-height: 64px; display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-radius: var(--kose-2); text-align: left; background: var(--yuzey-2); border: 1px solid var(--kenar-ince); }
   .secenek:active { background: var(--basili-2); }
   .secenek:disabled { opacity: .38; }
   .secenek.one-cikan { background: var(--ton); color: var(--ton-ustu); border-color: transparent; }
@@ -289,12 +305,12 @@
   .alan { display: grid; gap: 6px; }
   .etiket { font-size: .8125rem; font-weight: 500; color: var(--yazi-2); }
   input[type="password"], textarea {
-    width: 100%; min-height: 52px; padding: 12px 14px; border-radius: 12px; font: inherit; font-size: 1rem;
+    width: 100%; min-height: 52px; padding: 12px 14px; border-radius: var(--kose-2); font: inherit; font-size: 1rem;
     background: var(--yuzey-2); color: var(--yazi); border: 1px solid var(--kenar);
   }
   input[type="password"]:focus, textarea:focus { outline: none; border-color: var(--vurgu); box-shadow: 0 0 0 1px var(--vurgu); }
   textarea { resize: none; font-family: var(--mono-tipi); }
-  .anahtar-kutusu { display: grid; gap: 10px; padding: 14px; border-radius: 16px; background: var(--yuzey-2); border: 1px solid var(--kenar-ince); }
+  .anahtar-kutusu { display: grid; gap: 10px; padding: 14px; border-radius: var(--kose-3); background: var(--yuzey-2); border: 1px solid var(--kenar-ince); }
   /* The key stays selectable so it can be copied by hand if the clipboard button fails. · Pano düğmesi başarısız olursa elle kopyalansın diye anahtar seçilebilir kalır. */
   .anahtar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px 8px; font-family: var(--mono-tipi); font-size: .9375rem; line-height: 1.6; -webkit-user-select: text; user-select: text; }
   .anahtar span { -webkit-user-select: text; user-select: text; }

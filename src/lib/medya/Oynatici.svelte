@@ -21,7 +21,9 @@
   import Ikon from "../bilesenler/Ikon.svelte";
   import { titret } from "../dokunma";
   import { t } from "../i18n";
+  import { medyaOynatilamadi } from "../api/komutlar";
   import {
+    BLOB_DENEME,
     aktifOynaticiBildir,
     aktifOynaticiBirak,
     arabellekOrani,
@@ -101,6 +103,7 @@
   // Satır içi öğeler dokunulana dek pasif kalır; videoyla dolu bir oda gerekmedikçe çözücü ayırmaz.
   let etkin = $state(untrack(() => kip !== "satirici" || otoOynat));
   let denemeSayaci = $state(0);
+  let blobDenemesi = 0;
   let posterHatali = $state(false);
 
   // Playback state · Oynatma durumu
@@ -349,6 +352,7 @@
   $effect(() => {
     if (src === oncekiSrc) return;
     oncekiSrc = src;
+    blobDenemesi = 0;
     hatali = false;
     posterHatali = false;
     oynuyor = false;
@@ -468,6 +472,8 @@
       await el.play();
       bekleyenOynat = false;
     } catch {
+      // Already replaced by a new try (medyaHata). · Yerini yeni bir deneme aldı (medyaHata).
+      if (medyaEl !== el) return;
       // Autoplay or interrupted play: stay calm in paused state without showing a fatal error.
       // Otomatik oynatma engeli ya da yarıda kesilme: ölümcül hata göstermeden duraklatılmış kal.
       oynuyor = false;
@@ -701,6 +707,14 @@
   function medyaHata() {
     // Ignore spurious error right after releasing src intentionally. · Kaynak bilerek bırakıldığında çıkan hatayı yoksay.
     if (!etkin) return;
+    if (src.startsWith("blob:") && blobDenemesi < BLOB_DENEME) {
+      blobDenemesi++;
+      bekleyenOynat ||= oynuyor || baslatiliyor;
+      if (gecerliZaman > 0.2) bekleyenZaman = gecerliZaman;
+      denemeSayaci++;
+      return;
+    }
+    void medyaOynatilamadi(medyaEl?.error?.code ?? 0).catch(() => {});
     oynuyor = false;
     baslatiliyor = false;
     yukleniyor = false;
@@ -1241,10 +1255,17 @@
         <div class="hata-kart">
           <Ikon ad="uyari" boyut={26} />
           <p>{t("medya.videoHata")}</p>
-          <button type="button" class="tekrar-dugme" onclick={tekrarDene}>
-            <Ikon ad="yenile" boyut={18} />
-            <span>{t("medya.tekrarDene")}</span>
-          </button>
+          <div class="hata-dugmeler">
+            <button type="button" class="tekrar-dugme" onclick={tekrarDene}>
+              <Ikon ad="yenile" boyut={18} />
+              <span>{t("medya.tekrarDene")}</span>
+            </button>
+            {#if onIndir}
+              <button type="button" class="hata-indir" onclick={indirTik} disabled={indiriliyor} aria-label={t("medya.indir")} title={t("medya.indir")}>
+                <Ikon ad="indir" boyut={20} />
+              </button>
+            {/if}
+          </div>
         </div>
       </div>
     {:else if yukleniyorGoster}
@@ -1559,10 +1580,10 @@
     overflow: hidden;
   }
   .video-oynatici.satirici {
-    border-radius: 12px;
+    border-radius: var(--medya-r, var(--kose-2));
   }
   .video-oynatici.onizleme {
-    border-radius: 12px;
+    border-radius: var(--kose-2);
     max-width: 100%;
     max-height: 100%;
   }
@@ -1675,7 +1696,7 @@
   .hata-kart {
     max-width: 260px;
     padding: 16px;
-    border-radius: 16px;
+    border-radius: var(--kose-3);
     background: var(--yuzey-2);
     border: 1px solid var(--kenar);
     color: var(--yazi);
@@ -1693,7 +1714,7 @@
   .tekrar-dugme {
     min-height: 44px;
     padding: 0 16px;
-    border-radius: 12px;
+    border-radius: var(--kose-2);
     background: var(--vurgu);
     color: var(--vurgu-ustu); --odak-renk: currentColor; --odak-ic: -4px;
     font-weight: 600;
@@ -1701,6 +1722,20 @@
     align-items: center;
     gap: 8px;
     white-space: nowrap;
+  }
+  .hata-dugmeler {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+  }
+  .hata-indir {
+    width: 44px;
+    height: 44px;
+    border-radius: var(--kose-2);
+    border: 1px solid var(--kenar);
+    color: var(--yazi);
+    display: grid;
+    place-items: center;
   }
 
   /* Double-tap / keyboard seek feedback dome on the matching side · İlgili yarıda çift dokunuş / klavye atlama geri bildirimi */
@@ -1775,7 +1810,7 @@
     bottom: 6px;
     width: 44px;
     height: 44px;
-    border-radius: 12px;
+    border-radius: var(--kose-2);
     background: var(--panel-zemin);
     border: 1px solid var(--kenar-ince);
     color: var(--yazi);
@@ -1798,7 +1833,7 @@
     bottom: 0;
     z-index: 4;
     padding: 6px 8px 6px;
-    border-radius: 0 0 12px 12px;
+    border-radius: 0 0 var(--kose-2) var(--kose-2);
     background: var(--panel-zemin);
     border-top: 1px solid var(--kenar-ince);
     display: flex;
@@ -1843,7 +1878,7 @@
     touch-action: none;
     cursor: pointer;
   }
-  .sarma:focus-visible { border-radius: 8px; }
+  .sarma:focus-visible { border-radius: var(--kose-1); }
   .iz {
     position: relative;
     width: 100%;
@@ -1888,7 +1923,7 @@
     bottom: calc(100% - 4px);
     transform: translateX(-50%);
     padding: 3px 8px;
-    border-radius: 8px;
+    border-radius: var(--kose-1);
     background: var(--panel-zemin-3);
     color: var(--yazi);
     border: 1px solid var(--kenar);
@@ -1969,7 +2004,7 @@
     touch-action: none;
     cursor: pointer;
   }
-  .ses-kaydirici:focus-visible { border-radius: 8px; }
+  .ses-kaydirici:focus-visible { border-radius: var(--kose-1); }
   .ses-iz {
     position: relative;
     width: 100%;
@@ -2001,7 +2036,7 @@
     min-width: 44px;
     height: 44px;
     padding: 0 8px;
-    border-radius: 12px;
+    border-radius: var(--kose-2);
     color: var(--yazi);
     display: inline-flex;
     align-items: center;
@@ -2062,7 +2097,7 @@
     bottom: calc(100% + 8px);
     min-width: 148px;
     padding: 6px;
-    border-radius: 14px;
+    border-radius: var(--kose-2);
     background: var(--panel-zemin-3);
     border: 1px solid var(--kenar);
     box-shadow: var(--kat-2);
@@ -2073,7 +2108,7 @@
   .menu-satir {
     min-height: 44px;
     padding: 0 12px;
-    border-radius: 10px;
+    border-radius: var(--kose-1);
     color: var(--yazi);
     font-size: 0.875rem;
     font-weight: 500;
@@ -2114,7 +2149,7 @@
     max-width: 100%;
     min-width: 0;
     padding: 4px;
-    border-radius: 14px;
+    border-radius: var(--kose-2);
     color: var(--yazi);
   }
   .ses-kart.onizleme {
@@ -2151,7 +2186,7 @@
     touch-action: none;
     cursor: pointer;
   }
-  .dalga:focus-visible { border-radius: 6px; }
+  .dalga:focus-visible { border-radius: var(--kose-0); }
   .dalga-cubuk {
     flex: 1 1 0;
     min-width: 2px;
@@ -2191,7 +2226,7 @@
     min-width: 44px;
     height: 44px;
     padding: 0 6px;
-    border-radius: 12px;
+    border-radius: var(--kose-2);
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -2214,7 +2249,7 @@
     flex: none;
     width: 44px;
     height: 44px;
-    border-radius: 12px;
+    border-radius: var(--kose-2);
     color: var(--yazi-2);
     display: grid;
     place-items: center;

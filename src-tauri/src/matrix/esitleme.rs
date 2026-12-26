@@ -141,7 +141,7 @@ fn son_olaylari_dinle(client: Client, adaylar: &[OdaOzeti]) {
     tokio::spawn(async move {
         #[cfg(debug_assertions)]
         let bas = std::time::Instant::now();
-        let son_olaylar = client.latest_events().await;
+        let Some(son_olaylar) = client.latest_events().await else { return };
         futures_util::stream::iter(ilk)
             .map(|id| {
                 let sl = &son_olaylar;
@@ -405,13 +405,7 @@ pub async fn baslat(app: AppHandle, client: Client, veri: PathBuf) -> Sonuc<(Opt
     let mut gorevler = Vec::new();
     durum_yayinla(&app, EsitlemeDurumuAdi::Basliyor, None);
 
-    // Before anything syncs: without this the classic mode stores no events until a room is opened, so the list has no previews.
-    // Her şeyden önce: bu olmadan klasik kipte oda açılana dek olay saklanmaz; listede önizleme olmaz.
-    if let Err(e) = client.event_cache().subscribe() {
-        warn!("olay önbelleği başlatılamadı: {e}");
-    }
-
-    let sliding = matches!(client.sliding_sync_version(), matrix_sdk::sliding_sync::Version::Native);
+    let sliding = matches!(client.sliding_sync_version(), matrix_sdk::sliding_sync::Version::Unstable);
     let servis = if sliding {
         info!("sliding sync kullanılıyor");
         // `with_offline_mode`: when the network drops, the service goes `Offline` and retries by itself.

@@ -112,10 +112,10 @@
   h1 { font-size: 1.25rem; font-weight: 600; }
   ol { margin: 0; padding-left: 1.25rem; display: grid; gap: 4px; font-size: .9375rem; line-height: 1.4; color: var(--yazi-2); }
   /* A QR is always dark on white: cameras need the contrast in every theme. · QR hep beyaz üstüne koyudur: kameralar her temada karşıtlık ister. */
-  .qr { align-self: center; width: min(220px, 60vw); aspect-ratio: 1; border-radius: 24px; background: #fff; overflow: hidden; display: grid; place-items: center; color: #000; }
+  .qr { align-self: center; width: min(220px, 60vw); aspect-ratio: 1; border-radius: var(--kose-4); background: #fff; overflow: hidden; display: grid; place-items: center; color: #000; }
   .qr svg { width: 100%; height: 100%; display: block; }
   .qr.bekle { background: var(--yuzey-2); color: var(--yazi); }
-  .kod { align-self: center; min-height: 56px; padding: 0 1.25rem; border-radius: 20px; display: inline-flex; align-items: center; gap: .75rem; background: var(--yuzey-2); color: var(--yazi); }
+  .kod { align-self: center; min-height: 56px; padding: 0 1.25rem; border-radius: var(--kose-4); display: inline-flex; align-items: center; gap: .75rem; background: var(--yuzey-2); color: var(--yazi); }
   .kod span { font-family: var(--mono-tipi); font-size: 1.75rem; font-weight: 600; letter-spacing: .15em; }
   .bekliyor { display: flex; align-items: center; justify-content: center; gap: .5rem; font-size: .875rem; color: var(--yazi-2); font-variant-numeric: tabular-nums; }
   .uyari { font-size: .8125rem; line-height: 1.4; color: var(--yazi-2); text-align: center; }

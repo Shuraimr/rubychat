@@ -19,6 +19,7 @@
   import Anahtar from "../bilesenler/Anahtar.svelte";
   import Baslik from "../bilesenler/Baslik.svelte";
   import { hataCoz } from "../bilesenler/BosDurum.svelte";
+  import Gelismis from "../bilesenler/Gelismis.svelte";
   import Ikon from "../bilesenler/Ikon.svelte";
   import SilOnay from "../bilesenler/SilOnay.svelte";
   import { masaustuWindows } from "../pano";
@@ -149,11 +150,6 @@
           <span class="ay-metin"><strong>{t("ayar.bildirimOnizleme")}</strong></span>
           <Anahtar acik={tercihler.d.bildirimOnizleme} degis={(v) => tercihler.yaz("bildirimOnizleme", v)} etiket={t("ayar.bildirimOnizleme")} kilitli={!tercihler.d.bildirimAcik} />
         </div>
-        <div class="ay-satir">
-          <span class="ay-simge"><Ikon ad="telefonCihaz" boyut={20} /></span>
-          <span class="ay-metin"><strong>{t("ayar.bildirimTitresim")}</strong></span>
-          <Anahtar acik={tercihler.d.bildirimTitresim} degis={(v) => tercihler.yaz("bildirimTitresim", v)} etiket={t("ayar.bildirimTitresim")} kilitli={!tercihler.d.bildirimAcik} />
-        </div>
       </div>
     </section>
 
@@ -166,13 +162,6 @@
             <span class="ay-metin"><strong>{t("ayar.arkaPlanAcik")}</strong><span>{t(android ? "ayar.arkaPlanAlt" : "ayar.arkaPlanAltMasaustu")}</span></span>
             <Anahtar acik={tercihler.d.arkaPlan} degis={(v) => { tercihler.yaz("arkaPlan", v); arkaPlanAyarla(v); }} etiket={t("ayar.arkaPlanAcik")} />
           </div>
-          {#if !android}
-            <div class="ay-satir">
-              <span class="ay-simge"><Ikon ad="saat" boyut={20} /></span>
-              <span class="ay-metin"><strong>{t("ayar.acilistaBaslat")}</strong><span>{t("ayar.acilistaBaslatAlt")}</span></span>
-              <Anahtar acik={tercihler.d.acilistaBaslat} degis={(v) => { tercihler.yaz("acilistaBaslat", v); arkaPlanAyarla(tercihler.d.arkaPlan); }} etiket={t("ayar.acilistaBaslat")} kilitli={!tercihler.d.arkaPlan} />
-            </div>
-          {/if}
           {#if tercihler.d.arkaPlan && !pilMuaf}
             <button type="button" class="ay-satir dugme" data-dalga onclick={pilAyariAc}>
               <span class="ay-simge"><Ikon ad="uyari" boyut={20} /></span>
@@ -180,21 +169,38 @@
               <Ikon ad="sagOk" boyut={20} />
             </button>
           {/if}
-        </div>
-        <p class="ay-not">{t(android ? "ayar.arkaPlanNot" : masaustuWindows ? "ayar.arkaPlanNotWindows" : "ayar.arkaPlanNotMasaustu")}</p>
-      </section>
-
-      {#if !android}
-        <section class="ay-bolum ay-tam">
-          <h2>{t("ayarlar.bolumOturum")}</h2>
-          <div class="ay-kart">
-            <button type="button" class="ay-satir dugme tehlike" data-dalga onclick={() => (cikOnay = true)}>
-              <span class="ay-simge"><Ikon ad="cikis" boyut={20} /></span>
-              <span class="ay-metin"><strong>{t("ayar.uygulamadanCik")}</strong></span>
+          {#if !android}
+            <!-- It ends the program, not the session: calm, and beside the switch it belongs to. · Oturumu değil programı kapatır: sakin ve ait olduğu anahtarın yanında. -->
+            <button type="button" class="ay-satir dugme" data-dalga onclick={() => (cikOnay = true)}>
+              <span class="ay-simge"><Ikon ad="kapat" boyut={20} /></span>
+              <span class="ay-metin"><strong>{t("ayar.uygulamadanCik")}</strong><span>{t(masaustuWindows ? "ayar.arkaPlanNotWindows" : "ayar.arkaPlanNotMasaustu")}</span></span>
             </button>
+          {/if}
+        </div>
+        {#if android}<p class="ay-not">{t("ayar.arkaPlanNot")}</p>{/if}
+      </section>
+    {/if}
+
+    {#if arkaPlanVar() || android}
+      <Gelismis alt={t("gelismis.bildirim")}>
+        <section class="ay-bolum">
+          <h2>{t("ayar.bildirimler")}</h2>
+          <div class="ay-kart">
+            <div class="ay-satir">
+              <span class="ay-simge"><Ikon ad="telefonCihaz" boyut={20} /></span>
+              <span class="ay-metin"><strong>{t("ayar.bildirimTitresim")}</strong></span>
+              <Anahtar acik={tercihler.d.bildirimTitresim} degis={(v) => tercihler.yaz("bildirimTitresim", v)} etiket={t("ayar.bildirimTitresim")} kilitli={!tercihler.d.bildirimAcik} />
+            </div>
+            {#if arkaPlanVar() && !android}
+              <div class="ay-satir">
+                <span class="ay-simge"><Ikon ad="saat" boyut={20} /></span>
+                <span class="ay-metin"><strong>{t("ayar.acilistaBaslat")}</strong><span>{t("ayar.acilistaBaslatAlt")}</span></span>
+                <Anahtar acik={tercihler.d.acilistaBaslat} degis={(v) => { tercihler.yaz("acilistaBaslat", v); arkaPlanAyarla(tercihler.d.arkaPlan); }} etiket={t("ayar.acilistaBaslat")} kilitli={!tercihler.d.arkaPlan} />
+              </div>
+            {/if}
           </div>
         </section>
-      {/if}
+      </Gelismis>
     {/if}
   </div>
 </div>

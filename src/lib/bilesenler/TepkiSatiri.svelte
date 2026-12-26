@@ -44,7 +44,7 @@
   /* Chip sizes use em so reactions scale cleanly with --sohbet-olcek; only newly added chips animate. */
   /* Çip ölçüleri em kullanır, böylece tepkiler --sohbet-olcek ile temiz ölçeklenir; yalnızca yeni eklenen çipler canlanır. */
   .cip {
-    position: relative; min-height: 2em; display: inline-flex; align-items: center; gap: .25em; padding: 0 .625em; border-radius: 1em; box-shadow: var(--kat-1);
+    position: relative; min-height: 2em; display: inline-flex; align-items: center; gap: .25em; padding: 0 .625em; border-radius: calc(1em * var(--kose-oran)); box-shadow: var(--kat-1);
     background: var(--yuzey-2); border: 1px solid var(--kenar); font-size: .8125em; color: var(--yazi);
   }
   /* The chip stays small; only the finger area grows (mostly downwards, so it does not steal taps from the bubble). */

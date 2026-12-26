@@ -183,7 +183,7 @@
   @media (hover: hover) and (pointer: fine) {
     .sekme-kap.solda { --ok-yeri-sol: 30px; }
     .sekme-kap.sagda { --ok-yeri-sag: 30px; }
-    .ok { position: absolute; top: 50%; width: 28px; height: 36px; margin-top: -18px; border-radius: .625rem; display: inline-flex; align-items: center; justify-content: center; color: var(--yazi-2); }
+    .ok { position: absolute; top: 50%; width: 28px; height: 36px; margin-top: -18px; border-radius: var(--kose-1); display: inline-flex; align-items: center; justify-content: center; color: var(--yazi-2); }
     .ok:hover { background: var(--uzerine); color: var(--yazi); }
     .ok.sol { left: 4px; }
     .ok.sol :global(svg) { transform: scaleX(-1); }
@@ -194,13 +194,13 @@
   .sekmeler.surukluyor { cursor: grabbing; user-select: none; }
   /* The pill: a tonal rounded rectangle behind the selected tab; no permanent will-change so idle layers stay free. */
   /* Hap: seçili sekmenin arkasında tonlu yuvarlak dikdörtgen; boşta katman tutulmasın diye kalıcı will-change yok. */
-  .gosterge { contain: layout style; position: absolute; left: 0; top: 4px; bottom: 4px; border-radius: .75rem; background: var(--ton); pointer-events: none; opacity: 0; }
+  .gosterge { contain: layout style; position: absolute; left: 0; top: 4px; bottom: 4px; border-radius: var(--kose-2); background: var(--ton); pointer-events: none; opacity: 0; }
   .gosterge.hazir { opacity: 1; transition: opacity var(--sure-hizli) var(--egri-cikis); }
-  .sekme { position: relative; flex: none; display: inline-flex; align-items: center; gap: .375rem; min-height: max(44px, 2.75rem); padding: 0 .9375rem; border-radius: .75rem; font-size: .9375rem; font-weight: 500; color: var(--yazi-2); white-space: nowrap; }
+  .sekme { position: relative; flex: none; display: inline-flex; align-items: center; gap: .375rem; min-height: max(44px, 2.75rem); padding: 0 .9375rem; border-radius: var(--kose-2); font-size: .9375rem; font-weight: 500; color: var(--yazi-2); white-space: nowrap; }
   /* Label colour follows the pill: --yakin (0..1) mixes the muted and the on-tone colour. Weight stays fixed so widths never jump mid-swipe. */
   /* Yazı rengi hapı izler: --yakin (0..1) soluk renkle ton-üstü rengi karıştırır. Kalınlık sabit kalır; kaydırma ortasında genişlik zıplamaz. */
   .sekme { color: color-mix(in srgb, var(--ton-ustu) calc(var(--yakin, 0) * 100%), var(--yazi-2)); }
-  .sayi { min-width: 1.125rem; height: 1.125rem; padding: 0 .3125rem; border-radius: .5625rem; display: inline-flex; align-items: center; justify-content: center; background: var(--vurgu); color: var(--vurgu-ustu); font-size: .6875rem; font-weight: 700; line-height: 1; }
+  .sayi { min-width: 1.125rem; height: 1.125rem; padding: 0 .3125rem; border-radius: var(--kose-1); display: inline-flex; align-items: center; justify-content: center; background: var(--vurgu); color: var(--vurgu-ustu); font-size: .6875rem; font-weight: 700; line-height: 1; }
   .aktif .sayi { background: color-mix(in srgb, var(--vurgu) 85%, transparent); }
   @media (hover: hover) { .sekme:not(.aktif):hover { color: var(--yazi); } }
 </style>

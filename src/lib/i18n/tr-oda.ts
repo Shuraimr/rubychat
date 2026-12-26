@@ -22,8 +22,6 @@ export const trOda = {
   "oda.adresVar": "Paylaşmak için bu adresi kopyala.",
   "oda.adresKopyala": "Adresi kopyala",
   "oda.adresYok": "Adres yazmazsan yalnızca bağlantısı olan bulur.",
-  "oda.adresKaydedildi": "Adres kaydedildi",
-  "oda.adresKaldirildi": "Adres kaldırıldı",
   "hata.adres_dolu": "Bu adres alınmış, başka bir tane dene.",
 
   // Creating · Oluşturma

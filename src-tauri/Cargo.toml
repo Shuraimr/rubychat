@@ -1,6 +1,6 @@
 [package]
 name = "rubychat"
-version = "3.1.0"
+version = "3.2.0"
 description = "rubychat: a Matrix chat client (rubyyard family)"
 edition = "2021"
 license = "AGPL-3.0-or-later"
@@ -61,8 +61,8 @@ tantivy = { version = "0.26", default-features = false, features = ["mmap", "lz4
 
 # default-features = false so we choose the TLS backend ourselves: rustls (NOT OpenSSL) cross-compiles to Android easily.
 # default-features = false: TLS arka ucunu biz seçeriz; rustls (OpenSSL DEĞİL) Android için kolay derlenir.
-matrix-sdk = { version = "0.19", default-features = false, features = ["e2e-encryption", "automatic-room-key-forwarding", "sqlite", "bundled-sqlite", "rustls-aws-lc-rs", "experimental-widgets"] }
-matrix-sdk-ui = { version = "0.19", default-features = false, features = ["rustls-aws-lc-rs"] }
+matrix-sdk = { version = "0.20.1", default-features = false, features = ["e2e-encryption", "automatic-room-key-forwarding", "sqlite", "bundled-sqlite", "rustls-aws-lc-rs", "experimental-widgets"] }
+matrix-sdk-ui = { version = "0.20.1", default-features = false, features = ["rustls-aws-lc-rs"] }
 
 # Secret storage backends (see src/gizli_depo.rs). The OS keyring on desktop, the Android Keystore (via JNI) on Android.
 # Gizli bilgi depoları (bkz. src/gizli_depo.rs). Masaüstünde işletim sistemi anahtarlığı, Android'de Android Keystore (JNI ile).
@@ -77,6 +77,8 @@ webkit2gtk = "2.0.2"
 # Same reason, same version as in the lock file: the GTK clipboard (src/masaustu_linux.rs). Nothing new is downloaded.
 # Aynı gerekçe, kilit dosyasındaki sürüm: GTK panosu (src/masaustu_linux.rs). Yeni bir şey inmez.
 gtk = "0.18"
+# The players' file server (src/medya_sunucu.rs). Already in the lock file. · Oynatıcıların dosya sunucusu (src/medya_sunucu.rs). Kilit dosyasında zaten var.
+tokio = { version = "1", features = ["net", "io-util"] }
 keyring = { version = "3", default-features = false, features = ["sync-secret-service", "crypto-rust"] }
 # Native Linux video compression & metadata-free remux (MIT/Apache-2.0, approved by the project owner; 0.21 = the glib 0.18 line already used by gtk, so no second glib).
 # Yerel Linux video sıkıştırma ve üstverisiz yeniden paketleme (MIT/Apache-2.0, proje sahibi onayladı; 0.21 = gtk’nin zaten kullandığı glib 0.18 hattı, ikinci glib gelmez).
@@ -97,7 +99,7 @@ libwebrtc = { version = "=0.3.54", optional = true }
 # Zaten ağaçta: motor rustls'i iki şifreleme arka ucuyla getirir, başlangıçta biri seçilmeli.
 libc = { version = "0.2", optional = true }
 # Already in the tree (matrix-sdk's own base): `CollectStrategy` for the encrypted names. · Zaten ağaçta (matrix-sdk'nın tabanı).
-matrix-sdk-base = { version = "0.19", default-features = false, optional = true }
+matrix-sdk-base = { version = "0.20.1", default-features = false, optional = true }
 rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs"], optional = true }
 [target.'cfg(target_os = "macos")'.dependencies]
 keyring = { version = "3", default-features = false, features = ["apple-native"] }

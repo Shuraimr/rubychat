@@ -48,7 +48,7 @@
 <style>
   .kapali { position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; font-size: calc(1rem * var(--sohbet-olcek, 1)); padding: var(--alt-satir-pay) .75rem max(var(--alt-satir-pay), env(safe-area-inset-bottom)); }
   .kapali::before { content: ""; position: absolute; z-index: -1; inset: -16px 0 0; background: linear-gradient(transparent, var(--sohbet-zemin, var(--zemin)) 60%); pointer-events: none; }
-  .kutu { min-height: var(--alt-satir); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .5rem 1rem; padding: .5rem 1rem; border-radius: 1em; background: var(--yuzey-2); color: var(--yazi-2); }
+  .kutu { min-height: var(--alt-satir); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .5rem 1rem; padding: .5rem 1rem; border-radius: calc(1em * var(--kose-oran)); background: var(--yuzey-2); color: var(--yazi-2); }
   .metin { flex: 0 1 auto; min-width: 0; display: inline-flex; align-items: center; gap: .625rem; font-size: .9375em; line-height: 1.35; }
   .metin > :global(svg) { flex: none; }
   .buton { flex: none; width: auto; min-height: 44px; }

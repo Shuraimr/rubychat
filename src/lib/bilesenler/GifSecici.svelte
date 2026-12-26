@@ -183,7 +183,7 @@
 
 <style>
   .izgara { display: grid; grid-template-columns: repeat(2, 1fr); gap: .375rem; padding-top: .5rem; }
-  .gif { min-height: 5.5rem; border-radius: .75rem; overflow: hidden; background: var(--yuzey-2); }
+  .gif { min-height: 5.5rem; border-radius: var(--kose-2); overflow: hidden; background: var(--yuzey-2); }
   .gif.secili { outline: 2px solid var(--vurgu); outline-offset: 2px; }
   .gif img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .bos { display: grid; justify-items: center; gap: .5rem; text-align: center; padding: 1rem; font-size: .875rem; color: var(--yazi-2); }

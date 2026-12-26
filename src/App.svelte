@@ -22,6 +22,7 @@
   import Acilis from "./lib/bilesenler/Acilis.svelte";
   import KullaniciKarti from "./lib/bilesenler/KullaniciKarti.svelte";
   import IstekKatmani from "./lib/bilesenler/IstekKatmani.svelte";
+  import Istekler from "./lib/ekranlar/Istekler.svelte";
   import HizliGecis from "./lib/bilesenler/HizliGecis.svelte";
   import BaglantiOnay from "./lib/bilesenler/BaglantiOnay.svelte";
   import Baslangic from "./lib/bilesenler/Baslangic.svelte";
@@ -51,6 +52,7 @@
   import { duzen } from "./lib/durum/duzen.svelte";
   import { klavye, klavyeBaslat } from "./lib/klavyeKisayol.svelte";
   import { cekmeceCik, cekmeceGir, perdeCik, perdeGir, sekmeGir, menuCik, menuGir } from "./lib/gecis";
+  import { ortulu } from "./lib/ortulu";
   import Ray from "./lib/bilesenler/Ray.svelte";
   import Alanlar from "./lib/ekranlar/Alanlar.svelte";
   import Giris from "./lib/ekranlar/Giris.svelte";
@@ -122,8 +124,30 @@
     el.focus({ preventScroll: true });
     return { destroy: () => once?.isConnected && once.focus({ preventScroll: true }) };
   }
+  /** The chat list stays drawn under the other sections, wherever it has its own column · Sohbet listesi, kendi sütunu olan düzende öteki bölümlerin altında çizili kalır */
+  const listeBekler = $derived(!duzen.kompakt && !duzen.listeGizli);
+  /** Coming back, the waiting list makes the same small entrance as a new section · Geri dönünce bekleyen liste, yeni bir bölümle aynı küçük girişi yapar */
+  function bekle(el: HTMLElement, ortuk: boolean) {
+    const o = ortulu(el, ortuk);
+    return { ...o, update: (yeni: boolean) => (o.update(yeni), yeni || sekmeGir(el), undefined) };
+  }
   const doluListe = $derived(duzen.kompakt && !sabitSutun && !gezinme.acikOdaId && !gezinme.odaAyar);
   const cekmeceAcik = $derived(duzen.kompakt && duzen.cekmece && !sabitSutun && !doluListe);
+  const listeSutunuVar = $derived(duzen.kompakt ? sabitSutun || cekmeceAcik || doluListe : !duzen.listeGizli || sabitSutun);
+  /** Wherever the list has a column or a card, the requests are shown IN it and take the list's place. As a second card on top, the two never had
+      quite the same edge and the list looked out from behind (user, 2026-12-26).
+      Listenin sütunu ya da kartı neredeyse istekler ONUN İÇİNDE, listenin yerine gösterilir. Üstte ikinci bir kartken ikisinin kenarı hiç tam
+      tutmuyor, liste arkadan görünüyordu (kullanıcı, 2026-12-26). */
+  const istekListede = $derived(istekler.acik && listeSutunuVar && !kesfetTam);
+  // One at a time: a list that opens beside requests standing on their own replaces them, and one that goes takes its requests along.
+  // Aynı anda tek biri: kendi başına duran isteklerin yanında açılan liste onların yerini alır, giden liste içindeki istekleri de götürür.
+  // `pre`: otherwise the other card would be drawn for one frame · `pre`: yoksa öteki kart bir karelik çizilirdi
+  let listeVardi = untrack(() => listeSutunuVar);
+  $effect.pre(() => {
+    const var_ = listeSutunuVar;
+    if (var_ !== listeVardi) untrack(() => istekler.acik && istekler.kapat());
+    listeVardi = var_;
+  });
   // Skip the scrim outro when leaving compact mode so it never dims the restored rail and list column.
   // Kompakt kipten çıkarken perde çıkış animasyonunu atla; geri gelen ray ve liste sütununu karartmasın.
   const cekmecePerdeCik = (n: Element) => (duzen.kompakt ? perdeCik(n) : { duration: 0 });
@@ -412,7 +436,9 @@
         {:else if !duzen.listeGizli || sabitSutun}
           <Ray />
         {/if}
-        {#if duzen.kompakt ? sabitSutun || cekmeceAcik || doluListe : !duzen.listeGizli || sabitSutun}
+        <!-- Only while there is no list to show them in · Yalnızca içinde gösterilecekleri liste yokken -->
+        {#if istekler.acik && !istekListede}<section class="istek-yer" class:serbest={duzen.kompakt}><div><Istekler onkapat={() => (istekler.acik = false)} /></div></section>{/if}
+        {#if listeSutunuVar}
           <section
             class="liste-sutunu"
             bind:this={listeSutunu}
@@ -423,6 +449,7 @@
             class:kesfet-sabit={duzen.kompakt && kesfetAcik && !kesfetTam}
             class:kesfet-genis={!duzen.kompakt && kesfetAcik && !kesfetTam}
             class:ayar-sutunu={ayarAcik}
+            class:liste-altta={listeBekler && gezinme.sekme !== "sohbetler"}
           >
             {#if cekmeceAcik}
               <button
@@ -435,20 +462,23 @@
                 <Ikon ad="yanPanel" boyut={20} />
               </button>
             {/if}
-            <!-- One short enter motion per rail section change (gecis.ts sekmeGir) · Ray bölümü her değiştiğinde tek kısa giriş hareketi (gecis.ts sekmeGir) -->
-            {#key gezinme.sekme}
+            <!-- One short enter motion per rail section change (gecis.ts sekmeGir). The chat list is not thrown away meanwhile: drawing its
+                 hundred-odd rows again on every return was a visible hitch, and its folder and place were lost.
+                 Ray bölümü her değiştiğinde tek kısa giriş hareketi (gecis.ts sekmeGir). Sohbet listesi bu arada atılmaz: her dönüşte yüzü aşkın
+                 satırı baştan çizmek gözle görülen bir takılmaydı, üstelik açık klasör ve kaydırma yeri kayboluyordu. -->
+            {#if gezinme.sekme === "sohbetler" || listeBekler}
+              <div class="sekme-icerik" class:kalici={listeBekler} use:bekle={gezinme.sekme !== "sohbetler" || istekListede} in:sekmeGir><Sohbetler /></div>
+            {/if}
+            {#if gezinme.sekme === "alanlar"}
+              <div class="sekme-icerik" in:sekmeGir><Alanlar /></div>
+            {:else if gezinme.sekme === "kesfet"}
               <div class="sekme-icerik" in:sekmeGir>
-                {#if gezinme.sekme === "sohbetler"}
-                  <Sohbetler />
-                {:else if gezinme.sekme === "alanlar"}
-                  <Alanlar />
-                {:else if gezinme.sekme === "kesfet"}
-                  <TembelKatman ad="kesfet" gomulu seciliId={kesfetSecili?.oda.odaId ?? null} onsec={(oda, sunucu, dizin) => (kesfetSecili = { oda, sunucu, dizin })} />
-                {:else}
-                  <Tembel ad="ben">{#snippet iskelet()}<AyarIskeleti kartlar={[4, 4, 3]} />{/snippet}</Tembel>
-                {/if}
+                <TembelKatman ad="kesfet" gomulu seciliId={kesfetSecili?.oda.odaId ?? null} onsec={(oda, sunucu, dizin) => (kesfetSecili = { oda, sunucu, dizin })} />
               </div>
-            {/key}
+            {:else if gezinme.sekme === "ben"}
+              <div class="sekme-icerik" in:sekmeGir><Tembel ad="ben">{#snippet iskelet()}<AyarIskeleti kartlar={[4, 4, 3]} />{/snippet}</Tembel></div>
+            {/if}
+            {#if istekListede}<div class="istek-icinde"><Istekler listede onkapat={() => (istekler.acik = false)} /></div>{/if}
           </section>
         {/if}
         <section class="oda-sutunu" class:yok={kesfetTam}>
@@ -458,7 +488,7 @@
             {/key}
           {:else if gezinme.acikOdaId}
             <!-- Under the settings the room keeps its place and a half-written message, but takes no focus. · Ayarların altında oda yerini ve yarım mesajı korur ama odak almaz. -->
-            <div class="oda-yuva" inert={ayarAcik}>{#key gezinme.acikOdaId}<Oda odaId={gezinme.acikOdaId} />{/key}</div>
+            <div class="oda-yuva" use:ortulu={ayarAcik}>{#key gezinme.acikOdaId}<Oda odaId={gezinme.acikOdaId} />{/key}</div>
           {:else if !ayarAcik && !kesfetAcik}
             <Baslangic />
           {:else if !ayarAcik}
@@ -535,7 +565,7 @@
   />
 {/if}
 <!-- Beside the chat, not in it: turning the phone or resizing the window rebuilds the chat. · Sohbetin içinde değil yanında: telefonu döndürmek ya da pencereyi boyutlandırmak sohbeti yeniden kurar. -->
-{#if oturum.ben && gonderEkrani.odaId}<TembelKatman ad="medyaAkisi" />{/if}
+{#if oturum.ben && gonderEkrani.duzenlenen}<TembelKatman ad="medyaAkisi" />{/if}
 {#if oturum.ben}<BirakmaAlani />{/if}
 {#if oturum.ben && dosyaBakisi.kaynak}{#key dosyaBakisi.kaynak}<TembelKatman ad="dosyaBakisi" kaynak={dosyaBakisi.kaynak} />{/key}{/if}
 <BaglantiOnay />
@@ -574,19 +604,29 @@
      liste çekmecesi 23–24 · şerit ve "yeni" menüsü 25–26 · istekler 27 · bağlam menüleri 28 · alt sayfalar 30. Menüler ve alt sayfalar bu
      pencerenin dışında çizilir (UstKat.svelte); hiçbir sütun onları ötekinin altında tutamaz. */
   .kabuk { --serit-en: max(76px, 4.75rem); position: relative; flex: 1; min-height: 0; display: flex; overflow: hidden; }
-  .liste-sutunu { position: relative; width: 360px; flex: none; min-width: 0; min-height: 0; overflow: hidden; border-right: 1px solid var(--kenar-ince); background: var(--zemin); display: flex; flex-direction: column; }
-  @media (min-width: 1180px) { .liste-sutunu { width: 380px; } }
+  .liste-sutunu { --liste-en: 360px; position: relative; width: var(--liste-en); flex: none; min-width: 0; min-height: 0; overflow: hidden; border-right: 1px solid var(--kenar-ince); background: var(--zemin); display: flex; flex-direction: column; }
+  @media (min-width: 1180px) { .liste-sutunu { --liste-en: 380px; } }
   /* Compact: the list slides over the room beside the strip; without a room it takes the room's place. · Kompakt: liste şeridin yanında odanın üstüne gelir; oda yoksa onun yerini alır. */
-  .liste-sutunu.cekmece { position: absolute; z-index: 24; top: 0; bottom: 0; left: var(--serit-en, 76px); width: min(380px, calc(100% - var(--serit-en, 76px) - 32px)); border: 1px solid color-mix(in srgb, var(--kenar) 65%, transparent); border-left: 0; border-radius: 0 1.25rem 1.25rem 0; box-shadow: var(--kat-2); }
+  .liste-sutunu.cekmece { position: absolute; z-index: 24; top: 0; bottom: 0; left: var(--serit-en, 76px); width: min(380px, calc(100% - var(--serit-en, 76px) - 32px)); border: 1px solid color-mix(in srgb, var(--kenar) 65%, transparent); border-left: 0; border-radius: 0 var(--kose-4) var(--kose-4) 0; box-shadow: var(--kat-2); }
   /* Drawer close button sits on the right side of the drawer header; leave space so header actions never collide. */
   /* Çekmece kapatma düğmesi çekmece başlığının sağında durur; başlık eylemleriyle çakışmaması için yer bırakılır. */
-  .cekmece-kapat { position: absolute; z-index: 4; top: calc(env(safe-area-inset-top) + .75rem); right: .75rem; width: 44px; height: 44px; border-radius: .75rem; display: inline-flex; align-items: center; justify-content: center; background: var(--yuzey-2); color: var(--yazi-2); }
+  .cekmece-kapat { position: absolute; z-index: 4; top: calc(env(safe-area-inset-top) + .75rem); right: .75rem; width: 44px; height: 44px; border-radius: var(--kose-2); display: inline-flex; align-items: center; justify-content: center; background: var(--yuzey-2); color: var(--yazi-2); }
   @media (hover: hover) { .cekmece-kapat:hover { background: var(--uzerine-2); color: var(--yazi); } }
   .cekmece-kapat:active { background: var(--yuzey-3); }
   .liste-sutunu.cekmece :global(header.ust), .liste-sutunu.cekmece :global(header.baslik) { padding-right: calc(.75rem + 44px + 8px); }
   :global([data-yogunluk="kompakt"]) .liste-sutunu.sohbet-cekmece > .cekmece-kapat { top: calc(env(safe-area-inset-top) + .5rem); }
+  /* Takes no room of its own: whatever stands beside the rail stays where it is underneath · Kendi yeri yoktur: rayın yanında ne varsa altında yerinde kalır */
+  .istek-yer { position: relative; z-index: 27; flex: none; width: 0; margin-right: calc(-1 * var(--panel-ara, 0px)); }
+  .istek-yer > div { position: absolute; inset: 0 auto 0 0; width: 360px; overflow: hidden; border-radius: var(--istek-kose, 0); }
+  .istek-yer.serbest > div { --istek-kose: 0 var(--kose-4) var(--kose-4) 0; box-shadow: var(--kat-2); }
+  @media (min-width: 1180px) { .istek-yer > div { width: 380px; } }
+  .istek-icinde { position: absolute; z-index: 5; inset: 0; background: var(--zemin); }
   .liste-sutunu.dolu { flex: 1; width: auto; border-right: 0; }
-  .sekme-icerik { flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; }
+  .sekme-icerik { position: relative; z-index: 1; flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; }
+  /* The chat list has the same place and width seen or unseen, so leaving and returning measures nothing again · Sohbet listesi görünürken de beklerken de aynı yerde ve genişliktedir; gitmek de dönmek de hiçbir şeyi yeniden ölçtürmez */
+  .sekme-icerik.kalici { position: absolute; z-index: 0; inset: 0 auto 0 0; width: calc(var(--liste-en) - var(--liste-cizgi, 1px)); }
+  /* A plain sheet over the waiting list: hiding the list itself (opacity 0, visibility) makes WebKit restyle its every row · Bekleyen listenin üstüne düz bir örtü: listenin kendisini gizlemek (opacity 0, visibility) WebKit'e bütün satırlarını yeniden stillendirir */
+  .liste-altta::after { content: ""; position: absolute; inset: 0; background: var(--zemin); }
   /* Compact Explore: permanent 400px directory column beside the strip (never a drawer). · Kompakt Keşfet: şeridin yanında kalıcı 400px dizin sütunu (çekmece değil). */
   .liste-sutunu.kesfet-sabit { width: min(400px, 46vw); }
   /* Wide Explore: the directory is a card gallery, so it gets room for 3 columns; the room preview still opens on the right.
@@ -598,7 +638,7 @@
   .ayar-paneli { position: absolute; inset: 0; z-index: 22; display: flex; flex-direction: column; background: var(--zemin); }
   /* The list beside it is the way back · Geri dönüş yolu yanındaki listedir */
   .ayar-paneli :global(.baslik > .geri) { display: none; }
-  .cekmece-perde { position: absolute; z-index: 23; inset: 0; background: color-mix(in srgb, var(--zemin) 55%, transparent); }
+  .cekmece-perde { position: absolute; z-index: 23; inset: 0; background: var(--perde-renk); }
   .oda-sutunu.yok { display: none; }
   .oda-sutunu { position: relative; flex: 1; min-width: 0; min-height: 0; overflow: hidden; display: flex; flex-direction: column; background: var(--zemin); }
   .kesfet-perde { position: absolute; z-index: 1; inset: 0 0 0 var(--serit-en); background: rgb(0 0 0 / .45); }
@@ -606,7 +646,7 @@
   .kesfet-kart {
     position: absolute; z-index: 2; top: min(12%, 7rem); left: var(--serit-en); right: 0; margin-inline: auto; width: min(32rem, calc(100% - var(--serit-en) - 2rem)); max-height: calc(100% - 2 * min(12%, 7rem));
     display: flex; flex-direction: column; overflow: hidden; outline: none; background: var(--yuzey-1); transform-origin: center top;
-    border: 1px solid color-mix(in srgb, var(--kenar) 65%, transparent); border-radius: 1rem; box-shadow: var(--kat-2);
+    border: 1px solid color-mix(in srgb, var(--kenar) 65%, transparent); border-radius: var(--kose-3); box-shadow: var(--kat-2);
   }
   .telefon { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
   /* No z-index on purpose: a stacking context here would trap the context menu's highlighted message under its own scrim. */

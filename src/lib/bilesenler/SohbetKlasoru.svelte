@@ -142,7 +142,7 @@
     position: relative;
     width: 44px;
     height: 22px;
-    border-radius: 11px;
+    border-radius: var(--kose-1);
     display: grid;
     place-items: center;
     color: var(--yazi-2);
@@ -158,7 +158,7 @@
     display: grid;
     gap: 2px;
     padding: 4px;
-    border-radius: .75rem;
+    border-radius: var(--kose-2);
     background: var(--yuzey-2);
   }
   .oda {
@@ -166,7 +166,7 @@
     position: relative;
     width: 44px;
     height: 44px;
-    border-radius: 14px;
+    border-radius: var(--kose-2);
     display: grid;
     place-items: center;
   }
@@ -174,7 +174,7 @@
   .oda :global(.avatar) {
     width: 36px !important;
     height: 36px !important;
-    border-radius: 10px !important;
+    border-radius: var(--kose-1) !important;
     font-size: 15px !important;
   }
   @media (hover: hover) { .oda:hover { background: var(--uzerine); } }

@@ -17,6 +17,8 @@ export type AzAnimasyon = "sistem" | "acik";
 export type PanelSaydamlik = "kapali" | "hafif" | "belirgin";
 /** How the panels of a wide window meet: at a hairline, or as separate rounded cards · Geniş pencerede panellerin birleşimi: ince çizgi ya da ayrı yuvarlak kartlar */
 export type PanelBirlesim = "bitisik" | "ayrik";
+/** Corner radii of the whole app (`data-kose` on <html>, styles/tokens.css) · Bütün uygulamanın köşe yarıçapları (<html> üzerinde `data-kose`, styles/tokens.css) */
+export type Kose = "koseli" | "yumusak" | "yuvarlak";
 export type Yogunluk = "rahat" | "varsayilan" | "kompakt";
 
 export const SOHBET_OLCEK_MIN = 0.8;
@@ -29,6 +31,7 @@ interface Gorunum {
   /** Floating panel translucency (dock, rail, popovers, folder strip); applied instantly without restart. · Yüzen panel saydamlığı (dock, ray, açılır kartlar, klasör şeridi); yeniden başlatmadan anında uygulanır. */
   panelSaydamlik: PanelSaydamlik;
   panelBirlesim: PanelBirlesim;
+  kose: Kose;
   vurgu: VurguAdi;
   ozelRenk: string;
   yaziTipi: YaziTipi;
@@ -44,6 +47,7 @@ const VARSAYILAN: Gorunum = {
   amoled: false,
   panelSaydamlik: "hafif",
   panelBirlesim: "bitisik",
+  kose: "yumusak",
   vurgu: "safir",
   ozelRenk: "#9DB4FF",
   yaziTipi: "inter",
@@ -78,6 +82,7 @@ function gorunumOku(): Gorunum {
       g.panelSaydamlik = ham.panelSaydamlik;
     }
     if (ham.panelBirlesim === "bitisik" || ham.panelBirlesim === "ayrik") g.panelBirlesim = ham.panelBirlesim;
+    if (ham.kose === "koseli" || ham.kose === "yumusak" || ham.kose === "yuvarlak") g.kose = ham.kose;
     if (["safir", "zumrut", "kehribar", "ametist", "yakut", "ozel"].includes(ham.vurgu as string)) g.vurgu = ham.vurgu as VurguAdi;
     if (typeof ham.ozelRenk === "string" && /^#[0-9a-f]{6}$/i.test(ham.ozelRenk)) g.ozelRenk = ham.ozelRenk;
     if (["inter", "sistem", "atkinson", "maple"].includes(ham.yaziTipi as string)) g.yaziTipi = ham.yaziTipi as YaziTipi;
@@ -109,6 +114,7 @@ class Ayarlar {
   amoled = $state(VARSAYILAN.amoled);
   panelSaydamlik = $state<PanelSaydamlik>(VARSAYILAN.panelSaydamlik);
   panelBirlesim = $state<PanelBirlesim>(VARSAYILAN.panelBirlesim);
+  kose = $state<Kose>(VARSAYILAN.kose);
   vurgu = $state<VurguAdi>(VARSAYILAN.vurgu);
   ozelRenk = $state(VARSAYILAN.ozelRenk);
   yaziTipi = $state<YaziTipi>(VARSAYILAN.yaziTipi);
@@ -123,6 +129,7 @@ class Ayarlar {
     this.amoled = g.amoled;
     this.panelSaydamlik = g.panelSaydamlik;
     this.panelBirlesim = g.panelBirlesim;
+    this.kose = g.kose;
     this.vurgu = g.vurgu;
     this.ozelRenk = g.ozelRenk;
     this.yaziTipi = g.yaziTipi;
@@ -150,6 +157,7 @@ class Ayarlar {
         amoled: this.amoled,
         panelSaydamlik: this.panelSaydamlik,
         panelBirlesim: this.panelBirlesim,
+        kose: this.kose,
         vurgu: this.vurgu,
         ozelRenk: this.ozelRenk,
         yaziTipi: this.yaziTipi,
@@ -193,6 +201,7 @@ class Ayarlar {
     ayarla("data-amoled", this.amoled ? "" : null);
     kok.dataset.panelSaydam = this.panelSaydamlik;
     ayarla("data-panel-birlesim", this.panelBirlesim === "bitisik" ? null : this.panelBirlesim);
+    ayarla("data-kose", this.kose === "yumusak" ? null : this.kose);
     ayarla("data-vurgu", this.vurgu === "safir" ? null : this.vurgu);
     ayarla("data-font", this.yaziTipi === "inter" ? null : this.yaziTipi);
     ayarla("data-boyut", this.yaziBoyutu === "normal" ? null : this.yaziBoyutu);

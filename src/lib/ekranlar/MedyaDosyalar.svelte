@@ -341,7 +341,7 @@
 
 <div
   bind:this={ekranEl}
-  class="ekran"
+  class="ekran tus-ortu"
   in:kayGir|global
   out:kayCik|global
   onintrostart={(e) => (katman = gezinme.katmanTazele(katman, () => onkapat(), e))}
@@ -699,7 +699,7 @@
     min-height: 64px;
     padding: 8px 4px;
     border: 0;
-    border-radius: 12px;
+    border-radius: var(--kose-2);
     background: transparent;
     color: var(--yazi);
     display: flex;
@@ -721,7 +721,7 @@
     flex: none;
     width: 40px;
     height: 40px;
-    border-radius: 10px;
+    border-radius: var(--kose-1);
     background: var(--yuzey-2);
     color: var(--yazi-2);
     display: grid;
@@ -780,7 +780,7 @@
   }
   .satir-iskelet {
     height: 64px;
-    border-radius: 12px;
+    border-radius: var(--kose-2);
   }
   .alt-yuklenme {
     display: flex;

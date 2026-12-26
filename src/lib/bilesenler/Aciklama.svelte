@@ -36,6 +36,6 @@
   p { font-size: .9375rem; line-height: 1.5; color: var(--yazi); white-space: pre-line; overflow-wrap: anywhere; }
   .kisa { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--satir); line-clamp: var(--satir); overflow: hidden; }
   .bag { display: inline; padding: 0; font: inherit; color: var(--vurgu); text-align: start; text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
-  .devam { padding: .125rem .25rem; margin-left: -.25rem; border-radius: .375rem; font-size: .8125rem; font-weight: 600; color: var(--vurgu); }
+  .devam { padding: .125rem .25rem; margin-left: -.25rem; border-radius: var(--kose-0); font-size: .8125rem; font-weight: 600; color: var(--vurgu); }
   @media (hover: hover) { .devam:hover { background: var(--uzerine); } }
 </style>
