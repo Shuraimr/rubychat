@@ -296,7 +296,7 @@ impl Kisi {
     async fn gir(sunucu: &str, ad: &str) -> Kisi {
         let c = Client::builder()
             .homeserver_url(sunucu)
-            .sliding_sync_version_builder(VersionBuilder::DiscoverNative)
+            .sliding_sync_version_builder(VersionBuilder::DiscoverUnstable)
             .build()
             .await
             .expect("istemci kurulamadı");
@@ -754,6 +754,8 @@ async fn mesaj_isleri(app: &AppHandle, ekran: &Ekran, d: &mut Defter, o: &Odalar
     d.bak("resim açıklamasıyla gitti", ekran.satir(&oda, |o| o["tur"] == "resim", |o| o["durum"] == "gonderildi" && o["metin"] == "bir nokta").await);
     d.bak("resim ilk mesaja yanıt olarak gitti", ekran.satir(&oda, |o| o["tur"] == "resim", |o| o["yanit"]["olayId"] == ilk.as_str()).await);
     d.bak("resim açılıyor", resim_aciliyor(app, ekran, &oda).await);
+    #[cfg(target_os = "linux")]
+    d.bak("oynatıcıların adresi yalnızca gizliyi bilene açık", oynatici_adresi(app, ekran, &oda).await);
     d.bak("Ayşe resmi görüyor", olana_dek(|| ayse.okudu(&oda, "nokta.png")).await);
 
     let yanit = ekran.olay(&oda, |o| o["metin"] == "yanıtım");
@@ -1206,6 +1208,31 @@ async fn resim_aciliyor(app: &AppHandle, ekran: &Ekran, oda: &str) -> bool {
         crate::medya::sun(app, istek).await.body() == &asil
     })
     .await
+}
+
+/// The players' own address (Linux): the whole file, a part of it, and nothing without the secret.
+/// Oynatıcıların kendi adresi (Linux): dosyanın tamamı, bir parçası; gizli olmadan hiçbir şey.
+#[cfg(target_os = "linux")]
+async fn oynatici_adresi(app: &AppHandle, ekran: &Ekran, oda: &str) -> bool {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    async fn sor(ev: &str, yol: &str, ek: &str) -> (String, Vec<u8>) {
+        let mut b = TcpStream::connect(ev).await.expect("medya sunucusu");
+        b.write_all(format!("GET {yol} HTTP/1.1\r\nHost: {ev}\r\n{ek}\r\n").as_bytes()).await.expect("istek");
+        let mut hepsi = Vec::new();
+        b.read_to_end(&mut hepsi).await.expect("yanıt");
+        let ara = hepsi.windows(4).position(|p| p == b"\r\n\r\n").expect("başlık");
+        (String::from_utf8_lossy(&hepsi[..ara]).into_owned(), hepsi[ara + 4..].to_vec())
+    }
+    let asil = base64::engine::general_purpose::STANDARD.decode(RESIM).expect("base64");
+    let kaynak = ekran.oku(oda, |l| l.ogeler.values().find(|o| o["tur"] == "resim").map(|o| yazi(&o["medya"]["kaynakId"])));
+    let (Some(kaynak), Some(adres)) = (kaynak, komutlar::medya_sunucusu(app.clone()).await) else { return false };
+    let (ev, gizli) = adres.strip_prefix("http://").and_then(|a| a.split_once('/')).expect("adres");
+    let (bas, govde) = sor(ev, &format!("/{gizli}/m/{kaynak}"), "").await;
+    let (parca_bas, parca) = sor(ev, &format!("/{gizli}/m/{kaynak}"), "Range: bytes=3-9\r\n").await;
+    let (kapali, bos) = sor(ev, &format!("/m/{kaynak}"), "").await;
+    bas.starts_with("HTTP/1.1 200") && govde == asil && bas.contains("no-store")
+        && parca_bas.starts_with("HTTP/1.1 206") && parca == asil[3..=9]
+        && kapali.starts_with("HTTP/1.1 404") && bos.is_empty()
 }
 
 async fn hepsi(app: &AppHandle, ekran: &Ekran, sunucu: &str, d: &mut Defter) {

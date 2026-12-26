@@ -2,10 +2,8 @@
 // Yenilenen Keşfet vitrini için Türkçe metinler (Görev G).
 export const trKesfet = {
   // Showcase section headings and controls · Vitrin bölüm başlıkları ve denetimleri
-  "kesfet.oneCikan": "Öne çıkan",
   "kesfet.populer": "Popüler odalar",
   "kesfet.alanlarBolum": "Alanlar",
-  "kesfet.konular": "Konulara göre",
   "kesfet.baskaSunucular": "Başka sunucuları keşfet",
   "kesfet.filtrele": "Filtrele",
   "kesfet.konu": "Konu",
@@ -16,7 +14,6 @@ export const trKesfet = {
   "kesfet.tumunuGor": "Tümü ({n})",
   "kesfet.dahaAz": "Daha az",
   "kesfet.suzgecKaldir": "Temizle",
-  "kesfet.sonucSayisi": "{n} oda",
   "kesfet.yukleniyor": "Odalar yükleniyor…",
   "kesfet.dizinBosBaslik": "Burada herkese açık oda yok",
   "kesfet.baskaSunucuDene": "Başka sunucu dene",

@@ -35,7 +35,6 @@ export const enE = {
   "menu.gorenler": "Seen by ({n})",
   "menu.sen": "You",
   "menu.mesaj": "Message",
-  "bilgi.adres": "Copy room address",
   "gorunum.dil": "Language",
   "ayar.odaAcilisi": "Room opening time",
   "ayar.odaAcilisiAlt": "Recently opened {hazir} ms · Opened for the first time {soguk} ms",

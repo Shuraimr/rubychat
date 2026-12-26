@@ -21,7 +21,9 @@
   import Ikon from "../bilesenler/Ikon.svelte";
   import { titret } from "../dokunma";
   import { t } from "../i18n";
+  import { medyaOynatilamadi } from "../api/komutlar";
   import {
+    BLOB_DENEME,
     aktifOynaticiBildir,
     aktifOynaticiBirak,
     arabellekOrani,
@@ -101,6 +103,7 @@
   // Satır içi öğeler dokunulana dek pasif kalır; videoyla dolu bir oda gerekmedikçe çözücü ayırmaz.
   let etkin = $state(untrack(() => kip !== "satirici" || otoOynat));
   let denemeSayaci = $state(0);
+  let blobDenemesi = 0;
   let posterHatali = $state(false);
 
   // Playback state · Oynatma durumu
@@ -349,6 +352,7 @@
   $effect(() => {
     if (src === oncekiSrc) return;
     oncekiSrc = src;
+    blobDenemesi = 0;
     hatali = false;
     posterHatali = false;
     oynuyor = false;
@@ -468,6 +472,8 @@
       await el.play();
       bekleyenOynat = false;
     } catch {
+      // Already replaced by a new try (medyaHata). · Yerini yeni bir deneme aldı (medyaHata).
+      if (medyaEl !== el) return;
       // Autoplay or interrupted play: stay calm in paused state without showing a fatal error.
       // Otomatik oynatma engeli ya da yarıda kesilme: ölümcül hata göstermeden duraklatılmış kal.
       oynuyor = false;
@@ -701,6 +707,14 @@
   function medyaHata() {
     // Ignore spurious error right after releasing src intentionally. · Kaynak bilerek bırakıldığında çıkan hatayı yoksay.
     if (!etkin) return;
+    if (src.startsWith("blob:") && blobDenemesi < BLOB_DENEME) {
+      blobDenemesi++;
+      bekleyenOynat ||= oynuyor || baslatiliyor;
+      if (gecerliZaman > 0.2) bekleyenZaman = gecerliZaman;
+      denemeSayaci++;
+      return;
+    }
+    void medyaOynatilamadi(medyaEl?.error?.code ?? 0).catch(() => {});
     oynuyor = false;
     baslatiliyor = false;
     yukleniyor = false;
@@ -1241,10 +1255,17 @@
         <div class="hata-kart">
           <Ikon ad="uyari" boyut={26} />
           <p>{t("medya.videoHata")}</p>
-          <button type="button" class="tekrar-dugme" onclick={tekrarDene}>
-            <Ikon ad="yenile" boyut={18} />
-            <span>{t("medya.tekrarDene")}</span>
-          </button>
+          <div class="hata-dugmeler">
+            <button type="button" class="tekrar-dugme" onclick={tekrarDene}>
+              <Ikon ad="yenile" boyut={18} />
+              <span>{t("medya.tekrarDene")}</span>
+            </button>
+            {#if onIndir}
+              <button type="button" class="hata-indir" onclick={indirTik} disabled={indiriliyor} aria-label={t("medya.indir")} title={t("medya.indir")}>
+                <Ikon ad="indir" boyut={20} />
+              </button>
+            {/if}
+          </div>
         </div>
       </div>
     {:else if yukleniyorGoster}
@@ -1701,6 +1722,20 @@
     align-items: center;
     gap: 8px;
     white-space: nowrap;
+  }
+  .hata-dugmeler {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+  }
+  .hata-indir {
+    width: 44px;
+    height: 44px;
+    border-radius: var(--kose-2);
+    border: 1px solid var(--kenar);
+    color: var(--yazi);
+    display: grid;
+    place-items: center;
   }
 
   /* Double-tap / keyboard seek feedback dome on the matching side · İlgili yarıda çift dokunuş / klavye atlama geri bildirimi */

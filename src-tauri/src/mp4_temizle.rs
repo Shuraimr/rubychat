@@ -95,7 +95,8 @@ fn moov_temizle(veri: &[u8], ustveri_sil: bool) -> Option<Vec<u8>> {
         } else {
             return None;
         };
-        if i + boyut > veri.len() {
+        // Compared this way round because a broken file can claim a size that overflows the sum. · Bozuk dosya, toplamı taşıracak bir boy söyleyebilir; bu yüzden böyle karşılaştırılır.
+        if boyut > veri.len() - i {
             return None;
         }
         let parca = &veri[i..i + boyut];
@@ -156,7 +157,7 @@ fn konumlari_guncelle(veri: &mut [u8], harita: &[(u64, u64, u64)]) -> bool {
         } else {
             return false;
         };
-        if i + boyut > veri.len() {
+        if boyut > veri.len() - i {
             return false;
         }
         let alt = &mut veri[i + baslik..i + boyut];

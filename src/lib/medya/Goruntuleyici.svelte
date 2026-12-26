@@ -41,6 +41,7 @@
   import { katmanAc } from "./katman";
   import Oynatici from "./Oynatici.svelte";
   import { dosyaPaylasilabilirMi, medyaDosyasiPaylas } from "./oynatici";
+  import { calmaUrl } from "./calma.svelte";
   import { medyaUrl } from "./url";
   import { medyaDosyaIndir } from "./video";
 
@@ -626,7 +627,7 @@
             <Oynatici
               tur="video"
               kip="tam"
-              src={medyaUrl(md.kaynakId)}
+              src={calmaUrl(md.kaynakId)}
               poster={md.kucukId ? medyaUrl(md.kucukId) : null}
               dosyaAdi={md.dosyaAdi}
               sureBilgisi={md.sureMs ? md.sureMs / 1000 : null}

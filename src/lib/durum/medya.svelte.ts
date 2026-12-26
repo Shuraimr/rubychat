@@ -216,9 +216,8 @@ class MedyaDurumu {
     // Webview okuyamıyor (HEIC...): olduğu gibi gider; üstverisi silinemiyorsa gönderme ekranı sormuştur.
     if (!h) return { veri: veri ?? o.dosya, mime, genislik: null, yukseklik: null, kucuk: null };
     b.yuzde = 50;
-    const kuculdu = !o.boyut || h.genislik < o.boyut.width;
-    // Encoding made it no smaller: the file itself goes, instead of losing quality for nothing. · Kodlamak küçültmedi: boşuna kalite kaybetmek yerine dosyanın kendisi gider.
-    if (veri && !kuculdu && veri.size <= h.blob.size) return { veri, mime, genislik: h.genislik, yukseklik: h.yukseklik, kucuk: h.kucuk };
+    // Encoding made it no lighter: the file itself goes, instead of losing quality for nothing. · Kodlamak hafifletmedi: boşuna kalite kaybetmek yerine dosyanın kendisi gider.
+    if (veri && veri.size <= h.blob.size) return { veri, mime, genislik: o.boyut?.width ?? h.genislik, yukseklik: o.boyut?.height ?? h.yukseklik, kucuk: h.kucuk };
     return { veri: h.blob, mime: h.blob.type, genislik: h.genislik, yukseklik: h.yukseklik, kucuk: h.kucuk };
   }
 

@@ -28,6 +28,8 @@ mod kayit_penceresi;
 mod komutlar;
 mod matrix;
 mod medya;
+#[cfg(target_os = "linux")]
+mod medya_sunucu;
 mod mp4_temizle;
 mod paket;
 #[cfg(target_os = "linux")]
@@ -71,9 +73,27 @@ fn gunluk_dosyasi_ac() -> Option<std::fs::File> {
     std::fs::OpenOptions::new().create(true).append(true).open(&yol).ok()
 }
 
+/// Without a connection the SDK asks for the server every few seconds and writes the same long error each time (2729 of 4200 lines in one
+/// log). One a minute says as much and leaves the rest of the log readable.
+/// Bağlantı yokken SDK birkaç saniyede bir sunucuyu yoklar ve her seferinde aynı uzun hatayı yazar (bir günlükte 4200 satırın 2729'u).
+/// Dakikada bir satır aynı şeyi söyler ve günlüğün kalanını okunur bırakır.
+fn yazilsin_mi(m: &tracing::Metadata<'_>) -> bool {
+    static SON: std::sync::Mutex<Option<std::time::Instant>> = std::sync::Mutex::new(None);
+    if m.target() != "matrix_sdk::http_client" || *m.level() != tracing::Level::ERROR || !m.is_event() {
+        return true;
+    }
+    let mut son = SON.lock().unwrap_or_else(|e| e.into_inner());
+    if son.is_some_and(|s| s.elapsed().as_secs() < 60) {
+        return false;
+    }
+    *son = Some(std::time::Instant::now());
+    true
+}
+
 /// Logs go to stdout (plus a rotating file on desktop) and to logcat (tag "rubychat") on Android, where stdout is discarded.
 /// Günlükler masaüstünde stdout'a (ek olarak dönen dosyaya), Android'de logcat'e ("rubychat" etiketi) gider; Android stdout'u atar.
 fn gunlukleri_baslat() {
+    use tracing_subscriber::{filter::dynamic_filter_fn, layer::SubscriberExt, util::SubscriberInitExt};
     let filtre = tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| {
         "rubychat_lib=info,matrix_sdk=warn,matrix_rtc_core=info,matrix_rtc_call=info,matrix_rtc_call_sdk=info,matrix_rtc_livekit=info,matrix_rtc_transport=info,matrix_rtc_matrix_sdk=info,livekit=warn,libwebrtc=warn".into()
     });
@@ -81,7 +101,7 @@ fn gunlukleri_baslat() {
     {
         use tracing_logcat::{LogcatMakeWriter, LogcatTag};
         let yazici = LogcatMakeWriter::new(LogcatTag::Fixed("rubychat".to_owned())).expect("logcat");
-        tracing_subscriber::fmt().with_env_filter(filtre).with_writer(yazici).with_ansi(false).without_time().init();
+        tracing_subscriber::fmt().with_env_filter(filtre).with_writer(yazici).with_ansi(false).without_time().finish().with(dynamic_filter_fn(|m, _| yazilsin_mi(m))).init();
     }
     #[cfg(not(target_os = "android"))]
     {
@@ -90,9 +110,9 @@ fn gunlukleri_baslat() {
             // Flatpak sends stdout to /dev/null, so mirror logs to a file alongside stdout (no ANSI escapes in the file).
             // Flatpak stdout'u /dev/null'a gönderir; günlükleri stdout'la birlikte dosyaya da yaz (dosyada ANSI kaçışı yok).
             let yazici = std::io::stdout.and(std::sync::Mutex::new(dosya));
-            tracing_subscriber::fmt().with_env_filter(filtre).with_writer(yazici).with_ansi(false).init();
+            tracing_subscriber::fmt().with_env_filter(filtre).with_writer(yazici).with_ansi(false).finish().with(dynamic_filter_fn(|m, _| yazilsin_mi(m))).init();
         } else {
-            tracing_subscriber::fmt().with_env_filter(filtre).init();
+            tracing_subscriber::fmt().with_env_filter(filtre).finish().with(dynamic_filter_fn(|m, _| yazilsin_mi(m))).init();
         }
     }
 
@@ -285,10 +305,11 @@ pub fn run() {
             komutlar::medya_temizle,
             komutlar::medya_gonder,
             komutlar::medya_gonderimi_iptal,
-            komutlar::video_sikistir,
             komutlar::video_sikistirmayi_iptal,
             komutlar::medya_kaydet,
             komutlar::medya_oku,
+            komutlar::medya_sunucusu,
+            komutlar::medya_oynatilamadi,
             komutlar::medya_birlikte_ac,
             komutlar::bildirim_izni_durumu,
             komutlar::bildirim_izni_iste,

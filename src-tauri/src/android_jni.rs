@@ -35,15 +35,19 @@ fn calistir<T>(sinif: &str, f: impl FnOnce(&mut JNIEnv, &JObject, &JClass) -> jn
     let vm = unsafe { JavaVM::from_raw(ctx.vm().cast()) }.map_err(|e| e.to_string())?;
     let mut env = vm.attach_current_thread().map_err(|e| e.to_string())?;
     let context = unsafe { JObject::from_raw(ctx.context().cast()) };
-    let sonuc = (|| -> jni::errors::Result<T> {
+    // The frame gives back every Java reference made in here. A thread that stays attached (calls do that) would otherwise keep them all until
+    // the table is full and Android ends the app.
+    // Çerçeve burada oluşan bütün Java başvurularını geri verir. Bağlı kalan bir iş parçacığı (aramalar öyle yapar) yoksa hepsini biriktirir;
+    // tablo dolunca Android uygulamayı kapatır.
+    let sonuc = env.with_local_frame(16, |env| -> jni::errors::Result<T> {
         let yukleyici = env.call_method(&context, "getClassLoader", "()Ljava/lang/ClassLoader;", &[])?.l()?;
         let ad = env.new_string(format!("{PAKET}.{sinif}"))?;
         let sinif_nesnesi = env
             .call_method(&yukleyici, "loadClass", "(Ljava/lang/String;)Ljava/lang/Class;", &[JValue::Object(&ad)])?
             .l()?;
         let sinif_nesnesi = JClass::from(sinif_nesnesi);
-        f(&mut env, &context, &sinif_nesnesi)
-    })();
+        f(env, &context, &sinif_nesnesi)
+    });
     if env.exception_check().unwrap_or(false) {
         let _ = env.exception_clear();
         return Err("Java istisnası".into());
@@ -60,31 +64,6 @@ fn metin(env: &mut JNIEnv, nesne: JObject) -> jni::errors::Result<String> {
 
 // ---- VideoSikistir ----
 
-/// Transcodes a video (blocks until done, call from a blocking thread). Returns "ok;<w>;<h>;<sureMs>" or "hata;<mesaj>".
-/// Videoyu yeniden kodlar (bitene dek bekler, bloklayan iş parçacığından çağır). "ok;<w>;<h>;<sureMs>" ya da "hata;<mesaj>" döner.
-pub fn video_sikistir(girdi: &str, cikti: &str, yukseklik: i32, bitrate: i32, basla_ms: i64, bitis_ms: i64, sessiz: bool) -> Result<String, String> {
-    calistir("VideoSikistir", |env, ctx, sinif| {
-        let g = env.new_string(girdi)?;
-        let c = env.new_string(cikti)?;
-        let r = env.call_static_method(
-            sinif,
-            "calistir",
-            "(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;IIJJZ)Ljava/lang/String;",
-            &[
-                JValue::Object(ctx),
-                JValue::Object(&g),
-                JValue::Object(&c),
-                JValue::Int(yukseklik),
-                JValue::Int(bitrate),
-                JValue::Long(basla_ms),
-                JValue::Long(bitis_ms),
-                JValue::Bool(sessiz as u8),
-            ],
-        )?;
-        metin(env, r.l()?)
-    })
-}
-
 pub fn video_ilerleme() -> i32 {
     calistir("VideoSikistir", |env, _, sinif| env.call_static_method(sinif, "ilerleme", "()I", &[])?.i()).unwrap_or(0)
 }
@@ -93,8 +72,10 @@ pub fn video_iptal() {
     let _ = calistir("VideoSikistir", |env, _, sinif| env.call_static_method(sinif, "iptal", "()V", &[]).map(|_| ()));
 }
 
-/// Smart Android video transcode or lossless remux (`VideoSikistir.akilliCalistir`).
-/// Akıllı Android video sıkıştırma ya da kayıpsız remux (`VideoSikistir.akilliCalistir`).
+/// Smart Android video transcode or lossless remux (`VideoSikistir.akilliCalistir`). Blocks until done: call it from a blocking thread.
+/// Returns "ok;<w>;<h>;<sureMs>" or "hata;<mesaj>".
+/// Akıllı Android video sıkıştırma ya da kayıpsız remux (`VideoSikistir.akilliCalistir`). Bitene dek bekler: bloklayan iş parçacığından
+/// çağır. "ok;<w>;<h>;<sureMs>" ya da "hata;<mesaj>" döner.
 #[allow(clippy::too_many_arguments)]
 pub fn video_akilli_sikistir(
     girdi: &str,

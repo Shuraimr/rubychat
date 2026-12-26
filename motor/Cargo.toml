@@ -92,10 +92,10 @@ livekit = { version = "0.9.7", features = [
     "rustls-tls-webpki-roots",
 ] }
 
-# crates.io 0.19, the same copy rubychat itself uses (upstream pins a git revision).
-# crates.io 0.19; rubychat'in kullandığının aynısı (özgün hâli bir git sürümüne bağlıdır).
-matrix-sdk = { version = "0.19", default-features = false, features = ["e2e-encryption"] }
-matrix-sdk-base = { version = "0.19", default-features = false }
+# crates.io, the same copy rubychat itself uses (upstream pins a git revision).
+# crates.io; rubychat'in kullandığının aynısı (özgün hâli bir git sürümüne bağlıdır).
+matrix-sdk = { version = "0.20.1", default-features = false, features = ["e2e-encryption"] }
+matrix-sdk-base = { version = "0.20.1", default-features = false }
 
 [patch.crates-io]
 livekit = { path = "yama/livekit" }

@@ -89,7 +89,7 @@ Ayrıntı: `docs/MIMARI.md` "Aramalar: Element Call". Kullanıcının yapması g
 - Derle (`cargo`: `experimental-widgets` ve linux `webkit2gtk` eklendi; `Cargo.lock` güncellenecek). Derleme hatası olursa özellikle `ec.rs`teki ruma tür adlarına (`MemberHints`, `RtcDecline`, `OriginalSyncCallMemberEvent`) bak.
 - Linux: `gst-inspect-1.0 nicesrc` (yoksa `libnice-gstreamer1`); WebRTC/ses ve `getDisplayMedia` denemesi; Wayland + X11.
 - Android: ses (ahize/hoparlör/Bluetooth), kilit ekranı/arka plan, mikrofon ve kamera izni akışı, "Kapat" bildirim eylemi, Bluetooth için BLUETOOTH_CONNECT çalışma anı izni (şimdilik istenmiyor).
-- Eksik: uygulama arka plandayken gelen DM araması için sistem bildirimi/zil (yalnızca uygulama içi şerit + titreşim var); `m.rtc.notification` zili; EC adresini Ayarlar'dan değiştirme (sabit: `ec.rs` `EC_YEDEK_URL`); EC 0.28.x ↔ matrix-sdk 0.19.1 yetki uyumsuzluğu (`rtc_livekit_*`) gerçek aramada izlenmeli.
+- Eksik: uygulama arka plandayken gelen DM araması için sistem bildirimi/zil (yalnızca uygulama içi şerit + titreşim var); `m.rtc.notification` zili; EC adresini Ayarlar'dan değiştirme (sabit: `ec.rs` `EC_YEDEK_URL`); EC 0.28.x ↔ matrix-sdk 0.20.1 yetki uyumsuzluğu (`rtc_livekit_*`) gerçek aramada izlenmeli.
 
 ## 3.0 için çizilecek, onay bekleyen (2026-12-23)
 - [ ] Yan yana sohbet: bütün bölmeler için tek yazma kutusu; üstündeki anahtar "her sohbetin yazısı ayrı kalsın" (açıkken geçilen sohbet kendi taslağıyla açılır).
@@ -100,3 +100,12 @@ Ayrıntı: `docs/MIMARI.md` "Aramalar: Element Call". Kullanıcının yapması g
 - [ ] Yeni maskot çizimleri taslakta duruyor. Logo, manzara ve oturan rakun 3.1'e girdi; eski logo `docs/marka/eski/`.
 - [ ] Gerçek cihazda dene: fareyle dosya ve klasör sürükleme (Windows, Linux), Flatpak'ta portal üzerinden bırakma, "Birlikte aç" penceresi.
 - [ ] ZIP'in içindeki tek dosya için "Birlikte aç" yok.
+
+## 25 Aralık gecesi: güvenlik, hız, temizlik
+Denenecek:
+- [ ] Linux: gelen video ve ses oynuyor, sarılıyor (3.1.0'da Flatpak'ta hiç oynamıyor; .deb, .rpm ve AppImage da aynı WebKitGTK'yı kullanır, onlarda da denenmeli); büyük video; ağ yavaşken bekleyip açılıyor
+- [ ] Linux: gönderilecek videonun önizlemesi, süresi ve kapak karesi her seferinde geliyor
+- [ ] Aynı mesaj iki kez gelince oda açılıyor ("Oda açılamadı" yok)
+- [ ] matrix-sdk 0.20.1'e geçiş: eski hesap, eski mesajlar, şifreli odalar, arama. Depo yeni biçime geçer; sonra 3.1.0'a dönüş açılmayabilir
+- [ ] Android: uzun oturum ve uzun arama sonrası uygulama kapanmıyor
+- [ ] Kalite menüsü: Düşük her zaman en hafifi

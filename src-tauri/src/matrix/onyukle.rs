@@ -254,7 +254,7 @@ fn mesaj_mi(o: &TimelineEvent) -> bool {
 
 /// Fills the end of the room up to a screenful. True when something had to be fetched. · Odanın sonunu bir ekranlık doldurur. Bir şey indirildiyse true.
 async fn son_sayfayi_indir(room: &Room) -> Result<bool, matrix_sdk::event_cache::EventCacheError> {
-    let (bellek, _tut) = room.event_cache().await?;
+    let (bellek, _tut) = super::oda_onbellegi(room).await?;
     let mut yuruyus = false;
     // From the store page by page, then from the server; a room full of joins and leaves must not go on forever.
     // Önce depodan, sonra sunucudan sayfa sayfa; katılma ve ayrılmayla dolu oda sonsuza dek sürmesin.
@@ -273,7 +273,7 @@ async fn son_sayfayi_indir(room: &Room) -> Result<bool, matrix_sdk::event_cache:
 /// How many messages of the room are here without asking the server · Sunucuya sormadan burada kaç mesajı var
 #[cfg(test)]
 pub async fn yereldeki(room: &Room) -> usize {
-    let Ok((bellek, _tut)) = room.event_cache().await else { return 0 };
+    let Ok((bellek, _tut)) = super::oda_onbellegi(room).await else { return 0 };
     bellek.events().await.map(|o| o.iter().filter(|o| mesaj_mi(o)).count()).unwrap_or(0)
 }
 

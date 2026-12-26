@@ -2,7 +2,6 @@
 export const enG = {
   // Modes & status indicator · Kipler ve durum göstergesi
   "klavye.kipNormal": "NORMAL",
-  "klavye.kipAra": "SEARCH",
   "klavye.kipKomut": "COMMAND",
   "klavye.komutYer": "Type a command (q, settings, new, search…)",
   "klavye.komutEtiket": "Command line",

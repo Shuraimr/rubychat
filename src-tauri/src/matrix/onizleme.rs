@@ -125,7 +125,7 @@ pub async fn oda_onizleme(durum: State<'_, AppState>, oda_id: String, adet: u32)
         return Ok(Vec::new());
     }
     let sinir = usize::try_from(adet).unwrap_or(20).clamp(1, 50);
-    let Ok((onbellek, _birak)) = room.event_cache().await else {
+    let Ok((onbellek, _birak)) = super::oda_onbellegi(&room).await else {
         return Ok(Vec::new());
     };
 

@@ -970,8 +970,9 @@ function isleyici(komut: string, payload?: InvokeArgs): unknown {
     case "medya_gonderimi_iptal":
     case "video_sikistirmayi_iptal":
       return null;
-    case "video_sikistir":
-      return { kimlik: "vitrin-video", boyut: 0, genislik: 0, yukseklik: 0, sureMs: 0 };
+    case "medya_sunucusu":
+    case "medya_oynatilamadi":
+      return null;
     case "medya_kaydet":
       return "";
     case "medya_oku":

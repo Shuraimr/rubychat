@@ -3,8 +3,6 @@ import type { trDuzen } from "./tr-duzen";
 
 export const enDuzen: Record<keyof typeof trDuzen, string> = {
   "kesfet.dizinAraYer": "Search directory or type #address:server",
-  "kesfet.herkeseAcik": "Public",
-  "kesfet.gecmisGorulur": "History visible",
   "yeniMenu.olustur": "Create",
   "yeniMenu.katil": "Join",
   "yeniMenu.adresleKatil": "Join by address",

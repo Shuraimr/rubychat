@@ -13,7 +13,7 @@ use crate::{
     matrix::{arama, cihaz_giris, dizin, engelleme, esitleme, hesaplar::Hesaplar, medya, odalar, oturum, sifreleme, zaman},
     tipler::{
         AramaGonderIstegi, Ben, DizinDurumu, DogrulamaDurumu, MesajAramaSonucu, GirisIstegi, MedyaGonderIstegi, MedyaYetenekleri, MesajGonderIstegi, OdaBilgisi, OdaOzeti, SifrelemeDurumu,
-        TurnSunucu, VideoSikistirIstegi, VideoSonucu,
+        TurnSunucu,
     },
 };
 
@@ -612,11 +612,6 @@ pub async fn medya_gonderimi_iptal(durum: State<'_, AppState>, oda_id: String, o
 }
 
 #[tauri::command]
-pub async fn video_sikistir(app: AppHandle, istek: VideoSikistirIstegi) -> Sonuc<VideoSonucu> {
-    medya::video_sikistir(&app, istek).await
-}
-
-#[tauri::command]
 pub fn video_sikistirmayi_iptal() {
     medya::video_iptal();
 }
@@ -632,6 +627,26 @@ pub async fn medya_kaydet(app: AppHandle, durum: State<'_, AppState>, kaynak_id:
 #[tauri::command]
 pub async fn medya_oku(durum: State<'_, AppState>, kaynak_id: String, en_cok: usize) -> Sonuc<tauri::ipc::Response> {
     Ok(tauri::ipc::Response::new(medya::oku(&durum, &kaynak_id, en_cok).await?))
+}
+
+/// Where the players get received videos and sounds (see medya_sunucu.rs); null where `medya` addresses play by themselves.
+/// Oynatıcıların gelen videoları ve sesleri aldığı yer (bkz. medya_sunucu.rs); `medya` adreslerinin kendiliğinden oynadığı yerde null.
+#[tauri::command]
+pub async fn medya_sunucusu(app: AppHandle) -> Option<String> {
+    #[cfg(target_os = "linux")]
+    return crate::medya_sunucu::adres(&app).await;
+    #[cfg(not(target_os = "linux"))]
+    {
+        let _ = app;
+        None
+    }
+}
+
+/// The page has no log of its own; without this line a video that would not play left no trace. `kod`: MediaError.code.
+/// Sayfanın kendi günlüğü yok; bu satır olmadan oynamayan bir video hiç iz bırakmıyordu. `kod`: MediaError.code.
+#[tauri::command]
+pub fn medya_oynatilamadi(kod: u8) {
+    tracing::warn!("oynatıcı dosyayı açamadı (kod {kod})");
 }
 
 /// Saves the file to Downloads and lets the person choose the program on the system's own "open with" window. The system never picks one by
@@ -729,10 +744,6 @@ pub fn bekleyen_baglantilari_al() -> Vec<String> {
 pub fn uygulama_arka_planda(durum: State<'_, AppState>, arka_planda: bool) {
     durum.arka_planda.store(arka_planda, std::sync::atomic::Ordering::Relaxed);
 }
-
-// Keeps `Hata` imported for the `Sonuc` alias users above. · Yukarıdaki `Sonuc` kullanımı için `Hata` içe aktarımı.
-#[allow(dead_code)]
-type _Hata = Hata;
 
 /// Desktop Linux clipboard (see masaustu_linux.rs); the other platforms use the webview's own. `false` = not written.
 /// Masaüstü Linux panosu (bkz. masaustu_linux.rs); öteki platformlar webview'inkini kullanır. `false` = yazılmadı.

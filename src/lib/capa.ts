@@ -125,14 +125,6 @@ export function sonCapaAyrinti(enFazlaMs = 1000): CapaAyrinti | null {
 }
 
 /**
- * Returns the rect of the last activated trigger within `enFazlaMs`, or a 0×0 rect at the pointer point if it unmounted.
- * `enFazlaMs` içinde etkinleşen son tetikleyicinin dikdörtgenini, DOM'dan çıktıysa işaretçi noktasında 0×0 dikdörtgen döndürür.
- */
-export function sonCapa(enFazlaMs = 1000): DOMRect | null {
-  return sonCapaAyrinti(enFazlaMs)?.dikdortgen ?? null;
-}
-
-/**
  * Computes fixed coordinates, max-height and transform-origin for an anchored popover card.
  * Çapaya tutunan açılır kart için sabit koordinatları, en büyük yüksekliği ve transform-origin değerini hesaplar.
  */

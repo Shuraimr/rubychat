@@ -58,6 +58,21 @@ export default async function (t, yukle) {
     await zaman.ac(oda);
   };
 
+  await t.test("aynı mesaj iki kez çizilmez: sıra değişse de, ad çakışsa da", () => {
+    const [bir, iki, uc] = dizi(1, 3);
+    const idler = (b) => b.ogeler.map((o) => o.id);
+    // The order the backend gives now is not the one we remember · Arka ucun şimdiki sırası hatırladığımızla aynı değil
+    assert.deepEqual(idler(birlestir([bir, iki], [iki, bir, uc], false)), ["2", "1", "3"]);
+    assert.deepEqual(idler(birlestir([tarih(), bir, iki], [iki, bir, uc], false)), ["2", "1", "3"], "ardında mesaj kalmayan tarih de gider");
+    // Two rows with one name in one answer: the newer place counts · Tek yanıtta aynı adlı iki satır: yeni yer geçerli
+    assert.deepEqual(idler(birlestir([], [bir, iki, bir], false)), ["2", "1"]);
+    const gunler = new Gunler().kur(birlestir([bir, iki], [iki, bir, uc], false).ogeler, null, true);
+    const satirlar = gunler.flatMap((g) => g.satirlar.map((x) => x.id));
+    assert.equal(new Set(satirlar).size, satirlar.length);
+    const temiz = dizi(1, 3);
+    assert.equal(birlestir([], temiz, false).ogeler, temiz, "yinelenen yoksa aynı liste döner");
+  });
+
   await t.test("birleştirme: ortak mesajdan sonrası arka ucundur, değmiyorlarsa araya boşluk girer", () => {
     const eskiler = dondur([tarih(), ...dizi(1, 10)].map((o) => adlandir(o, new Map())));
     const canli = (l) => l.map((o) => adlandir(o, new Map()));

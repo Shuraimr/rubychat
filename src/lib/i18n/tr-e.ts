@@ -35,7 +35,6 @@ export const trE = {
   "menu.gorenler": "Görenler ({n})",
   "menu.sen": "Sen",
   "menu.mesaj": "Mesaj",
-  "bilgi.adres": "Oda adresini kopyala",
   "gorunum.dil": "Dil",
   "ayar.odaAcilisi": "Oda açılış süresi",
   "ayar.odaAcilisiAlt": "Son açılanlar {hazir} ms · İlk kez açılanlar {soguk} ms",

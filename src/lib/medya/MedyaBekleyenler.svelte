@@ -11,6 +11,7 @@
   import { medya } from "../durum/medya.svelte";
   import IlerlemeHalkasi from "./IlerlemeHalkasi.svelte";
   import { m } from "./metin";
+  import { BLOB_DENEME } from "./oynatici";
 
   let { odaId }: { odaId: string } = $props();
   const liste = $derived(medya.oda(odaId));
@@ -19,6 +20,13 @@
     if (!g || !y) return { g: 220, y: 160 };
     const s = Math.min(260 / g, 340 / y);
     return { g: Math.max(120, Math.round(g * s)), y: Math.max(80, Math.round(y * s)) };
+  }
+  function yenidenAc(e: Event) {
+    const v = e.currentTarget as HTMLVideoElement;
+    const deneme = Number(v.dataset.deneme ?? 0);
+    if (deneme >= BLOB_DENEME) return;
+    v.dataset.deneme = String(deneme + 1);
+    v.load();
   }
 </script>
 
@@ -29,7 +37,7 @@
       <div class="gorsel" style:height={b.tur === "dosya" ? "72px" : `${k.y}px`}>
         {#if b.onizleme && b.tur !== "dosya"}
           {#if b.tur === "video"}
-            <video src={b.onizleme} muted playsinline preload="metadata"></video>
+            <video src={b.onizleme} muted playsinline preload="metadata" onerror={yenidenAc}></video>
           {:else}
             <img src={b.onizleme} alt="" draggable="false" />
           {/if}

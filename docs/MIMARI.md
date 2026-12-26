@@ -42,7 +42,8 @@ Svelte 5 arayüzü  ──invoke──▶  src-tauri/src/komutlar.rs  ──▶ 
 | `matrix/arama.rs` | 1:1 sesli arama sinyalleşmesi: TURN bilgisi, `m.call.*` gönder, gelen olayları `arama-olayi` ile ilet |
 | `matrix/sifreleme.rs` | Uçtan uca şifreleme: çapraz imza kurulumu, SAS emoji doğrulaması, kurtarma anahtarı (gizli depo + yedek), `sifreleme-durumu` / `dogrulama-guncellendi` olayları |
 | `gizli_depo.rs` | `GizliDepo` trait'i: masaüstünde `keyring` (anahtarlık), Android'de Keystore (JNI → `GizliKasa.kt`) |
-| `medya.rs` | `medya` URI şeması: mxc avatar küçük resimleri (96px kare kırpma, SDK'nın disk önbelleği) |
+| `medya.rs` | `medya` URI şeması: mxc avatar küçük resimleri (96px kare kırpma, SDK'nın disk önbelleği), mesajlardaki resim ve dosyalar |
+| `medya_sunucu.rs` | Yalnızca Linux: gelen video ve sesleri oynatıcıya `http://127.0.0.1:<port>/<gizli>/` üzerinden verir (WebKitGTK'nın oynatıcısı `medya` adresini açmaz, blob'u ara sıra bozuk okur) |
 
 ### Oturum saklama
 `app_data_dir/oturum.json` (sunucu adresi + gizli bilgilerin nerede durduğu: `gizli`) + `app_data_dir/depo/` (SQLite: durum, şifreleme
@@ -122,8 +123,8 @@ durumu `lib/durum/sifreleme.svelte.ts`, sayfalar `bilesenler/SifrelemeKatmani.sv
 
 **Durum olayları**
 - `sifreleme-durumu` (`SifrelemeDurumu`): `caprazImza` (hazir / yok / bekliyor), `cihazDogrulandi`, `yedek` (acik / kapali / yukleniyor),
-  `kurtarma` (hazir / eksik / kapali / bilinmiyor), `parolaGerekli`. Kurtarma / yedek / doğrulama akışlarına abone olan `izleyici` ve 20 sn
-  nabız yayınlar; yalnızca gerçek değişiklikte. `sifreleme_durumu` komutu anlık görüntü verir.
+  `kurtarma` (hazir / eksik / kapali / bilinmiyor), `parolaGerekli`. Kurtarma / yedek / doğrulama akışlarına abone olan `izleyici` ve
+  20 sn'den 10 dakikaya uzayan nabız yayınlar; yalnızca gerçek değişiklikte. `sifreleme_durumu` komutu anlık görüntü verir.
 - `dogrulama-guncellendi` (`DogrulamaDurumu`): `asama` (yok, istek_gonderildi, gelen_istek, hazir, emoji, onay_bekleniyor, bitti, iptal),
   `digerCihaz`, `emojiler` (7: `simge` + İngilizce `ad`; Türkçe adlar `i18n/emoji-tr.ts`), `neden`.
 

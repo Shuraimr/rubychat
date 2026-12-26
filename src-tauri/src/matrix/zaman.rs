@@ -42,7 +42,7 @@ use matrix_sdk::{
     Client, Room,
 };
 use matrix_sdk_ui::timeline::{
-    AnyOtherStateEventContentChange, EventSendState, EventTimelineItem, InReplyToDetails, MembershipChange, MsgLikeContent, MsgLikeKind,
+    AnyOtherStateEventContentChange, EventSendState, EventTimelineItem, InReplyToDetails, MembershipChange, MsgLikeKind,
     PollResult, RoomExt, RoomPinnedEventsChange, TimelineDetails, TimelineEventFocusThreadMode, TimelineEventItemId, TimelineFocus,
     TimelineItem, TimelineItemContent, VirtualTimelineItem,
 };
@@ -253,10 +253,8 @@ async fn baglam_kur(
                 }
             }
         }
-        if let Some(m) = e.content().as_msglike() {
-            for (_, kimler) in m.reactions.iter() {
-                idler.extend(kimler.keys().cloned());
-            }
+        for (_, kimler) in e.reactions().iter() {
+            idler.extend(kimler.keys().cloned());
         }
     }
     let mut profiller = HashMap::with_capacity(idler.len());
@@ -394,8 +392,8 @@ fn kisi_yedek(b: &Baglam, id: &UserId) -> KisiBilgisi {
 }
 
 /// Reactions grouped by key (the SDK already aggregates them, one entry per sender). · Anahtara göre gruplu tepkiler (SDK zaten toplar, gönderen başına tek kayıt).
-fn tepki_listesi(m: &MsgLikeContent, b: &Baglam) -> Vec<Tepki> {
-    m.reactions
+fn tepki_listesi(o: &EventTimelineItem, b: &Baglam) -> Vec<Tepki> {
+    o.reactions()
         .iter()
         .map(|(anahtar, kimler)| Tepki {
             anahtar: anahtar.clone(),
@@ -416,7 +414,7 @@ fn anket_bilgisi(r: &PollResult, b: &Baglam, benim: bool) -> AnketBilgisi {
                 id: a.id.clone(),
                 metin: a.text.clone(),
                 oy: veren.map(|v| v.len() as u32).unwrap_or(0),
-                benim: veren.is_some_and(|v| v.iter().any(|u| u == b.ben.as_str())),
+                benim: veren.is_some_and(|v| v.iter().any(|u| *u == b.ben)),
             }
         })
         .collect();
@@ -551,7 +549,7 @@ fn esle(app: &AppHandle, oge: &TimelineItem, b: &Baglam, okuyucu_al: bool) -> Op
             (ZamanTuru::Arama, None)
         }
         TimelineItemContent::MsgLike(m) => {
-            tepkiler = tepki_listesi(m, b);
+            tepkiler = tepki_listesi(o, b);
             yanit = m.in_reply_to.as_ref().map(yanit_bilgisi);
             match &m.kind {
                 MsgLikeKind::Message(mesaj) => {
@@ -1733,7 +1731,7 @@ pub async fn anket_bitir(durum: &AppState, oda_id: &str, anket_olay_id: &str) ->
 /// The newest event of a room that is not open: from memory, or from the server when nothing is known yet.
 /// Açık olmayan odanın en yeni olayı: bellekten, henüz hiçbir şey bilinmiyorsa sunucudan.
 async fn en_yeni_olay(oda: &Room) -> Sonuc<Option<OwnedEventId>> {
-    if let Ok((onbellek, _birak)) = oda.event_cache().await {
+    if let Ok((onbellek, _birak)) = super::oda_onbellegi(oda).await {
         let bul = onbellek.rfind_map_event_in_memory_by(|o| o.event_id().map(ToOwned::to_owned));
         if let Ok(Some(id)) = bul.await {
             return Ok(Some(id));

@@ -10,7 +10,7 @@ import { tercihler } from "./tercihler.svelte";
 import { GelenHatasi, KLASOR_EN_COK, type Gelen } from "../medya/gelen";
 import { uzantidanTur } from "../medya/isleme";
 import { m } from "../medya/metin";
-import { AYNEN_GIDER, bosDuzenleme, duzenlendiMi, tahminiResimBoyutu, type MedyaKalitesi } from "../medya/resim";
+import { AYNEN_GIDER, bosDuzenleme, duzenlendiMi, tahminiResimBoyutu, type MedyaKalitesi, type ResimOlcumu } from "../medya/resim";
 import { resimIsi, resmiIncele } from "../medya/resimIsi";
 import { resimUstveriSilinebilirMi } from "../medya/ustveri";
 import { kareler, metaOku, videoAc, videoPlani } from "../medya/video";
@@ -22,6 +22,7 @@ export interface SecilenOge extends GonderilecekOge {
   url: string;
   /** Small picture for the strip and, once sent, for the chat; the file itself would be decoded at full size there. · Şerit ve gönderince sohbet için küçük resim; dosyanın kendisi orada tam boyutta çözülürdü. */
   kucukUrl: string | null;
+  olcum: ResimOlcumu | null;
   /** The size (or that it cannot be read) is known · Boyutu (ya da okunamadığı) belli oldu */
   incelendi: boolean;
   kareler: string[];
@@ -40,7 +41,11 @@ export class Tepsi {
   kalite = $state<MedyaKalitesi>(tercihler.d.resimKalitesi);
   /** A folder being packed ("" = files on their way), null = nothing is awaited · Paketlenen klasör ("" = dosyalar yolda), null = beklenen yok */
   bekleniyor = $state<string | null>(null);
-  readonly dolu = $derived(this.ogeler.length > 0 || this.bekleniyor !== null);
+  // Plain getters, not $derived: the tray outlives the message box that first asked for it, and a $derived freezes when the component it was made in closes.
+  // $derived değil düz okuyucu: tepsi, onu ilk isteyen yazı kutusundan uzun yaşar; $derived ise içinde doğduğu bileşen kapanınca donar.
+  get dolu(): boolean {
+    return this.ogeler.length > 0 || this.bekleniyor !== null;
+  }
 
   #sayac = 0;
   constructor(readonly odaId: string) {}
@@ -49,7 +54,9 @@ export class Tepsi {
   #acilis = 0;
   #sira: Promise<void> = Promise.resolve();
 
-  readonly secilen = $derived<SecilenOge | undefined>(this.ogeler[this.secili]);
+  get secilen(): SecilenOge | undefined {
+    return this.ogeler[this.secili];
+  }
 
   /** Files from outside. A slow clipboard shows at once that something is coming. · Dışarıdan gelen dosyalar. Yavaş pano bir şeyin geldiğini hemen gösterir. */
   async getir(gelen: Gelen[] | Promise<Gelen[]>): Promise<number> {
@@ -116,6 +123,7 @@ export class Tepsi {
       onizlemeUrl: url,
       kucukUrl: null,
       boyut: null,
+      olcum: null,
       incelendi: false,
       duz: bosDuzenleme(),
       kalite: this.kalite,
@@ -132,9 +140,10 @@ export class Tepsi {
   }
 
   async #resmiIncele(o: SecilenOge) {
-    const i = await resmiIncele(o.dosya, o.mime, KUCUK_KENAR).catch(() => null);
+    const i = await resmiIncele(o.dosya, o.mime, KUCUK_KENAR, true).catch(() => null);
     if (!this.ogeler.includes(o)) return;
     o.boyut = i?.boyut ?? null;
+    o.olcum = i?.olcum ?? null;
     o.kucukUrl = i && URL.createObjectURL(i.kucuk.blob);
     o.incelendi = true;
   }
@@ -169,7 +178,7 @@ export class Tepsi {
   boyut(o: SecilenOge, kalite = this.kalite): number {
     if (o.tur === "video" && o.video && medya.yetenek.videoSikistirma) return this.videoPlan(o, kalite).tahminiBoyut;
     if (!duzenlenebilirMi(o) || (kalite === "orijinal" && !duzenlendiMi(o.duz))) return o.dosya.size;
-    return Math.min(o.dosya.size, tahminiResimBoyutu(o.boyut!, o.duz, kalite));
+    return Math.min(o.dosya.size, tahminiResimBoyutu(o.boyut!, o.duz, kalite, o.olcum));
   }
 
   /** The picture on the screen follows the edit; only the newest edit counts. · Ekrandaki resim düzenlemeyi izler; yalnızca en son düzenleme geçerlidir. */
@@ -201,11 +210,13 @@ export class Tepsi {
   }
 
   /** "Original" videos the server would refuse · Sunucunun geri çevireceği "orijinal" videolar */
-  readonly sinirAsiyor = $derived(this.kalite === "orijinal" && this.ogeler.some((o) => !!o.video && this.videoPlan(o).siniriAsiyor));
+  get sinirAsiyor(): boolean {
+    return this.kalite === "orijinal" && this.ogeler.some((o) => !!o.video && this.videoPlan(o).siniriAsiyor);
+  }
   /** Only what has to be known first holds the button back: a photo can go while it is still being looked at. · Düğmeyi yalnızca önce bilinmesi gereken bekletir: fotoğraf incelenirken de gidebilir. */
-  readonly hazir = $derived(
-    this.ogeler.length > 0 && this.bekleniyor === null && !this.sinirAsiyor && this.ogeler.every((o) => o.incelendi || (o.tur === "resim" && !this.ustverisiKalir(o))),
-  );
+  get hazir(): boolean {
+    return this.ogeler.length > 0 && this.bekleniyor === null && !this.sinirAsiyor && this.ogeler.every((o) => o.incelendi || (o.tur === "resim" && !this.ustverisiKalir(o)));
+  }
 
   gonder(yazi: EkYazisi) {
     if (!this.hazir) return;

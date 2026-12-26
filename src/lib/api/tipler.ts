@@ -247,27 +247,6 @@ export interface MedyaGonderIstegi {
   yanitOlayId: string | null;
 }
 
-export interface VideoSikistirIstegi {
-  /** local id that `medya-ilerleme` events carry · `medya-ilerleme` olaylarının taşıdığı yerel kimlik */
-  yerelId: string;
-  kimlik: string;
-  /** short-edge limit in px (480 / 720); 0 = keep size · kısa kenar sınırı (px); 0 = boyutu koru */
-  yukseklik: number;
-  bitrateBps: number;
-  baslaMs: number;
-  /** 0 = until the end · 0 = sona kadar */
-  bitisMs: number;
-  sessiz: boolean;
-}
-
-export interface VideoSonucu {
-  kimlik: string;
-  boyut: number;
-  genislik: number;
-  yukseklik: number;
-  sureMs: number;
-}
-
 /** Event "medya-ilerleme": compress stage of a send · "medya-ilerleme" olayı: bir gönderimin sıkıştırma aşaması */
 export interface MedyaIlerlemeOlayi {
   yerelId: string;

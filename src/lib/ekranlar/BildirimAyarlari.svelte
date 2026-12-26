@@ -169,21 +169,16 @@
               <Ikon ad="sagOk" boyut={20} />
             </button>
           {/if}
-        </div>
-        <p class="ay-not">{t(android ? "ayar.arkaPlanNot" : masaustuWindows ? "ayar.arkaPlanNotWindows" : "ayar.arkaPlanNotMasaustu")}</p>
-      </section>
-
-      {#if !android}
-        <section class="ay-bolum ay-tam">
-          <h2>{t("ayarlar.bolumOturum")}</h2>
-          <div class="ay-kart">
-            <button type="button" class="ay-satir dugme tehlike" data-dalga onclick={() => (cikOnay = true)}>
-              <span class="ay-simge"><Ikon ad="cikis" boyut={20} /></span>
-              <span class="ay-metin"><strong>{t("ayar.uygulamadanCik")}</strong></span>
+          {#if !android}
+            <!-- It ends the program, not the session: calm, and beside the switch it belongs to. · Oturumu değil programı kapatır: sakin ve ait olduğu anahtarın yanında. -->
+            <button type="button" class="ay-satir dugme" data-dalga onclick={() => (cikOnay = true)}>
+              <span class="ay-simge"><Ikon ad="kapat" boyut={20} /></span>
+              <span class="ay-metin"><strong>{t("ayar.uygulamadanCik")}</strong><span>{t(masaustuWindows ? "ayar.arkaPlanNotWindows" : "ayar.arkaPlanNotMasaustu")}</span></span>
             </button>
-          </div>
-        </section>
-      {/if}
+          {/if}
+        </div>
+        {#if android}<p class="ay-not">{t("ayar.arkaPlanNot")}</p>{/if}
+      </section>
     {/if}
 
     {#if arkaPlanVar() || android}

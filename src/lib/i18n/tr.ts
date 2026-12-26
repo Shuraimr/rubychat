@@ -225,7 +225,6 @@ export const tr = {
   "alanlar.aciklama": "Alanlar odaları bir arada toplar. Bir alana davet edildiğinde burada görünür.",
 
   // Me · Ben
-  "ben.baslik": "Ben",
   "ben.kullaniciId": "Kullanıcı kimliği",
   "ben.cihazId": "Cihaz kimliği",
   "ben.sunucu": "Sunucu",
@@ -569,7 +568,6 @@ export const tr = {
   "ayar.titresim": "Dokunma titreşimi",
   "ayar.titresimAlt": "Uzun basma ve kaydırma eylemlerinde kısa titreşim.",
   "ayar.sohbetGorunumu": "Sohbet görünümü",
-  "ayar.sohbetGorunumuAlt": "Duvar kâğıdı ve mesaj yazı boyutu (tüm sohbetler)",
   "ayar.bildirimIzin": "Bildirim izni",
   "ayar.bildirimIzinVerildi": "Verildi",
   "ayar.bildirimIzinYok": "Verilmedi",
@@ -583,9 +581,6 @@ export const tr = {
   "ayar.bildirimTitresim": "Titreşim",
   "ayar.surum": "Sürüm",
   "ayar.lisanslar": "Lisanslar",
-  "ayar.lisansUygulama": "rubychat: GNU AGPL-3.0 veya sonrası. Kaynak kodu açıktır; ağ üzerinden sunulan değişiklikler de açık kalmalıdır.",
-  "ayar.lisansYazi": "Yazı tipleri (Inter, Space Grotesk, Atkinson Hyperlegible, Maple Mono): SIL Açık Yazı Tipi Lisansı 1.1.",
-  "ayar.lisansSdk": "Matrix: matrix-rust-sdk (Apache-2.0).",
   "ayar.github": "GitHub'da kaynak kodu",
   "ayar.hakkindaAlt": "Matrix ağında çalışan, açık kaynak sohbet uygulaması.",
   "ayar.notBildirim": "Sistem bildirimlerini Android yönetir; yukarıdaki sistem ayarlarından değiştirilir.",
@@ -729,7 +724,6 @@ export const tr = {
   "yerel.sorun.cozulemiyor": "Sesi çözülemiyor",
   "yerel.sorun.dogrulanmamis": "Şifresiz gönderiyor",
   "yerel.ekranBekle": "Görüntü bekleniyor…",
-  "ayar.lisansEc": "Aramalar Element Call (AGPL-3.0, element-hq) ile çalışır; paketlenmiş sürüm 0.28.2. Kaynak: github.com/element-hq/element-call",
   ...trD,
   ...trE,
   ...trG,

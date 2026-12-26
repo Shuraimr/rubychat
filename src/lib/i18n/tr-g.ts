@@ -2,7 +2,6 @@
 export const trG = {
   // Modes & status indicator · Kipler ve durum göstergesi
   "klavye.kipNormal": "NORMAL",
-  "klavye.kipAra": "ARA",
   "klavye.kipKomut": "KOMUT",
   "klavye.komutYer": "Komut yaz (q, ayarlar, yeni, ara…)",
   "klavye.komutEtiket": "Komut satırı",

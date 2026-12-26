@@ -41,7 +41,7 @@ use crate::{
     hata::{Hata, Sonuc},
     tipler::{
         AkilliVideoIstegi, AkilliVideoSonucu, MedyaAsama, MedyaBilgisi, MedyaGonderIstegi, MedyaIlerleme, MedyaIlerlemeOlayi, MedyaTuru,
-        VideoSikistirIstegi, VideoSonucu, ZamanTuru,
+        ZamanTuru,
     },
 };
 
@@ -410,67 +410,8 @@ pub async fn gonderimi_iptal(durum: &AppState, client: &Client, oda_id: &str, og
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// Video transcoding (Android) · Video yeniden kodlama (Android)
+// Video transcoding · Video yeniden kodlama
 // ---------------------------------------------------------------------------------------------------------------------
-
-/// Transcodes the cached video on Android (Media3 Transformer, see `VideoSikistir.kt`) and emits `medya-ilerleme`.
-/// Not available elsewhere: the UI checks `medya_yetenekleri` first and sends the original on the desktop.
-/// TODO(desktop): transcode with ffmpeg (needs a bundled binary or a crate) · TODO(masaüstü): ffmpeg ile yeniden kodlama.
-/// Önbellekteki videoyu Android'de yeniden kodlar (Media3 Transformer, bkz. `VideoSikistir.kt`) ve `medya-ilerleme` yayınlar.
-/// Başka yerde yok: arayüz önce `medya_yetenekleri`ne bakar, masaüstünde özgün videoyu yollar.
-pub async fn video_sikistir(app: &AppHandle, istek: VideoSikistirIstegi) -> Sonuc<VideoSonucu> {
-    if !cfg!(target_os = "android") {
-        return Err(Hata::Diger("video sıkıştırma yalnızca Android'de var".into()));
-    }
-    let girdi = dosya_yolu(app, &istek.kimlik)?;
-    let cikti_kimlik = format!("{:016x}.mp4", rand::random::<u64>());
-    let cikti = dosya_yolu(app, &cikti_kimlik)?;
-    let (g, c) = (girdi.to_string_lossy().into_owned(), cikti.to_string_lossy().into_owned());
-    let (yuk, bit, bas, son, ses) = (istek.yukseklik as i32, istek.bitrate_bps as i32, istek.basla_ms as i64, istek.bitis_ms as i64, istek.sessiz);
-    let cikti_dizin = cikti.parent().map(std::path::Path::to_path_buf);
-    let is = tokio::task::spawn_blocking(move || {
-        if let Some(d) = cikti_dizin {
-            let _ = std::fs::create_dir_all(d);
-        }
-        android_jni::video_sikistir(&g, &c, yuk, bit, bas, son, ses)
-    });
-
-    // Poll the Kotlin side for progress while the blocking call runs. · Bloklayan çağrı sürerken ilerlemeyi Kotlin'den sorgula.
-    tokio::pin!(is);
-    let mut son_yuzde = u32::MAX;
-    let sonuc = loop {
-        tokio::select! {
-            r = &mut is => break r.map_err(|e| Hata::Diger(e.to_string()))?,
-            _ = tokio::time::sleep(Duration::from_millis(350)) => {
-                let y = tokio::task::spawn_blocking(android_jni::video_ilerleme).await.unwrap_or(0).clamp(0, 100) as u32;
-                if y != son_yuzde {
-                    son_yuzde = y;
-                    let _ = app.emit(OLAY_ILERLEME, MedyaIlerlemeOlayi { yerel_id: istek.yerel_id.clone(), asama: MedyaAsama::Sikistiriliyor, yuzde: y });
-                }
-            }
-        }
-    };
-    let metin = sonuc.map_err(Hata::Diger)?;
-    let parcalar: Vec<&str> = metin.split(';').collect();
-    match parcalar[..] {
-        ["ok", w, h, sure] => {
-            let boyut = tokio::fs::metadata(&cikti).await?.len();
-            info!("video sıkıştırıldı: {boyut} bayt");
-            Ok(VideoSonucu {
-                kimlik: cikti_kimlik,
-                boyut,
-                genislik: w.parse().unwrap_or(0),
-                yukseklik: h.parse().unwrap_or(0),
-                sure_ms: sure.parse().unwrap_or(0),
-            })
-        }
-        _ => {
-            let _ = tokio::fs::remove_file(&cikti).await;
-            warn!("video sıkıştırma başarısız: {metin}");
-            Err(Hata::Diger(format!("{}: {}", sec("video sıkıştırılamadı", "the video could not be compressed"), parcalar.get(1).copied().unwrap_or("bilinmeyen"))))
-        }
-    }
-}
 
 pub fn video_sikistirma_var() -> bool {
     if cfg!(target_os = "android") {

@@ -18,6 +18,7 @@ import "./styles/kristal.css";
 import { dil, dilSecimi } from "./lib/i18n";
 import { dilAyarla, gizlilikAyarla } from "./lib/api/komutlar";
 import { tercihler } from "./lib/durum/tercihler.svelte";
+import { calmaHazirla } from "./lib/medya/calma.svelte";
 import { mount } from "svelte";
 import App from "./App.svelte";
 
@@ -39,6 +40,8 @@ void gizlilikAyarla({
   yaziyorKapat: tercihler.d.gizlilikYaziyorKapat,
   cevrimiciGizle: tercihler.d.gizlilikCevrimiciGizle,
 }).catch(() => {});
+
+void calmaHazirla();
 
 const uygulama = mount(App, { target: hedef });
 

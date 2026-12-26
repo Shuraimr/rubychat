@@ -26,6 +26,7 @@
   import { bakilabilirMi, dosyaKaynagi } from "../dosyabak/kaynak";
   import { t, yerel } from "../i18n";
   import TembelKatman from "../bilesenler/TembelKatman.svelte";
+  import { calmaUrl } from "./calma.svelte";
   import IlerlemeHalkasi from "./IlerlemeHalkasi.svelte";
   import { boyutYaz, m } from "./metin";
   import Oynatici from "./Oynatici.svelte";
@@ -186,7 +187,7 @@
         <Oynatici
           tur="video"
           kip="satirici"
-          src={medyaUrl(md.kaynakId)}
+          src={calmaUrl(md.kaynakId)}
           poster={kucukSrc}
           dosyaAdi={md.dosyaAdi}
           sureBilgisi={md.sureMs ? md.sureMs / 1000 : null}
@@ -203,7 +204,7 @@
     <Oynatici
       tur="ses"
       kip="satirici"
-      src={medyaUrl(md.kaynakId)}
+      src={calmaUrl(md.kaynakId)}
       dosyaAdi={md.dosyaAdi}
       sureBilgisi={md.sureMs ? md.sureMs / 1000 : null}
       anahtar={md.kaynakId}

@@ -420,14 +420,14 @@ const SLIDING_DOSYASI: &str = "sliding-surumu";
 
 fn sliding_oku(veri: &Path) -> VersionBuilder {
     match std::fs::read_to_string(veri.join(SLIDING_DOSYASI)).as_deref().map(str::trim) {
-        Ok("native") => VersionBuilder::Native,
+        Ok("native") => VersionBuilder::Unstable,
         Ok("none") => VersionBuilder::None,
-        _ => VersionBuilder::DiscoverNative,
+        _ => VersionBuilder::DiscoverUnstable,
     }
 }
 
 async fn sliding_yaz_async(veri: PathBuf, client: &Client) {
-    let s = if matches!(client.sliding_sync_version(), matrix_sdk::sliding_sync::Version::Native) { "native" } else { "none" };
+    let s = if matches!(client.sliding_sync_version(), matrix_sdk::sliding_sync::Version::Unstable) { "native" } else { "none" };
     let _ = tokio::task::spawn_blocking(move || {
         if let Err(e) = std::fs::write(veri.join(SLIDING_DOSYASI), s) {
             warn!("sliding sync sürümü kaydedilemedi: {e}");
@@ -439,7 +439,7 @@ async fn sliding_yaz_async(veri: PathBuf, client: &Client) {
 /// Writes the remembered sliding-sync answer only if the file does not exist yet (off the async runtime).
 /// Hatırlanan sliding-sync cevabını yalnızca dosya henüz yoksa yazar (async iş parçacığı dışında).
 async fn sliding_eksikse_yaz_async(veri: PathBuf, client: &Client) {
-    let s = if matches!(client.sliding_sync_version(), matrix_sdk::sliding_sync::Version::Native) { "native" } else { "none" };
+    let s = if matches!(client.sliding_sync_version(), matrix_sdk::sliding_sync::Version::Unstable) { "native" } else { "none" };
     let _ = tokio::task::spawn_blocking(move || {
         let yol = veri.join(SLIDING_DOSYASI);
         if !yol.exists() {
@@ -460,7 +460,7 @@ async fn istemci_kur(veri: &Path, parola: &str, sunucu: SunucuGirdisi<'_>) -> So
         let depo = veri_kopya.join(DEPO_KLASORU);
         std::fs::create_dir_all(&depo)?;
         klasoru_ozel_yap(&veri_kopya);
-        let surum = if oku { sliding_oku(&veri_kopya) } else { VersionBuilder::DiscoverNative };
+        let surum = if oku { sliding_oku(&veri_kopya) } else { VersionBuilder::DiscoverUnstable };
         Ok((depo, surum))
     })
     .await

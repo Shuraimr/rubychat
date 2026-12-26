@@ -34,6 +34,8 @@ const gunluk = [];
 ws.onmessage = ({ data }) => {
   const m = JSON.parse(data);
   if (m.id) bekleyen.get(m.id)?.(m), bekleyen.delete(m.id);
+  // The app catches a drawing error and shows its own page for it: the reason is only in the console. · Uygulama çizim hatasını yakalayıp kendi sayfasını gösterir: neden yalnızca konsoldadır.
+  else if (m.method === "Runtime.consoleAPICalled" && m.params.type === "error") gunluk.push(m.params.args.map((a) => a.description ?? a.value ?? "").join(" "));
   else if (m.method === "Runtime.exceptionThrown") gunluk.push(m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text);
   else if (m.method === "Log.entryAdded" && m.params.entry.level === "error") gunluk.push(`${m.params.entry.text} ${m.params.entry.url ?? ""}`);
 };
@@ -61,6 +63,12 @@ async function yazdir(secici, metin) {
   await calistir(`const e = document.querySelector(${JSON.stringify(secici)}); e.focus(); e.select?.()`);
   await yolla("Input.insertText", { text: metin });
 }
+/** A stage that breaks off still says what the page complained about. · Yarıda kesilen aşama da sayfanın neden yakındığını söyler. */
+process.on("uncaughtException", async (e) => {
+  console.log(`  ${e.stack}\n  sayfanın hataları:\n    ${gunluk.join("\n    ") || "yok"}`);
+  await cek("sayfa-kesildi").catch(() => {});
+  process.exit(1);
+});
 await yolla("Runtime.enable");
 await yolla("Log.enable");
 
@@ -123,7 +131,8 @@ if (asama === "giris") {
   await bekle(`document.querySelector(${JSON.stringify(satir)})`, 20);
   await uyu(1500);
   await tikla(satir);
-  bak(await bekle(`document.body.innerText.includes("Perşembe 19.00")`, 30), "eski mesajlar geldi", await ekran());
+  // The list shows the last message too, so the message box is what tells the room is open. · Son mesajı liste de gösterir; odanın açıldığını yazı kutusu söyler.
+  bak(await bekle(`document.querySelector("textarea") && document.body.innerText.includes("Perşembe 19.00")`, 30), "oda açıldı, eski mesajlar geldi", `${await ekran()} ${gunluk.join(" | ")}`);
   await yazdir("textarea", "Perşembe bana uyar, selam Windows'tan 👋");
   await bekle(`document.querySelector("button.gonder:not(:disabled)")`, 5);
   await tikla("button.gonder");
@@ -141,11 +150,13 @@ if (asama === "giris") {
 
 if (asama === "klasor") {
   // Used to arrive as an empty file: the ZIP is fetched from the server and must hold both files. · Eskiden boş dosya olarak giderdi: ZIP sunucudan indirilir, iki dosya da içinde olmalı.
-  const gonder = "[role=dialog] .gonder";
+  // The file waits in the message box (EkTepsisi.svelte) and goes with the same button as the text. · Dosya yazı kutusunda bekler (EkTepsisi.svelte) ve yazıyla aynı düğmeden gider.
+  const gonder = ".gonder";
+  const tepsi = "[role=listitem]";
   const dene = async (nasil, ver) => {
     const once = Date.now();
     await ver();
-    if (!bak(await bekle(`document.querySelector('${gonder}:not(:disabled)')`, 20), `${nasil}: gönderme ekranı açıldı`, await ekran())) return;
+    if (!bak(await bekle(`document.querySelector('.kutu ${tepsi}') && document.querySelector('${gonder}:not(:disabled)')`, 20), `${nasil}: dosya yazı kutusunda bekliyor`, await ekran())) return;
     await uyu(800);
     await cek(`sayfa-klasor-${nasil}`);
     await tikla(gonder);
@@ -159,7 +170,7 @@ if (asama === "klasor") {
     const zip = Buffer.from(await y.arrayBuffer());
     const icinde = ["proje/oku.txt", "proje/src/ana.js"].every((a) => zip.includes(a));
     bak(y.ok && zip.subarray(0, 2).toString() === "PK" && icinde, `${nasil}: ${o.content.body} dolu geldi (${zip.length} bayt)`, `${y.status}`);
-    await bekle(`!document.querySelector('${gonder}')`, 10);
+    await bekle(`!document.querySelector('.kutu ${tepsi}')`, 10);
   };
   await dene("yapistir", async () => {
     await calistir(`document.querySelector("textarea").focus()`);

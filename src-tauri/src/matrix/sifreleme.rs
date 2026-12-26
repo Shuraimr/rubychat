@@ -173,17 +173,20 @@ fn izleyici(app: AppHandle, client: Client) -> JoinHandle<()> {
         let mut yedek = Box::pin(enc.backups().state_stream());
         let mut dogrulama = enc.verification_state();
         let (mut kurtarma_acik, mut yedek_acik, mut dogrulama_acik) = (true, true, true);
+        // The slow look is for the first minutes after login; it reads the key store, so it grows rarer while nothing changes.
+        // Yavaş bakış girişten sonraki ilk dakikalar içindir; anahtar deposunu okur, bu yüzden bir şey değişmedikçe seyrekleşir.
+        let mut ara = Duration::from_secs(20);
         yayinla(&app, &client).await;
         loop {
             if !kurtarma_acik && !yedek_acik && !dogrulama_acik {
                 break;
             }
-            tokio::select! {
-                r = kurtarma.next(), if kurtarma_acik => if r.is_none() { kurtarma_acik = false; continue; },
-                r = yedek.next(), if yedek_acik => if r.is_none() { yedek_acik = false; continue; },
-                r = dogrulama.next(), if dogrulama_acik => if r.is_none() { dogrulama_acik = false; continue; },
-                _ = tokio::time::sleep(Duration::from_secs(20)) => {}
-            }
+            ara = tokio::select! {
+                r = kurtarma.next(), if kurtarma_acik => if r.is_none() { kurtarma_acik = false; continue; } else { Duration::from_secs(20) },
+                r = yedek.next(), if yedek_acik => if r.is_none() { yedek_acik = false; continue; } else { Duration::from_secs(20) },
+                r = dogrulama.next(), if dogrulama_acik => if r.is_none() { dogrulama_acik = false; continue; } else { Duration::from_secs(20) },
+                _ = tokio::time::sleep(ara) => (ara * 2).min(Duration::from_secs(600)),
+            };
             yayinla(&app, &client).await;
         }
     })

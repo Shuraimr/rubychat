@@ -2,7 +2,7 @@
 // The id comes from `ZamanOgesi.medya.kaynakId` / `kucukId`; Rust decrypts encrypted media on the fly.
 // Mesaj medyası için Rust `medya` şemasının adresleri: `medya://localhost/m/<id>` (Android/Windows: `http://medya.localhost/m/<id>`).
 // Kimlik `ZamanOgesi.medya.kaynakId` / `kucukId`den gelir; Rust şifreli medyayı anında çözer.
-const OZEL_SUNUM = /android|windows/i.test(navigator.userAgent);
+export const OZEL_SUNUM = /android|windows/i.test(navigator.userAgent);
 // The browser-only vitrin serves its sample files itself: from src/vitrin/medya on the dev server (?vitrin), from vitrin-medya/ in the web
 // demo, where vite.config.ts copies them. Both conditions are dropped from release builds.
 // Yalnızca tarayıcıdaki vitrin örnek dosyalarını kendisi sunar: geliştirme sunucusunda (?vitrin) src/vitrin/medya'dan, web denemesinde
