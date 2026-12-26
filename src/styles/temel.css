@@ -193,6 +193,7 @@ a { color: var(--vurgu); }
   flex: none; min-width: 1.375rem; height: 1.375rem; padding: 0 .4375rem; border-radius: var(--kose-1);
   display: inline-flex; align-items: center; justify-content: center;
   background: var(--vurgu); color: var(--vurgu-ustu); font-size: .75rem; font-weight: 700; line-height: 1;
+  white-space: nowrap; /* a tight corner used to break "75" into two lines · dar köşede "75" iki satıra bölünüyordu */
 }
 .rozet.sessiz { background: var(--yuzey-3); color: var(--yazi-2); }
 /* Mention: tonal "@", so it differs from the plain count · Bahsedilme: sayıdan ayrışsın diye tonlu "@" */
@@ -237,7 +238,7 @@ input[type="range"] { border-radius: var(--kose-2); }
 /* Separate panels (Settings › Appearance › Panels): instead of meeting at a hairline, the panels are rounded cards on a tinted ground.
    Ayrık paneller (Ayarlar › Görünüm › Paneller): ince çizgide birleşmek yerine paneller, tonlu zeminde köşesi yuvarlak kartlardır. */
 :root[data-panel-birlesim="ayrik"] .kabuk { --panel-ara: 8px; --panel-kose: var(--kose-3); gap: var(--panel-ara); padding: var(--panel-ara); background: color-mix(in srgb, var(--vurgu) 16%, var(--zemin)); }
-:root[data-panel-birlesim="ayrik"] .kabuk > :is(.ray, .serit, .liste-sutunu) { border: 0; border-radius: var(--panel-kose); }
+:root[data-panel-birlesim="ayrik"] .kabuk > :is(.ray, .serit, .liste-sutunu) { --liste-cizgi: 0px; border: 0; border-radius: var(--panel-kose); }
 :root[data-panel-birlesim="ayrik"] .kabuk > .liste-sutunu.cekmece { top: var(--panel-ara); bottom: var(--panel-ara); left: calc(var(--serit-en, 76px) + var(--panel-ara) * 2); }
 :root[data-panel-birlesim="ayrik"] .kabuk > .istek-yer > div { border-radius: var(--panel-kose); }
 :root[data-panel-birlesim="ayrik"] .kabuk > .oda-sutunu { border-radius: var(--panel-kose); }

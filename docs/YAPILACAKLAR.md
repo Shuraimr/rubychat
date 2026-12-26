@@ -101,6 +101,14 @@ Ayrıntı: `docs/MIMARI.md` "Aramalar: Element Call". Kullanıcının yapması g
 - [ ] Gerçek cihazda dene: fareyle dosya ve klasör sürükleme (Windows, Linux), Flatpak'ta portal üzerinden bırakma, "Birlikte aç" penceresi.
 - [ ] ZIP'in içindeki tek dosya için "Birlikte aç" yok.
 
+## 3.3 için: ayar dosyası (karar 2026-12-26)
+İleri düzey kullanıcılar ayarlarını dosyada tutabilsin. Dil **TOML**; Lua yalnızca ileride, ayrı ve izin isteyen bir eklenti sistemi olursa.
+- [ ] Önce ayarlar tek yerde toplanır: bugün `localStorage`'da yirmiye yakın ayrı yerde duruyorlar.
+- [ ] `~/.config/rubychat/config.toml` (görünüm, sohbet, bildirim, kısayol; en çok iki kat) ve `themes/`. Kaydedilince anında uygulanır; hatalı satırda uygulama yine açılır, satırı söyler.
+- [ ] Çelişince dosya kazanır (öneri, kullanıcıya sorulacak): o ayar uygulamada kilitli görünür, uygulama dosyaya yazmaz.
+- [ ] Serbest CSS yok, yalnızca adı belli renk ve ölçüler. Parola, belirteç, anahtar bu dosyaya yazılmaz, dosyadan okunmaz.
+- [ ] Flatpak'a yalnızca bu klasörün izni (`xdg-config/rubychat`). Android'de ayarları içe/dışa aktarma.
+
 ## 25 Aralık gecesi: güvenlik, hız, temizlik
 Denenecek:
 - [ ] Linux: gelen video ve ses oynuyor, sarılıyor (3.1.0'da Flatpak'ta hiç oynamıyor; .deb, .rpm ve AppImage da aynı WebKitGTK'yı kullanır, onlarda da denenmeli); büyük video; ağ yavaşken bekleyip açılıyor
@@ -110,3 +118,5 @@ Denenecek:
 - [ ] Android: uzun oturum ve uzun arama sonrası uygulama kapanmıyor
 - [ ] Kalite menüsü: Düşük her zaman en hafifi
 - [ ] Yeni cihazda girişten sonra doğrulama: istek öteki cihazda (Element ve rubychat) ilk seferde görünüyor; 15 saniye yanıt yoksa "Yeniden gönder" çıkıyor ve çalışıyor
+- [ ] Bölüm geçişi (2026-12-26): geniş düzende Sohbetler ↔ Profil / Alanlar / Keşfet / Görünüm takılmıyor mu; dönünce açık klasör, listedeki yer ve
+  yarım mesaj duruyor mu; raydaki okunmamış sayısı ("75", "99+") tek satırda mı.

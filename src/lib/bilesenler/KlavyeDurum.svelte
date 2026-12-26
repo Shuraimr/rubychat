@@ -8,6 +8,7 @@
 -->
 <script lang="ts">
   import { tick } from "svelte";
+  import { altYer } from "../alt-yer";
   import { oturum } from "../durum/oturum.svelte";
   import { tercihler } from "../durum/tercihler.svelte";
   import { sureMs } from "../hareket";
@@ -123,7 +124,7 @@
 {#if oturum.ben && klavye.komutAcik}
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
   <div class="komut-disari" onclick={() => klavye.komutKapat()}></div>
-  <div class="komut-kutu" role="region" aria-label={t("klavye.komutEtiket")} in:gir out:cik>
+  <div class="komut-kutu" use:altYer role="region" aria-label={t("klavye.komutEtiket")} in:gir out:cik>
     {#if oneriler.length > 0}
       <div class="oneriler" role="listbox" aria-label={t("klavye.grupKomut")}>
         {#each oneriler as o, i (o.ad)}
@@ -168,7 +169,7 @@
     <p class="komut-alt">{t("klavye.komutIpucu")}</p>
   </div>
 {:else if hapGorunur}
-  <div class="kip-hap" aria-hidden="true" in:gir out:cik>
+  <div class="kip-hap" use:altYer aria-hidden="true" in:gir out:cik>
     <span class="rozet-kip">{t("klavye.kipNormal")}</span>
     <span class="bekleyen">{klavye.sayac}{klavye.bekleyen ? `${klavye.bekleyen}…` : ""}</span>
   </div>

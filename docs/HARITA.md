@@ -87,7 +87,7 @@ kendi baş yorumlarından üretildi; yeni dosya eklersen baş yorumunu yaz, kata
 | `SabitMesajlar.svelte` | 226 | Pinned messages screen opened from Room Info (Figma 10 |  |
 | `SohbetAramasi.svelte` | 369 | Smart search of the chat list (results panel + the field at the bottom). On phones (`dock`) the field stays hidden and grows out of the |  |
 | `SohbetAyarlari.svelte` | 193 | Ben › Sohbet: Enter to send and photo quality; the rest (join notices, name colours, links, previews, calls, file view, KLIPY key) waits under |  |
-| `Sohbetler.svelte` | 488 | Chat list: title, folder tabs (Telegram style; hide / reorder with the sliders button) over a swipeable pager with one page per folder. On phones |  |
+| `Sohbetler.svelte` | 502 | Chat list: title, folder tabs (Telegram style; hide / reorder with the sliders button) over a swipeable pager with one page per folder. On phones |  |
 | `TelefonlaGiris.svelte` | 123 | Sign in with the phone: QR to the account page + short code; the app waits until it is approved in a browser (matrix/cihaz_giris.rs). |  |
 | `Uyeler.svelte` | 217 | Members screen (design 22/06): filter chips (Tümü / Yöneticiler / Davetli / Yasaklı), who asks to join, "Kişi davet et" (`DavetEt`), and the |  |
 
@@ -118,7 +118,7 @@ kendi baş yorumlarından üretildi; yeni dosya eklersen baş yorumunu yaz, kata
 | `Baslik.svelte` | 36 | Screen header: 56px, title on the left (or a back arrow + title on sub-pages), optional actions on the right. |  |
 | `BicimDugum.svelte` | 96 | One node of the sanitized message HTML tree (see bicim/temizle.ts). Every allowed tag is written out here as normal Svelte markup, so | `d, odaId` |
 | `BicimliMetin.svelte` | 20 | A received formatted message body (HTML) drawn safely: the HTML goes through the whitelist sanitizer (bicim/temizle.ts) and the resulting | `html, odaId` |
-| `Bildirim.svelte` | 50 | Toast (design section 8): sits above the fixed bottom bars (--alt-yer), 4 s, Material snackbar: grows up from the bottom, fades out. |  |
+| `Bildirim.svelte` | 51 | Toast (design section 8): sits above the fixed bottom bars (--alt-yer), 4 s, Material snackbar: grows up from the bottom, fades out. |  |
 | `BildirimPaneli.svelte` | 547 | Notification center panel (mounted once in App.svelte): |  |
 | `BildirimSayfasi.svelte` | 410 | Per-room notification mode sheet (Figma 10 |  |
 | `BirakmaAlani.svelte` | 109 | Everything that comes into the window from outside: files and folders dragged over it, and Ctrl+V. They go to the chat whose message box is on the |  |
@@ -150,7 +150,7 @@ kendi baş yorumlarından üretildi; yeni dosya eklersen baş yorumunu yaz, kata
 | `KisiAra.svelte` | 148 | Search box + list of people, shared by "New chat" (a row opens the person) and "Invite" (a row ticks the person). |  |
 | `KisilerPaneli.svelte` | 715 | Right-side People panel (desktop / tablet only): 300px, surface-1, hairline left border. |  |
 | `KlasorSekmeleri.svelte` | 206 | Folder tabs of the chat list (Telegram style): a horizontally scrolling strip. The tinted pill behind the selected tab is ONE element that |  |
-| `KlavyeDurum.svelte` | 336 | The ":" mini command line, and a small pill for a count or pending key ("5g…") while no chat is open. In a chat the composer itself shows the |  |
+| `KlavyeDurum.svelte` | 337 | The ":" mini command line, and a small pill for a count or pending key ("5g…") while no chat is open. In a chat the composer itself shows the |  |
 | `KlavyeListesi.svelte` | 265 | Grouped, searchable shortcut list driven by YARDIM_GRUPLARI / YARDIM_OGELERI. | `otoOdak = false` |
 | `KlavyeYardim.svelte` | 11 | Keyboard shortcut help (? or Ctrl+/) |  |
 | `KullaniciKarti.svelte` | 345 | The user card (design 22/07), mounted ONCE in App.svelte and opened from anywhere with `kullaniciKartiAc(kullaniciId, odaId?)`: |  |
@@ -175,7 +175,7 @@ kendi baş yorumlarından üretildi; yeni dosya eklersen baş yorumunu yaz, kata
 | `SabitCubugu.svelte` | 108 | Pinned-messages bar at the top of a room (only when something is pinned). Shows the current pinned message (name + one line); tapping it jumps | `odaId, idler` |
 | `Sayfalayici.svelte` | 382 | Horizontal pager on native scroll-snap: the page follows the finger 1:1, flicks, and never drops frames because the browser scrolls it. |  |
 | `Secici.svelte` | 50 | Segmented selector (design section 3: "Sistem |  |
-| `SifrelemeKatmani.svelte` | 304 | All encryption sheets in one place (opened through `sifreleme.katman`): |  |
+| `SifrelemeKatmani.svelte` | 320 | All encryption sheets in one place (opened through `sifreleme.katman`): |  |
 | `SikayetSayfasi.svelte` | 73 | "Mesajı şikâyet et": says who sees the report, takes a reason, and can block the writer in the same step. In an encrypted room the |  |
 | `SilOnay.svelte` | 52 | "Bu mesaj silinsin mi?" confirm sheet. Deleting is not undoable, so it asks once: Vazgeç / Sil (red). The deletion itself is the |  |
 | `SohbetKlasoru.svelte` | 198 | Folder of the compact strip: the latest chats right under "Sohbetler", in one quiet tray that the small arrow opens and closes (the | `adet, gizli = false,` |
@@ -189,7 +189,7 @@ kendi baş yorumlarından üretildi; yeni dosya eklersen baş yorumunu yaz, kata
 | `TepkiMenusu.svelte` | 109 | Quick reaction popover opened from the keyboard (Ctrl+T): reuses TepkiCubugu inside a lightweight dialog layer. |  |
 | `TepkiSatiri.svelte` | 60 | Reactions under a message: one chip per emoji with its count; mine are tinted (tonal + accent border). Tap = toggle my reaction, |  |
 | `Tur.svelte` | 399 | First-run onboarding tour (6 cards explaining Matrix). Shown once on a clean install before Giris, and replayable from Ben › About rubychat. |  |
-| `UstBildirim.svelte` | 325 | In-app heads-up banner for incoming messages and update alerts. |  |
+| `UstBildirim.svelte` | 326 | In-app heads-up banner for incoming messages and update alerts. |  |
 | `UstKat.svelte` | 34 | Draws cards, menus and their curtains at the top of the window instead of inside the column that opened them. A column that is still sliding in, or | `children` |
 | `UyeSatiri.svelte` | 125 | One member row (design 22/06): avatar, name, mxid, role pill. Swipe LEFT reveals "Çıkar" / "Yasakla" (only the ones my power allows: the |  |
 | `VarlikRozeti.svelte` | 43 | Presence line for the other person of a DM ("çevrimiçi" / "son görülme ..."): asked from the server once when the room opens. Many servers | `kullaniciId` |
@@ -236,7 +236,7 @@ kendi baş yorumlarından üretildi; yeni dosya eklersen baş yorumunu yaz, kata
 | `oturum.svelte.ts` | 219 | Session state (Svelte 5 runes). Single source of truth for "who is logged in". |  |
 | `rubychatAlan.ts` | 23 | Single source of truth for the official rubychat community Matrix space (used in Explore and Ben › About). |  |
 | `saat.svelte.ts` | 28 | The hour on the device's clock, for whatever changes with the time of day. Looked at once a minute and when the app comes back into view (a |  |
-| `sifreleme.svelte.ts` | 234 | End-to-end encryption UI state (Svelte 5 runes): verification, recovery key, cross-signing password, which sheet is open. |  |
+| `sifreleme.svelte.ts` | 248 | End-to-end encryption UI state (Svelte 5 runes): verification, recovery key, cross-signing password, which sheet is open. |  |
 | `sohbetChipleri.svelte.ts` | 101 | The filter chips above the chat list: the user can hide and reorder them (the "+" chip opens the editor). "Tümü" always stays, first. |  |
 | `sohbetGorunum.svelte.ts` | 102 | Chat look, like WhatsApp: a wallpaper (solid colour or an own photo + dimming) and the message text size. |  |
 | `sonAramalar.ts` | 47 | Last searches of the chat-list search (device only, newest first, at most 8). |  |
@@ -316,7 +316,7 @@ kendi baş yorumlarından üretildi; yeni dosya eklersen baş yorumunu yaz, kata
 
 | Dosya | Satır | Ne yapar | Props |
 |---|---|---|---|
-| `alt-yer.ts` | 56 | Measures the total height of fixed bottom bars ([data-alt-cubuk]) and writes it to --alt-yer, |  |
+| `alt-yer.ts` | 72 | Measures the total height of fixed bottom bars ([data-alt-cubuk]) and writes it to --alt-yer, |  |
 | `asagiKaydir.ts` | 327 | Swipe-down-to-dismiss Svelte action for bottom-rising sheets and full-screen overlays on phones. |  |
 | `benAlt.ts` | 12 | Which lazy screen a settings page is. Shared by the phone (Ben.svelte slides it over the list) and wide windows (App.svelte puts it on |  |
 | `bildirim-sistem.ts` | 94 | System notifications, UI side: permission helpers, the "tapped a notification" route, the foreground / background report and the |  |
@@ -328,7 +328,7 @@ kendi baş yorumlarından üretildi; yeni dosya eklersen baş yorumunu yaz, kata
 | `ertele.svelte.ts` | 149 | Deferred-mount and progressive-list helpers so heavy content never blocks the opening animation's first frames. |  |
 | `fareGezinme.ts` | 110 | Desktop mouse navigation and native context-menu suppression: |  |
 | `fareOynadi.ts` | 26 | Did the hand move the mouse, or did the list move under a mouse that lies still? Browsers send a pointermove for both. Lists that |  |
-| `gecis.ts` | 198 | Screen transition for the room (and Ben sub-pages): the whole page slides in from the right edge, going back is the reverse (the page |  |
+| `gecis.ts` | 201 | Screen transition for the room (and Ben sub-pages): the whole page slides in from the right edge, going back is the reverse (the page |  |
 | `geriKaydir.ts` | 136 | Swipe right anywhere to go back: the page follows the finger 1:1, the page under it (`altta`) comes along from -25%, and on release it |  |
 | `gruplama.ts` | 17 | One grouping rule for every message list (room timeline, palette preview), so the same conversation never looks different |  |
 | `hareket.ts` | 25 | Motion tokens read from JS. The CSS minifier of the release build rewrites `280ms` as `.28s`, so a bare parseFloat() gave 0.28 ms and |  |
@@ -336,12 +336,13 @@ kendi baş yorumlarından üretildi; yeni dosya eklersen baş yorumunu yaz, kata
 | `kesfet.ts` | 644 | Client-side helpers for the Explore showcase: topic classification (TR + EN, case and Turkish-character insensitive), |  |
 | `kisiRenk.ts` | 16 | Deterministic 1–6 gem colour index for a room or user id (djb2 hash), so the same person or room keeps one stable avatar and sender colour across scre |  |
 | `klavye.ts` | 111 | Keeps the app exactly as tall as the visible area, so the composer stays above the on-screen keyboard. |  |
-| `klavyeKisayol.svelte.ts` | 2441 | Desktop Vim + modeless Ctrl keyboard shortcuts: one command table drives dispatch, hint strip, help sheet and settings. |  |
+| `klavyeKisayol.svelte.ts` | 2443 | Desktop Vim + modeless Ctrl keyboard shortcuts: one command table drives dispatch, hint strip, help sheet and settings. |  |
 | `matrisBaglanti.ts` | 162 | Single parser for Matrix links: https://matrix.to/#/... and MSC2312 matrix: URIs. |  |
 | `medya.ts` | 28 | Builds URLs for the Rust `medya` URI scheme (Matrix avatar thumbnails). |  |
 | `odaAdresi.ts` | 47 | The address of a room is made from its name: "Kedi Sevenler" → "kedi-sevenler". Pure, so `npm test` can run it. |  |
 | `odaOlaylari.ts` | 234 | Lines about the room itself: "Elif joined", "the name is now …". Two pure parts, so `npm test` can run them: |  |
 | `odaRenk.ts` | 88 | The two colours a room's picture is about, for the room's button in the chat header (OdaRengi.svelte). |  |
+| `ortulu.ts` | 48 | For a big layer that stays in the page under another one (the open chat under the settings, the chat list under Explore). `inert` does the |  |
 | `pano.ts` | 23 | The clipboard. Desktop Linux goes through GTK (masaustu_linux.rs), the rest through the webview. |  |
 | `paylas.ts` | 39 | Structural sharing for lists the backend re-sends whole (room list, timeline). Every update arrives as fresh objects, so Svelte would |  |
 | `qr.ts` | 187 | Small QR code maker (byte mode, error level M, versions 1-10 = up to 213 bytes): enough for a web address, without a package. |  |

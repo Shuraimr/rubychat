@@ -54,10 +54,13 @@
     }
   }
 
+  /** In wide windows this list waits, drawn but unseen, while another section is open (App.svelte) · Geniş pencerede başka bölüm açıkken bu liste çizili ama görünmez bekler (App.svelte) */
+  const bekliyor = $derived(gezinme.genis && gezinme.sekme !== "sohbetler");
+
   let yeniSayfa = $state<YeniSayfa | null>(null);
   // Opened by the Vim ":yeni" command · Vim ":yeni" komutuyla açılır
   $effect(() => {
-    if (!klavye.yeniSohbetBekleyen) return;
+    if (!klavye.yeniSohbetBekleyen || bekliyor) return;
     klavye.yeniSohbetBekleyen = false;
     yeniSayfa = "kisi";
   });
@@ -133,6 +136,12 @@
     };
   }
   let cipDuzenle = $state(false);
+  // What was opened over the list goes with it · Listenin üstünde açılmış olan da onunla gider
+  $effect(() => {
+    if (!bekliyor) return;
+    menu = yeniSayfa = null;
+    cipDuzenle = false;
+  });
   const telefon = $derived(!gezinme.genis);
 
   /** The title row slides away while reading down; in landscape there is no such row · Aşağı okurken başlık satırı kayıp gider; yatayda öyle bir satır yok */
@@ -199,6 +208,11 @@
     oncekiAlan = id;
   });
 
+  // While waiting it keeps what it last showed: the Spaces section draws the open space itself, a second copy here would load it twice.
+  // Beklerken son gösterdiği neyse odur: açık alanı Alanlar bölümü zaten çizer, buradaki ikinci kopya onu iki kez yüklerdi.
+  let sonAlan = false;
+  const alanIcinde = $derived(gezinme.sekme === "alanlar" ? (sonAlan = false) : bekliyor ? sonAlan : (sonAlan = !!alanlar.gecerli && !telefon));
+
   const hata = $derived(odalar.esitleme.durum === "hata" && !odalar.ilkListeGeldi);
   const cevrimdisiBos = $derived(odalar.esitleme.durum === "cevrimdisi" && !odalar.ilkListeGeldi);
 
@@ -218,7 +232,7 @@
 </script>
 
 <div class="sohbetler">
-  {#if alanlar.gecerli && !telefon}
+  {#if alanIcinde}
     <!-- Deeper inside a space: the full space screen with its own ← covers the tabs. · Bir alanın içinde: kendi ←'sı olan tam alan ekranı sekmeleri örter. -->
     <Alanlar />
   {:else}

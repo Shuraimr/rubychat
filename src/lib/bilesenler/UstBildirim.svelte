@@ -19,6 +19,7 @@
   import { ustCik, ustGir, ustGirOdada } from "../gecis";
   import { egri, hareketVar } from "../hareket";
   import { t } from "../i18n";
+  import { ORTULU } from "../ortulu";
   import Avatar from "./Avatar.svelte";
   import Ikon from "./Ikon.svelte";
 
@@ -57,7 +58,7 @@
   function konumOlc() {
     const tepe = document.querySelector<HTMLElement>("[data-oda-tepe]");
     const hedef = tepe?.querySelector<HTMLElement>(".kart") ?? tepe;
-    if (hedef && !hedef.closest("[inert]") && hedef.getClientRects().length > 0) {
+    if (hedef && !hedef.closest(ORTULU) && hedef.getClientRects().length > 0) {
       const r = hedef.getBoundingClientRect();
       if (r.width > 0 && r.bottom > 0 && r.left >= -2 && r.right <= window.innerWidth + 2) {
         yerKonum = { top: Math.round(r.bottom + 8), left: Math.round(r.left), width: Math.round(r.width) };
@@ -68,7 +69,7 @@
   }
 
   function gorunurMu(el: HTMLElement): boolean {
-    if (el.closest("[inert]")) return false;
+    if (el.closest(ORTULU)) return false;
     if (el.getClientRects().length === 0) return false;
     const r = el.getBoundingClientRect();
     if (r.width <= 0 || r.height <= 0) return false;

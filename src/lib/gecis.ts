@@ -115,9 +115,12 @@ export function ustGirOdada(node: Element) {
  *  as one motion instead of a hard cut. Enter only: the old section is already gone, nothing is drawn twice.
  *  Yan ray bölümü değişimi (Sohbetler / Alanlar / Keşfet / Ben): yeni liste hafifçe yükselip belirir; değişim sert bir kesme yerine tek
  *  hareket gibi okunur. Yalnızca giriş: eski bölüm zaten gitmiştir, hiçbir şey iki kez çizilmez. */
+// 0.01, not 0: fully transparent is a state WebKit passes on to everything inside, so a chat list of 140 rows was restyled for 25 ms at the very
+// first frame of its own entrance; nobody can see the difference. · 0 değil 0.01: tam saydamlık, WebKit'in içerideki her şeye geçirdiği bir
+// durumdur; 140 satırlık sohbet listesi, kendi girişinin ilk karesinde 25 ms yeniden stilleniyordu. Farkı göz göremez.
 export function sekmeGir(node: Element) {
   const sure = sureMs("--sure-orta");
-  if (sure > 0) waapiOynat(node, [{ transform: "translate3d(0, 8px, 0)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: sure, easing: egriOku("--egri-ac"), fill: "backwards" }, "transform, opacity");
+  if (sure > 0) waapiOynat(node, [{ transform: "translate3d(0, 8px, 0)", opacity: 0.01 }, { transform: "none", opacity: 1 }], { duration: sure, easing: egriOku("--egri-ac"), fill: "backwards" }, "transform, opacity");
   return { duration: sure };
 }
 
