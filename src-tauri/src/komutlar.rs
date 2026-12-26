@@ -329,7 +329,7 @@ pub async fn geri_yukle(app: AppHandle) -> Sonuc<Option<Ben>> {
             oturumu_baslat(&app, &durum, client, &mut None).await?;
             tracing::info!(
                 "açılış: geri yükleme isteği süreç başlangıcından {} ms sonra; oturum {} ms, eşitleme başladı {} ms",
-                crate::calisma_suresi_ms() - bas.elapsed().as_millis(),
+                crate::calisma_suresi_ms().saturating_sub(bas.elapsed().as_millis()),
                 yuklendi.as_millis(),
                 bas.elapsed().as_millis()
             );

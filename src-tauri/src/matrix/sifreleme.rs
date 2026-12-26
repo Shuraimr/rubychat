@@ -142,6 +142,7 @@ fn dogrulama_isleyicisi(a: AppHandle, client: &Client) {
             }
             let Some(istek) = client.encryption().get_verification_request(&ev.sender, &ev.content.transaction_id).await
             else {
+                warn!("doğrulama isteği geldi ama SDK onu kaydetmemiş");
                 return;
             };
             // Do not interrupt a flow that is still running. · Süren bir akışı bölme.
