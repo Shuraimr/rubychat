@@ -31,6 +31,7 @@
     ust,
     baslik,
     onizleme,
+    tavan = 8,
   }: {
     x: number;
     y: number;
@@ -42,6 +43,8 @@
     baslik?: Snippet;
     /** Which message this is about · Hangi mesajla ilgili olduğu */
     onizleme?: { ad: string; zaman: string; metin: string; renk?: string };
+    /** Highest line the menu may reach: the bottom of the bar above · Menünün çıkabileceği en üst çizgi: üstteki çubuğun altı */
+    tavan?: number;
   } = $props();
 
   let menuEl: HTMLDivElement | undefined = $state();
@@ -79,10 +82,6 @@
     }
   }
 
-  // Place the menu next to the touch, kept inside the screen; open upwards when there is no room below.
-  // Measuring once right before starting `menuGir` positions it on frame 0 with no invisible frame or ResizeObserver jump.
-  // Menüyü dokunmanın yanına koy, ekranın içinde tut; altta yer yoksa yukarı aç.
-  // `menuGir` başlamadan hemen önce tek kez ölçmek onu 0. karede tam yerine oturtur; görünmez kare veya ResizeObserver zıplaması olmaz.
   const karolar = $derived(eylemler.filter((e) => e.karo));
   const satirlar = $derived(eylemler.filter((e) => !e.karo));
   // The menu goes first: an action that opens a new layer must open it on top of the stack, not under the closing menu.
@@ -92,25 +91,50 @@
     e.calistir();
   }
 
-  function konumlaVeGir(node: Element) {
-    const el = node as HTMLElement;
+  const KENAR = 8;
+  /** Beside the touch, never over the bar above (`tavan`) or past an edge. Too little room: the menu first takes a smaller shape (tighter
+   *  rows, then two columns); only when that is not enough either may it cover the bar, and only then does it scroll. Which shape it takes
+   *  depends on the window, not on the message, so it does not change from one message to the next.
+   *  Dokunulan yerin yanında; üstteki çubuğu (`tavan`) örtmez, kenardan taşmaz. Yer azsa menü önce küçülür (sık satırlar, sonra iki sütun);
+   *  ancak o da yetmezse çubuğun üstüne çıkar, en son çare kayar. Biçimi mesaja değil pencereye bağlıdır; mesajdan mesaja değişmez. */
+  function yerlestir(el: HTMLElement) {
     const vw = window.innerWidth;
     const vh = window.visualViewport?.height ?? window.innerHeight;
-    const mw = el.offsetWidth;
-    const mh = el.offsetHeight;
-    // Clear of the camera cut-out and the phone's own buttons, which stand at the sides in landscape. · Yatayda yanlarda duran kamera deliğinden ve telefonun kendi tuşlarından uzak.
     const kok = getComputedStyle(document.documentElement);
-    const pay = (ad: string) => Math.max(16, 8 + (parseFloat(kok.getPropertyValue(ad)) || 0));
+    // Clear of the camera cut-out and the phone's own buttons, which stand at the sides in landscape. · Yatayda yanlarda duran kamera deliğinden ve telefonun kendi tuşlarından uzak.
+    const pay = (ad: string) => Math.max(16, KENAR + (parseFloat(kok.getPropertyValue(ad)) || 0));
+    const boylar = vw >= 560 ? ["", "sik", "iki"] : ["", "sik"];
+    let bas = tavan;
+    let mh = 0;
+    ara: for (bas of [tavan, KENAR]) {
+      for (const boy of boylar) {
+        el.dataset.boy = boy;
+        mh = el.offsetHeight;
+        if (mh <= vh - KENAR - bas) break ara;
+      }
+    }
+    const mw = el.offsetWidth;
     const sol = Math.max(pay("--pay-sol"), Math.min(x - 24, vw - mw - pay("--pay-sag")));
-    // Above the finger when there is no room below, and never past the bottom edge. · Altta yer yoksa parmağın üstünde, alt kenarı da hiç aşmadan.
-    const ustKonum = y + 12 + mh > vh - 8 ? Math.max(8, Math.min(y - mh - 12, vh - mh - 8)) : y + 12;
+    const alttan = y + 12;
+    const ustten = y - 12 - mh;
+    const ustKonum = alttan + mh <= vh - KENAR ? Math.max(bas, alttan) : ustten >= bas ? ustten : Math.max(bas, vh - KENAR - mh);
     el.style.left = `${sol}px`;
     el.style.top = `${ustKonum}px`;
     el.style.transformOrigin = `${x - sol}px ${y - ustKonum}px`;
+  }
+  // Measured once right before `menuGir` starts: it is in place on frame 0. · `menuGir` başlamadan hemen önce tek kez ölçülür: 0. karede yerindedir.
+  function konumlaVeGir(node: Element) {
+    yerlestir(node as HTMLElement);
     return menuGir(node);
+  }
+  /** The window changed: an open menu moves only when it no longer fits · Pencere değişti: açık menü ancak artık sığmıyorsa yer değiştirir */
+  function sigdir() {
+    const k = menuEl?.getBoundingClientRect();
+    if (k && (k.right > window.innerWidth || k.bottom > (window.visualViewport?.height ?? window.innerHeight))) yerlestir(menuEl!);
   }
 </script>
 
+<svelte:window onresize={sigdir} />
 <UstKat>
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
   <div class="perde" onclick={() => gezinme.katmanKapat(katmanId)} oncontextmenu={(e) => e.preventDefault()} in:perdeGir|global out:perdeCik|global></div>
@@ -147,12 +171,6 @@
   }
   .govde::-webkit-scrollbar { display: none; }
   .menu.genis { width: min(20rem, calc(100vw - 2rem)); }
-  /* Landscape phone: the actions of a message in two columns, all of them in sight · Yatay telefon: mesajın eylemleri iki sütun, hepsi göz önünde */
-  :global([data-sekil="yatay"]) .menu.genis { width: min(32rem, calc(100vw - 2rem - var(--pay-sol) - var(--pay-sag))); max-width: none; gap: 6px; }
-  :global([data-sekil="yatay"]) .genis .govde { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  :global([data-sekil="yatay"]) .genis .govde > :not(.satir) { grid-column: 1 / -1; }
-  :global([data-sekil="yatay"]) .genis .karolar button { min-height: 3.25rem; }
-  :global([data-sekil="yatay"]) .genis .ust { align-self: flex-start; width: min(22rem, 100%); }
   .kart { background: var(--menu-zemin); border-radius: var(--kose-3); box-shadow: var(--kat-2); }
   .ust { flex: none; padding: .25rem .5rem; }
   .govde { min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 8px; display: grid; grid-template-columns: minmax(0, 1fr); }
@@ -169,4 +187,16 @@
   .satir :global(svg) { color: var(--yazi-2); flex: none; }
   .et { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .tehlike, .tehlike :global(svg) { color: var(--hata); }
+  /* Smaller shapes, chosen in `yerlestir` · Küçük biçimler; `yerlestir` seçer */
+  .menu:global(:is([data-boy="sik"], [data-boy="iki"])) { gap: 6px; }
+  :global(:is([data-boy="sik"], [data-boy="iki"])) .onizleme { display: none; }
+  :global(:is([data-boy="sik"], [data-boy="iki"])) .govde { padding: 6px; }
+  :global(:is([data-boy="sik"], [data-boy="iki"])) .karolar button { min-height: 3.25rem; padding-block: 4px; gap: 2px; }
+  :global(:is([data-boy="sik"], [data-boy="iki"])) .satir { min-height: 2.75rem; }
+  @media (pointer: fine) { :global(:is([data-boy="sik"], [data-boy="iki"])) .satir { min-height: 2.375rem; } }
+  .menu:global([data-boy="iki"]) { width: min(32rem, calc(100vw - 2rem - var(--pay-sol) - var(--pay-sag))); max-width: none; }
+  :global([data-boy="iki"]) .govde { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  :global([data-boy="iki"]) .govde > :not(.satir) { grid-column: 1 / -1; }
+  :global([data-boy="iki"]) .karolar button { min-height: 2.75rem; grid-auto-flow: column; justify-content: center; align-items: center; gap: 8px; }
+  :global([data-boy="iki"]) .ust { align-self: flex-start; width: min(22rem, 100%); }
 </style>

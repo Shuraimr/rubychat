@@ -1580,7 +1580,7 @@
     overflow: hidden;
   }
   .video-oynatici.satirici {
-    border-radius: var(--kose-2);
+    border-radius: var(--medya-r, var(--kose-2));
   }
   .video-oynatici.onizleme {
     border-radius: var(--kose-2);

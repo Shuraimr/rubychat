@@ -582,7 +582,7 @@
   });
 </script>
 
-<div class="oda" data-hizli={hizliGecildi ? "" : undefined} data-oda-zemin={gorunum.zemin} class:itildi={bilgiAcik || uyelerAcik} style="{gorunumStili(gorunum)}--tepe-yer:{cizelge.tepe}px;--yazma-yer:{aramaAcik ? 0 : cizelge.alt}px">
+<div class="oda" data-hizli={hizliGecildi ? "" : undefined} data-oda-zemin={gorunum.zemin} class:itildi={bilgiAcik || uyelerAcik} style="{gorunumStili(gorunum)}--tepe-yer:{cizelge.tepe}px;--yazma-yer:{cizelge.alt}px">
 <svelte:boundary onerror={(e) => console.error("oda çizimi başarısız", e)}>
   <div class="oda-govde">
   <!-- Floating header: wide screens = single two-storey polished card (C); phone = three separated capsules over messages (B). -->
@@ -785,6 +785,7 @@
       adimBagla={(a) => (aramaApi = a)}
       durumDegis={(d) => (aramaDurum = d)}
       vurguDegis={(v) => (aramaVurgu = v)}
+      bind:yukseklik={cizelge.alt}
     />
   {:else if !yazilir}
     <YazmaKapali {odaId} tasindi={!!zaman.yeniOda} altta={cizelge.altta} yeniSayi={cizelge.yeniSayi} enAlta={cizelge.asagiIn} bind:yukseklik={cizelge.alt} />
@@ -900,7 +901,7 @@
   {/if}
 {/snippet}
 {#if menu && (menuEylemleri.length > 0 || gercekOlay(menu.oge))}
-  <BaglamMenusu x={menu.x} y={menu.y} eylemler={menuEylemleri} ust={gercekOlay(menu.oge) ? tepkiUst : undefined} onizleme={{ ad: menu.oge.kendi ? t("menu.sen") : menu.oge.gonderenAd, renk: menu.oge.kendi ? undefined : `var(--kisi-${kisiRenk(menu.oge.gonderen)}-isim)`, zaman: saatYaz(menu.oge.zaman), metin: ozet(menu.oge) }} onkapat={() => (menu = null)} />
+  <BaglamMenusu x={menu.x} y={menu.y} eylemler={menuEylemleri} ust={gercekOlay(menu.oge) ? tepkiUst : undefined} onizleme={{ ad: menu.oge.kendi ? t("menu.sen") : menu.oge.gonderenAd, renk: menu.oge.kendi ? undefined : `var(--kisi-${kisiRenk(menu.oge.gonderen)}-isim)`, zaman: saatYaz(menu.oge.zaman), metin: ozet(menu.oge) }} tavan={(cizelge.kutu?.getBoundingClientRect().top ?? 0) + cizelge.tepe + 8} onkapat={() => (menu = null)} />
 {/if}
 {#if hizliTepki}
   {@const hedef = hizliTepki.oge}

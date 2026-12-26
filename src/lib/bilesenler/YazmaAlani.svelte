@@ -44,6 +44,7 @@
   import { fareOynadi } from "../fareOynadi";
   import { t } from "../i18n";
   import AnketOlustur from "./AnketOlustur.svelte";
+  import { ortulu } from "../ortulu";
   import AsagiIn from "./AsagiIn.svelte";
   import EkTepsisi from "./EkTepsisi.svelte";
   import Avatar from "./Avatar.svelte";
@@ -619,15 +620,18 @@
         aria-controls={bahisAcik ? "bahis-listesi" : undefined}
         aria-activedescendant={bahisAcik ? `bahis-secenek-${bahisSecili}` : undefined}
       ></textarea>
-      <!-- Vim's normal mode, said in place of "Mesaj yaz": you are not typing. The keys themselves are under "?".
-           Vim'in normal kipi, "Mesaj yaz"ın yerinde: yazmıyorsun. Tuşların kendisi "?" altındadır. -->
+      <!-- Vim's normal mode: a small label at the end of the field, with the keys pressed so far. The field itself stays as it always is; the big
+           word that took the place of "Mesaj yaz" changed the whole bar at every Esc (user, 2026-12-26).
+           Vim'in normal kipi: alanın sonunda küçük bir etiket, o ana dek basılan tuşlarla. Alanın kendisi hep olduğu gibi kalır; "Mesaj yaz"ın
+           yerine geçen büyük sözcük her Esc'te bütün çubuğu değiştiriyordu (kullanıcı, 2026-12-26). -->
       {#if normal && !deger}
         <span class="kip" aria-hidden="true">
-          <b>{t("klavye.kipNormal")}</b>
           {#if klavye.sayac || klavye.bekleyen}<kbd>{klavye.sayac}{klavye.bekleyen ? `${klavye.bekleyen}…` : ""}</kbd>{/if}
+          {t("klavye.kipNormal")}
         </span>
       {/if}
-      <button class="uc" class:acik={emojiAcik} type="button" aria-pressed={emojiAcik} aria-label={t("emoji.baslik")} onmousedown={(e) => e.preventDefault()} onclick={() => { titret("tik"); panelAc(); }}><Ikon ad="emoji" boyut={26} /></button>
+      <!-- Its first drawing takes a moment, so it starts when the pointer arrives · İlk çizimi biraz sürer, bu yüzden işaretçi gelince başlar -->
+      <button class="uc" class:acik={emojiAcik} type="button" onpointerenter={() => (panelKuruldu = true)} aria-pressed={emojiAcik} aria-label={t("emoji.baslik")} onmousedown={(e) => e.preventDefault()} onclick={() => { titret("tik"); panelAc(); }}><Ikon ad="emoji" boyut={26} /></button>
     </div>
     <span class="gonder-yer" class:acik={yazili || dosyali}>
       <button class="gonder" type="button" aria-label={t("oda.gonder")} disabled={!gonderilir} tabindex={gonderilir ? 0 : -1} onmousedown={(e) => e.preventDefault()} onclick={() => yolla()}><Ikon ad={yazma.duzenle ? "onay" : "gonder"} boyut={24} /></button>
@@ -655,7 +659,7 @@
     {/each}
   </div>
   {#if panelKuruldu}
-    <div class="emoji acilir" class:acik={emojiAcik} inert={!emojiAcik}>
+    <div class="emoji acilir agir" class:acik={emojiAcik} use:ortulu={!emojiAcik}>
       <TembelKatman ad="emojiPaneli" acik={emojiAcik} ekle={emojiEkle} sil={geriSil} odakGeri={() => kutu?.focus({ preventScroll: true })} {odaId} ozelEkle={ozelEmojiEkle} {cikartmaGonder} {gifGonder} />
     </div>
   {/if}
@@ -692,11 +696,9 @@
     scrollbar-width: none; padding: .875em 0 .875em clamp(14px, 1.25em, 24px); line-height: 1.5em; font-size: 1em; color: var(--yazi);
   }
   textarea::placeholder { color: var(--yazi-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .normal textarea { opacity: .7; }
-  .normal textarea::placeholder { color: transparent; }
-  .kip { position: absolute; left: clamp(14px, 1.25em, 24px); right: clamp(48px, 3.25em, 60px); height: var(--alt-satir); bottom: 0; display: flex; align-items: center; gap: .625em; pointer-events: none; font-size: .8125em; color: var(--yazi-2); white-space: nowrap; }
-  .kip b { flex: none; font-family: var(--mono-tipi); font-weight: 700; letter-spacing: .04em; color: var(--vurgu); }
-  .kip kbd { flex: none; font-family: var(--mono-tipi); font-weight: 700; color: var(--yazi); }
+  .normal textarea:not(:placeholder-shown) { opacity: .7; }
+  .kip { flex: none; align-self: center; height: 1.5rem; padding: 0 .5rem; display: inline-flex; align-items: center; gap: .375rem; border-radius: var(--kose-0); background: color-mix(in srgb, var(--yazi) 9%, transparent); font-size: .6875rem; font-weight: 600; letter-spacing: .03em; color: var(--yazi-2); white-space: nowrap; pointer-events: none; }
+  .kip kbd { font-family: var(--mono-tipi); font-weight: 700; letter-spacing: 0; color: var(--vurgu); }
   .uc { flex: none; width: clamp(44px, 3em, 56px); height: clamp(44px, 3.25em, 64px); border-radius: calc(.875em * var(--kose-oran)); display: inline-flex; align-items: center; justify-content: center; color: var(--yazi-2); }
   .uc.acik { color: var(--vurgu); }
   /* Send: container snaps width without per-frame layout reflow; only the button animates via transform + opacity. */

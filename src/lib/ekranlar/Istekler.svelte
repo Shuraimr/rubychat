@@ -70,7 +70,7 @@
   }
 </script>
 
-<div class="ekran" class:cekmece={gezinme.genis} in:giris|global out:cikis|global onintrostart={(e) => (katman = gezinme.katmanTazele(katman, () => onkapat(), e))} use:geriKaydir={{ etkin: () => !gezinme.genis && gezinme.katmanUstteMi(katman), geri: () => gezinme.katmanKapat(katman) }}>
+<div class="ekran tus-ortu" class:cekmece={gezinme.genis} in:giris|global out:cikis|global onintrostart={(e) => (katman = gezinme.katmanTazele(katman, () => onkapat(), e))} use:geriKaydir={{ etkin: () => !gezinme.genis && gezinme.katmanUstteMi(katman), geri: () => gezinme.katmanKapat(katman) }}>
   <Baslik baslik={t("istek.baslik")} geri={() => gezinme.katmanKapat(katman)} {kenar} />
   <div class="icerik" onscroll={(e) => (kenar = e.currentTarget.scrollTop > 0)}>
     {#if ilkYukleme}

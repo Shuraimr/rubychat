@@ -519,7 +519,7 @@
 </script>
 
 <div
-  class="ekran"
+  class="ekran tus-ortu"
   in:kayGir|global
   out:kayCik|global
   use:geriKaydir={{ etkin: () => !gezinme.genis && gezinme.ustKatmanMi("odaAyar") && !uyelerAcik, geri }}
@@ -943,11 +943,15 @@
   .dosya.kilitli { opacity: .5; pointer-events: none; }
   .dosya input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
   .girdi-satir { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; min-width: 0; }
+  /* Save goes under a long text: beside it, the text would wrap anew the moment the button appears · Kaydet uzun yazının altına iner: yanında dursa düğme belirince yazı yeniden kırılırdı */
+  .girdi-satir:has(textarea) { flex-direction: column; align-items: stretch; }
+  .girdi-satir:has(textarea) > .girdi-kutu { flex: none; }
+  .girdi-satir:has(textarea) > .buton { align-self: flex-end; }
   .girdi-kutu { flex: 1 1 12rem; }
   .salt { font-size: 1rem; line-height: 1.45; color: var(--yazi); padding: 4px 0; white-space: pre-wrap; }
   .salt.soluk { color: var(--yazi-2); }
   .adres-kaydet { justify-self: start; }
-  .kaydet-cubugu { flex: none; display: grid; gap: .5rem; padding: .75rem 1rem calc(.75rem + env(safe-area-inset-bottom)); background: var(--yuzey-1); border-top: 1px solid var(--kenar-ince); }
+  .kaydet-cubugu { position: relative; z-index: 1; flex: none; display: grid; gap: .5rem; padding: .75rem 1rem calc(.75rem + env(safe-area-inset-bottom)); background: var(--yuzey-1); border-top: 1px solid var(--kenar-ince); }
   .kaydet-satir { display: flex; align-items: center; gap: .5rem; width: 100%; max-width: 60rem; margin: 0 auto; }
   .kaydet-metin { flex: 1; min-width: 0; font-size: .9375rem; }
   .cubuk-dugme { flex: none; width: auto; min-width: 0; padding-inline: 1.25rem; }

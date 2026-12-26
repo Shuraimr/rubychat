@@ -120,3 +120,9 @@ Denenecek:
 - [ ] Yeni cihazda girişten sonra doğrulama: istek öteki cihazda (Element ve rubychat) ilk seferde görünüyor; 15 saniye yanıt yoksa "Yeniden gönder" çıkıyor ve çalışıyor
 - [ ] Bölüm geçişi (2026-12-26): geniş düzende Sohbetler ↔ Profil / Alanlar / Keşfet / Görünüm takılmıyor mu; dönünce açık klasör, listedeki yer ve
   yarım mesaj duruyor mu; raydaki okunmamış sayısı ("75", "99+") tek satırda mı.
+- [ ] "+" menüsü sohbetin ortasındayken anında açılıyor; fotoğrafların köşesi balonla uyumlu; Vim göstergesi yazıyı itmiyor
+- [ ] Mesaj menüsü kısa pencerede küçülüyor (önce sıkı satır, sonra iki sütun, en son kaydırma) ve üst çubuğun üstüne çıkmıyor
+- [ ] Kompakt düzende liste ve İstekler sohbetin üstüne binmiyor, onu yana itiyor
+- [ ] Sohbet içi arama: yazma alanının yerinde; Kimden kartı, Medya, ˄ ˅, Liste; Vim'de `/`
+- [ ] Telefon: videoya dokununca düzenleyicide ilk kare görünüyor (3.1.0'da boştu); kalite menüsü hiçbir şeyin altında kalmıyor
+- [ ] Telefon: Oda ayarları'nda "Konu" yazıyla birlikte büyüyor; kaydırılan satırlar sistem tuşlarının arkasında sönüyor

@@ -89,7 +89,7 @@
   }
 </script>
 
-<div class="ekran" in:kayGir|global out:kayCik|global onintrostart={(e) => (katman = gezinme.katmanTazele(katman, () => onkapat(), e))} use:geriKaydir={{ etkin: () => gezinme.katmanUstteMi(katman), geri: () => gezinme.katmanKapat(katman) }}>
+<div class="ekran tus-ortu" in:kayGir|global out:kayCik|global onintrostart={(e) => (katman = gezinme.katmanTazele(katman, () => onkapat(), e))} use:geriKaydir={{ etkin: () => gezinme.katmanUstteMi(katman), geri: () => gezinme.katmanKapat(katman) }}>
   <Baslik baslik={t("uyeler.baslik")} sayi={katilmis.length} geri={() => gezinme.katmanKapat(katman)} {kenar} />
   <div class="hapler" role="group" aria-label={t("uyeler.baslik")}>
     <button type="button" class="hap" class:aktif={sekme === "tumu"} onclick={() => (sekme = "tumu")}>{t("uyeler.tumu")}</button>

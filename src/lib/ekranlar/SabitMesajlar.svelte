@@ -89,7 +89,7 @@
 </script>
 
 <div
-  class="ekran"
+  class="ekran tus-ortu"
   in:kayGir|global
   out:kayCik|global
   onintrostart={(e) => (katman = gezinme.katmanTazele(katman, () => onkapat(), e))}

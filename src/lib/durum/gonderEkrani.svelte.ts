@@ -13,7 +13,7 @@ import { m } from "../medya/metin";
 import { AYNEN_GIDER, bosDuzenleme, duzenlendiMi, tahminiResimBoyutu, type MedyaKalitesi, type ResimOlcumu } from "../medya/resim";
 import { resimIsi, resmiIncele } from "../medya/resimIsi";
 import { resimUstveriSilinebilirMi } from "../medya/ustveri";
-import { kareler, metaOku, videoAc, videoPlani } from "../medya/video";
+import { kareler, metaOku, posterAl, videoAc, videoPlani } from "../medya/video";
 
 export interface SecilenOge extends GonderilecekOge {
   id: number;
@@ -162,6 +162,9 @@ export class Tepsi {
     // A second element: the preview and the poster frame must not be seeked under each other. · İkinci bir öğe: önizleme ile poster karesi birbirinin altında sarılmamalı.
     const v = await videoAc(o.url).catch(() => null);
     if (!v) return;
+    // A sharp first frame for the tray and the editor; the strip's frames are only 96 px high. · Tepsi ve düzenleyici için net ilk kare; şeridin kareleri yalnızca 96 px yüksekliğindedir.
+    const ilk = await posterAl(v);
+    if (ilk && this.ogeler.includes(o)) o.kucukUrl = URL.createObjectURL(ilk.blob);
     o.kareler = await kareler(v, KARE_SAYISI).catch(() => []);
     v.removeAttribute("src");
     v.load();

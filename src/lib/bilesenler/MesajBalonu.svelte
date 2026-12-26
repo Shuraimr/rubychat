@@ -337,7 +337,11 @@
     left: -.375em; -webkit-mask: var(--kuyruk-sol) no-repeat center / 100% 100%; mask: var(--kuyruk-sol) no-repeat center / 100% 100%;
   }
   .balon.kendi.tek:not(.medyali)::after, .balon.kendi.son:not(.medyali)::after { left: auto; right: -.375em; -webkit-mask-image: var(--kuyruk-sag); mask-image: var(--kuyruk-sag); }
-  .balon.medyali { padding: 4px; }
+  /* The picture's corners run parallel to the bubble's, whatever its density or corner setting: the bubble's radius less the frame around it.
+     Resmin köşeleri, yoğunluk ve köşe ayarı ne olursa olsun balonunkine paraleldir: balonun yarıçapından çevresindeki çerçeve kadar az. */
+  .balon.medyali { padding: 4px; --medya-kose: calc(var(--balon-r, 1em * var(--kose-oran)) - 4px); --medya-bag: calc(.375em * var(--kose-oran) - 4px); }
+  .balon.medyali:is(.orta, .son):not(.kendi) { --medya-sol: var(--medya-bag); }
+  .balon.medyali.kendi:is(.orta, .son) { --medya-sag: var(--medya-bag); }
   /* The picture reaches the edge, words do not: they start where they start in a text bubble · Görsel kenara dek uzanır, yazı uzanmaz: metin balonundaki yerinden başlar */
   .balon.medyali > .gonderen { margin-inline: .25em; }
   .balon.medyali :global(.aciklama) { padding-inline: .5em; }
@@ -358,8 +362,8 @@
   /* Who is speaking is read before what is said, so the name is as large as the words and heavier · Kimin konuştuğu ne dendiğinden önce okunur; ad yazı kadar büyük ve daha kalın */
   .gonderen { display: block; width: fit-content; max-width: 100%; min-height: 1.5em; margin: -.1em -.25em 0; padding: 0 .25em; border-radius: calc(.375em * var(--kose-oran)); font-size: .9375em; font-weight: 700; color: var(--vurgu); text-align: left; }
   /* In-chat search: the current match is outlined, search words highlighted · Sohbet içi arama: şu anki eşleşme çerçeveli, aranan kelimeler vurgulu */
-  .balon.eslesme { outline: 2px solid var(--bekliyor); outline-offset: 2px; }
-  mark { background: color-mix(in srgb, var(--bekliyor) 38%, transparent); color: inherit; border-radius: calc(.375em * var(--kose-oran)); padding: 0 1px; }
+  .balon.eslesme { outline: 2px solid var(--vurgu); outline-offset: 1px; }
+  mark { background: var(--isaret); color: var(--isaret-ustu); border-radius: calc(.25em * var(--kose-oran)); padding: 1px 0; }
   /* Text: on phones it is NOT selectable (long press opens the menu); with a mouse it is. Long words/links wrap. */
   /* Metin: telefonda seçilemez (uzun basma menüyü açar); fare ile seçilebilir. Uzun kelime/bağlantılar satır kırar. */
   .metin { font-size: calc(.9375em * var(--sohbet-yazi, 1)); line-height: var(--sohbet-satir-yukseklik, 1.45); white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; }

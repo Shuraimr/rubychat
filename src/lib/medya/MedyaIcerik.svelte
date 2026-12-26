@@ -264,10 +264,16 @@
 <style>
   .kutu,
   .video-sar {
+    --medya-r: var(--medya-kose, var(--kose-2));
     position: relative;
     display: block;
     max-width: 100%;
-    border-radius: var(--kose-2);
+    border-radius: var(--medya-r);
+  }
+  /* At the top of the bubble (no name or quote above it) each corner follows the bubble's own · Balonun tepesindeyken (üstünde ad ya da alıntı yokken) her köşe balonunkini izler */
+  .kutu:first-child,
+  .video-sar:first-child {
+    --medya-r: var(--medya-sol, var(--medya-kose, var(--kose-2))) var(--medya-sag, var(--medya-kose, var(--kose-2))) var(--medya-kose, var(--kose-2)) var(--medya-kose, var(--kose-2));
   }
   .kutu {
     overflow: hidden;

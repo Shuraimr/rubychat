@@ -106,7 +106,8 @@
         {:else if oge && v}
           {#key oge.id}
             <div class="video">
-              <Oynatici bind:this={oynatici} tur="video" kip="onizleme" src={oge.url} dosyaAdi={oge.dosya.name} sureBilgisi={v.sure} anahtar={String(oge.id)} zorlaSessiz={v.sessiz} basla={v.basla} bitis={v.bitis} onZaman={(z) => (zaman = z)} />
+              <!-- Android draws no frame before the first play, so the small picture stands in · Android ilk oynatmadan önce kare çizmez; yerinde küçük resim durur -->
+              <Oynatici bind:this={oynatici} tur="video" kip="onizleme" src={oge.url} poster={oge.kucukUrl} dosyaAdi={oge.dosya.name} sureBilgisi={v.sure} anahtar={String(oge.id)} zorlaSessiz={v.sessiz} basla={v.basla} bitis={v.bitis} onZaman={(z) => (zaman = z)} />
             </div>
           {/key}
         {:else if oge && sesDosyasiMi(oge.mime, oge.dosya.name)}
