@@ -109,6 +109,12 @@ Ayrıntı: `docs/MIMARI.md` "Aramalar: Element Call". Kullanıcının yapması g
 - [ ] Serbest CSS yok, yalnızca adı belli renk ve ölçüler. Parola, belirteç, anahtar bu dosyaya yazılmaz, dosyadan okunmaz.
 - [ ] Flatpak'a yalnızca bu klasörün izni (`xdg-config/rubychat`). Android'de ayarları içe/dışa aktarma.
 
+## 4.0 için (karar 2026-12-26)
+
+Temel düzen donduruldu; buraya kadar büyük arayüz değişikliği yok.
+
+- [ ] Sağ tarafa taşıma desteği: şerit ve liste sağda durabilsin. Başlamadan önce kapsamı sorulacak (yalnızca şerit mi, liste de mi; telefonda ne olacağı)
+
 ## 25 Aralık gecesi: güvenlik, hız, temizlik
 Denenecek:
 - [ ] Linux: gelen video ve ses oynuyor, sarılıyor (3.1.0'da Flatpak'ta hiç oynamıyor; .deb, .rpm ve AppImage da aynı WebKitGTK'yı kullanır, onlarda da denenmeli); büyük video; ağ yavaşken bekleyip açılıyor
@@ -122,7 +128,10 @@ Denenecek:
   yarım mesaj duruyor mu; raydaki okunmamış sayısı ("75", "99+") tek satırda mı.
 - [ ] "+" menüsü sohbetin ortasındayken anında açılıyor; fotoğrafların köşesi balonla uyumlu; Vim göstergesi yazıyı itmiyor
 - [ ] Mesaj menüsü kısa pencerede küçülüyor (önce sıkı satır, sonra iki sütun, en son kaydırma) ve üst çubuğun üstüne çıkmıyor
-- [ ] Kompakt düzende liste ve İstekler sohbetin üstüne binmiyor, onu yana itiyor
+- [ ] Kompakt düzende İstekler listenin üstüne binmiyor, kartının içinde onun yerini alıyor; geri okuyla ya da Sohbetler düğmesiyle liste dönüyor
+- [ ] Oda ayarları: kısa sayfa, satıra dokununca açılan kartlar; ad, konu, adres, "Kim katılabilir", "Geçmişi kim görür", kaydet çubuğu
+- [ ] Grup, alan ve profil resmi olarak SVG seçiliyor; saydam logonun arkası siyah değil beyaz
+- [ ] Sohbet bilgisi › Görünüm kartı sayfa başlığının üstüne taşmıyor
 - [ ] Sohbet içi arama: yazma alanının yerinde; Kimden kartı, Medya, ˄ ˅, Liste; Vim'de `/`
 - [ ] Telefon: videoya dokununca düzenleyicide ilk kare görünüyor (3.1.0'da boştu); kalite menüsü hiçbir şeyin altında kalmıyor
-- [ ] Telefon: Oda ayarları'nda "Konu" yazıyla birlikte büyüyor; kaydırılan satırlar sistem tuşlarının arkasında sönüyor
+- [ ] Telefon: "Konu" kutusu yazıyla birlikte büyüyor; kaydırılan satırlar sistem tuşlarının arkasında sönüyor

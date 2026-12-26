@@ -48,13 +48,25 @@ export interface Duzenleme {
 export const bosDuzenleme = (): Duzenleme => ({ dondur: 0, cevir: false, kirp: null });
 export const duzenlendiMi = (d: Duzenleme): boolean => d.dondur !== 0 || d.cevir || d.kirp !== null;
 
-/** Decodes a file. imageOrientation "from-image" applies the EXIF rotation, so phone photos come out upright. Null if the WebView cannot decode it (HEIC...). */
-/** Dosyayı çözer. imageOrientation "from-image" EXIF dönüşünü uygular; telefon fotoğrafları dik çıkar. WebView çözemezse (HEIC...) null. */
+/** Decodes a file, SVG included. imageOrientation "from-image" applies the EXIF rotation, so phone photos come out upright. Null if the WebView cannot decode it (HEIC...). */
+/** Dosyayı çözer, SVG dahil. imageOrientation "from-image" EXIF dönüşünü uygular; telefon fotoğrafları dik çıkar. WebView çözemezse (HEIC...) null. */
 export async function resmiCoz(dosya: Blob): Promise<ImageBitmap | null> {
   try {
     return await createImageBitmap(dosya, { imageOrientation: "from-image" });
   } catch {
-    return null;
+    return svgDosyasiCoz(dosya);
+  }
+}
+
+/** An SVG picked as an avatar or a wallpaper. Not every file chooser says what it is, so a file without a type is asked by its first lines.
+ *  Avatar ya da duvar kâğıdı olarak seçilen SVG. Her dosya seçici türünü söylemez; türsüz dosyaya ilk satırlarından bakılır. */
+async function svgDosyasiCoz(dosya: Blob): Promise<ImageBitmap | null> {
+  if (dosya.type !== "image/svg+xml" && !/<svg[\s>]/i.test(await dosya.slice(0, 4096).text())) return null;
+  const url = URL.createObjectURL(new Blob([dosya], { type: "image/svg+xml" }));
+  try {
+    return await svgCoz(url);
+  } finally {
+    URL.revokeObjectURL(url);
   }
 }
 

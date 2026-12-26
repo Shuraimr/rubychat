@@ -17,21 +17,27 @@
   import { icerideAc } from "../durum/odayaGir.svelte";
   import { titret } from "../dokunma";
   import { geriKaydir } from "../geriKaydir";
-  import { cekmeceCik, cekmeceGir, kayCik, kayGir } from "../gecis";
+  import { cekmeceCik, cekmeceGir, kayCik, kayGir, sekmeGir } from "../gecis";
   import { t } from "../i18n";
   import { hataBildir } from "../mesaj/eylemler";
   import type { IstekOdasi } from "../api/tipler";
 
-  let { onkapat }: { onkapat: () => void } = $props();
+  /** `listede`: inside the list's own column, in the list's place · `listede`: listenin kendi sütununun içinde, onun yerinde */
+  let { onkapat, listede = false }: { onkapat: () => void; listede?: boolean } = $props();
   let katman = 0;
   let kenar = $state(false);
   onMount(() => {
     katman = gezinme.katmanAc(() => onkapat());
+    const kapat = () => gezinme.katmanKapat(katman);
+    istekler.kapat = kapat;
+    return () => {
+      if (istekler.kapat === kapat) istekler.kapat = () => (istekler.acik = false);
+    };
   });
   onDestroy(() => gezinme.katmanBirak(katman));
 
-  const giris = (n: Element) => (gezinme.genis ? cekmeceGir(n) : kayGir(n));
-  const cikis = (n: Element) => (gezinme.genis ? cekmeceCik(n) : kayCik(n));
+  const giris = (n: Element) => (listede ? sekmeGir(n) : gezinme.genis ? cekmeceGir(n) : kayGir(n));
+  const cikis = (n: Element) => (listede ? { duration: 0 } : gezinme.genis ? cekmeceCik(n) : kayCik(n));
   // Another section was chosen in the rail: that is what the person wants to see there now. · Rayda başka bölüm seçildi: kişi artık orada onu görmek istiyor.
   const ilkSekme = gezinme.sekme;
   $effect(() => {
@@ -70,7 +76,7 @@
   }
 </script>
 
-<div class="ekran tus-ortu" class:cekmece={gezinme.genis} in:giris|global out:cikis|global onintrostart={(e) => (katman = gezinme.katmanTazele(katman, () => onkapat(), e))} use:geriKaydir={{ etkin: () => !gezinme.genis && gezinme.katmanUstteMi(katman), geri: () => gezinme.katmanKapat(katman) }}>
+<div class="ekran tus-ortu" class:cekmece={gezinme.genis} class:listede in:giris|global out:cikis|global onintrostart={(e) => (katman = gezinme.katmanTazele(katman, () => onkapat(), e))} use:geriKaydir={{ etkin: () => !gezinme.genis && gezinme.katmanUstteMi(katman), geri: () => gezinme.katmanKapat(katman) }}>
   <Baslik baslik={t("istek.baslik")} geri={() => gezinme.katmanKapat(katman)} {kenar} />
   <div class="icerik" onscroll={(e) => (kenar = e.currentTarget.scrollTop > 0)}>
     {#if ilkYukleme}
@@ -169,6 +175,7 @@
 <style>
   .ekran { position: fixed; inset: 0; z-index: 27; display: flex; flex-direction: column; background: var(--zemin); touch-action: pan-y; }
   .ekran.cekmece { position: absolute; inset: 0; border-right: 1px solid var(--kenar-ince); }
+  .ekran.listede { border-right: 0; }
   .icerik { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px calc(16px + var(--pay-sag)) calc(24px + env(safe-area-inset-bottom)) calc(16px + var(--pay-sol)); display: grid; grid-template-columns: minmax(0, 40rem); justify-content: center; grid-auto-rows: max-content; align-content: start; gap: 20px; }
   section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
   h2 { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 0 4px; font-family: var(--yazi-tipi); font-size: .875rem; font-weight: 600; color: var(--vurgu); }

@@ -102,6 +102,11 @@
         yol(ic, yaricap);
         c.clip();
       }
+      // JPEG has no transparency and would fill the see-through parts of a logo with black · JPEG saydamlık bilmez, logonun saydam yerlerini siyahla doldururdu
+      if (!cikartmaKipi) {
+        c.fillStyle = "#fff";
+        c.fillRect(0, 0, cikti, cikti);
+      }
       c.drawImage(bmp, sx, sy, sKenar, sKenar, 0, 0, cikti, cikti);
       c.restore();
       const mime = cikartmaKipi ? "image/webp" : "image/jpeg";
@@ -138,7 +143,7 @@
     <p class="hata">{t("kirp.hata")}</p>
   {:else}
     <!-- The viewport is the square that will be exported; the picture moves under it. · Görünüm, dışa aktarılacak karedir; resim altında hareket eder. -->
-    <div class="gorunum" style:width="{kare}px" style:height="{kare}px" style:--kare="{kare}px" class:daire={cikartmaKipi && sekil === "daire"} class:yuvarlak={cikartmaKipi && sekil === "yuvarlak"} class:kenarli={cikartmaKipi && kenar} role="img" aria-label={t("kirp.baslik")} onpointerdown={pDown} onpointermove={pMove} onpointerup={pUp} onpointercancel={pUp}>
+    <div class="gorunum" style:width="{kare}px" style:height="{kare}px" style:--kare="{kare}px" class:avatar={!cikartmaKipi && !!bmp} class:daire={cikartmaKipi && sekil === "daire"} class:yuvarlak={cikartmaKipi && sekil === "yuvarlak"} class:kenarli={cikartmaKipi && kenar} role="img" aria-label={t("kirp.baslik")} onpointerdown={pDown} onpointermove={pMove} onpointerup={pUp} onpointercancel={pUp}>
       {#if bmp}
         <canvas use:cizim={{ bmp, olcek, ox, oy, kare }} width={kare} height={kare}></canvas>
       {/if}
@@ -174,6 +179,8 @@
 
 <style>
   .gorunum { position: relative; margin: 0 auto; overflow: hidden; border-radius: var(--kose-3); background: var(--yuzey-2); touch-action: none; cursor: grab; box-shadow: var(--kat-1); }
+  /* The white the picture is saved on · Resmin üstüne kaydedildiği beyaz */
+  .gorunum.avatar { background: #fff; }
   .gorunum.yuvarlak { border-radius: 18%; }
   .gorunum.daire { border-radius: 50%; }
   /* The white edge as it will come out (3%) · Beyaz kenar, çıkacağı gibi (%3) */
