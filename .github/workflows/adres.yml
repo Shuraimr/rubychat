@@ -1,20 +1,20 @@
-# The update address, https://shuraimr.github.io/rubychat/: what Flatpak, dnf, zypper and apt install rubychat from. A deploy replaces the
+# https://shuraimr.github.io/rubychat/: the introduction site, the app as a demo (dene/) and the update address that Flatpak, dnf, zypper and apt install from. A deploy replaces the
 # whole of GitHub Pages, so everything that lives there is put together here, in one place.
 #   a release (surum.yml)  the packages just built, before the release itself is published
 #   "Run workflow" on main the packages of the latest release: the address can be renewed without a new version
 #   a pull request         the same with a throwaway key; tried, never published
-# Güncelleme adresi, https://shuraimr.github.io/rubychat/: Flatpak, dnf, zypper ve apt rubychat'i buradan kurar. Her yayın GitHub Pages'in
+# https://shuraimr.github.io/rubychat/: tanıtım sitesi, deneme olarak uygulama (dene/) ve Flatpak, dnf, zypper ile apt'ın rubychat'i kurduğu güncelleme adresi. Her yayın GitHub Pages'in
 # tamamının yerine geçer; bu yüzden orada duran her şey burada, tek yerde toplanır.
 #   sürüm (surum.yml)      az önce derlenen paketler, sürümün kendisinden önce
 #   main'de "Run workflow" son sürümün paketleri: adres yeni sürüm olmadan yenilenebilir
 #   çekme isteği           aynısı, atılacak bir anahtarla; denenir, yayınlanmaz
-name: Güncelleme adresi
+name: Site ve güncelleme adresi
 
 on:
   workflow_call:
   workflow_dispatch:
   pull_request:
-    paths: [".github/workflows/adres.yml", "paket/depo.sh", "paket/dene-depo.sh", "paket/anahtar.sh", "flatpak/depo.sh"]
+    paths: [".github/workflows/adres.yml", "paket/depo.sh", "paket/dene-depo.sh", "paket/anahtar.sh", "flatpak/depo.sh", "site/**", "araclar/site*"]
 
 permissions:
   contents: read
@@ -27,8 +27,33 @@ env:
   ADRES: https://shuraimr.github.io/rubychat
 
 jobs:
+  site:
+    name: Site
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run vitrin -- --base=/rubychat/dene/
+      - name: Topla
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then surum=${GITHUB_REF_NAME#v}; else surum=$(gh release view --json tagName --jq '.tagName[1:]'); fi
+          node araclar/site-topla.mjs sayfa "$surum" dist
+          du -sh sayfa sayfa/*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tanitim-sitesi
+          path: sayfa
+
   topla:
     name: Topla
+    needs: site
     runs-on: ubuntu-24.04
     outputs:
       surum: ${{ steps.paketler.outputs.surum }}
@@ -61,36 +86,48 @@ jobs:
           ANAHTAR_SART: ${{ github.event_name != 'pull_request' && '1' || '' }}
         run: |
           export RUBYCHAT_ANAHTARLIK="$RUNNER_TEMP/anahtarlik"
-          ./flatpak/depo.sh paketler/*.flatpak "$ADRES" site
-          ./paket/depo.sh paketler "$ADRES" site
+          ./flatpak/depo.sh paketler/*.flatpak "$ADRES" cikti
+          ./paket/depo.sh paketler "$ADRES" cikti
           rm -rf "$RUBYCHAT_ANAHTARLIK"
-          du -sh site site/*
+          du -sh cikti cikti/*
       # Everybody who already updates from here trusts exactly this key. · Buradan güncelleme alan herkes tam olarak bu anahtara güvenir.
       - name: Anahtar aynı mı
         if: github.event_name != 'pull_request'
-        run: curl -fsSL "$ADRES/rubychat.gpg" | cmp - site/rubychat.gpg
+        run: curl -fsSL "$ADRES/rubychat.gpg" | cmp - cikti/rubychat.gpg
       - name: Flatpak adresi
         run: |
-          python3 -m http.server 8080 --directory site > /dev/null 2>&1 & sleep 1
-          flatpak remote-add --user --gpg-import=site/rubychat.gpg rubychat http://127.0.0.1:8080/depo
+          python3 -m http.server 8080 --directory cikti > /dev/null 2>&1 & sleep 1
+          flatpak remote-add --user --gpg-import=cikti/rubychat.gpg rubychat http://127.0.0.1:8080/depo
           flatpak install --user -y --noninteractive --no-deps --no-related rubychat dev.rubyyard.rubychat
           kurulu=$(flatpak info --user --show-commit dev.rubyyard.rubychat); echo "kurulu: $kurulu"
-          [ "$kurulu" = "$(cat site/depo/refs/heads/app/dev.rubyyard.rubychat/x86_64/stable)" ]
+          [ "$kurulu" = "$(cat cikti/depo/refs/heads/app/dev.rubyyard.rubychat/x86_64/stable)" ]
           kill %1
+      # Last, over the plain page that flatpak/depo.sh leaves for its own tests · En son; flatpak/depo.sh'in kendi denemeleri için bıraktığı düz sayfanın üstüne
+      - uses: actions/download-artifact@v4
+        with:
+          name: tanitim-sitesi
+          path: cikti
+      - name: Hepsi yerinde mi
+        run: |
+          for f in index.html tr/index.html site.js dene/index.html rubychat.repo rubychat.sources rubychat.asc rubychat.flatpakref rubychat.flatpakrepo rubychat.gpg rpm/repodata/repomd.xml apt/dists/stable/InRelease depo/summary; do
+            [ -s "cikti/$f" ] || { echo "::error::yok: $f"; exit 1; }
+          done
+          grep -q 'id="indir"' cikti/index.html
       - name: Sahte adres
         run: RUBYCHAT_ANAHTARLIK="$RUNNER_TEMP/baskasi" GITHUB_REF_TYPE=branch ./paket/depo.sh paketler "$ADRES" sahte > /dev/null
       - uses: actions/upload-artifact@v4
         with:
           name: adres-deneme
           path: |
-            site
+            cikti
+            !cikti/dene
             sahte
             eski
           retention-days: 3
           compression-level: 0
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: site
+          path: cikti
 
   dene:
     name: Dene · ${{ matrix.sistem }}
@@ -108,7 +145,7 @@ jobs:
           path: d
       - run: |
           python3 -m http.server 8080 --directory d > /dev/null 2>&1 & sleep 1
-          docker run --rm --network host -v "$PWD:/is:ro" "${{ matrix.sistem }}" bash /is/paket/dene-depo.sh "$ADRES" http://127.0.0.1:8080/site "${{ needs.topla.outputs.surum }}" /is/d/eski http://127.0.0.1:8080/sahte
+          docker run --rm --network host -v "$PWD:/is:ro" "${{ matrix.sistem }}" bash /is/paket/dene-depo.sh "$ADRES" http://127.0.0.1:8080/cikti "${{ needs.topla.outputs.surum }}" /is/d/eski http://127.0.0.1:8080/sahte
 
   yayinla:
     name: Yayınla
@@ -137,3 +174,5 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker run --rm -v "$PWD:/is:ro" "${{ matrix.sistem }}" bash /is/paket/dene-depo.sh "$ADRES" "$ADRES" "${{ needs.topla.outputs.surum }}"
+      - name: Sayfalar
+        run: for f in "" tr/ dene/ site.js kapak-tr.png temalar/liste.json; do curl -fsS -o /dev/null -w "%{http_code} /$f\n" "$ADRES/$f"; done

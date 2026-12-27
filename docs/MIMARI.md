@@ -446,6 +446,8 @@ Element Call webview'u yerine Android'de de aynı motor çalışır (`yerel-aram
   gösterilir (`rubychat.flatpakrepo` + `install --reinstall`, veriler kalır; kurulu uygulamada `.flatpakref` reddedilir). Yeni sürüm yeni bir izin isterse portal yine kabul etmez: `build-finish` izinlerini değiştirirken hatırla.
 - **dnf, zypper, apt depoları:** `paket/depo.sh`, `.rpm` ve `.deb`'den `rpm/` + `rubychat.repo` ile `apt/` + `rubychat.sources` üretir; Flatpak'la aynı anahtar
   imzalar (`paket/anahtar.sh`), depodaki `.rpm` ayrıca imzalıdır (sürüm sayfasındaki değil). Depoda yalnızca son kararlı sürüm durur. Uygulama içi güncelleme yanında çalışır.
+- **Tanıtım sitesi:** `site/sablon.html` + `site/metin/*.json` → `node araclar/site.mjs` iki sayfayı yazar (`npm test` unutulanı yakalar). `araclar/site-topla.mjs`
+  yayınlanacak dosyaları seçer, sürümü yazar, eksik dosyada durur; deneme `npm run vitrin` ile `dene/` altına derlenir. Yerelde: `npm run dev` → `/site/tr/`.
 - **Güncelleme adresi tek yerden kurulur:** Pages'e her yayın bütün siteyi değiştirir; bu yüzden orada duran her şeyi `adres.yml` toplar. Sürümde yeni
   paketlerle, elle çalıştırılınca (main) son sürümün paketleriyle kurulur. `paket/dene-depo.sh` yedi dağıtımda kurar, eski sürümden geçirir, başka anahtarla imzalananı reddettirir.
 - **Platform katmanı:** `masaustu` takma adı Linux'ta `masaustu_linux.rs`, Windows'ta `masaustu_windows.rs`; ortak kısım `masaustu_ortak.rs`.

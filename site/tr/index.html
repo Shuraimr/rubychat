@@ -1,0 +1,296 @@
+<!doctype html>
+<!-- Written by araclar/site.mjs from sablon.html; do not edit here · araclar/site.mjs yazar, burada düzenleme -->
+<html lang="tr" data-taban="koyu" data-vakit="gun">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>rubychat: patronu olmayan sohbet</title>
+  <meta name="description" content="rubychat, Matrix ağı için açık kaynaklı sohbet uygulaması. Android, Linux ve Windows'ta çalışır; sohbetler uçtan uca şifrelidir." />
+  <meta name="theme-color" content="#4A6FA8" />
+  <link rel="canonical" href="https://shuraimr.github.io/rubychat/tr/" />
+  <link rel="alternate" hreflang="en" href="https://shuraimr.github.io/rubychat/" />
+  <link rel="alternate" hreflang="tr" href="https://shuraimr.github.io/rubychat/tr/" />
+  <link rel="alternate" hreflang="x-default" href="https://shuraimr.github.io/rubychat/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="rubychat" />
+  <meta property="og:title" content="Bu sohbetin patronu yok." />
+  <meta property="og:description" content="rubychat, Matrix ağı için açık kaynaklı sohbet uygulaması. Android, Linux ve Windows'ta çalışır; sohbetler uçtan uca şifrelidir." />
+  <meta property="og:url" content="https://shuraimr.github.io/rubychat/tr/" />
+  <meta property="og:image" content="https://shuraimr.github.io/rubychat/kapak-tr.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script>try{var t=localStorage.getItem("site.tema")}catch(e){}if(location.hash.indexOf("#tema=")===0)t=location.hash.slice(6);if(t?t==="rose-pine-dawn":matchMedia("(prefers-color-scheme: light)").matches)document.documentElement.dataset.taban="acik"</script>
+  <link rel="icon" href="../marka/logo.svg" type="image/svg+xml" />
+  <link rel="preload" href="../fonts/space-grotesk/space-grotesk-latin-400-700.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="../site.css" />
+  <script type="module" src="../site.js"></script>
+</head>
+<body>
+  <a class="atla" href="#icerik">İçeriğe geç</a>
+
+  <header class="ust">
+    <a class="marka" href="#" aria-label="rubychat, sayfanın başı"><img src="../marka/logo.svg" alt="" width="34" height="34" />rubychat</a>
+    <nav aria-label="Sayfa">
+      <a href="#temalar">Temalar</a>
+      <a href="#matrix">Matrix nedir?</a>
+      <a href="#sifreleme">Şifreleme</a>
+      <a href="https://github.com/Shuraimr/rubychat">GitHub</a>
+    </nav>
+    <a class="dil" id="dil" href="../" hreflang="en" lang="en" title="Read this page in English">English</a>
+    <a class="dugme kucuk" href="#indir">İndir</a>
+  </header>
+
+  <main id="icerik">
+    <!-- 1 · The sky, the mountain and the app itself · Gökyüzü, dağ ve uygulamanın kendisi -->
+    <section class="acilis" aria-labelledby="baslik">
+      <div class="manzara" aria-hidden="true">
+        <svg class="yildizlar" viewBox="0 0 1200 500" preserveAspectRatio="xMidYMin slice"></svg>
+        <svg class="bulut b1" viewBox="-24 -20 46 27"><path d="M-22 6a6 6 0 0 1 1-11.900A10 10 0 0 1-2-9 8 8 0 0 1 12-4.500 5.300 5.300 0 0 1 20 6z" /></svg>
+        <svg class="bulut b2" viewBox="-24 -20 46 27"><path d="M-22 6a6 6 0 0 1 1-11.900A10 10 0 0 1-2-9 8 8 0 0 1 12-4.500 5.300 5.300 0 0 1 20 6z" /></svg>
+        <svg class="bulut b3" viewBox="-24 -20 46 27"><path d="M-22 6a6 6 0 0 1 1-11.900A10 10 0 0 1-2-9 8 8 0 0 1 12-4.500 5.300 5.300 0 0 1 20 6z" /></svg>
+        <svg class="sirt" data-kayma="4" viewBox="0 0 1200 130" preserveAspectRatio="xMidYMax slice"><path class="uzak" d="M0 66C40 56 74 60 112 70S196 76 236 64S318 58 352 70S430 78 476 68S536 66 568 74S650 74 682 60S730 66 760 60S836 76 878 70S960 56 1004 66S1130 72 1200 60V140H0z" /></svg>
+        <svg class="dag sol" data-kayma="9" viewBox="40 28 188 102"><use href="#dag" /></svg>
+        <svg class="dag sag" data-kayma="7" viewBox="40 28 188 102"><use href="#dag" /></svg>
+        <div class="on" data-kayma="16">
+          <svg class="tepe" viewBox="0 0 1200 60" preserveAspectRatio="none"><path class="yakin" d="M-20 18C60 10 130 24 210 20S340 10 420 15S540 24 596 24S700 14 760 15S880 26 950 21S1100 12 1220 18V70H-20z" /></svg>
+          <svg class="camlar c1" viewBox="-14 -36 86 46"><use href="#cam" /><use href="#cam" transform="translate(26 1) scale(1.22)" /><use href="#cam" transform="translate(52 2) scale(.7)" /></svg>
+          <svg class="camlar c2" viewBox="-14 -36 86 46"><use href="#cam" transform="translate(-2 2) scale(.7)" /><use href="#cam" transform="translate(20 1) scale(1.1)" /><use href="#cam" transform="translate(48 1) scale(.92)" /></svg>
+        </div>
+      </div>
+
+      <!-- The sun is a button: one press, one part of the day further · Güneş bir düğmedir: her basışta günün bir sonraki vakti -->
+      <button class="gok" type="button" aria-label="Günün vaktini ilerlet" title="Günün vaktini ilerlet"></button>
+
+      <div class="soz">
+        <h1 id="baslik">Bu sohbetin patronu yok.</h1>
+        <p>rubychat, <a href="#matrix">Matrix</a> ağında çalışan açık kaynaklı bir sohbet uygulaması. Sunucuyu sen seçersin, sohbetlerin uçtan uca şifrelenir.</p>
+        <div class="dugmeler">
+          <a class="dugme" id="indir-ilk" href="#indir">rubychat'i indir</a>
+          <a class="dugme ikinci" id="dene-ilk" href="#uygulama">Kurmadan dene</a>
+        </div>
+        <p class="kisa">Ücretsiz. Android, Linux ve Windows.</p>
+      </div>
+
+      <div class="pencere-yeri" id="uygulama">
+        <button class="rakun" type="button" aria-label="Rakuna el salla">
+          <svg viewBox="1 40 92 72" aria-hidden="true">
+            <image href="../maskot/tepede.svg" x="1" y="46" width="88" height="72" />
+            <g class="el">
+              <path class="kol" d="M60.500 86C59.500 82.500 63 80.200 67 81 71.500 81.800 75.500 80.500 77 77 78.300 74 78.300 70 77.300 65.500L83.500 64C85.200 69 85.800 74.500 84 79.500 81.500 86.500 74 90 67.500 89.800 64 89.700 61.200 88.500 60.500 86z" />
+              <path class="hat" d="M67 81C71.500 81.800 75.500 80.500 77 77 78.300 74 78.300 70 77.300 65.500M83.500 64C85.200 69 85.800 74.500 84 79.500 81.500 86.500 74 90 67.500 89.800 64 89.700 61.200 88.500 60.500 86" />
+              <path class="pati" d="M76 61.500C75 57.500 77.500 54.500 81 54.300 84.500 54.200 87 57 86.500 60.500 86 64 83.800 66.500 81 66.700 78.500 66.800 76.700 64.500 76 61.500z" />
+              <path class="hat" d="M79.500 55.500 80.600 58.800M83 55.300 83.600 58.500" />
+            </g>
+          </svg>
+        </button>
+        <div class="pencere">
+          <img class="yerine" src="../ekran-telefon-tr.png" alt="rubychat'in telefondaki sohbet ekranı" width="390" height="844" loading="lazy" />
+          <iframe id="canli" title="rubychat'in çalışan denemesi, uydurma kişilerle" tabindex="0"></iframe>
+        </div>
+        <div class="pencere-alti">
+          <p><span class="genis-soz">Bu resim değil, uygulamanın ta kendisi. Sohbetlere gir, mesaj yaz; kişiler uydurma.</span><span class="dar-soz">Uygulamanın kendisini tarayıcında açıp gezebilirsin. İçindeki kişiler uydurma.</span></p>
+          <div class="secim" role="group" aria-label="Pencere boyu">
+            <button type="button" data-boy="genis" aria-pressed="true">Bilgisayar</button>
+            <button type="button" data-boy="dar" aria-pressed="false">Telefon</button>
+          </div>
+          <a class="dugme ikinci tam" id="dene-tam" href="#">Tam ekranda dene</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2 · Theme store: a theme paints this whole page and the app above · Tema mağazası: tema bütün bu sayfayı ve yukarıdaki uygulamayı boyar -->
+    <section class="bolum" id="temalar" aria-labelledby="t-baslik">
+      <div class="giris">
+        <h2 id="t-baslik">Tema seç, bütün site boyansın.</h2>
+        <p>Dağlar ve deniz de boyanır<span class="genis-soz">, yukarıdaki uygulama da</span>. Beğendiğini indir; rubychat'te tema, içinde on iki renk yazan küçük bir dosyadır.</p>
+      </div>
+      <div class="raf" id="raf" role="group" aria-label="Temalar"></div>
+
+      <div class="tezgah">
+        <div class="boyalar">
+          <h3 id="tezgah-ad">Kendi temanı yap</h3>
+          <p>Bir renge dokun ve değiştir. Sonuç anında her yerde görünür.</p>
+          <div class="renkler" id="renkler"></div>
+        </div>
+        <div class="dosya">
+          <div class="dosya-ust"><span id="dosya-ad">everforest.toml</span><button type="button" class="yazi-dugme" id="dosya-kopyala">Kopyala</button></div>
+          <pre id="dosya-icerik" tabindex="0"></pre>
+          <div class="dosya-alt">
+            <div class="dosya-dugmeler"><button type="button" class="dugme" id="dosya-indir">Temayı indir</button>
+            <button type="button" class="dugme ikinci" id="tema-paylas">Bağlantısını kopyala</button></div>
+            <p>Dosyayı <code>themes</code> klasörüne koy, <code>config.toml</code> içine <code id="dosya-satir">theme = "everforest"</code> yaz.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3 · The sea: every island is a server · Deniz: her ada bir sunucu -->
+    <section class="deniz" id="matrix" aria-labelledby="m-baslik">
+      <div class="giris">
+        <h2 id="m-baslik">Her ada bir sunucu. Arada duvar yok, deniz var.</h2>
+        <p>E-postayı düşün: başka yerde hesabı olan birine de yazabilirsin. Matrix sohbet için aynısını yapar. Hazır bir sunucuya katıl ya da kendininkini kur; biri kapanırsa ağ durmaz.</p>
+      </div>
+      <div class="ada-sahne" aria-hidden="true">
+        <svg class="adalar" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMax slice">
+          <circle class="aksam-halka" cx="906" cy="318" r="92" /><circle class="aksam-gunes" cx="906" cy="318" r="62" />
+          <path class="uzak-ada" d="M60 330C110 286 170 268 230 276S330 304 400 330zM1120 330C1180 276 1250 256 1310 270S1410 306 1470 330z" />
+          <path class="uzak-su" d="M-200 322H1640V900H-200z" />
+          <g transform="translate(-196 -34) scale(2.4)">
+            <path class="ada" d="M252 156C258 138 272 122 290 118S316 126 326 134 344 146 350 156z" /><path class="ada-isik" d="M290 118C305 115 316 126 326 134S344 146 350 156H312C318 142 306 128 290 118z" />
+            <use href="#cam" transform="translate(268 131) scale(.62)" /><use href="#cam" transform="translate(336 143) scale(.5)" />
+            <path class="ev" d="M283 102h22v18h-22z" /><path class="cati" d="M279 103.500 294 91 309 103.500z" /><path class="isikli" d="M287.500 107h5v5h-5zM296 107h5v5h-5z" />
+            <path class="ev" d="M306 111h13v14h-13z" /><path class="cati" d="M303.500 112 312.500 104 321.500 112z" /><path class="isikli" d="M310.500 115h4v4h-4z" />
+          </g>
+          <g transform="translate(262 70) scale(1.75)">
+            <path class="ada" d="M252 156C258 138 272 126 290 122S316 126 326 134 344 146 350 156z" /><path class="ada-isik" d="M290 122C305 119 316 126 326 134S344 146 350 156H312C318 142 306 130 290 122z" />
+            <use href="#cam" transform="translate(322 136) scale(.6)" />
+            <path class="ev" d="M285 106h20v18h-20z" /><path class="cati" d="M281 107.500 295 95 309 107.500z" /><path class="isikli" d="M292 111h6v6h-6z" />
+          </g>
+          <g transform="translate(376 0) scale(2.2)">
+            <path class="ada" d="M252 156C258 138 272 122 290 118S316 126 326 134 344 146 350 156z" /><path class="ada-isik" d="M290 118C305 115 316 126 326 134S344 146 350 156H312C318 142 306 128 290 118z" />
+            <use href="#cam" transform="translate(272 131) scale(.7)" />
+            <path class="ev" d="M288 98h14v22h-14z" /><path class="cati" d="M284.500 99.500 295 88 305.500 99.500z" /><path class="isikli" d="M292.500 103h5v5h-5z" />
+            <path class="ev" d="M304 110h16v15h-16z" /><path class="cati" d="M301 111.500 312 102 323 111.500z" /><path class="isikli" d="M309.500 115h5v5h-5z" />
+          </g>
+          <path class="yol" d="M512 172C570 96 700 96 772 226M772 226C830 100 960 90 1024 166" />
+          <g class="posta"><path class="posta-zemin" d="M-22-16H22a8 8 0 0 1 8 8V6a8 8 0 0 1-8 8H-4l-10 10V14h-8a8 8 0 0 1-8-8V-8a8 8 0 0 1 8-8z" /><path class="posta-satir" d="M-18-6H16M-18 4H4" /></g>
+          <text x="512" y="384">matrix.org</text><text x="775" y="384">senin sunucun</text><text x="1036" y="384">okulun</text>
+        </svg>
+        <svg class="dalga d1" viewBox="0 0 1600 60" preserveAspectRatio="none"><path d="M0 20C50 6 100 6 150 20S250 34 300 20 400 6 450 20 550 34 600 20 700 6 750 20 850 34 900 20 1000 6 1050 20 1150 34 1200 20 1300 6 1350 20 1450 34 1500 20 1570 10 1600 16V60H0z" /></svg>
+        <div class="gemi-yolu">
+          <svg class="gemi" viewBox="14 14 174 200">
+            <g transform="translate(32 34) scale(1.38)">
+              <path class="direk" d="M32.500 -8H36V100H32.500z" />
+              <g transform="translate(0 -11)">
+                <path class="flama" d="M36 -6 54 -1.500 36 3.500z" /><path class="direk" d="M32.500 -8H36V4H32.500z" />
+                <path class="yelken" d="M4 8C24 5 46 5 68 8 63 20 63 32 68 45 46 41 24 41 4 45 10 32 10 20 4 8z" /><path class="yelken-golge" d="M4 8C10 20 10 32 4 45 9 44.200 14 43.500 19 43 24 31 24 18 19 6.600 14 7 9 7.400 4 8z" />
+                <path class="amblem" d="M32 15.500H46L51.500 23 46 30.500H40L35 35.500V30.500H32L26.500 23z" /><path class="amblem-isik" d="M32 15.500H46L43.500 19H34.500z" />
+                <path class="hat" d="M4 8C24 5 46 5 68 8 63 20 63 32 68 45 46 41 24 41 4 45 10 32 10 20 4 8z" /><path class="seren" d="M1 6.500C24 3.500 48 3.500 71 6.500" />
+              </g>
+              <g transform="translate(2 -9)">
+                <image href="../maskot/tepede.svg" x="1" y="46" width="88" height="72" />
+                <g transform="translate(61.500 66.500) rotate(-25)"><path class="pirinc" d="M0-2.600H6V2.600H0z" /><path class="boru" d="M5-2.100H19V2.100H5zM17-3H31V3H17z" /><path class="pirinc" d="M29.500-3.900H33.500V3.900H29.500z" /></g>
+                <path class="kol" d="M60.500 86C59.500 82.500 63 80.200 67 81 71.500 81.800 75.500 80.500 77 77 78.300 74 78.300 70 77.300 65.500L83.500 64C85.200 69 85.800 74.500 84 79.500 81.500 86.500 74 90 67.500 89.800 64 89.700 61.200 88.500 60.500 86z" />
+                <path class="hat" d="M67 81C71.500 81.800 75.500 80.500 77 77 78.300 74 78.300 70 77.300 65.500M83.500 64C85.200 69 85.800 74.500 84 79.500 81.500 86.500 74 90 67.500 89.800 64 89.700 61.200 88.500 60.500 86" />
+                <path class="pati" d="M76 61.500C75 57.500 77.500 54.500 81 54.300 84.500 54.200 87 57 86.500 60.500 86 64 83.800 66.500 81 66.700 78.500 66.800 76.700 64.500 76 61.500z" />
+              </g>
+              <path class="govde" d="M-10 95C22 101 70 101 106 91 103 108 95 122 82 128H14C2 122-6 110-10 95z" /><path class="govde-golge" d="M-5 107C26 112 70 111 101.500 104 97 115 90.500 124 82 128H14C5 123.500-1 116-5 107z" />
+              <path class="serit" d="M-10 95C22 101 70 101 106 91L105 96.500C70 106 22 106-8.400 100.500z" /><path class="hat" d="M-10 95C22 101 70 101 106 91 103 108 95 122 82 128H14C2 122-6 110-10 95z" />
+            </g>
+          </svg>
+        </div>
+        <svg class="dalga d2" viewBox="0 0 1600 60" preserveAspectRatio="none"><path d="M0 14C40 26 90 30 140 20S240 6 290 20 390 34 440 20 540 6 590 20 690 34 740 20 840 6 890 20 990 34 1040 20 1140 6 1190 20 1290 34 1340 20 1440 6 1490 20 1570 28 1600 22V60H0z" /></svg>
+      </div>
+    </section>
+
+    <!-- 4 · Under the surface: what the server sees · Yüzeyin altı: sunucunun gördüğü -->
+    <section class="derin" id="sifreleme" aria-labelledby="s-baslik">
+      <div class="giris">
+        <h2 id="s-baslik">Sunucu mesajını taşır ama okuyamaz.</h2>
+        <p>Bir şey yaz ve aşağıya bak. Mesaj telefonundan çıkmadan kilitlenir, anahtar senin ve konuştuğun kişilerin cihazlarında durur.</p>
+      </div>
+      <div class="kilit">
+        <div class="kutu">
+          <label for="sifre-yazi">Sen yazıyorsun</label>
+          <input id="sifre-yazi" type="text" maxlength="90" value="Akşam sahilde buluşalım mı?" autocomplete="off" spellcheck="false" />
+        </div>
+        <div class="kutu sunucu">
+          <span class="etiket" id="sunucu-et">Sunucunun gördüğü</span>
+          <output id="sifre-kapali" for="sifre-yazi" aria-labelledby="sunucu-et"></output>
+        </div>
+        <div class="kutu">
+          <span class="etiket" id="ark-et">Arkadaşının okuduğu</span>
+          <output id="sifre-acik" for="sifre-yazi" aria-labelledby="ark-et"></output>
+        </div>
+      </div>
+      <p class="durust">Buradaki şifreleme gerçek ve yalnızca tarayıcında çalışır; uygulama aynı işi Matrix'in Megolm yöntemiyle yapar. Sunucu, kimin hangi odada ne zaman yazdığını yine görür. Mesajın içini göremez. Herkese açık odalar ise çoğunlukla şifresizdir.</p>
+    </section>
+
+    <!-- 5 · What it does, what it does not do yet · Neler yapar, neyi henüz yapmaz -->
+    <section class="taban">
+      <svg class="kum" viewBox="0 0 1440 70" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40C120 10 260 14 400 34S700 62 860 38 1180 4 1440 30V71H0z" /></svg>
+      <div class="bolum" aria-labelledby="n-baslik">
+        <h2 id="n-baslik">Her gün kullanacağın şeyler</h2>
+        <dl class="liste">
+          <div><dt>Klasörü bırak, ZIP olarak gitsin</dt><dd>Bir klasörü pencereye sürükle; sıkıştırılır ve tek dosya olarak yollanır.</dd></div>
+          <div><dt>Eski mesajı kendi cihazında ara</dt><dd>Arama telefonunda ya da bilgisayarında yapılır, aradığın söz sunucuya gitmez.</dd></div>
+          <div><dt>Telefonunu okut, gir</dt><dd>Parola yazmadan: bilgisayardaki QR kodu telefonuna okut.</dd></div>
+          <div><dt>Göndermeden önce düzelt</dt><dd>Fotoğrafı kırp ve döndür, videonun başını sonunu kes, kalitesini seç.</dd></div>
+          <div><dt>Elini klavyeden kaldırma</dt><dd><kbd>Ctrl</kbd> <kbd>Space</kbd> ile odadan odaya geç. Kısayolları ayar dosyasında değiştir.</dd></div>
+          <div><dt>Güncelleme ayağına gelir</dt><dd>Yeni sürüm çıkınca sorar, dosyayı doğrular ve kurar.</dd></div>
+        </dl>
+        <p class="durust">Henüz yok: iPhone ve Mac sürümü, Windows'ta uygulama içi aramalar. Grup aramaları deneysel. <a href="https://github.com/Shuraimr/rubychat/blob/main/docs/MATRIX-EKSIKLER.md">Eksiklerin tam listesi</a></p>
+      </div>
+    </section>
+
+    <!-- 6 · Install · Kurulum -->
+    <section class="bolum" id="indir" aria-labelledby="i-baslik">
+      <!-- The raccoon looks over the card and explains the chosen system · Rakun kartın arkasından bakar ve seçilen sistemi anlatır -->
+      <div class="kur-basi">
+        <h2 id="i-baslik">Kur ve başla</h2>
+        <div class="rehber"><div class="balon" id="balon" aria-live="polite"></div>
+          <svg viewBox="12 2 116 90" aria-hidden="true">
+          <defs><clipPath id="kart"><path d="M0-10H140V79H0z"/></clipPath><clipPath id="kuyruk"><path d="M98 84C110 78 110 66 107 55 104 44 108 34 115.500 35.500 126 38 130 62 119 84Z"/></clipPath><clipPath id="bas"><path d="M60 13C74 13 86 19 91.500 31 95 39 98 45.500 104 52L96.500 53.500 100.500 62 92.500 62.500 93 71C84 78.500 73 82 60 82S36 78.500 27 71L27.500 62.500 19.500 62 23.500 53.500 16 52C22 45.500 25 39 28.500 31 34 19 46 13 60 13Z"/></clipPath></defs>
+          <g clip-path="url(#kart)"><g class="bas">
+          <path d="M98 84C110 78 110 66 107 55 104 44 108 34 115.500 35.500 126 38 130 62 119 84Z" fill="#a3a9c0"/><g clip-path="url(#kuyruk)"><path d="M100 30H132V46C122 43 112 45 100 50ZM100 60C112 54 122 54 132 57V69C122 66 112 67 100 72Z" fill="#51556f"/><path d="M120 34C126 46 124 68 112 86H132V30Z" fill="#161a30" opacity=".22"/></g><path d="M98 84C110 78 110 66 107 55 104 44 108 34 115.500 35.500 126 38 130 62 119 84Z" fill="none" stroke="#161a30" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M31 32C25 21 23 8 29 5.500 36 3 48 10 53 18Z" fill="#a3a9c0" stroke="#161a30" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/><path d="M34 26C30 19 29 12 32 10.500 36 9.500 43 14 46.500 18.500Z" fill="#51556f"/><g transform="matrix(-1 0 0 1 120 0)"><path d="M31 32C25 21 23 8 29 5.500 36 3 48 10 53 18Z" fill="#a3a9c0" stroke="#161a30" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/><path d="M34 26C30 19 29 12 32 10.500 36 9.500 43 14 46.500 18.500Z" fill="#51556f"/></g>
+          <path d="M60 13C74 13 86 19 91.500 31 95 39 98 45.500 104 52L96.500 53.500 100.500 62 92.500 62.500 93 71C84 78.500 73 82 60 82S36 78.500 27 71L27.500 62.500 19.500 62 23.500 53.500 16 52C22 45.500 25 39 28.500 31 34 19 46 13 60 13Z" fill="#a3a9c0"/>
+          <g clip-path="url(#bas)"><path d="M78 10C88 24 88 40 82 60L110 60V10Z" fill="#7d82a3"/>
+          <path d="M60 40C54 29 40 26.500 32 35 25 42 21 49 14 53L17 64 26 72C34 79 46 84 60 84S86 79 94 72L103 64 106 53C99 49 95 42 88 35 80 26.500 66 29 60 40Z" fill="#f8eee4"/>
+          <path d="M27 66C38 75 48 77 60 77S82 75 93 66L94 84H26Z" fill="#e3d6ce"/>
+          <path d="M60 13C55.500 13 53.500 14 53.500 14 55 24 55 35 56.500 45L60 54 63.500 45C65 35 65 24 66.500 14 66.500 14 64.500 13 60 13Z" fill="#51556f"/></g>
+          <path id="m" d="M54.500 45C50 36 38 35.500 31.500 43.500 27 49 23.500 56 27 61 32 67 44 65.500 50 60 54.500 55.500 57 50.500 54.500 45Z" fill="#51556f"/><g transform="matrix(-1 0 0 1 120 0)"><path d="M54.500 45C50 36 38 35.500 31.500 43.500 27 49 23.500 56 27 61 32 67 44 65.500 50 60 54.500 55.500 57 50.500 54.500 45Z" fill="#51556f"/></g>
+          <path d="M60 13C74 13 86 19 91.500 31 95 39 98 45.500 104 52L96.500 53.500 100.500 62 92.500 62.500 93 71C84 78.500 73 82 60 82S36 78.500 27 71L27.500 62.500 19.500 62 23.500 53.500 16 52C22 45.500 25 39 28.500 31 34 19 46 13 60 13Z" fill="none" stroke="#161a30" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+          <g class="goz"><ellipse cx="42" cy="51" rx="3.200" ry="3.700" fill="#171821"/><ellipse cx="78" cy="51" rx="3.200" ry="3.700" fill="#171821"/><circle cx="43.100" cy="49.500" r="1.050" fill="#f8eee4"/><circle cx="79.100" cy="49.500" r="1.050" fill="#f8eee4"/></g>
+          <path d="M60 65V68.500M52.500 69C54 72 58.500 72 60 68.500 61.500 72 66 72 67.500 69" fill="none" stroke="#161a30" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M53.500 60C53.500 57 56.500 56 60 56S66.500 57 66.500 60C66.500 63 62.500 65.500 60 65.500S53.500 63 53.500 60Z" fill="#1f202c"/><ellipse cx="60" cy="58" rx="2.600" ry=".9" fill="#7d82a3"/>
+          </g></g>
+          <path d="M20 80C19.500 73.500 24.500 71 30.500 71S41.500 73.500 41 80C40.600 86.500 36.500 89 30.500 89S20.400 86.500 20 80Z" fill="#51556f" stroke="#161a30" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/><path d="M27 83.500V88M34 83.500V88" fill="none" stroke="#161a30" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/><g transform="matrix(-1 0 0 1 120 0)"><path d="M20 80C19.500 73.500 24.500 71 30.500 71S41.500 73.500 41 80C40.600 86.500 36.500 89 30.500 89S20.400 86.500 20 80Z" fill="#51556f" stroke="#161a30" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/><path d="M27 83.500V88M34 83.500V88" fill="none" stroke="#161a30" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/></g></svg>
+        </div>
+      </div>
+      <div class="kurulum">
+        <div class="sistemler" role="tablist" aria-label="Sistemin" id="sistemler"></div>
+        <div class="sistem" role="tabpanel" id="sistem" tabindex="0"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="son" data-gece>
+    <div class="son-ic">
+      <p class="son-soz">İyi geceler.</p>
+      <ul>
+        <li><a href="https://github.com/Shuraimr/rubychat">Kaynak kodu</a></li>
+        <li><a href="https://github.com/Shuraimr/rubychat/releases">Bütün sürümler</a></li>
+        <li><a href="https://github.com/Shuraimr/rubychat/issues">Sorun bildir</a></li>
+        <li><a href="https://github.com/Shuraimr/rubyyard">rubyyard</a></li>
+      </ul>
+      <p class="kisa">AGPL-3.0 lisanslı. Bu site çerez kullanmaz, seni izlemez.</p>
+    </div>
+    <svg class="yildizlar" viewBox="0 0 1200 500" preserveAspectRatio="xMidYMin slice" aria-hidden="true"></svg>
+    <span class="ay" aria-hidden="true"></span>
+    <svg class="son-dag" viewBox="0 0 1200 200" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <path class="uzak" d="M0 116C40 106 74 110 112 120S196 126 236 114S318 108 352 120S430 128 476 118S536 116 568 124S650 124 682 110S730 116 760 110S836 126 878 120S960 106 1004 116S1130 122 1200 110V200H0z" />
+      <g transform="translate(560 -20) scale(1.5)"><use href="#dag" /></g>
+      <path class="yakin" d="M-20 158C60 150 130 164 210 160S340 150 420 155S540 164 596 164S700 154 760 155S880 166 950 161S1100 152 1220 158V210H-20z" />
+      <use href="#cam" transform="translate(880 158) scale(1.3)" /><use href="#cam" transform="translate(912 159) scale(1.7)" />
+      <image class="uyuyan" href="../rakun/uyuyan.svg" x="430" y="103" width="150" height="62" />
+    </svg>
+  </footer>
+
+  <!-- Shared pieces; colours come from the page's variables · Ortak parçalar; renkler sayfanın değişkenlerinden gelir -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <g id="dag">
+        <path class="kaya-golge" d="M128 28 108 52 98 60 78 84 40 130H128L132 82 125 66 131 52 124 41z" /><path class="kaya" d="M128 28 124 41 131 52 125 66 132 82 128 130H228L182 86 172 80 152 54 144 48z" />
+        <path class="kar-golge" d="M128 28 108 52 98 60 94 64.600 103 63 108 68 114 60 120 69 125 66 131 52 124 41z" /><path class="kar" d="M128 28 124 41 131 52 125 66 134 60 140 69 147 60 155 66 163 68.300 152 54 144 48z" />
+      </g>
+      <g id="cam">
+        <path class="cam-golge" d="M0-34 7-22H4L10-11H6L12.500 1H1.600V8H-1.600V1H-12.500L-6-11H-10L-4-22H-7z" /><path class="cam" d="M0-34 7-22H4L10-11H6L12.500 1H2.500L1-11 1.800-22z" />
+      </g>
+    </defs>
+  </svg>
+  <p class="duyuru" role="status" aria-live="polite" id="duyuru"></p>
+  <script type="application/json" id="metin">{"kopyalandi":"Kopyalandı","kopyalanmadi":"Kopyalanamadı, elle seçip kopyala","baglantiKopyalandi":"Bağlantı kopyalandı","baglantiyla":"Bu tema bir bağlantıyla geldi","baglantiBozuk":"Bağlantıdaki tema okunamadı","kendiTema":"Uygulamanın kendi koyu teması","dosyaAdi":"benim-temam","renk":{"background":"Zemin","sidebar":"Kenar çubuğu","card":"Kart","raised":"Üst yüzey","border":"Kenar","border_soft":"İnce kenar","text":"Yazı","text_soft":"Soluk yazı","accent":"Vurgu","error":"Hata","success":"Tamam","warning":"Uyarı"},"icin":{"android":"Android için indir","windows":"Windows için indir","linux":"Linux için indir"},"sistem":{"android":{"ad":"Android","baslik":"Android","yazi":"APK dosyasını telefonuna indir ve aç.","dugme":"APK'yı indir","not":"64 bit (arm64) telefonlar için.","rakun":"Telefonun “bu kaynağa izin ver” diye sorarsa izin ver. Dosya Google Play'den değil, doğrudan GitHub'dan geliyor; o yüzden soruyor."},"windows":{"ad":"Windows","baslik":"Windows 10 ve 11","yazi":"Kurulum dosyasını indir ve aç.","dugme":"Kurulum dosyasını indir","rakun":"Windows beni henüz tanımıyor, dosyada imza yok; mavi bir uyarı çıkarabilir. “Ek bilgi”ye, sonra “Yine de çalıştır”a bas. Gerisini kurulum halleder."},"flatpak":{"ad":"Her Linux","baslik":"Her Linux dağıtımı","yazi":"Bu satırı terminale yapıştır. Flatpak kurulu olmalı.","rakun":"Linux'ta iki yol var. Terminale bir satır yapıştırırsan yeni sürümler de oradan gelir. Terminale hiç girmek istemezsen AppImage'ı indirip açabilirsin.","otekine":"AppImage'a geç"},"fedora":{"ad":"Fedora","baslik":"Fedora","yazi":"Bu satırı terminale yapıştır.","not":"Fedora 36 ve sonrası.","rakun":"Parolanı yazarken ekranda bir şey görünmez, normal. Onay isterse “y” de. Bir kez kurman yeter, sonrası sistem güncellemenle gelir. Terminal istemezsen AppImage var.","otekine":"AppImage'a geç"},"debian":{"ad":"Ubuntu, Debian","baslik":"Ubuntu, Debian ve Mint","yazi":"Bu satırı terminale yapıştır.","not":"Ubuntu 22.04, Debian 12 ve sonrası.","rakun":"Parolanı yazarken ekranda bir şey görünmez, normal. Bir kez kurman yeter, sonrası sistem güncellemenle gelir. Terminal istemezsen AppImage var.","otekine":"AppImage'a geç"},"appimage":{"ad":"AppImage","baslik":"Kurmadan çalıştır","yazi":"Tek dosya, terminal istemez.","dugme":"AppImage'ı indir","rakun":"İndir, dosyaya sağ tıkla, Özellikler'den çalıştırma izni ver, sonra çift tıkla. Kurulum yok; vazgeçersen dosyayı silersin.","otekine":"Terminalle kur"}}}</script>
+</body>
+</html>

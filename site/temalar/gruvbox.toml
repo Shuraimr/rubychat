@@ -1,0 +1,18 @@
+# Gruvbox. Colours by Pavel Pertsev, MIT: https://github.com/morhetz/gruvbox
+# config.toml:  theme = "gruvbox"
+
+base = "dark" # dark, light
+
+[colors]
+background  = "#282828"
+sidebar     = "#32302F"
+card        = "#3C3836"
+raised      = "#504945"
+border      = "#665C54"
+border_soft = "#504945"
+text        = "#EBDBB2"
+text_soft   = "#BDAE93"
+accent      = "#FABD2F"
+error       = "#FB4934"
+success     = "#B8BB26"
+warning     = "#FE8019"

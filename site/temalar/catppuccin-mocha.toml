@@ -1,0 +1,18 @@
+# Catppuccin Mocha. Colours by Catppuccin, MIT: https://github.com/catppuccin/catppuccin
+# config.toml:  theme = "catppuccin-mocha"
+
+base = "dark" # dark, light
+
+[colors]
+background  = "#1E1E2E"
+sidebar     = "#181825"
+card        = "#313244"
+raised      = "#45475A"
+border      = "#585B70"
+border_soft = "#45475A"
+text        = "#CDD6F4"
+text_soft   = "#A6ADC8"
+accent      = "#CBA6F7"
+error       = "#F38BA8"
+success     = "#A6E3A1"
+warning     = "#F9E2AF"

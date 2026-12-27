@@ -1,0 +1,18 @@
+# Rosé Pine Dawn. Colours by Rosé Pine, MIT: https://github.com/rose-pine/rose-pine-theme
+# config.toml:  theme = "rose-pine-dawn"
+
+base = "light" # dark, light
+
+[colors]
+background  = "#FAF4ED"
+sidebar     = "#FFFAF3"
+card        = "#FFFFFF"
+raised      = "#F2E9E1"
+border      = "#CECACD"
+border_soft = "#DFDAD9"
+text        = "#464261"
+text_soft   = "#66627F"
+accent      = "#7A5F92"
+error       = "#A8486A"
+success     = "#286983"
+warning     = "#8F5A0A"

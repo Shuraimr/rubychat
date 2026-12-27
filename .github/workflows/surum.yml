@@ -124,7 +124,7 @@ jobs:
   # Before the release itself: the moment the app sees the new version, its address must already have it. Betas stay on the release page.
   # Sürümün kendisinden önce: uygulama yeni sürümü gördüğü an adresinde de bulunmalı. Betalar yalnızca sürüm sayfasında kalır.
   adres:
-    name: Güncelleme adresi
+    name: Site ve güncelleme adresi
     needs: [denetle, apk, arka-uc, paketler]
     if: github.ref_type == 'tag' && !contains(github.ref_name, '-')
     uses: ./.github/workflows/adres.yml
