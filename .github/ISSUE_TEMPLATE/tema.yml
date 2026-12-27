@@ -1,0 +1,33 @@
+# Opened by "Send to the store" on the site with the link filled in; araclar/tema-al.mjs reads the answers by their headings.
+# Sitedeki "Mağazaya gönder" düğmesi, bağlantı doldurulmuş olarak açar; araclar/tema-al.mjs cevapları başlıklarından okur.
+name: "Theme · Tema"
+description: "Send your theme to the store · Temanı mağazaya gönder"
+title: "Tema: "
+labels: ["tema"]
+body:
+  - type: input
+    id: ad
+    attributes:
+      label: "Theme name · Temanın adı"
+    validations:
+      required: true
+  - type: input
+    id: baglanti
+    attributes:
+      label: "Theme link · Temanın bağlantısı"
+      description: "The site fills this in. · Bunu site doldurur."
+      placeholder: "https://shuraimr.github.io/rubychat/#tema=dark-…"
+    validations:
+      required: true
+  - type: input
+    id: asil
+    attributes:
+      label: "Original theme · Asıl tema"
+      description: "If the colours come from another theme, its address. Otherwise leave it empty. · Renkler başka bir temadan geliyorsa adresi. Değilse boş bırak."
+  - type: checkboxes
+    id: izin
+    attributes:
+      label: "Permission · İzin"
+      options:
+        - label: "I may share these colours, and anyone may use them under the MIT licence. · Bu renkleri paylaşabilirim, herkes MIT lisansıyla kullanabilir."
+          required: true

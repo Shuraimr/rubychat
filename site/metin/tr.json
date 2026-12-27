@@ -68,6 +68,8 @@
  "otekiAd": "English",
  "otekiSoz": "Read this page in English",
  "paylas": "Bağlantısını kopyala",
+ "gonder": "Mağazaya gönder",
+ "gonderAlt": "Kendi temanı yaptıysan mağazaya gönderebilirsin. GitHub hesabı gerekir; eklemeden önce bakıyorum.",
  "js": {
   "kopyalandi": "Kopyalandı",
   "kopyalanmadi": "Kopyalanamadı, elle seçip kopyala",
@@ -142,6 +144,8 @@
     "rakun": "İndir, dosyaya sağ tıkla, Özellikler'den çalıştırma izni ver, sonra çift tıkla. Kurulum yok; vazgeçersen dosyayı silersin.",
     "otekine": "Terminalle kur"
    }
-  }
+  },
+  "onceDegistir": "Önce bir rengi değiştir, kendi teman olsun",
+  "zorOkunur": "{ne} rengi {zemin} üstünde zor okunuyor, önce onu düzelt"
  }
 }

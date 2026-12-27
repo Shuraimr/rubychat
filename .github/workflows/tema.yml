@@ -1,0 +1,67 @@
+# The owner puts the label "mağazaya al" on a sent theme: it is checked, added to site/temalar/ and the site is published again.
+# Nobody else can start this. The request's text only ever travels as an environment variable, never inside a command.
+# Depo sahibi, gönderilen temaya "mağazaya al" etiketini koyar: tema denetlenir, site/temalar/ içine eklenir, site yeniden yayınlanır.
+# Bunu başkası başlatamaz. İsteğin yazısı yalnızca ortam değişkeni olarak taşınır, hiçbir komutun içine yazılmaz.
+name: Tema
+
+on:
+  issues:
+    types: [labeled]
+
+permissions:
+  contents: write
+  issues: write
+  actions: write
+
+concurrency:
+  group: tema
+
+jobs:
+  al:
+    name: Mağazaya al
+    if: github.event.label.name == 'mağazaya al' && github.event.sender.login == github.repository_owner
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+      NO: ${{ github.event.issue.number }}
+      ACAN: ${{ github.event.issue.user.login }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - id: tema
+        env:
+          ISTEK: ${{ github.event.issue.body }}
+        run: node araclar/tema-al.mjs
+      - name: Eksiği söyle
+        if: steps.tema.outputs.sorun
+        env:
+          SORUN: ${{ steps.tema.outputs.sorun }}
+        run: |
+          gh issue comment "$NO" --body "$SORUN"
+          gh issue edit "$NO" --remove-label "mağazaya al"
+      - name: Dene ve ekle
+        if: steps.tema.outputs.dosya
+        env:
+          AD: ${{ steps.tema.outputs.ad }}
+          DOSYA: ${{ steps.tema.outputs.dosya }}
+          ACAN_NO: ${{ github.event.issue.user.id }}
+        run: |
+          npm ci
+          npm test
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add site/temalar
+          git commit -m "Tema: $AD (#$NO)" --author "$ACAN <$ACAN_NO+$ACAN@users.noreply.github.com>"
+          git pull --rebase origin main
+          git push origin HEAD:main
+          gh workflow run adres.yml --ref main
+          gh issue close "$NO" --comment "“$AD” is in the store; the site shows it in about ten minutes. Thank you!
+
+          “$AD” mağazada; on dakika kadar sonra sitede görünür. Teşekkürler!
+
+          https://shuraimr.github.io/rubychat/#tema=$DOSYA"

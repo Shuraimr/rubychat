@@ -2,6 +2,7 @@
 
 ## 0. Cila turu (2026-12-22): vitrinde ve CI'da gerçek bir sunucuda denendi; gerçek hesapla ve cihazda denenecek
 Ayrıntı: `docs/MIMARI.md` "Cila turu". Kutular yalnızca telefonda ya da masaüstünde denenince işaretlenir.
+- [ ] Tema mağazası (2026-12-27): siteden gönderilen gerçek bir istek, `mağazaya al` etiketi ve temanın sitede görünmesi
 - [ ] Oda açılışı: önce cihazdaki mesajlar, sonra yenileri; hızlı yukarı kaydırmada boşluk ya da sıçrama yok
 - [ ] Alıntıya, sabit mesaja ve arama sonucuna dokununca eski yere gidiş; "en yeni mesaja in" ile dönüş
 - [ ] Oda kurma: özel, herkese açık, alan üyelerine açık, kapı çalınan; adresin boş/dolu olduğunun yazarken söylenmesi

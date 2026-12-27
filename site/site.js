@@ -1,5 +1,7 @@
 // The site's only script. Without it the page is still readable; it adds the living app, the themes and the small experiments.
 // Sitenin tek betiği. O olmadan da sayfa okunur; canlı uygulamayı, temaları ve küçük denemeleri ekler.
+import { dosyaYaz, kodCoz, kodYaz, parlaklik, zorOkunan } from "./tema.js";
+
 const $ = (s) => document.querySelector(s);
 const kok = document.documentElement;
 // The page's words, written into it by araclar/site.mjs · Sayfanın sözleri; araclar/site.mjs sayfaya yazar
@@ -10,6 +12,8 @@ const DIL = kok.lang;
 const azHareket = matchMedia("(prefers-reduced-motion: reduce)");
 const SURUM = "3.4.0";
 const DEPO = "https://github.com/Shuraimr/rubychat/releases/";
+// The form is .github/ISSUE_TEMPLATE/tema.yml · Form: .github/ISSUE_TEMPLATE/tema.yml
+const ISTEK = "https://github.com/Shuraimr/rubychat/issues/new?template=tema.yml&baglanti=";
 const ADRES = "https://shuraimr.github.io/rubychat/";
 // While developing, the app comes from the same Vite server; once published it lies in dene/ · Geliştirirken uygulama aynı Vite sunucusundan gelir; yayında dene/ klasöründedir
 const DENE = KOK.endsWith("/site/") ? `/?vitrin&dil=${DIL}` : `${KOK}dene/?dil=${DIL}`;
@@ -89,10 +93,6 @@ function temaOku(dosya, metin) {
   for (const [, ad, deger] of metin.matchAll(/^(\w+)\s*=\s*"(#[0-9A-Fa-f]{6})"/gm)) if (ad in RENK) renk[ad] = deger.toUpperCase();
   return { dosya, ad: (bas[1] ?? dosya).replace(" (dark, medium)", ""), kim: bas[2] ?? "", taban: /^base\s*=\s*"light"/m.test(metin) ? "light" : "dark", renk };
 }
-const parlaklik = (h) => {
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-};
 const ustRenk = (h) => (parlaklik(h) > 0.2 ? "#10131F" : "#FFFFFF");
 
 // Until someone chooses, the page follows the browser: Rosé Pine Dawn in light, the app's own theme in dark
@@ -108,25 +108,19 @@ const ilkRenkler = () => {
 let secili = kok.dataset.taban === "acik" ? { dosya: "rose-pine-dawn", ad: "Rosé Pine Dawn", kim: "Rosé Pine", taban: "light", renk: ilkRenkler() } : KENDI;
 let ozgun = true; // not edited by hand yet · henüz elle değiştirilmedi
 const dosyaAdi = () => (ozgun && secili.dosya ? secili.dosya : M.dosyaAdi);
-function dosyaMetni() {
-  const en = Math.max(...Object.keys(RENK).map((a) => a.length));
-  const bas = ozgun && secili.dosya ? `# ${secili.ad}. Colours by ${secili.kim}, MIT\n` : "";
-  return `${bas}base = "${secili.taban}"\n\n[colors]\n${Object.keys(RENK).map((a) => `${a.padEnd(en)} = "${secili.renk[a]}"`).join("\n")}\n`;
-}
+const dosyaMetni = () => dosyaYaz(ozgun && secili.dosya ? `# ${secili.ad}. Colours by ${secili.kim}, MIT\n` : "", secili.taban, secili.renk);
 
-// A theme in an address: a store theme by its name, any other as "dark-" and its twelve colours in RENK's order. It stands behind the #, so
+// A theme in an address: a store theme by its name, any other as "dark-" and its twelve colours (tema.js). It stands behind the #, so
 // the server never sees it. Whatever is not exactly that is refused.
-// Adresteki tema: mağazadaki adıyla, ötekiler "dark-" ve RENK sırasıyla on iki renk olarak. # işaretinin ardındadır, sunucu onu hiç görmez.
+// Adresteki tema: mağazadaki adıyla, ötekiler "dark-" ve on iki renk olarak (tema.js). # işaretinin ardındadır, sunucu onu hiç görmez.
 // Tam bu biçimde olmayan reddedilir.
 let temalar = [KENDI];
-const kod = () => (ozgun ? secili.dosya || "rubychat" : `${secili.taban}-${Object.keys(RENK).map((a) => secili.renk[a].slice(1)).join("")}`);
+const kod = () => (ozgun ? secili.dosya || "rubychat" : kodYaz(secili.taban, secili.renk));
 function kodOku(metin) {
   const hazir = temalar.find((t) => (t.dosya || "rubychat") === metin);
   if (hazir) return { tema: hazir, ozgun: true };
-  const [, taban, renkler] = metin.match(/^(dark|light)-([0-9A-Fa-f]{72})$/) ?? [];
-  if (!renkler) return null;
-  const renk = Object.fromEntries(Object.keys(RENK).map((a, i) => [a, `#${renkler.slice(i * 6, i * 6 + 6).toUpperCase()}`]));
-  return { tema: { dosya: "", ad: "", kim: "", taban, renk }, ozgun: false };
+  const tema = kodCoz(metin);
+  return tema && { tema: { dosya: "", ad: "", kim: "", ...tema }, ozgun: false };
 }
 function sakla() {
   try { localStorage.setItem("site.tema", kod()); } catch { /* private window · gizli pencere */ }
@@ -158,6 +152,7 @@ function boya() {
     kutu.querySelector("input").value = secili.renk[ad].toLowerCase();
   }
   for (const k of document.querySelectorAll(".tema")) k.setAttribute("aria-pressed", String(ozgun && k.dataset.dosya === secili.dosya));
+  $("#tema-gonder").href = `${ISTEK}${encodeURIComponent(`${ADRES}#tema=${kod()}`)}`;
   uygulamayaGonder();
   vaktiYaz();
 }
@@ -234,6 +229,12 @@ aydinlik.addEventListener("change", () => {
 });
 // The bare address: it opens in the reader's own language · Çıplak adres: okurun kendi dilinde açılır
 $("#tema-paylas").onclick = () => kopyala(`${KOK}#tema=${kod()}`, M.baglantiKopyalandi);
+// Only a theme of one's own, and only one that can be read · Yalnızca kişinin kendi teması, o da okunabiliyorsa
+$("#tema-gonder").onclick = (e) => {
+  const zor = zorOkunan(secili.renk);
+  const engel = ozgun ? M.onceDegistir : zor && M.zorOkunur.replace("{ne}", M.renk[zor[0]]).replace("{zemin}", M.renk[zor[1]]);
+  if (engel) (e.preventDefault(), soyle(engel));
+};
 $("#dil").onclick = (e) => {
   try { localStorage.setItem("site.dil", $("#dil").hreflang); } catch { /* private window · gizli pencere */ }
   // A theme that came with a link goes along; a chosen one is remembered anyway · Bağlantıyla gelen tema birlikte gider; seçilen zaten hatırlanır
