@@ -126,6 +126,9 @@ export const trD = {
   // Appearance · Görünüm
   "ozellestir.fotoSec": "Fotoğraf seç",
   "ozellestir.fotoKaldir": "Kaldır",
+  "ozellestir.foto": "Fotoğrafın",
+  "ozellestir.fotoDegistir": "Değiştir",
+  "ozellestir.bulanik": "Bulanıklık",
   "ozellestir.karart": "Karartma",
   "ozellestir.fotoNot": "Fotoğraf yüklenmez; sıkıştırılıp yalnızca bu cihazda saklanır.",
   // GIF

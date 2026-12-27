@@ -20,6 +20,9 @@ export const enOda = {
   "oda.adresVar": "Copy this address to share it.",
   "oda.adresKopyala": "Copy address",
   "oda.adresYok": "Without an address, only people with the link can find it.",
+  "hata.dizin_kapali": "Your server doesn't allow listing in Explore. You can share the link instead.",
+  "oda.dizinKapali": "{sunucu} doesn't allow listing in Explore. You can share the link instead.",
+  "olustur.dizinSonra": "Created. {sunucu} doesn't allow listing in Explore, but you can share the link.",
   "hata.adres_dolu": "This address is taken, try another one.",
 
   "olustur.uzun": "Creating is taking a while. It will show up in your list once the server is done.",

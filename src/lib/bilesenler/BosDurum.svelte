@@ -16,25 +16,24 @@
     tekrarlanabilir: boolean;
   }
 
-  const BILINEN_TURLER = new Set([
-    "ag",
-    "giris",
-    "yetki",
-    "cok_sik",
-    "sunucu_bulunamadi",
-    "oturum_yok",
-    "oda_bulunamadi",
-    "oda_turu",
-    "depolama",
-    "matrix",
-    "sifreleme",
-    "dosya_buyuk",
-    "adres_dolu",
-    "davet_bitti",
-    "hesap_var",
-  ]);
-  /** The answer is final; asking again changes nothing. Checked first, because their text also carries words searched below. · Yanıt kesindir, yeniden sormak bir şey değiştirmez. Metinleri aşağıda aranan sözcükleri de taşıdığı için önce bakılır. */
-  const KESIN_TURLER = new Set(["adres_dolu", "davet_bitti", "hesap_var"]);
+  /** The backend already knows what happened: its word counts, not words found in the technical text. A wrong password used to read "no permission", a server that was not found "the room was not found". `true`: asking again may help.
+      Arka uç ne olduğunu zaten biliyor: teknik metinde bulunan sözcükler değil onun dediği geçer. Yanlış şifre "yetkin yok", bulunamayan sunucu "oda bulunamadı" diye okunuyordu. `true`: yeniden denemek işe yarayabilir. */
+  const BILINEN: Partial<Record<Hata["tur"], [metin: Anahtar, tekrar: boolean]>> = {
+    adres_dolu: ["hata.adres_dolu", false],
+    davet_bitti: ["hata.davet_bitti", false],
+    hesap_var: ["hata.hesap_var", false],
+    dizin_kapali: ["hata.dizin_kapali", false],
+    giris: ["hata.giris", false],
+    yetki: ["ayarlar.hataYetkiYok", false],
+    oturum_yok: ["hata.oturum_yok", false],
+    oda_bulunamadi: ["ayarlar.hataBulunamadi", false],
+    oda_turu: ["hata.oda_turu", false],
+    dosya_buyuk: ["hata.dosya_buyuk", false],
+    cok_sik: ["ayarlar.hataCokSik", true],
+    sunucu_bulunamadi: ["hata.sunucu_bulunamadi", true],
+    depolama: ["hata.depolama", true],
+    sifreleme: ["hata.sifreleme", true],
+  };
 
   /**
    * Maps any thrown command error (offline, timeout, Matrix errcodes, permission, alias in use, server 5xx) to a clear localised message
@@ -52,36 +51,31 @@
     const ham = (typeof h.mesaj === "string" ? h.mesaj : typeof err === "string" ? err : "").trim();
     const kucuk = ham.toLowerCase();
 
-    if (KESIN_TURLER.has(tur)) return { metin: t(`hata.${tur}` as Anahtar), tekrarlanabilir: false };
+    const bilinen = BILINEN[tur as Hata["tur"]];
+    if (bilinen) return { metin: t(bilinen[0]), tekrarlanabilir: bilinen[1] };
+    // Only "ag", "matrix" and "diger" are left: here the text is all there is. Status codes count as whole numbers, not as digits inside an id.
+    // Geriye "ag", "matrix" ve "diger" kaldı: burada elde yalnızca metin var. Durum kodları bütün sayı olarak aranır, kimlik içindeki rakam olarak değil.
+    const kod = (...k: number[]) => k.some((n) => new RegExp(`(?<![\\w.-])${n}(?![\\w.-])`).test(ham));
     if (kucuk.includes("zaman_asimi") || kucuk.includes("timeout") || kucuk.includes("timed out") || kucuk.includes("etimedout")) {
       return { metin: t("ayarlar.hataZamanAsimi"), tekrarlanabilir: true };
     }
-    if (kucuk.includes("m_room_in_use") || kucuk.includes("room_in_use") || kucuk.includes("already in use") || kucuk.includes("alınmış") || kucuk.includes("alinmis")) {
+    if (tur === "ag") return { metin: t("hata.ag"), tekrarlanabilir: true };
+    if (kucuk.includes("room_in_use") || kucuk.includes("already in use")) {
       return { metin: t("ayarlar.hataAdresAlinmis"), tekrarlanabilir: false };
     }
-    if (kucuk.includes("m_forbidden") || kucuk.includes("forbidden") || kucuk.includes("403") || tur === "yetki" || kucuk.includes("yetki") || kucuk.includes("permission")) {
-      return { metin: t("ayarlar.hataYetkiYok"), tekrarlanabilir: false };
-    }
-    if (tur === "cok_sik" || kucuk.includes("m_limit_exceeded") || kucuk.includes("429") || kucuk.includes("too many") || kucuk.includes("rate limit")) {
+    // The server refused, but not for want of a permission in the room (that is "yetki"): its own rules · Sunucu reddetti ama odadaki yetki eksikliğinden değil (o "yetki"dir): kendi kuralları
+    if (kucuk.includes("forbidden") || kod(403)) return { metin: t("ayarlar.hataSunucuIzin"), tekrarlanabilir: false };
+    if (kucuk.includes("limit_exceeded") || kucuk.includes("too many") || kod(429)) {
       return { metin: t("ayarlar.hataCokSik"), tekrarlanabilir: true };
     }
-    if (kucuk.includes("m_not_found") || kucuk.includes("404") || kucuk.includes("not found") || kucuk.includes("bulunamadı") || kucuk.includes("bulunamadi") || tur === "oda_bulunamadi") {
+    if (kucuk.includes("m_not_found") || kucuk.includes("not found") || kod(404)) {
       return { metin: t("ayarlar.hataBulunamadi"), tekrarlanabilir: false };
     }
-    if (kucuk.includes("m_invalid_param") || kucuk.includes("m_bad_json") || kucuk.includes("invalid") || kucuk.includes("geçersiz") || kucuk.includes("gecersiz")) {
+    if (kucuk.includes("m_invalid_param") || kucuk.includes("m_bad_json") || kucuk.includes("invalid") || kucuk.includes("geçersiz")) {
       return { metin: t("ayarlar.hataGecersizDeger"), tekrarlanabilir: false };
     }
-    if (kucuk.includes("500") || kucuk.includes("502") || kucuk.includes("503") || kucuk.includes("504") || kucuk.includes("internal server") || kucuk.includes("bad gateway")) {
+    if (tur === "matrix" || kucuk.includes("internal server") || kucuk.includes("bad gateway") || kod(500, 502, 503, 504)) {
       return { metin: t("ayarlar.hataSunucu"), tekrarlanabilir: true };
-    }
-    if (tur === "ag" || tur === "sunucu_bulunamadi") {
-      return { metin: t(`hata.${tur}` as Anahtar), tekrarlanabilir: true };
-    }
-    if (tur === "matrix") {
-      return { metin: t("ayarlar.hataSunucu"), tekrarlanabilir: true };
-    }
-    if (BILINEN_TURLER.has(tur)) {
-      return { metin: t(`hata.${tur}` as Anahtar), tekrarlanabilir: tur === "depolama" || tur === "sifreleme" };
     }
     return { metin: t("hata.diger"), tekrarlanabilir: true };
   }

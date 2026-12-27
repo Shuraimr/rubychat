@@ -330,6 +330,22 @@ export default async function (t, yukle) {
     odalar.liste = [];
   });
 
+  await t.test("ilk karede yalnızca ekranı dolduran mesajlar çizilir", async () => {
+    const { doldurandan, enAzBoy } = await yukle("/src/lib/durum/zamanListe.ts");
+    const kisa = dizi(1, 100);
+    const bas = doldurandan(kisa, 700, 60);
+    const boy = (l) => l.reduce((n, o) => n + enAzBoy(o), 0);
+    // Fills the place, and not one row more · Yeri doldurur, bir satır bile fazla değil
+    assert.ok(boy(kisa.slice(bas)) >= 700 && boy(kisa.slice(bas + 1)) < 700);
+    // Long messages fill it with fewer rows · Uzun mesajlar daha az satırla doldurur
+    const uzun = kisa.map((o) => ({ ...o, metin: "a".repeat(1000) }));
+    assert.ok(doldurandan(uzun, 700, 60) > bas);
+    // Never more than allowed, never before the first · İzin verilenden çok, ilkinden önce asla
+    assert.equal(doldurandan(kisa, 1e6, 30), 70);
+    assert.equal(doldurandan(kisa.slice(0, 3), 700, 60), 0);
+    assert.equal(doldurandan([], 700, 60), 0);
+  });
+
   await zaman.kapat();
   zaman.bellekSil();
   globalThis.__TAURI_INTERNALS__ = onceki;

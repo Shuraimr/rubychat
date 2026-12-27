@@ -122,6 +122,8 @@ const ileriYigini = new Map<string, string[]>();
 
 class Klavye {
   palet = $state(false);
+  /** Text the launcher opens with; it takes it and empties this · Launcher'ın açılacağı metin; onu alır ve burayı boşaltır */
+  paletSorgu = "";
   yardim = $state(false);
   /** Event id of the selected message (drives data-imlec and the hint strip) · Seçili mesajın olay kimliği (data-imlec ve ipucu şeridini sürer) */
   seciliId = $state<string | null>(null);
@@ -378,7 +380,19 @@ function odakla(e: HTMLElement | null): boolean {
   e.focus({ preventScroll: true });
   // Instant scroll: smooth scrollIntoView queues overlapping animations during key repeat.
   // Anlık kaydırma: yumuşak scrollIntoView tuş tekrarında üst üste animasyon biriktirir.
+  // scrollIntoView also moves boxes with overflow: hidden. For a row in a panel still sliding in from the side it dragged the whole room
+  // along until the slide ended. Those boxes are not for scrolling: put them back before anything is painted.
+  // scrollIntoView, overflow: hidden kutuları da kaydırır. Yandan daha kayarak gelen paneldeki satır için kayma bitene dek bütün odayı
+  // sürüklüyordu. O kutular kaydırılmak için değildir: hiçbir şey boyanmadan yerlerine konur.
+  const once: [HTMLElement, number, number][] = [];
+  for (let k = e.parentElement; k; k = k.parentElement) once.push([k, k.scrollLeft, k.scrollTop]);
   e.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
+  for (const [k, sol, ust] of once) {
+    if (k.scrollLeft === sol && k.scrollTop === ust) continue;
+    const stil = getComputedStyle(k);
+    if (stil.overflowX === "hidden") k.scrollLeft = sol;
+    if (stil.overflowY === "hidden") k.scrollTop = ust;
+  }
   return true;
 }
 
@@ -414,7 +428,7 @@ function listedeMi(): boolean {
   if (!odak || odak === document.body || metinAlani(odak)) return false;
   // Walk ancestors directly instead of running document-wide querySelectorAll + getComputedStyle on every keydown.
   // Her tuş basımında tüm belgede querySelectorAll + getComputedStyle yerine doğrudan ata düğümleri yürüt.
-  const kap = odak.closest<HTMLElement>(".liste-sutunu, .serit, .ekran:not([inert])");
+  const kap = odak.closest<HTMLElement>(".liste-sutunu, .serit, .ekran:not([data-ortulu])");
   return !!kap && !kap.closest(".oda") && !kap.closest(ORTULU);
 }
 
@@ -448,7 +462,7 @@ function aktifListeKapsayici(k: HTMLElement): HTMLElement[] {
 }
 
 function odaSatirlari(): HTMLElement[] {
-  const sutun = [...document.querySelectorAll<HTMLElement>(".liste-sutunu, .ekran:not([inert])")].filter((e) => gorunur(e) && !e.closest(".oda"));
+  const sutun = [...document.querySelectorAll<HTMLElement>(".liste-sutunu, .ekran:not([data-ortulu])")].filter((e) => gorunur(e) && !e.closest(".oda"));
   const kapsayici = sutun.length > 0 ? sutun : [...document.querySelectorAll<HTMLElement>(".serit")].filter(gorunur);
   return kapsayici.flatMap((k) => {
     const listeler = aktifListeKapsayici(k);

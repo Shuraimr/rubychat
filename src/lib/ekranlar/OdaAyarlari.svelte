@@ -380,6 +380,8 @@
   // These change the room for everybody, so a tap only drafts them; saving shows what will change and asks once.
   // Bunlar odayı herkes için değiştirir; dokunmak yalnızca taslağa yazar, kaydetmek neyin değişeceğini gösterip bir kez sorar.
   let denetimHata = $state<string | null>(null);
+  /** The server's directory is closed: said right under the switch, which goes back by itself · Sunucunun dizini kapalı: kendiliğinden geri dönen anahtarın hemen altında söylenir */
+  let dizinKapali = $state<string | null>(null);
   const degisti = (k: keyof Denetimler) => !!ayar && !!gor && gor[k] !== ayar[k];
 
   function sec(parca: Partial<Denetimler>) {
@@ -449,7 +451,18 @@
       bildirim.goster(t("ayarlar.degisiklikKaydedildi"), 2500, { tur: "tamam" });
       hedef.degisti?.();
     } catch (e) {
-      if (kapandi) return;
+      if (kapandi || !ayar) return;
+      if ((e as Partial<Hata>).tur === "dizin_kapali") {
+        // Everything else was written; only the listing is the server's to decide. · Öteki her şey yazıldı; yalnızca listelemeye sunucu karar verir.
+        dizinKapali = (e as Hata).mesaj;
+        const { dizinde: _, ...yazildi } = yazilan;
+        Object.assign(ayar, yazildi);
+        taslak = {};
+        onbellekEsle();
+        if (Object.keys(yazildi).length > 0) bildirim.goster(t("ayarlar.degisiklikKaydedildi"), 2500, { tur: "tamam" });
+        hedef.degisti?.();
+        return;
+      }
       denetimHata = hataCoz(e).metin;
       // Some of them may have been accepted: ask the room, the draft keeps the rest. · Bir kısmı kabul edilmiş olabilir: odaya sor, kalanı taslakta durur.
       void yukle();
@@ -619,7 +632,7 @@
             {@render satir("saat", t("oda.gecmis"), gecmisEtiketi(gor.gecmis), ayar.gecmisDegistirebilir ? "gecmis" : null, { yeni: degisti("gecmis"), id: "ayar-gecmis-baslik" })}
           {/if}
           {#if dizinSorulur}
-            {@render anahtarSatiri("pusula", t("alanYonet.kesfetteListele"), t("alanYonet.kesfetteListeleAlt"), gor.dizinde, (dizinde) => sec({ dizinde }), kaydedilen.denetimler)}
+            {@render anahtarSatiri("pusula", t("alanYonet.kesfetteListele"), dizinKapali !== null ? t("oda.dizinKapali", { sunucu: dizinKapali }) : t("alanYonet.kesfetteListeleAlt"), gor.dizinde, (dizinde) => { dizinKapali = null; sec({ dizinde }); }, kaydedilen.denetimler)}
           {/if}
           {#if sifreSorulur}
             <button type="button" class="ay-satir dugme" data-dalga disabled={kaydedilen.sifrele} onclick={() => (sifreOnay = true)}>

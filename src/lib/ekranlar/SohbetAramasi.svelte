@@ -1,35 +1,50 @@
 <!--
-  Smart search of the chat list (results panel + the field at the bottom). On phones (`dock`) the field stays hidden and grows out of the
-  dock when "Ara" is tapped; on wide desktop it is the always-visible pill next to the round "+" New menu button.
-  Sohbet listesinin akıllı araması (sonuç paneli + alttaki alan). Telefonda (`dock`) alan gizli durur ve "Ara"ya basınca dock'un içinden
-  büyür; geniş masaüstünde yuvarlak "+" Yeni menüsü düğmesinin yanındaki her zaman görünen haptır.
+  Bottom bar of the chat list. On phones (`dock`) it is the search itself: the field stays hidden and grows out of the dock when "Ara" is
+  tapped, with its results panel over the list. On wide screens the field is always there, next to the "+" New menu button; what it does
+  to the list (the folder strip comes down to it, the rows narrow as you type) is Sohbetler's work.
+  Sohbet listesinin alt çubuğu. Telefonda (`dock`) aramanın kendisidir: alan gizli durur, "Ara"ya basınca dock'un içinden büyür ve sonuç
+  paneli listeyi örter. Geniş ekranda alan hep oradadır, "+" Yeni menüsü düğmesinin yanında; listeye ne yaptığı (klasör şeridi yanına iner,
+  satırlar yazdıkça azalır) Sohbetler'in işidir.
 -->
 <script lang="ts">
   import { asagiKaydir } from "../asagiKaydir";
-  import { hareketVar } from "../hareket";
-  import { flushSync, onDestroy, tick } from "svelte";
+  import { flushSync, onDestroy } from "svelte";
   import MesajAramaSonuclari from "../arama-mesaj/MesajAramaSonuclari.svelte";
   import type { OdaOzeti } from "../api/tipler";
   import Avatar from "../bilesenler/Avatar.svelte";
   import { sohbetRenk } from "../kisiRenk";
   import BosDurum from "../bilesenler/BosDurum.svelte";
   import Ikon, { type IkonAdi } from "../bilesenler/Ikon.svelte";
-  import KlasorSekmeleri from "../bilesenler/KlasorSekmeleri.svelte";
   import OkunmamisRozeti from "../bilesenler/OkunmamisRozeti.svelte";
   import { titret } from "../dokunma";
   import SohbetSatiri from "../bilesenler/SohbetSatiri.svelte";
   import YeniMenusu, { type YeniSayfa } from "../bilesenler/YeniMenusu.svelte";
+  import type { Suzgec } from "../aramaDuzeni";
+  import { aramaDuzeni } from "../durum/aramaDuzeni.svelte";
   import { gezinme, KAL } from "../durum/gezinme.svelte";
   import { kabuk } from "../durum/kabuk.svelte";
-  import { odalar } from "../durum/odalar.svelte";
+  import { dikkatIster, odalar } from "../durum/odalar.svelte";
   import { sonAramaEkle, sonAramalariOku, sonAramaSil, sonAramalariTemizle, sorguAyir } from "../durum/sonAramalar";
   import { t, type Anahtar } from "../i18n";
 
-  let { dock = false, onsec }: { dock?: boolean; onsec?: (sayfa: YeniSayfa) => void } = $props();
+  let { dock = false, tek = false, onsec, ham = $bindable(""), araniyor = false, etkin, onara, onbirak, ontus }: {
+    dock?: boolean;
+    /** Narrow side-by-side windows: only the field; "+" is in the strip · Dar yan yana pencere: yalnızca alan; "+" şeritte */
+    tek?: boolean;
+    onsec?: (sayfa: YeniSayfa) => void;
+    ham?: string;
+    /** Wide screens: the list is being searched · Geniş ekran: listede aranıyor */
+    araniyor?: boolean;
+    /** Id of the row Enter would open · Enter'ın açacağı satırın kimliği */
+    etkin?: string;
+    onara?: () => void;
+    /** Focus left the field, or another menu opens · Odak alandan çıktı ya da başka bir menü açılıyor */
+    onbirak?: (kesin: boolean) => void;
+    ontus?: (e: KeyboardEvent) => void;
+  } = $props();
 
   // ---- Smart search · Akıllı arama ----
   let aramaModu = $state(false);
-  let ham = $state("");
   let alan: HTMLInputElement | undefined = $state();
   let sonlar = $state<string[]>(sonAramalariOku());
   let aramaKatmani = 0;
@@ -50,6 +65,7 @@
   }
   function yeniDegis() {
     if (yeniAcik) return yeniKapat();
+    onbirak?.(true);
     titret(8);
     kabuk.altGizli = false;
     zorlaKapat = false;
@@ -79,21 +95,25 @@
   const ayri = $derived(sorguAyir(ham));
   const yazi = $derived(ayri.sorgu.trim());
   // ---- What to search in: chips above the field, at the thumb · Nerede aranacağı: alanın üstünde, başparmakta çipler ----
-  type Kapsam = "hepsi" | "kisiler" | "gruplar" | "alanlar" | "mesajlar";
-  let kapsam = $state<Kapsam>("hepsi");
-  const kapsamlar: { id: Kapsam; ad: Anahtar; ikon: IkonAdi }[] = [
-    { id: "hepsi", ad: "sohbetler.tumu", ikon: "ara" },
-    { id: "mesajlar", ad: "mesajAra.baslik", ikon: "dosya" },
-    { id: "kisiler", ad: "sohbetler.kisiler", ikon: "kisi" },
-    { id: "gruplar", ad: "sohbetler.gruplar", ikon: "sohbet" },
-    { id: "alanlar", ad: "alanlar.baslik", ikon: "izgara" },
-  ];
-  const kapsamSekmeleri = $derived(kapsamlar.map((k) => ({ id: k.id, ad: t(k.ad) })));
+  type Kapsam = Exclude<Suzgec, "komutlar">;
+  let kapsam = $state<Kapsam>("tumu");
+  const KAPSAMLAR: Record<Kapsam, { ad: Anahtar; ikon: IkonAdi }> = {
+    tumu: { ad: "sohbetler.tumu", ikon: "ara" },
+    mesajlar: { ad: "mesajAra.baslik", ikon: "dosya" },
+    okunmamis: { ad: "sohbetler.okunmamis", ikon: "zil" },
+    kisiler: { ad: "sohbetler.kisiler", ikon: "kisi" },
+    gruplar: { ad: "sohbetler.gruplar", ikon: "sohbet" },
+    alanlar: { ad: "alanlar.baslik", ikon: "izgara" },
+  };
+  const kapsamlar = $derived<Kapsam[]>(
+    aramaDuzeni.acik ? aramaDuzeni.gorunenSuzgec.filter((x) => x !== "komutlar") : ["tumu", "mesajlar", "kisiler", "gruplar", "alanlar"],
+  );
+  const bolumVar = (b: "mesajlar" | "sohbetler" | "sonlar") => aramaDuzeni.gorunenBolum.includes(b);
   function kapsamda(o: OdaOzeti): boolean {
-    if (kapsam === "mesajlar") return false;
+    if (kapsam === "mesajlar" || (kapsam === "tumu" && !bolumVar("sohbetler"))) return false;
     if (kapsam === "alanlar") return o.alan;
     if (o.alan) return false;
-    return kapsam === "hepsi" || (kapsam === "kisiler") === o.dm;
+    return kapsam === "tumu" || (kapsam === "okunmamis" ? dikkatIster(o) : (kapsam === "kisiler") === o.dm);
   }
   function alanaGit() {
     aramaKapat();
@@ -103,40 +123,23 @@
     const a = yazi.toLocaleLowerCase("tr");
     if (!a) return [];
     const l = odalar.liste.filter((o) => !o.davet && kapsamda(o) && o.ad.toLocaleLowerCase("tr").includes(a));
-    return kapsam === "hepsi" ? l.slice(0, 5) : l.slice(0, 40);
+    return l.slice(0, kapsam !== "tumu" ? 40 : aramaDuzeni.acik ? aramaDuzeni.ilk : 5);
   });
   // Hidden while scrolling down (never while searching or while the New menu is open). · Aşağı kaydırırken gizli (arama ya da Yeni menüsü açıkken asla).
-  const gizli = $derived(dock ? !aramaModu : kabuk.altGizli && !aramaModu && !yeniAcik);
-
-  /**
-   * Run a state change as ONE shared-element transition of the pill when View Transitions exist; otherwise switch cleanly without animating width.
-   * View Transitions varsa hapın TEK ortak öğe geçişi olarak çalıştır; yoksa width canlandırmadan temizce değiştir.
-   */
-  async function hapMorf(degistir: () => void) {
-    const vt = (document as Document & { startViewTransition?: (f: () => Promise<void>) => unknown }).startViewTransition;
-    if (!hareketVar() || !vt || dock) return degistir();
-    vt.call(document, async () => {
-      degistir();
-      await tick();
-    });
-  }
+  const gizli = $derived(dock ? !aramaModu : kabuk.altGizli && !aramaModu && !yeniAcik && !araniyor);
 
   function aramaAc() {
     if (aramaModu) return;
     yeniKapat();
-    void hapMorf(() => {
-      aramaModu = true;
-    });
+    aramaModu = true;
     kabuk.aramaOdakta = true;
     kabuk.altGizli = false;
     aramaKatmani = gezinme.katmanAc(() => {
       aramaKatmani = 0;
-      void hapMorf(() => {
-        aramaModu = false;
-      });
+      aramaModu = false;
       kabuk.aramaOdakta = false;
       ham = "";
-      kapsam = "hepsi";
+      kapsam = "tumu";
       alan?.blur();
     });
   }
@@ -195,7 +198,7 @@
             {/each}
           </div>
         {/if}
-        {#if sonlar.length > 0}
+        {#if sonlar.length > 0 && bolumVar("sonlar")}
           <div class="bolum-baslik"><span>{t("sohbetler.sonAramalar")}</span><button onclick={() => (sonlar = sonAramalariTemizle())}>{t("sohbetler.sonAramaTemizle")}</button></div>
           <div class="ay-kart kenarli">
             {#each sonlar as s (s)}
@@ -209,15 +212,20 @@
           <p class="ipucu">{t("sohbetler.aramaBosAlt")}</p>
         {/if}
       {:else}
-        {#if odaEslesmeleri.length > 0}
-          <div class="bolum-baslik"><span>{t("sohbetler.bolumSohbetler")}</span></div>
-          {#each odaEslesmeleri as oda (oda.id)}
-            <SohbetSatiri {oda} sec={aramaOdaSec} />
-          {/each}
-        {:else if kapsam !== "hepsi" && kapsam !== "mesajlar"}
-          <BosDurum maskot="arama" boyut={96} baslik={t("sohbetler.sonucYok")} />
-        {/if}
-        {#if kapsam === "hepsi" || kapsam === "mesajlar"}<MesajAramaSonuclari sorgu={yazi} kimden={ayri.kimden} />{/if}
+        {#each aramaDuzeni.bolumler as b (b)}
+          {#if b === "sohbetler"}
+            {#if odaEslesmeleri.length > 0}
+              <div class="bolum-baslik"><span>{t("sohbetler.bolumSohbetler")}</span></div>
+              {#each odaEslesmeleri as oda (oda.id)}
+                <SohbetSatiri {oda} sec={aramaOdaSec} />
+              {/each}
+            {:else if kapsam !== "tumu" && kapsam !== "mesajlar"}
+              <BosDurum maskot="arama" boyut={96} baslik={t("sohbetler.sonucYok")} />
+            {/if}
+          {:else if b === "mesajlar" && (kapsam === "mesajlar" || (kapsam === "tumu" && bolumVar("mesajlar")))}
+            <MesajAramaSonuclari sorgu={yazi} kimden={ayri.kimden} />
+          {/if}
+        {/each}
       {/if}
     </div>
   </div>
@@ -237,18 +245,40 @@
       <YeniMenusu bind:this={yeniMenu} acik={yeniAcik} onkapat={yeniKapat} konum="sol" onsec={gezinme.genis ? undefined : onsec} />
     </div>
   {/if}
-  {#if aramaModu && !dock}
-    <!-- Beside a room: the same tray as the folders above the list, not a second kind of button · Odanın yanında: listenin üstündeki klasörlerle aynı tepsi, ikinci bir düğme türü değil -->
-    <div class="kapsam-tepsi">
-      <KlasorSekmeleri sekmeler={kapsamSekmeleri} secili={kapsam} ilerleme={kapsamlar.findIndex((k) => k.id === kapsam)} sec={(id) => { titret("tik"); kapsam = id as Kapsam; alan?.focus(); }} />
-    </div>
-  {:else if aramaModu}
+  {#if aramaModu && kapsamlar.length > 1}
     <div class="kapsamlar" role="radiogroup" aria-label={t("sohbetler.kapsam")}>
-      {#each kapsamlar as k (k.id)}
-        <button class="cip-k" class:secili={kapsam === k.id} role="radio" aria-checked={kapsam === k.id} type="button" onmousedown={(e) => e.preventDefault()} onclick={() => { titret("tik"); kapsam = k.id; }}><Ikon ad={kapsam === k.id ? "onay" : k.ikon} boyut={18} />{t(k.ad)}</button>
+      {#each kapsamlar as k (k)}
+        <button class="cip-k" class:secili={kapsam === k} role="radio" aria-checked={kapsam === k} type="button" onmousedown={(e) => e.preventDefault()} onclick={() => { titret("tik"); kapsam = k; }}><Ikon ad={kapsam === k ? "onay" : KAPSAMLAR[k].ikon} boyut={18} />{t(KAPSAMLAR[k].ad)}</button>
       {/each}
     </div>
   {/if}
+  {#if !dock}
+  <div class="arama-hapi" data-tanit="ara" role="search">
+    <span class="ara-simge"><Ikon ad="ara" boyut={20} /></span>
+    <input
+      bind:this={alan}
+      bind:value={ham}
+      class:dolu={!!ham}
+      type="text"
+      enterkeyhint="search"
+      placeholder={t(araniyor ? "sohbetler.araKisi" : "sohbetler.aramaBaslik")}
+      aria-label={t("sohbetler.ara")}
+      role="combobox"
+      aria-expanded={araniyor}
+      aria-controls="sohbet-listesi"
+      aria-activedescendant={etkin}
+      onfocus={() => { yeniKapat(); onara?.(); }}
+      onblur={() => onbirak?.(false)}
+      onkeydown={ontus}
+      autocomplete="off"
+      autocapitalize="off"
+      spellcheck="false"
+    />
+    {#if ham}
+      <button class="temizle" type="button" aria-label={t("gezinti.yaziTemizle")} onmousedown={(e) => e.preventDefault()} onclick={() => { ham = ""; alan?.focus(); }}><Ikon ad="kapat" boyut={18} /></button>
+    {/if}
+  </div>
+  {:else}
   <form class="arama-hapi" class:odakta={aramaModu} onsubmit={gonder} role="search">
     <button class="ara-simge" type="button" aria-label={aramaModu ? t("sohbetler.aramaKapat") : t("sohbetler.ara")} onclick={aramaModu ? aramaKapat : () => alan?.focus()}>
       <Ikon ad={aramaModu ? "geri" : "ara"} boyut={20} />
@@ -258,17 +288,18 @@
       <button class="temizle" type="button" aria-label={t("gezinti.yaziTemizle")} onmousedown={(e) => e.preventDefault()} onclick={() => { ham = ""; alan?.focus(); }}><Ikon ad="kapat" boyut={18} /></button>
     {/if}
   </form>
-  {#if !dock}<span class="fab-yer" class:gizli-fab={aramaModu} inert={aramaModu}>
+  {/if}
+  {#if !dock && !tek}<span class="fab-yer">
     <button
       bind:this={yeniDugme}
       class="fab"
+      data-tanit="yeni"
       class:acik={yeniAcik}
       type="button"
       aria-label={yeniAcik ? t("dock.yeniKapat") : t("dock.yeni")}
       aria-expanded={yeniAcik}
       aria-haspopup="menu"
       onclick={yeniDegis}
-      disabled={aramaModu}
     ><span class="cevir">{#if yeniAcik}<Ikon ad="kapat" boyut={22} />{:else}<Ikon ad="kalem" boyut={22} />{/if}</span></button>
   </span>{/if}
 </div>
@@ -302,7 +333,6 @@
   .alt-cubuk { position: absolute; z-index: 4; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: .75rem; padding: .5rem .75rem calc(.75rem + env(safe-area-inset-bottom)); pointer-events: none; transition: transform var(--sure-orta) var(--egri-ac), opacity var(--sure-cikis) linear; }
   .alt-cubuk.aramada { flex-wrap: wrap; row-gap: .5rem; }
   .kapsamlar { pointer-events: auto; flex: 0 0 calc(100% + 1.5rem); margin: 0 -.75rem; padding: 0 .75rem; box-sizing: border-box; display: flex; gap: .5rem; overflow-x: auto; scrollbar-width: none; animation: belir var(--sure-orta) var(--egri-ac); }
-  .kapsam-tepsi { pointer-events: auto; flex: 0 0 100%; min-width: 0; overflow: hidden; border-radius: var(--kose-3); background: var(--panel-zemin); box-shadow: var(--kat-2); animation: belir var(--sure-orta) var(--egri-ac); }
   .cip-k { flex: none; min-height: 2.75rem; padding: 0 1rem 0 .75rem; display: inline-flex; align-items: center; gap: .5rem; border-radius: var(--kose-2); background: var(--yuzey-3); color: var(--yazi-2); font-size: .875rem; font-weight: 500; }
   .cip-k.secili { background: var(--ton); color: var(--ton-ustu); border-radius: var(--kose-2); }
   .alt-cubuk.gizli { transform: translate3d(0, calc(100% + 1rem), 0); opacity: 0; }
@@ -318,7 +348,8 @@
   .cevir { display: inline-flex; transition: transform var(--sure-orta) var(--egri-ac); }
   .fab.acik .cevir { animation: fab-don var(--sure-orta) var(--egri-ac); }
   @keyframes fab-don { from { transform: rotate(-90deg); opacity: 0; } }
-  .arama-hapi { background: var(--zemin); box-shadow: inset 0 0 0 1px var(--kenar); pointer-events: auto; flex: 1; min-width: 0; min-height: 3rem; display: flex; align-items: center; border-radius: var(--kose-2); overflow: hidden; view-transition-name: arama-hapi; }
+  .arama-hapi { background: var(--zemin); box-shadow: inset 0 0 0 1px var(--kenar); pointer-events: auto; flex: 1; min-width: 0; min-height: 3rem; display: flex; align-items: center; border-radius: var(--kose-2); overflow: hidden; }
+  .arama-hapi:not(.odakta):focus-within { box-shadow: inset 0 0 0 2px var(--vurgu); }
   .arama-hapi.odakta { box-shadow: inset 0 0 0 2px var(--vurgu); }
   .ara-simge { flex: none; width: 3rem; min-height: 3rem; border-radius: inherit; display: inline-flex; align-items: center; justify-content: center; color: var(--yazi-2); }
   .arama-hapi input { flex: 1; min-width: 0; min-height: 3rem; padding-right: .875rem; background: none; border: 0; outline: none; color: var(--yazi); font-size: 1rem; text-overflow: ellipsis; }
@@ -329,9 +360,7 @@
   .alt-cubuk:not(.dockta) { padding-block: var(--alt-satir-pay) max(var(--alt-satir-pay), env(safe-area-inset-bottom)); }
   .alt-cubuk:not(.dockta) :is(.arama-hapi, .ara-simge, input) { min-height: var(--alt-satir); }
   .alt-cubuk:not(.dockta) .fab { width: var(--alt-satir); height: var(--alt-satir); }
-  /* The FAB scales away via transform + opacity only (no per-frame margin animation). · Arama sırasında FAB yalnızca transform + opacity ile kaybolur (kare başına margin animasyonu yok). */
-  .fab-yer { pointer-events: auto; flex: none; display: inline-flex; transition: transform var(--sure-orta) var(--egri-ac), opacity var(--sure-cikis) linear; }
-  .fab-yer.gizli-fab { transform: scale(.3); opacity: 0; margin-left: -3.75rem; pointer-events: none; }
+  .fab-yer { pointer-events: auto; flex: none; display: inline-flex; }
   /* Phone: the field grows out of the dock (same floating translucent capsule style, no blur) · Telefon: alan dock'un içinden büyür (aynı yüzen yarı saydam kapsül, bulanıklık yok) */
   .alt-cubuk.dockta.gizli { transform: scale(.94, 1.15); opacity: 0; transform-origin: 50% 100%; }
   .alt-cubuk.dockta .arama-hapi {

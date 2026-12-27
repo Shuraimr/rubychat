@@ -4,7 +4,7 @@
 // listenin yanına koyar) ortak kullanır.
 import type { TembelAd } from "./tembel";
 
-export const ALTLAR = ["gorunum", "sohbet", "bildirimler", "klavye", "gizlilik", "guncellemeler", "hakkinda", "profil", "hesap", "guvenlik"] as const satisfies readonly TembelAd[];
+export const ALTLAR = ["gorunum", "sohbet", "aramaAyar", "bildirimler", "klavye", "gizlilik", "guncellemeler", "hakkinda", "profil", "hesap", "guvenlik"] as const satisfies readonly TembelAd[];
 
 /** Anything unknown falls back to Güvenlik · Bilinmeyen her şey Güvenlik'e düşer */
 export function altAd(ad: string | null): TembelAd {

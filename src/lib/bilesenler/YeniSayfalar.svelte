@@ -9,11 +9,11 @@
   import type { YeniSayfa } from "./YeniMenusu.svelte";
   import YeniSohbet from "./YeniSohbet.svelte";
 
-  let { sayfa, onkapat }: { sayfa: YeniSayfa | null; onkapat: () => void } = $props();
+  let { sayfa, kisi = "", onkapat }: { sayfa: YeniSayfa | null; kisi?: string; onkapat: () => void } = $props();
 </script>
 
 {#if sayfa === "kisi"}
-  <YeniSohbet {onkapat} />
+  <YeniSohbet {onkapat} ara={kisi} />
 {:else if sayfa === "kesfet"}
   <TembelKatman ad="kesfet" {onkapat} />
 {:else if sayfa === "katil"}

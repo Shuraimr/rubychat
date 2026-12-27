@@ -9,7 +9,7 @@ import type { MedyaKalitesi } from "../medya/resim";
 export interface Hata {
   /** "giris" = wrong name or password; "yetki" = the server refuses this action; "cok_sik" = rate limit; "davet_bitti" = the invitation is no longer there; "hesap_var" = this account is on this device already (`mesaj` = its place)
    *  "giris" = ad ya da şifre yanlış; "yetki" = sunucu bu işleme izin vermiyor; "cok_sik" = istek sınırı; "davet_bitti" = davet artık yok; "hesap_var" = bu hesap bu cihazda zaten var (`mesaj` = yeri) */
-  tur: "ag" | "giris" | "yetki" | "cok_sik" | "sunucu_bulunamadi" | "oturum_yok" | "oda_bulunamadi" | "oda_turu" | "adres_dolu" | "davet_bitti" | "hesap_var" | "depolama" | "matrix" | "sifreleme" | "dosya_buyuk" | "diger";
+  tur: "ag" | "giris" | "yetki" | "cok_sik" | "sunucu_bulunamadi" | "oturum_yok" | "oda_bulunamadi" | "oda_turu" | "adres_dolu" | "dizin_kapali" | "davet_bitti" | "hesap_var" | "depolama" | "matrix" | "sifreleme" | "dosya_buyuk" | "diger";
   mesaj: string;
 }
 
@@ -648,6 +648,27 @@ export interface CihazKodu {
   kodYazilir: boolean;
   saniye: number;
 }
+
+/** How a server takes new accounts (matrix/kayit.rs) · Sunucu yeni hesabı nasıl alıyor (matrix/kayit.rs) */
+export interface KayitYolu {
+  /** "sayfa" = only on its own page · "form" = our form · "kapali" = not at all */
+  tur: "sayfa" | "form" | "kapali";
+  eposta: "yok" | "istege_bagli" | "gerekli";
+  davetKodu: boolean;
+}
+export interface KayitIstegi {
+  sunucu: string;
+  kullanici: string;
+  sifre: string;
+  eposta: string | null;
+  davetKodu: string | null;
+}
+/** What our form has to do next · Formumuzun sıradaki işi */
+export type KayitAdimi =
+  | { tur: "bitti"; kullanici: string }
+  | { tur: "sartlar"; belgeler: { ad: string; adres: string }[] }
+  | { tur: "sayfa"; adres: string }
+  | { tur: "eposta" };
 
 /** A person from the server's user directory (kesif.rs) · Sunucunun kullanıcı dizininden bir kişi (kesif.rs) */
 export interface BulunanKisi {

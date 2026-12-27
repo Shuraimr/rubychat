@@ -1,23 +1,26 @@
 <!--
-  Login screen (design 22/11 and 22/12): the waving raccoon on a soft accent halo, "rubychat'e hoş geldin", username + password with
+  Login screen (design 22/11 and 22/12): the raccoon at sea (GemiSahnesi), its portrait above the form, "rubychat'e hoş geldin", username + password with
   floating labels, the server shown as one line ("Sunucu: matrix.org · Değiştir") that expands the server field, a big primary button,
-  SSO (placeholder, disabled) and "Kayıt ol" (in-app sign-up, Kayit.svelte). A failure that is not about the credentials (network, server) switches the whole
+  and the phone / browser sign-in. Before it stands one question: "Hesap oluştur" (Kayit.svelte) or "Zaten hesabım var" (this form). A failure that is not about the credentials (network, server) switches the whole
   screen to the sad raccoon with a friendly title; the technical detail stays collapsed under "Ayrıntı" (selectable + copyable).
-  Giriş ekranı (tasarım 22/11 ve 22/12): yumuşak vurgu halesinde el sallayan rakun, "rubychat'e hoş geldin", kayan etiketli kullanıcı adı +
-  şifre, sunucu tek satır ("Sunucu: matrix.org · Değiştir"; dokununca sunucu alanı açılır), büyük birincil düğme, SSO (yer tutucu, devre
-  dışı) ve "Kayıt ol" (uygulama içi kayıt, Kayit.svelte). Kimlik bilgisiyle ilgili olmayan bir hata (ağ, sunucu) bütün ekranı üzgün rakuna ve dost bir başlığa çevirir;
+  Giriş ekranı (tasarım 22/11 ve 22/12): denizdeki rakun (GemiSahnesi), formun üstünde portresi, "rubychat'e hoş geldin", kayan etiketli kullanıcı adı +
+  şifre, sunucu tek satır ("Sunucu: matrix.org · Değiştir"; dokununca sunucu alanı açılır), büyük birincil düğme, telefonla
+  ya da tarayıcıyla giriş. Öncesinde tek soru durur: "Hesap oluştur" (Kayit.svelte) ya da "Zaten hesabım var" (bu form). Kimlik bilgisiyle ilgili olmayan bir hata (ağ, sunucu) bütün ekranı üzgün rakuna ve dost bir başlığa çevirir;
   teknik ayrıntı "Ayrıntı" altında kapalı durur (seçilebilir + kopyalanabilir).
 -->
 <script lang="ts">
+  import { onDestroy } from "svelte";
   import { hesaplariAl } from "../api/komutlar";
   import { panoyaYaz } from "../pano";
   import { bildirim } from "../durum/bildirim.svelte";
+  import { gezinme } from "../durum/gezinme.svelte";
   import { oturum } from "../durum/oturum.svelte";
   import { t } from "../i18n";
   import Ikon from "../bilesenler/Ikon.svelte";
   import TelefonlaGiris from "./TelefonlaGiris.svelte";
   import Kayit from "./Kayit.svelte";
-  import Maskot from "../bilesenler/Maskot.svelte";
+  import GemiSahnesi from "../bilesenler/GemiSahnesi.svelte";
+  import RakunYuzu from "../bilesenler/RakunYuzu.svelte";
 
   // Came here to add an account: there is a way back. · Buraya hesap eklemeye gelindi: dönüş yolu var.
   let donulecek = $state<string | null>(null);
@@ -34,6 +37,18 @@
   let ayrintiAcik = $state(false);
   let telefonla = $state(false);
   let kayit = $state(false);
+  /** The question first, the form after "I have an account" · Önce soru, form "Zaten hesabım var"dan sonra */
+  let formda = $state(false);
+  let formKatmani = 0;
+  function formaGec() {
+    formda = true;
+    formKatmani = gezinme.katmanAc(() => {
+      formda = false;
+    });
+  }
+  onDestroy(() => {
+    if (formda) gezinme.katmanBirak(formKatmani);
+  });
   // A full id typed above names its own server. · Yukarı yazılan tam kimlik kendi sunucusunu söyler.
   const girisSunucusu = $derived(/^@[^:]+:(.+)$/.exec(kullanici.trim())?.[1] ?? sunucu.trim());
 
@@ -71,14 +86,18 @@
   }
 </script>
 
+{#snippet geriDon()}
+  {#if donulecek !== null}<button class="buton cizgili buyuk" type="button" disabled={oturum.mesgul} onclick={() => void oturum.hesapDegistir(donulecek).catch(() => bildirim.goster(t("hata.diger"), 4000, { tur: "hata" }))}>{t("hesaplar.geriDon")}</button>{/if}
+{/snippet}
+
 <main class="sayfa">
   {#if telefonla}
     <TelefonlaGiris sunucu={girisSunucusu} onkapat={() => (telefonla = false)} />
   {:else if kayit}
-    <Kayit sunucu={sunucu.trim() || "matrix.org"} onkapat={() => (kayit = false)} />
+    <Kayit sunucu={sunucu.trim() || "matrix.org"} onkapat={() => (kayit = false)} ontarayici={(s) => { sunucu = s; kayit = false; telefonla = true; }} />
   {:else if tamHata}
     <section class="kart merkez">
-      <Maskot poz="hata" boyut={168} />
+      <RakunYuzu poz="hata" boyut={168} />
       <h1>{hataBaslik}</h1>
       <p class="alt">{hataAlt}</p>
       {#if oturum.hata?.mesaj}
@@ -95,10 +114,24 @@
       </button>
       <button class="buton metin" type="button" onclick={() => (oturum.hata = null)}>{t("giris.geriDon")}</button>
     </section>
+  {:else if !formda}
+    <section class="kart karsilama orta">
+      <div class="sira">
+        <GemiSahnesi />
+        <h1>{t("giris.hosgeldin")}</h1>
+        <p class="alt">{t("karsilama.alt")}</p>
+      </div>
+      <div class="sira">
+        <button class="buton birincil buyuk" type="button" disabled={oturum.mesgul} onclick={() => (kayit = true)}>{t("karsilama.hesapAc")}</button>
+        <button class="buton tonlu-yuzey buyuk" type="button" disabled={oturum.mesgul} onclick={formaGec}>{t("karsilama.hesabimVar")}</button>
+        {@render geriDon()}
+      </div>
+    </section>
   {:else}
     <form class="kart karsilama" onsubmit={gonder}>
       <div class="sira">
-        <div class="maskot-yer"><Maskot poz={kimlikHatasi ? "hata" : "selam"} boyut={160} hale /></div>
+        <button class="simge-dugme geri" type="button" aria-label={t("kurulum.geri")} onclick={() => gezinme.katmanKapat(formKatmani)}><Ikon ad="geri" /></button>
+        <div class="maskot-yer"><RakunYuzu poz={kimlikHatasi ? "hata" : "selam"} boyut={152} /></div>
         <h1>{t("giris.hosgeldin")}</h1>
         <p class="alt">{t("giris.hosgeldinAlt")}</p>
       </div>
@@ -129,8 +162,6 @@
         {#if oturum.mesgul}<span class="yuklenme"></span>{t("giris.yapiliyor")}{:else}{t("giris.dugme")}{/if}
       </button>
       <button class="buton tonlu-yuzey buyuk" type="button" disabled={oturum.mesgul || !sunucu.trim()} onclick={() => (telefonla = true)}><Ikon ad="telefonCihaz" boyut={20} />{t("telefonla.dugme")}</button>
-      {#if donulecek !== null}<button class="buton cizgili buyuk" type="button" disabled={oturum.mesgul} onclick={() => void oturum.hesapDegistir(donulecek).catch(() => bildirim.goster(t("hata.diger"), 4000, { tur: "hata" }))}>{t("hesaplar.geriDon")}</button>{/if}
-      <button class="kayit" type="button" disabled={oturum.mesgul} onclick={() => (kayit = true)}>{t("giris.kayitSatir")}</button>
       </div>
     </form>
   {/if}
@@ -141,6 +172,7 @@
   .kart { width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 14px; }
   /* Wide window: centred; auto margins never cut the top off in a short one. · Geniş pencere: ortalı; kısa pencerede üst kesilmez. */
   @media (min-width: 700px) { .kart { margin-block: auto; } }
+  .kart.orta { margin-block: auto; }
   .sira { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
   /* Landscape phone: the greeting stands beside the form; above it, it pushed every field off the screen.
      Yatay telefon: karşılama formun yanında durur; üstündeyken bütün alanları ekranın dışına itiyordu. */
@@ -148,8 +180,7 @@
   :global([data-sekil="yatay"]) .karsilama .sira:first-child { gap: 8px; text-align: center; align-self: start; position: sticky; top: 0; }
   :global([data-sekil="yatay"]) .sayfa { padding-bottom: 16px; }
   .kart.merkez { align-items: center; text-align: center; padding-top: 48px; }
-  /* The halo reaches 12% beyond the mascot's box. · Hale, maskotun kutusunu %12 aşar. */
-  .maskot-yer { display: flex; justify-content: center; padding: 20px 0 16px; }
+  .maskot-yer { display: flex; justify-content: center; padding: 8px 0; }
   h1 { font-size: 1.5rem; line-height: 1.25; font-weight: 600; }
   .alt { font-size: .9375rem; color: var(--yazi-2); }
   /* Floating label: the label sits inside the box and floats up when the field has text or focus (placeholder=" " trick). */
@@ -166,7 +197,7 @@
   .sunucu-satir button { min-height: 44px; padding: 0 4px; color: var(--yazi); font-weight: 600; }
   .buyuk { height: 56px; border-radius: var(--kose-2); font-size: 1rem; }
   .tonlu-yuzey { background: var(--yuzey-2); color: var(--yazi); }
-  .kayit { align-self: center; min-height: 48px; padding: 0 16px; color: var(--vurgu); font-weight: 600; font-size: .9375rem; }
+  .geri { align-self: flex-start; margin: 0 0 -44px -10px; z-index: 1; }
   .ayrinti-kutu { width: 100%; text-align: left; padding: 8px 12px; border-radius: var(--kose-3); background: color-mix(in srgb, var(--hata) 12%, var(--zemin)); }
   .ayrinti-baslik { min-height: 44px; display: inline-flex; align-items: center; gap: 4px; color: var(--hata); font-weight: 600; font-size: .875rem; }
   .ok { display: inline-flex; transition: transform var(--sure-hizli) var(--egri-cikis); }

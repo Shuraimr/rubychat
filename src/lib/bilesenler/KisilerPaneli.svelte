@@ -65,7 +65,15 @@
       // Leaving, a docked panel lies over the room, so the room takes its full width at once instead of staying narrow and then jumping.
       // Çıkarken yan yana duran panel odanın üstüne biner; oda dar bekleyip sonra sıçramak yerine tam genişliğini hemen alır.
       if (!kaplama) (node as HTMLElement).style.cssText = giris ? "" : "position:absolute;top:0;right:0;bottom:0;z-index:15";
-      if (sure > 0) {
+      // Opening beside the room, the panel's surface stands there from the first frame: the room is narrow at once, and a panel still on its
+      // way would leave an empty strip next to it. Only what is in it eases in; the messages stay untouched.
+      // Odanın yanında açılırken panelin zemini ilk kareden yerindedir: oda hemen daralır, yoldaki panel yanında boş bir şerit bırakırdı.
+      // Yalnızca içindekiler yumuşakça gelir; mesajlara dokunulmaz.
+      if (sure > 0 && giris && !kaplama) {
+        for (const parca of node.children) {
+          parca.animate([{ opacity: 0, transform: "translate3d(16px, 0, 0)" }, { opacity: 1, transform: "none" }], { duration: sure, easing: egri("--egri-ac") });
+        }
+      } else if (sure > 0) {
         const dis = { transform: "translate3d(100%, 0, 0)" };
         const ic = { transform: "translate3d(0, 0, 0)" };
         waapiOynat(

@@ -54,8 +54,8 @@
   // Yalnızca geniş masaüstünde (kompakt şerit dahil) yerinde forma dönüş; telefonda alt sayfalar kalır.
   const gomuluMod = $derived(gezinme.genis && konum !== "orta");
   const formda = $derived(gomuluMod && asama !== "menu");
-  // Portal the list-bar card to document.body on wide desktop so the 400px form is never clipped by the list column or buried under the room column.
-  // Geniş masaüstünde liste altı kartını document.body'ye taşı; 400px form liste sütununca kırpılmasın ve oda sütununun altında kalmasın.
+  // Portal the list-bar card to document.body on wide desktop so it is never clipped by the list column or buried under the room column. It keeps the column's width as a form too: wider, it lay over the chat.
+  // Geniş masaüstünde liste altı kartını document.body'ye taşı; liste sütununca kırpılmasın, oda sütununun altında kalmasın. Form olunca da sütunun eninde kalır: daha genişken sohbetin üstüne taşıyordu.
   const portalli = $derived(gezinme.genis && konum === "sol");
 
   const olusturEylemleri: { id: "kisi" | "grup" | "alan"; ikon: IkonAdi; etiket: Anahtar }[] = [
@@ -300,7 +300,7 @@
   class:acik
   style:left={portalli && capa ? `${capa.sol}px` : undefined}
   style:bottom={portalli && capa ? `${capa.alt}px` : undefined}
-  style:width={portalli && capa ? (formda ? `min(400px, calc(100vw - ${capa.sol}px - 12px))` : `${capa.menuEn}px`) : undefined}
+  style:width={portalli && capa ? `${capa.menuEn}px` : undefined}
   style:max-height={portalli && capa ? `${capa.maxYukseklik}px` : undefined}
   style:transform-origin={portalli && capa ? `${Math.max(24, capa.menuEn - 24)}px 100%` : undefined}
   inert={!acik}
@@ -340,14 +340,12 @@
             </button>
           </div>
         {:else}
+          <!-- No × here: the button that opened the card has turned into one, right beside it. · Burada × yok: kartı açan düğme hemen yanında ona dönüşmüştür. -->
           <header class="form-ust">
             <button class="simge-dugme" type="button" aria-label={t("yeniMenu.geri")} onclick={menuyeDon}>
               <Ikon ad="geri" boyut={20} />
             </button>
             <h2>{formBaslik}</h2>
-            <button class="simge-dugme" type="button" aria-label={t("eylem.kapat")} onclick={onkapat}>
-              <Ikon ad="kapat" boyut={20} />
-            </button>
           </header>
           {#if asama === "grup" || asama === "alan"}
             <!-- Scrolls by itself and keeps its button in sight. · Kendi kayar ve düğmesini hep görünür tutar. -->
@@ -464,7 +462,7 @@
     display: flex;
     align-items: center;
     gap: 4px;
-    padding: 6px 6px 4px;
+    padding: 6px 16px 4px 6px;
     border-bottom: 1px solid var(--kenar-ince);
   }
   .form-ust h2 {

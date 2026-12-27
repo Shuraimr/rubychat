@@ -7,7 +7,7 @@
   import { cihazGirisiBaslat, cihazGirisiBekle, cihazGirisiIptal } from "../api/komutlar";
   import type { CihazKodu, Hata } from "../api/tipler";
   import Ikon from "../bilesenler/Ikon.svelte";
-  import Maskot from "../bilesenler/Maskot.svelte";
+  import RakunYuzu from "../bilesenler/RakunYuzu.svelte";
   import { disariAc } from "../disAc";
   import { bildirim } from "../durum/bildirim.svelte";
   import { gezinme } from "../durum/gezinme.svelte";
@@ -85,7 +85,7 @@
   <header><button class="simge-dugme" type="button" aria-label={t("telefonla.geri")} onclick={() => gezinme.katmanKapat(katman)}><Ikon ad="geri" /></button><h1>{t("telefonla.baslik")}</h1></header>
   {#if hata}
     <div class="merkez">
-      <Maskot poz="hata" boyut={140} />
+      <RakunYuzu poz="hata" boyut={140} />
       <p role="alert">{t(hata)}</p>
       {#if hata !== "telefonla.desteksiz"}<button class="buton birincil" type="button" onclick={() => void basla()}>{t("telefonla.yeniKod")}</button>{/if}
     </div>

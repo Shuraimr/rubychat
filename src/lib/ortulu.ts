@@ -1,7 +1,7 @@
-// For a big layer that stays in the page under another one (the open chat under the settings, the chat list under Explore). `inert` does the
+// For a big layer that stays in the page under another one (the open chat under the settings, the chat list under Explore or, on phones, under a chat). `inert` does the
 // same job, but every element inside inherits it, so WebKit restyles the whole layer: with 200 chats a switch took 50 ms instead of 32. Here
 // only the layer itself is marked. The layer on top takes the clicks; the focus is kept out below.
-// Sayfada başka bir katmanın altında duran büyük katmanlar için (ayarların altındaki sohbet, Keşfet'in altındaki sohbet listesi). `inert` de
+// Sayfada başka bir katmanın altında duran büyük katmanlar için (ayarların altındaki sohbet, Keşfet'in ya da telefonda sohbetin altındaki liste). `inert` de
 // aynı işi görür ama içindeki her öğeye geçer, WebKit de bütün katmanı yeniden stillendirir: 200 sohbetle bir geçiş 32 yerine 50 ms sürüyordu.
 // Burada yalnızca katmanın kendisi işaretlenir. Tıklamayı üstteki katman alır; odağı aşağısı uzak tutar.
 

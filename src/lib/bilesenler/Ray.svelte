@@ -27,7 +27,7 @@
   <div class="ust">
     {#each ogeler as o (o.sekme)}
       {@const aktif = gezinme.sekme === o.sekme && !gezinme.benAlt}
-      <button class="oge" class:aktif aria-current={gezinme.sekme === o.sekme ? "page" : undefined} aria-label={t(o.etiket)} onclick={() => gezinme.sekmeSec(o.sekme)}>
+      <button class="oge" data-tanit={o.sekme} class:aktif aria-current={gezinme.sekme === o.sekme ? "page" : undefined} aria-label={t(o.etiket)} onclick={() => gezinme.sekmeSec(o.sekme)}>
         <span class="hap">
           <span class="zemin-hap"></span>
           <span class="simge"><Ikon ad={o.ikon} boyut={22} dolu={aktif} /></span>
@@ -42,6 +42,7 @@
       class:aktif={gezinme.sekme === "kesfet" && !gezinme.benAlt}
       aria-current={gezinme.sekme === "kesfet" ? "page" : undefined}
       aria-label={t("dock.kesfet")}
+      data-tanit="kesfet"
       onclick={() => gezinme.sekmeSec("kesfet")}
     >
       <span class="hap">
@@ -57,7 +58,7 @@
       <span class="hap"><span class="zemin-hap"></span><span class="simge"><Ikon ad="palet" boyut={22} dolu={gezinme.benAlt === "gorunum"} /></span></span>
       <span class="etiket">{t("ray.gorunum")}</span>
     </button>
-    <button class="oge" class:aktif={gezinme.sekme === "ben" && gezinme.benAlt !== "gorunum"} aria-current={gezinme.sekme === "ben" ? "page" : undefined} aria-label={t("profil.baslik")} onclick={() => gezinme.sekmeSec("ben")}>
+    <button class="oge" class:aktif={gezinme.sekme === "ben" && gezinme.benAlt !== "gorunum"} aria-current={gezinme.sekme === "ben" ? "page" : undefined} aria-label={t("profil.baslik")} data-tanit="ayarlar" onclick={() => gezinme.sekmeSec("ben")}>
       <span class="hap">
         <span class="zemin-hap"></span>
         <span class="yuz"><Avatar {harf} boyut={26} mxc={oturum.profil?.avatarMxc ?? null} /></span>

@@ -7,7 +7,7 @@ export const trGorunum2 = {
   "gorunum.yuvarlak": "Yuvarlak",
   "gelismis.baslik": "Gelişmiş",
   "gelismis.gorunum": "Yazı tipi, sohbet arka planı, paneller, hareket",
-  "gelismis.sohbet": "Bağlantılar, dosyalar, GIF, aramalar",
+  "gelismis.sohbet": "Bağlantılar, dosyalar, GIF, çağrılar",
   "gelismis.bildirim": "Titreşim, açılışta başlatma",
   "gelismis.gizlilik": "Gönderilen dosyalardaki bilgiler",
   "gelismis.guvenlik": "Anahtar yedeği, çapraz imza, gizli depo",

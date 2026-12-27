@@ -24,7 +24,7 @@
   import { guncelleme } from "../durum/guncelleme.svelte";
   import { icerideAc } from "../durum/odayaGir.svelte";
   import { oturum } from "../durum/oturum.svelte";
-  import { RUBYCHAT_ALAN_AD, RUBYCHAT_ALAN_ID, rubychatUyeMi, rubychatVia } from "../durum/rubychatAlan";
+  import { RUBYCHAT_ALAN_AD, RUBYCHAT_ALAN_ID, rubychatAlanMi, rubychatUyeMi, rubychatVia } from "../durum/rubychatAlan";
   import { acilisOrtalamasi } from "../durum/onYukle.svelte";
   import { t } from "../i18n";
 
@@ -102,14 +102,14 @@
   let alanKatiliyor = $state(false);
   async function rubychatAlanAc() {
     if (rubychatUye) {
-      icerideAc(RUBYCHAT_ALAN_ID, RUBYCHAT_ALAN_AD, true);
+      icerideAc(RUBYCHAT_ALAN_ID, RUBYCHAT_ALAN_AD, rubychatAlanMi());
       return;
     }
     if (alanKatiliyor) return;
     alanKatiliyor = true;
     try {
       const id = await alanaKatil(RUBYCHAT_ALAN_ID, rubychatVia(oturum.ben?.kullaniciId));
-      icerideAc(id, RUBYCHAT_ALAN_AD, true);
+      icerideAc(id, RUBYCHAT_ALAN_AD, rubychatAlanMi());
     } catch (e) {
       bildirim.goster(hataCoz(e).metin, 4500, { tur: "hata" });
     } finally {
@@ -122,9 +122,9 @@
   <Baslik baslik={t("ayar.hakkinda")} geri={() => gezinme.benAltKapat()} {kenar} />
   <div class="ay-icerik ay-iki" onscroll={(e) => (kenar = e.currentTarget.scrollTop > 0)}>
     <div class="ust ay-tam">
-      <!-- Tapping the mascot thanks the person: it hugs its gem and says so · Maskota dokununca teşekkür eder: taşına sarılır ve söyler -->
+      <!-- Tapping the mascot thanks the person: it hops and says so · Maskota dokununca teşekkür eder: zıplar ve söyler -->
       <button type="button" class="maskot-dugme" class:sevindi={tesekkur > 0} aria-label={t("hakkinda.maskot")} onclick={() => (tesekkur += 1)}>
-        {#key tesekkur}<span class="zipla"><Maskot poz={tesekkur > 0 ? "sarilan" : "selam"} boyut={132} /></span>{/key}
+        {#key tesekkur}<span class="zipla"><Maskot poz="selam" boyut={132} /></span>{/key}
       </button>
       <div class="soz" role="status">{#if tesekkur > 0}<p>{t("hakkinda.tesekkur")}</p>{/if}</div>
       <h2>rubychat</h2>
@@ -152,7 +152,7 @@
         </button>
         <button type="button" class="ay-satir dugme" data-dalga disabled={alanKatiliyor} onclick={() => void rubychatAlanAc()}>
           <span class="ay-simge"><Ikon ad="izgara" boyut={20} /></span>
-          <span class="ay-metin"><strong>{t("rubychatAlan.baslik")}</strong><span>{rubychatUye ? t("rubychatAlan.ac") : t("rubychatAlan.katil")}</span></span>
+          <span class="ay-metin"><strong>{t("rubychatAlan.baslik")}</strong><span>{t(rubychatAlanMi() ? (rubychatUye ? "rubychatAlan.ac" : "rubychatAlan.katil") : rubychatUye ? "rubychatAlan.acOda" : "rubychatAlan.katilOda")}</span></span>
           {#if alanKatiliyor}<span class="yuklenme"></span>{:else}<Ikon ad="sagOk" boyut={20} />{/if}
         </button>
         <button type="button" class="ay-satir dugme" data-dalga onclick={() => baglantiAc(DEPO)}>

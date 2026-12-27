@@ -72,6 +72,9 @@ jobs:
           # The empty line matters: the generated file does not end with one. · Boş satır gerekli: üretilen dosya satır sonuyla bitmez.
           sudo tee -a "$VERI/homeserver.yaml" > /dev/null <<'YAML'
 
+          enable_registration: true
+          enable_registration_without_verification: true
+          rc_registration: { per_second: 10000, burst_count: 10000 }
           rc_message: &serbest { per_second: 10000, burst_count: 10000 }
           rc_admin_redaction: *serbest
           rc_joins_per_room: *serbest

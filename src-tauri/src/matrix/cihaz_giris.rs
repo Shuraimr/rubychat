@@ -27,7 +27,7 @@ use crate::{
 };
 
 const IZIN_TURU: &str = "urn:ietf:params:oauth:grant-type:device_code";
-const EV: &str = "https://github.com/Shuraimr/rubychat";
+pub(super) const EV: &str = "https://github.com/Shuraimr/rubychat";
 
 /// What the login screen shows. · Giriş ekranının gösterdiği.
 #[derive(Serialize)]
@@ -57,8 +57,8 @@ static SIRA: AtomicU64 = AtomicU64::new(0);
 static BEKLEYEN: Mutex<Option<Bekleyen>> = Mutex::new(None);
 
 #[derive(Deserialize)]
-struct Kayitli {
-    client_id: String,
+pub(super) struct Kayitli {
+    pub(super) client_id: String,
 }
 #[derive(Deserialize)]
 struct KodYaniti {
@@ -70,7 +70,7 @@ struct KodYaniti {
     interval: Option<u64>,
 }
 #[derive(Deserialize)]
-struct BelirtecYaniti {
+pub(super) struct BelirtecYaniti {
     access_token: String,
     refresh_token: Option<String>,
 }
@@ -89,25 +89,35 @@ fn ag(e: impl std::fmt::Display) -> Hata {
 }
 
 /// (status is ok, body) · (durum iyi mi, gövde)
-async fn yolla(client: &Client, adres: &str, tur: &str, govde: String) -> Sonuc<(bool, Vec<u8>)> {
+pub(super) async fn yolla(client: &Client, adres: &str, tur: &str, govde: String) -> Sonuc<(bool, Vec<u8>)> {
     let y = client.http_client().raw().post(adres).header("content-type", tur).header("accept", "application/json").body(govde).send().await.map_err(ag)?;
     let iyi = y.status().is_success();
     Ok((iyi, y.bytes().await.map_err(ag)?.to_vec()))
 }
 
-fn form(alanlar: &[(&str, &str)]) -> String {
+pub(super) fn form(alanlar: &[(&str, &str)]) -> String {
     url::form_urlencoded::Serializer::new(String::new()).extend_pairs(alanlar).finish()
 }
 
-const FORM: &str = "application/x-www-form-urlencoded";
+pub(super) const FORM: &str = "application/x-www-form-urlencoded";
 
 /// Never log the bodies: they can carry tokens. · Gövdeler günlüğe yazılmaz: belirteç taşıyabilir.
-fn coz<T: serde::de::DeserializeOwned>(iyi: bool, govde: &[u8]) -> Sonuc<T> {
+pub(super) fn coz<T: serde::de::DeserializeOwned>(iyi: bool, govde: &[u8]) -> Sonuc<T> {
     if !iyi {
         let neden = serde_json::from_slice::<OAuthHatasi>(govde).map(|h| h.error).unwrap_or_else(|_| "bilinmeyen".into());
         return Err(Hata::Matrix(format!("hesap sunucusu reddetti: {neden}")));
     }
     serde_json::from_slice(govde).map_err(|_| Hata::Matrix("hesap sunucusunun yanıtı anlaşılamadı".into()))
+}
+
+pub(super) fn rastgele_cihaz() -> String {
+    let bayt: [u8; 10] = rand::random();
+    bayt.iter().map(|b| char::from(b'A' + b % 26)).collect()
+}
+
+/// What we ask the account server for: this account's Matrix API, as this device · Hesap sunucusundan istenen: bu cihaz olarak hesabın Matrix API'si
+pub(super) fn kapsam(cihaz_id: &str) -> String {
+    format!("urn:matrix:org.matrix.msc2967.client:api:* urn:matrix:org.matrix.msc2967.client:device:{cihaz_id}")
 }
 
 pub async fn baslat(sunucu: &str) -> Sonuc<CihazKodu> {
@@ -133,11 +143,8 @@ pub async fn baslat(sunucu: &str) -> Sonuc<CihazKodu> {
     let (iyi, g) = yolla(&client, kayit_adresi.as_str(), "application/json", bilgi.to_string()).await?;
     let kayitli: Kayitli = coz(iyi, &g)?;
 
-    let cihaz_id: String = {
-        let bayt: [u8; 10] = rand::random();
-        bayt.iter().map(|b| char::from(b'A' + b % 26)).collect()
-    };
-    let kapsam = format!("urn:matrix:org.matrix.msc2967.client:api:* urn:matrix:org.matrix.msc2967.client:device:{cihaz_id}");
+    let cihaz_id = rastgele_cihaz();
+    let kapsam = kapsam(&cihaz_id);
     let (iyi, g) = yolla(&client, kod_adresi.as_str(), FORM, form(&[("client_id", &kayitli.client_id), ("scope", &kapsam)])).await?;
     let k: KodYaniti = coz(iyi, &g)?;
 
@@ -216,14 +223,24 @@ pub async fn bekle() -> Sonuc<Onay> {
         }
     };
 
+    onay_kur_sira(b.sira, &b.client, b.sunucu, b.istemci_id, &b.cihaz_id, belirtec).await
+}
+
+/// Tokens that came another way (the sign-up page, kayit.rs) → an approval like the one above.
+/// Başka yoldan gelen belirteçler (kayıt sayfası, kayit.rs) → yukarıdakiyle aynı onay.
+pub(super) async fn onay_kur(client: &Client, sunucu: String, istemci_id: String, cihaz_id: &str, belirtec: BelirtecYaniti) -> Sonuc<Onay> {
+    onay_kur_sira(SIRA.load(Ordering::SeqCst), client, sunucu, istemci_id, cihaz_id, belirtec).await
+}
+
+async fn onay_kur_sira(sira: u64, client: &Client, sunucu: String, istemci_id: String, cihaz_id: &str, belirtec: BelirtecYaniti) -> Sonuc<Onay> {
     // Who are we? The token does not say. · Kimiz? Belirteç söylemez.
-    let sunucu_url = b.client.homeserver().to_string();
+    let sunucu_url = client.homeserver().to_string();
     let adres = format!("{}/_matrix/client/v3/account/whoami", sunucu_url.trim_end_matches('/'));
     let mut deneme = 0;
     let g = loop {
         deneme += 1;
         let y = async {
-            let y = b.client.http_client().raw().get(&adres).header("authorization", format!("Bearer {}", belirtec.access_token)).send().await.map_err(ag)?;
+            let y = client.http_client().raw().get(&adres).header("authorization", format!("Bearer {}", belirtec.access_token)).send().await.map_err(ag)?;
             let y = y.error_for_status().map_err(ag)?;
             y.bytes().await.map_err(ag)
         }
@@ -235,15 +252,15 @@ pub async fn bekle() -> Sonuc<Onay> {
         }
     };
     let kim: Kimim = coz(true, &g)?;
-    let device_id = kim.device_id.unwrap_or_else(|| b.cihaz_id.as_str().into());
-    if SIRA.load(Ordering::SeqCst) != b.sira {
-        return Err(iptal());
+    let device_id = kim.device_id.unwrap_or_else(|| cihaz_id.into());
+    if SIRA.load(Ordering::SeqCst) != sira {
+        return Err(Hata::Diger("iptal".into()));
     }
     Ok(Onay {
-        sira: b.sira,
-        sunucu: b.sunucu,
+        sira,
+        sunucu,
         sunucu_url,
-        istemci_id: b.istemci_id,
+        istemci_id,
         oturum: MatrixSession {
             meta: SessionMeta { user_id: kim.user_id, device_id },
             tokens: SessionTokens { access_token: belirtec.access_token, refresh_token: belirtec.refresh_token },

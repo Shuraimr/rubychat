@@ -37,11 +37,11 @@
   // Masaüstü açılır kartının en büyük yüksekliğine sığ; ikinci kaydırma çubuğu çıkmasın.
   const masaustuYuk = $derived.by(() => {
     if (!gezinme.genis) return undefined;
-    if (!capa) return Math.max(220, Math.min(384, ekranH - 160));
+    if (!capa) return Math.max(220, Math.min(480, ekranH - 160));
     const altBosluk = ekranH - capa.bottom - 16;
     const ustBosluk = capa.top - 16;
     const secilen = altBosluk >= 320 || altBosluk >= ustBosluk ? altBosluk : ustBosluk;
-    return Math.max(200, Math.min(368, secilen - 84, ekranH - 120));
+    return Math.max(200, Math.min(480, secilen - 84, ekranH - 120));
   });
 </script>
 

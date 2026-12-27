@@ -2,22 +2,6 @@
 // Tanıtım turu, kurulum raporu, rubychat alan kartı, oda önizleme ve Ben hakkında kartı
 export const trL = {
   // First-run tour · İlk kurulum tanıtım turu
-  "tur.gec": "Geç",
-  "tur.ileri": "İleri",
-  "tur.basla": "Başla",
-  "tur.sayfa": "Adım {n} / {toplam}",
-  "tur.kart1Baslik": "Matrix nedir?",
-  "tur.kart1Metin": "Matrix, sohbet için açık bir protokol. E-posta gibi: tek bir şirkete bağlı değil, herkes kendi sunucusunu kurabilir.",
-  "tur.kart2Baslik": "Ana sunucu",
-  "tur.kart2Metin": "Hesabın bir sunucuda yaşar (matrix.org, kendi sunucun ya da bir topluluğunki). Mesajların ve odaların orada tutulur.",
-  "tur.kart3Baslik": "Kimliğin: @ad:sunucu",
-  "tur.kart3Metin": "Adının yanında sunucun yazar: @shurai:matrix.org. Birini bulmak için tam kimliğini yazman yeter.",
-  "tur.kart4Baslik": "Federasyon",
-  "tur.kart4Metin": "Farklı sunuculardaki kişiler aynı odada konuşur. Sunucun kapansa bile başka sunuculardaki konuşmalar sürer.",
-  "tur.kart5Baslik": "Uçtan uca şifreleme",
-  "tur.kart5Metin": "Özel sohbetler cihazında şifrelenir; sunucu bile okuyamaz. Yeni cihazda kurtarma anahtarıyla eski mesajlarını açarsın.",
-  "tur.kart6Baslik": "Odalar ve alanlar",
-  "tur.kart6Metin": "Oda = sohbet. Alan = odaları toplayan topluluk. Keşfet'te herkese açık olanları arayabilirsin.",
 
   // Setup report · Kurulum raporu
   "kurulumRaporu.baslik": "Kurulum raporu",
@@ -88,6 +72,9 @@ export const trL = {
   "rubychatAlan.aciklama": "Yazılımdan oyuna, aklına gelen her şeyi konuştuğumuz yer. Gel, sen de katıl.",
   "rubychatAlan.katil": "Alana katıl",
   "rubychatAlan.ac": "Alanı aç",
+  "rubychatAlan.acOda": "Sohbeti aç",
+  "rubychatAlan.katilOda": "Sohbete katıl",
+  "rubychatAlan.metaOdaUye": "{uye} üye",
   "rubychatAlan.kapat": "Kartı gizle",
   "kesfet.sonMesajlar": "Son mesajlar",
   "kesfet.onizle": "Önizle: {ad}",

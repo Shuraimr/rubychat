@@ -22,6 +22,9 @@ export const trOda = {
   "oda.adresVar": "Paylaşmak için bu adresi kopyala.",
   "oda.adresKopyala": "Adresi kopyala",
   "oda.adresYok": "Adres yazmazsan yalnızca bağlantısı olan bulur.",
+  "hata.dizin_kapali": "Sunucun Keşfet'te listelemeye izin vermiyor. Bağlantısını paylaşabilirsin.",
+  "oda.dizinKapali": "{sunucu} Keşfet'te listelemeye izin vermiyor. Bağlantısını paylaşabilirsin.",
+  "olustur.dizinSonra": "Oluşturuldu. {sunucu} Keşfet'te listelemeye izin vermiyor, bağlantısını paylaşabilirsin.",
   "hata.adres_dolu": "Bu adres alınmış, başka bir tane dene.",
 
   // Creating · Oluşturma

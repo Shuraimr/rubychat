@@ -7,7 +7,7 @@
   ondan sonra "Mesaj isteği gönder" (DM varsa "Sohbeti aç", bana zaten yazmışsa "Daveti kabul et").
 -->
 <script lang="ts">
-  import { onDestroy } from "svelte";
+  import { onDestroy, untrack } from "svelte";
   import { dmAc, kullaniciEngelle, kullaniciProfili } from "../api/komutlar";
   import type { BulunanKisi, KisiProfili } from "../api/tipler";
   import { gezinme } from "../durum/gezinme.svelte";
@@ -24,13 +24,17 @@
   let {
     onkapat,
     gomulu = false,
+    ara = "",
   }: {
     onkapat: () => void;
     /** Render only the form body without AltSayfa (used inside the desktop New menu card) · AltSayfa olmadan yalnızca form gövdesini çizer (masaüstü Yeni menüsü kartı içinde kullanılır) */
     gomulu?: boolean;
+    /** Name to start with · Başlangıçta aranacak ad */
+    ara?: string;
   } = $props();
 
   const arama = new KisiArama();
+  if (untrack(() => ara)) arama.sorgu = untrack(() => ara);
   let mesgul = $state(false);
   let islemHata = $state<string | null>(null);
   let alanHata = $state<string | null>(null);

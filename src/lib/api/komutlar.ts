@@ -54,6 +54,9 @@ import type {
   KurmaSonucu,
   RaporSatiri,
   OlayBilgisi,
+  KayitYolu,
+  KayitIstegi,
+  KayitAdimi,
 } from "./tipler";
 import type { EcAcIstegi, EcAcilis, EcAramaDurumu, SesAygitlari } from "../arama-ec/tipler";
 
@@ -315,7 +318,16 @@ export const panoDosyasiOku = (kimlik: number, bas: number, boy: number) => cagi
 export const cihazGirisiBaslat = (sunucu: string) => cagir<CihazKodu>("cihaz_girisi_baslat", { sunucu });
 export const cihazGirisiBekle = () => cagir<Ben>("cihaz_girisi_bekle");
 export const cihazGirisiIptal = () => cagir<void>("cihaz_girisi_iptal");
-export const kayitPenceresiAc = (adres: string, baslik: string) => cagir<void>("kayit_penceresi_ac", { adres, baslik });
+/** Creating an account (matrix/kayit.rs) · Hesap açma (matrix/kayit.rs) */
+export const kayitYolu = (sunucu: string) => cagir<KayitYolu>("kayit_yolu", { sunucu });
+export const kayitAdiDolu = (sunucu: string, ad: string) => cagir<boolean>("kayit_adi_dolu", { sunucu, ad });
+export const kayitSayfasiBaslat = (sunucu: string) => cagir<string>("kayit_sayfasi_baslat", { sunucu });
+export const kayitSayfasiBitir = (adres: string) => cagir<Ben>("kayit_sayfasi_bitir", { adres });
+export const kayitFormuBaslat = (istek: KayitIstegi) => cagir<KayitAdimi>("kayit_formu_baslat", { istek });
+export const kayitFormuDevam = () => cagir<KayitAdimi>("kayit_formu_devam");
+export const kayitIptal = () => cagir<void>("kayit_iptal");
+/** `doldur`: a script for the page's fields (lib/kayit.ts) · `doldur`: sayfanın alanları için betik (lib/kayit.ts) */
+export const kayitPenceresiAc = (adres: string, baslik: string, doldur: string | null) => cagir<void>("kayit_penceresi_ac", { adres, baslik, doldur });
 export const kayitPenceresiKapat = () => cagir<void>("kayit_penceresi_kapat");
 export const kullaniciAra = (sorgu: string) => cagir<BulunanKisi[]>("kullanici_ara", { sorgu });
 /** Profile + existing DM, creates nothing · Profil + var olan DM, hiçbir şey oluşturmaz */

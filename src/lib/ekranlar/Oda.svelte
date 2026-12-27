@@ -106,7 +106,7 @@
   const bilet = zaman.biletAl();
   void zaman.ac(buOda, bilet);
   /** Which rows are drawn, where the view stays, when more is loaded · Hangi satırlar çizilir, görünüm nerede durur, ne zaman daha fazlası yüklenir */
-  const cizelge = new Cizelge();
+  const cizelge = new Cizelge(buOda);
 
   // Fixed cycles with coprime lengths: the pattern looks irregular but is identical on every render (nothing flickers or shifts).
   // Uzunlukları aralarında asal sabit döngüler: desen düzensiz görünür ama her çizimde aynıdır (titreme ya da kayma olmaz).
@@ -218,6 +218,7 @@
   let aktifOlay = $state<string | null>(null);
   let aramaSorgu = $state("");
   const gorunum = $derived(sohbetGorunumu.al(odaId));
+  let fotolu = $state(false);
   // Colours of the room's picture, for the room's own button in the header only; the messages keep a plain ground.
   // Oda resminin renkleri, yalnızca üst çubuktaki oda butonu için; mesajların zemini sade kalır.
   let resimdenRenk = $state<{ mxc: string; renk: RenkCifti | null } | null>(null);
@@ -565,24 +566,9 @@
   const simdi = performance.now();
   const hizliGecildi = simdi - sonAcilis < 900;
   sonAcilis = simdi;
-
-  // A side panel opening or closing gives the messages a new width in one step; they come in softly on it, so nobody sees the words being
-  // squeezed into their new lines.
-  // Yan panelin açılıp kapanması mesajlara tek adımda yeni genişlik verir; yeni hâliyle yumuşakça gelirler, yazıların yeni satırlarına
-  // sıkıştığı görülmez.
-  let sarmal: HTMLElement | undefined = $state();
-  let sonYerlesim: string | null = null;
-  $effect(() => {
-    const y = `${duzen.kisilerAcik && !duzen.kisilerKaplama}|${duzen.listeGizli}`;
-    const once = sonYerlesim;
-    sonYerlesim = y;
-    const sure = sureMs("--sure-ekran");
-    if (once === null || once === y || !sarmal || !gezinme.genis || sure === 0) return;
-    sarmal.animate([{ opacity: 0.2 }, { opacity: 1 }], { duration: sure, easing: "linear" });
-  });
 </script>
 
-<div class="oda" data-hizli={hizliGecildi ? "" : undefined} data-oda-zemin={gorunum.zemin} class:itildi={bilgiAcik || uyelerAcik} style="{gorunumStili(gorunum)}--tepe-yer:{cizelge.tepe}px;--yazma-yer:{cizelge.alt}px">
+<div class="oda" data-hizli={hizliGecildi ? "" : undefined} data-oda-zemin={gorunum.zemin} class:fotolu class:hapli={fotolu || gorunum.zemin === "amoled"} class:itildi={bilgiAcik || uyelerAcik} style="{gorunumStili(gorunum)}--tepe-yer:{cizelge.tepe}px;--yazma-yer:{cizelge.alt}px">
 <svelte:boundary onerror={(e) => console.error("oda çizimi başarısız", e)}>
   <div class="oda-govde">
   <!-- Floating header: wide screens = single two-storey polished card (C); phone = three separated capsules over messages (B). -->
@@ -720,8 +706,8 @@
     {/if}
   </div>
 
-  <SohbetZemini resim={gorunum.resim} resimAnahtari={odaId} karart={gorunum.karart} />
-  <div class="zaman-sarmal" bind:this={sarmal}>
+  <SohbetZemini g={gorunum} resimAnahtari={odaId} bind:fotolu />
+  <div class="zaman-sarmal">
     <div class="zaman" class:tarihli={cizelge.tarihGorunur} bind:this={cizelge.kutu} onscroll={cizelge.kaydirildi}>
       <div class="sutun">
         {#if zaman.hata}
@@ -1206,6 +1192,23 @@
   .arada { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; column-gap: .25em; min-height: 44px; margin: .5em 0; font-size: .8125em; color: var(--yazi-2); text-align: center; }
   .arada button { min-height: 44px; padding: 0 .75em; border-radius: var(--kose-2); color: var(--vurgu); font-weight: 600; }
   .arada button:active { background: var(--yuzey-2); }
+
+  /* Words with no bubble of their own (dates have one) stand on a pill where the ground is a photo, or black under a light theme.
+     The composer's fade is made of the ground's colour: over a photo it was a band of fog, so there the messages pass behind the bar.
+     Kendi balonu olmayan sözler (tarihin hapı var), zemin fotoğrafken ya da açık temada siyahken bir hap üstünde durur.
+     Yazma çubuğunun solması zemin renginden yapılır: fotoğrafın üstünde sis şeridi oluyordu; orada mesajlar çubuğun arkasından geçer. */
+  .hapli { --hap: color-mix(in srgb, var(--yuzey-1) 88%, transparent); }
+  .hapli .yeni span, .hapli .arada, .hapli .orta, .hapli .basi, .hapli :global(:is(.sistem, .olay > .baslik)) { background: var(--hap); border-radius: calc(1em * var(--kose-oran)); }
+  .hapli .yeni span { padding: .25em .75em; }
+  .hapli .yeni::before, .hapli .yeni::after { opacity: 1; }
+  .hapli :is(.arada, .orta, .basi), .hapli :global(.sistem) { width: fit-content; max-width: 100%; margin-inline: auto; }
+  .hapli .arada { padding: 0 1em; }
+  .hapli .orta { padding: .5em 1em; }
+  .hapli .basi { margin-top: 1em; padding: 1.25em 1.5em; border-radius: calc(1.25em * var(--kose-oran)); }
+  .hapli :global(.sistem) { padding: .375em .875em; color: var(--yazi); }
+  .hapli :global(.olay > .baslik) { min-height: 0; margin-block: .5em .25em; padding: .375em .875em; color: var(--yazi); }
+  .fotolu :global(:is(.yazma, .kapali, .arama)::before) { display: none; }
+  .hapli :global(.yazma > .cevrimdisi) { width: fit-content; min-height: 0; margin: 0 .75rem; padding: .25em .75em; border-radius: calc(1em * var(--kose-oran)); background: var(--hap); }
 
   .gecmis-iskelet { display: flex; flex-direction: column; gap: .5em; padding: .25em 0 .75em; }
   .iskelet { display: flex; align-items: flex-end; gap: .5em; margin-top: 10px; }

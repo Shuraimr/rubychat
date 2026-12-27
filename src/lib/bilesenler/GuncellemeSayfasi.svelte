@@ -388,7 +388,7 @@
     background: var(--yuzey-2);
     border-radius: var(--kose-3);
     padding: 14px 16px;
-    max-height: 240px;
+    max-height: min(24rem, 45vh);
     overflow-y: auto;
     overscroll-behavior: contain;
     display: grid;

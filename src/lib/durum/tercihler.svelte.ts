@@ -59,6 +59,8 @@ export interface TercihDeger {
   guncellemeAtlanan: string | null;
   /** First-run onboarding tour completed/skipped (always true when upgrading from an older version) · İlk kurulum tanıtım turu görüldü/geçildi (eski sürümden yükseltmede hep true) */
   turGoruldu: boolean;
+  /** The raccoon still has to show the menus: set by the first run, cleared by the tour · Rakun menüleri daha gösterecek: ilk açılış koyar, tur kaldırır */
+  gezdir: boolean;
   /** Setup report shown once automatically after the tour · Tur bitince kurulum raporu bir kez otomatik gösterildi */
   raporGosterildi: boolean;
   /** Official rubychat space card dismissed in Explore · Keşfet'teki resmi rubychat alanı kartı kapatıldı */
@@ -80,7 +82,7 @@ const VARSAYILAN: TercihDeger = {
   bildirimAcik: true, bildirimOnizleme: true, bildirimTitresim: true, bildirimTamMetin: false, arkaPlan: true, acilistaBaslat: false,
   klipyAnahtar: "", kompakt: "otomatik", listeGizli: false, sohbetKlasoru: true, kisilerPaneli: false, kesfetTam: false, surumManzarasi: true, kesfetUzun: false, ctrlKisayol: false, kisayolIpucuAcik: false,
   guncellemeOtomatik: true, guncellemeBeta: false, guncellemeAtlanan: null,
-  turGoruldu: false, raporGosterildi: false, rubychatKartiKapali: false,
+  turGoruldu: false, gezdir: false, raporGosterildi: false, rubychatKartiKapali: false,
   gizlilikUstveriSil: true, gizlilikDosyaAdiGizle: true, gizlilikGizliOkundu: false, gizlilikYaziyorKapat: false, gizlilikCevrimiciGizle: false,
 };
 const ANAHTAR = "rubychat.tercihler";
@@ -90,7 +92,7 @@ function oku(): TercihDeger {
   try {
     const ham = localStorage.getItem(ANAHTAR);
     const h = JSON.parse(ham ?? "{}") as Record<string, unknown>;
-    for (const k of ["titresim", "saat24", "enterGonder", "gelenGiden", "odaRenkleri", "sifreliOnizle", "dosyaBakisi", "bildirimAcik", "bildirimOnizleme", "bildirimTitresim", "bildirimTamMetin", "arkaPlan", "acilistaBaslat", "listeGizli", "sohbetKlasoru", "kisilerPaneli", "kesfetTam", "surumManzarasi", "kesfetUzun", "ctrlKisayol", "kisayolIpucuAcik", "guncellemeOtomatik", "guncellemeBeta", "raporGosterildi", "rubychatKartiKapali", "gizlilikUstveriSil", "gizlilikDosyaAdiGizle", "gizlilikGizliOkundu", "gizlilikYaziyorKapat", "gizlilikCevrimiciGizle"] as const) {
+    for (const k of ["titresim", "saat24", "enterGonder", "gelenGiden", "odaRenkleri", "sifreliOnizle", "dosyaBakisi", "bildirimAcik", "bildirimOnizleme", "bildirimTitresim", "bildirimTamMetin", "arkaPlan", "acilistaBaslat", "listeGizli", "sohbetKlasoru", "kisilerPaneli", "kesfetTam", "surumManzarasi", "kesfetUzun", "ctrlKisayol", "kisayolIpucuAcik", "guncellemeOtomatik", "guncellemeBeta", "raporGosterildi", "gezdir", "rubychatKartiKapali", "gizlilikUstveriSil", "gizlilikDosyaAdiGizle", "gizlilikGizliOkundu", "gizlilikYaziyorKapat", "gizlilikCevrimiciGizle"] as const) {
       if (typeof h[k] === "boolean") g[k] = h[k] as boolean;
     }
     if (typeof h.turGoruldu === "boolean") {

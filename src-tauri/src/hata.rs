@@ -25,6 +25,11 @@ pub enum Hata {
     /// The room address belongs to another room (M_ROOM_IN_USE) · Oda adresi başka bir odanın (M_ROOM_IN_USE)
     #[error("{on}: {0}", on = sec("adres alınmış", "address already in use"))]
     AdresDolu(String),
+    /// The server lets nobody list rooms in its directory (matrix.org since 2024); carries the server's name. The person has every right in
+    /// the room, so "you have no permission" would be wrong. · Sunucu dizinine kimsenin oda eklemesine izin vermiyor (matrix.org 2024'ten
+    /// beri); sunucunun adını taşır. Kişinin odada her yetkisi var, "yetkin yok" yanlış olurdu.
+    #[error("{0}")]
+    DizinKapali(String),
     /// The invitation was withdrawn, or answered elsewhere · Davet geri çekilmiş ya da başka yerde yanıtlanmış
     #[error("{}", sec("davet artık geçerli değil", "the invitation is no longer valid"))]
     DavetBitti,
@@ -63,6 +68,7 @@ impl Hata {
             Hata::Yetki(_) => "yetki",
             Hata::CokSik(_) => "cok_sik",
             Hata::AdresDolu(_) => "adres_dolu",
+            Hata::DizinKapali(_) => "dizin_kapali",
             Hata::DavetBitti => "davet_bitti",
             Hata::HesapVar(_) => "hesap_var",
             Hata::SunucuBulunamadi(_) => "sunucu_bulunamadi",
@@ -119,6 +125,17 @@ fn sdk_hatasi(e: &matrix_sdk::Error) -> Hata {
         _ => false,
     };
     siniflandir(e.client_api_error_kind(), ag, e.to_string())
+}
+
+/// A refusal (403) while a room was to be listed is the server's rule for its directory; any other error stays what it is. Synapse answers
+/// "Not allowed to publish room" with M_UNKNOWN, so the status decides, not the error code.
+/// Oda listelenirken gelen ret (403) sunucunun dizin kuralıdır; başka her hata neyse o kalır. Synapse "Not allowed to publish room" yanıtını
+/// M_UNKNOWN ile verir; bu yüzden hata kodu değil durum kodu belirler.
+pub fn dizin_hatasi(client: &matrix_sdk::Client, e: matrix_sdk::Error) -> Hata {
+    if e.as_client_api_error().is_some_and(|h| h.status_code.as_u16() == 403) {
+        return Hata::DizinKapali(client.user_id().map(|k| k.server_name().to_string()).unwrap_or_default());
+    }
+    e.into()
 }
 
 impl From<matrix_sdk::Error> for Hata {

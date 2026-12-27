@@ -97,6 +97,15 @@
   // Measured box dimensions keep the center button clear of the bottom bar and collapse extra buttons into ⋮ when narrow.
   // Ölçülen kutu boyutları orta düğmeyi alt çubuktan uzak tutar ve dar genişlikte ek düğmeleri ⋮ içine toplar.
   let kokGenislik = $state(0);
+  // Only an opened player has buttons to fit. Measuring every video of a room that opens forced one layout each.
+  // Yalnızca açılmış oynatıcının sığdıracak düğmesi vardır. Açılan odadaki her videoyu ölçmek, her biri için ayrı yerleşim zorluyordu.
+  $effect(() => {
+    const el = kok;
+    if (!el || !etkin) return;
+    const g = new ResizeObserver(() => (kokGenislik = el.clientWidth));
+    g.observe(el);
+    return () => g.disconnect();
+  });
   let denetimYuk = $state(0);
 
   // Inline items stay lazy until tapped so a room full of videos allocates zero decoders until needed.
@@ -1161,7 +1170,6 @@
   <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
   <div
     bind:this={kok}
-    bind:clientWidth={kokGenislik}
     class="video-oynatici"
     class:tam={kip === "tam"}
     class:satirici={kip === "satirici"}
@@ -1207,6 +1215,8 @@
             <img
               src={poster}
               alt={dosyaAdi}
+              loading="lazy"
+              decoding="async"
               class:kapla={kapla && kip === "satirici"}
               draggable="false"
               onload={posterYuklendi}

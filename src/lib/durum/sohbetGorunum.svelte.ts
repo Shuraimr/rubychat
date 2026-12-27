@@ -12,9 +12,13 @@ export interface OdaGorunumu {
   resim: boolean;
   /** dim 0..80 % · karartma 0..80 % */
   karart: number;
+  /** blur 0..100 % · bulanıklık 0..100 % */
+  bulanik: number;
+  /** Changes with every picked photo: the key stays the same, so this is what tells an open chat to load the new one · Her seçilen fotoğrafla değişir: anahtar aynı kaldığı için açık sohbete yenisini yüklemesini bu söyler */
+  surum: number;
 }
 
-export const VARSAYILAN_GORUNUM: OdaGorunumu = { yazi: 1, zemin: "varsayilan", resim: false, karart: 25 };
+export const VARSAYILAN_GORUNUM: OdaGorunumu = { yazi: 1, zemin: "varsayilan", resim: false, karart: 25, bulanik: 0, surum: 0 };
 
 const karisim = (renk: string) => `color-mix(in srgb, ${renk} 18%, var(--zemin))`;
 /** Swatch colours (also used by the sheet) · Örnek renkleri (sayfa da kullanır) */
@@ -39,6 +43,8 @@ function temizle(h: unknown): OdaGorunumu {
   if (ZEMINLER.includes(o.zemin as SohbetZemini)) g.zemin = o.zemin as SohbetZemini;
   if (typeof o.resim === "boolean") g.resim = o.resim;
   if (typeof o.karart === "number" && o.karart >= 0 && o.karart <= 80) g.karart = o.karart;
+  if (typeof o.bulanik === "number" && o.bulanik >= 0 && o.bulanik <= 100) g.bulanik = o.bulanik;
+  if (typeof o.surum === "number") g.surum = o.surum;
   return g;
 }
 

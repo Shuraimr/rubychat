@@ -88,10 +88,10 @@
       class="ara-dugme"
       class:aktif={klavye.palet}
       type="button"
-      aria-label={t("sohbetler.ara")}
+      aria-label={t("basla.ara")}
       aria-expanded={klavye.palet}
       aria-haspopup="dialog"
-      title="{t("sohbetler.ara")} (Ctrl+Space)"
+      title="{t("basla.ara")} (Ctrl+Space)"
       onclick={() => (klavye.palet = !klavye.palet)}
     >
       <Ikon ad="ara" boyut={20} />
@@ -100,6 +100,7 @@
     <button
       bind:this={yeniDugme}
       class="yeni-dugme"
+      data-tanit="yeni"
       class:acik={yeniAcik}
       type="button"
       aria-label={yeniAcik ? t("dock.yeniKapat") : t("dock.yeni")}
@@ -116,6 +117,7 @@
       class:aktif={acik && gezinme.sekme === "sohbetler" && !gezinme.benAlt}
       type="button"
       aria-label={t("gezinme.sohbetler")}
+      data-tanit="sohbetler"
       aria-current={acik && gezinme.sekme === "sohbetler" && !gezinme.benAlt ? "page" : undefined}
       aria-expanded={duzen.cekmece && gezinme.sekme === "sohbetler"}
       title="{t("gezinme.sohbetler")} (Ctrl+B)"
@@ -135,6 +137,7 @@
       class:aktif={acik && gezinme.sekme === "alanlar" && !gezinme.benAlt}
       type="button"
       aria-label={t("gezinme.alanlar")}
+      data-tanit="alanlar"
       aria-current={acik && gezinme.sekme === "alanlar" && !gezinme.benAlt ? "page" : undefined}
       title={t("gezinme.alanlar")}
       onclick={() => ac("alanlar")}
@@ -151,6 +154,7 @@
       class:aktif={gezinme.sekme === "kesfet" && !gezinme.benAlt}
       type="button"
       aria-label={t("dock.kesfet")}
+      data-tanit="kesfet"
       aria-current={gezinme.sekme === "kesfet" && !gezinme.benAlt ? "page" : undefined}
       title={t("dock.kesfet")}
       onclick={kesfetSec}
@@ -185,6 +189,7 @@
         class:aktif={acik && gezinme.sekme === "ben" && gezinme.benAlt !== "gorunum"}
         type="button"
         aria-label={t("profil.baslik")}
+        data-tanit="ayarlar"
         aria-current={acik && gezinme.sekme === "ben" && gezinme.benAlt !== "gorunum" ? "page" : undefined}
         title={t("profil.baslik")}
         onclick={() => ac("ben")}

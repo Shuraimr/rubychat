@@ -1,13 +1,13 @@
 <!--
   The raccoon mascot (design 22/13). `poz` picks the pose: selam (welcome, empty chat list), yukleniyor (cold start / first sync),
-  arama (search empty / no results), uyku (offline), hata (errors), kilit (security), sarilan (splash).
+  arama (search empty / no results), uyku (offline), hata (errors), kilit (security).
   Static on purpose: no idle breathing loop so resting screens cost zero frames and battery.
   Rakun maskot (tasarım 22/13). `poz` duruşu seçer: selam (karşılama, boş sohbet listesi), yukleniyor (soğuk açılış / ilk eşitleme),
-  arama (arama boş / sonuç yok), uyku (çevrimdışı), hata (hatalar), kilit (güvenlik), sarilan (açılış).
+  arama (arama boş / sonuç yok), uyku (çevrimdışı), hata (hatalar), kilit (güvenlik).
   Bilerek durağan: boşta duran nefes alma döngüsü yok; dinlenen ekranlar kare ve pil harcamaz.
 -->
 <script lang="ts" module>
-  export type MaskotPozu = "selam" | "arama" | "hata" | "uyku" | "kilit" | "yukleniyor" | "sarilan";
+  export type MaskotPozu = "selam" | "arama" | "hata" | "uyku" | "kilit" | "yukleniyor";
 </script>
 
 <script lang="ts">

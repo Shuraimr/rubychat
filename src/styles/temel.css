@@ -354,6 +354,9 @@ button.ay-satir:not(:disabled):active, .ay-satir.dugme:not(:disabled):active { b
     gap: 1.25rem;
   }
   .ay-bolum { gap: .625rem; }
+  /* The title starts where the cards start; alone at the far left it belonged to nothing · Başlık kartların başladığı yerde başlar; en solda tek başına hiçbir şeye ait değildi.
+     `header` outweighs the component's own padding; without it the load order decided · `header` bileşenin kendi boşluğunu yener; onsuz sonucu yükleme sırası belirliyordu */
+  .ay-sayfa > header.baslik { padding-inline: calc(max(1.5rem, (100% - 45rem) / 2) + 1rem) max(1.5rem, calc((100% - 45rem) / 2)); }
 }
 /* Extra-wide screens (>920px container): two balanced columns for pages that opt into .ay-iki. */
 /* Ekstra geniş ekranlar (>920px kap): .ay-iki kullanan sayfalar için iki dengeli sütun. */
@@ -363,6 +366,7 @@ button.ay-satir:not(:disabled):active, .ay-satir.dugme:not(:disabled):active { b
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1.25rem;
   }
+  .ay-sayfa > header.baslik:has(+ .ay-iki) { padding-inline: calc(max(1.5rem, (100% - 58rem) / 2) + 1rem) max(1.5rem, calc((100% - 58rem) / 2)); }
 }
 
 /* Landscape phone: no frames around the groups (they cost height and width), a readable centred column, and pages that opt into .ay-iki

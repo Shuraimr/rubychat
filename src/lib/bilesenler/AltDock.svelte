@@ -182,25 +182,25 @@
     <nav class="dock" aria-label={t("gezinme.baslik")} use:dockKaydir>
       <span class="iz" aria-hidden="true"><span class="gosterge" style:transform={dik ? `translate3d(0,${sutun * 100}%,0)` : `translate3d(${sutun * 100}%,0,0)`}><span class="hap"></span></span></span>
 
-      <button class="oge" class:aktif={yakin === "sohbetler"} aria-current={gezinme.sekme === "sohbetler" ? "page" : undefined} aria-label={t("gezinme.sohbetler")} data-bas="yok" onclick={() => dokun("sohbetler")}>
+      <button class="oge" class:aktif={yakin === "sohbetler"} aria-current={gezinme.sekme === "sohbetler" ? "page" : undefined} aria-label={t("gezinme.sohbetler")} data-tanit="sohbetler" data-bas="yok" onclick={() => dokun("sohbetler")}>
         <span class="simge"><Ikon ad="sohbet" boyut={24} dolu={yakin === "sohbetler"} />
           {#if odalar.okunmamisOda > 0}{#key odalar.okunmamisOda}<span class="sayac" aria-label={t("sohbetler.okunmamisSayi", { n: odalar.okunmamisOda })}>{odalar.okunmamisOda > 99 ? "99+" : odalar.okunmamisOda}</span>{/key}{/if}
         </span>
       </button>
 
-      <button class="oge" class:aktif={yakin === "alanlar"} aria-current={gezinme.sekme === "alanlar" ? "page" : undefined} aria-label={t("gezinme.alanlar")} data-bas="yok" onclick={() => dokun("alanlar")}>
+      <button class="oge" class:aktif={yakin === "alanlar"} aria-current={gezinme.sekme === "alanlar" ? "page" : undefined} aria-label={t("gezinme.alanlar")} data-tanit="alanlar" data-bas="yok" onclick={() => dokun("alanlar")}>
         <span class="simge"><Ikon ad="izgara" boyut={24} dolu={yakin === "alanlar"} /></span>
       </button>
 
-      <button class="oge yeni" class:acik={yeniAcik} aria-label={yeniAcik ? t("dock.yeniKapat") : t("dock.yeni")} aria-expanded={yeniAcik} data-bas="yok" onclick={yeniDegis}>
+      <button class="oge yeni" class:acik={yeniAcik} aria-label={yeniAcik ? t("dock.yeniKapat") : t("dock.yeni")} aria-expanded={yeniAcik} data-tanit="yeni" data-bas="yok" onclick={yeniDegis}>
         <span class="fab"><span class="cevir"><Ikon ad="artik" boyut={26} /></span></span>
       </button>
 
-      <button class="oge" aria-label={t("dock.ara")} data-bas="yok" use:hizliGecis onclick={() => { titret("tik"); yeniKapat(); kabuk.aramaAc?.(); }}>
+      <button class="oge" aria-label={t("dock.ara")} data-tanit="ara" data-bas="yok" use:hizliGecis onclick={() => { titret("tik"); yeniKapat(); kabuk.aramaAc?.(); }}>
         <span class="simge"><Ikon ad="ara" boyut={24} /></span>
       </button>
 
-      <button class="oge" class:aktif={yakin === "ben"} aria-current={gezinme.sekme === "ben" ? "page" : undefined} aria-label={t("profil.baslik")} data-bas="yok" onclick={() => dokun("ben")} use:hizliGecis={"profil"}>
+      <button class="oge" class:aktif={yakin === "ben"} aria-current={gezinme.sekme === "ben" ? "page" : undefined} aria-label={t("profil.baslik")} data-tanit="ayarlar" data-bas="yok" onclick={() => dokun("ben")} use:hizliGecis={"profil"}>
         <span class="simge"><span class="yuz"><Avatar {harf} boyut={26} mxc={oturum.profil?.avatarMxc ?? null} yaricap={10} /></span>
           {#if sifreleme.noktaVar}<span class="nokta" role="img" aria-label={t("guvenlik.baslik")}></span>{/if}
         </span>

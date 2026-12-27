@@ -3,15 +3,20 @@
 //! "Metin gönder"in ötesindeki mesaj eylemleri: tepki, silme, düzenleme, yazıyor, sabitleme, anket, iletme, çıkartma, varlık.
 //! Her komut ince: çizelge işi `zaman.rs`te, paketler `paketler.rs`te.
 
+use std::time::Duration;
+
 use futures_util::{stream, StreamExt};
 use matrix_sdk::{
     ruma::{
-        api::client::presence::get_presence,
+        api::client::{
+            presence::get_presence,
+            typing::create_typing_event::{self, v3::{Typing, TypingInfo}},
+        },
         events::{relation::{InReplyTo, Reply}, room::message::{Relation, RoomMessageEventContent}, room::ImageInfo, sticker::StickerEventContent, AnyMessageLikeEventContent},
         presence::PresenceState,
         EventId, OwnedEventId, OwnedMxcUri, RoomId, UInt, UserId,
     },
-    Client, Room,
+    Client, Room, RoomState,
 };
 use matrix_sdk_ui::Timeline;
 use tauri::State;
@@ -55,8 +60,14 @@ pub async fn mesaj_duzenle(
     zaman::mesaj_duzenle(&durum, &oda_id, &olay_id, &metin, html.as_deref(), &bahisler, oda_bahset.unwrap_or(false)).await
 }
 
-/// Typing notice: the SDK throttles repeated `true` calls itself (one request per ~4 s), so the UI may call it on every keystroke.
-/// Yazıyor bildirimi: SDK tekrarlanan `true` çağrılarını kendisi seyreltir (~4 sn'de bir istek); arayüz her tuşta çağırabilir.
+/// How long the server keeps my "typing…" alive. The UI (`yaziyorBildirim.ts`) renews it every 10 s and clears it when I stop.
+/// Sunucunun "yazıyor…" bilgimi yaşattığı süre. Arayüz (`yaziyorBildirim.ts`) 10 sn'de bir yeniler, durunca geri alır.
+const YAZIYOR_OMRU: Duration = Duration::from_secs(30);
+
+/// Typing notice. Sent directly instead of `Room::typing_notice`: the SDK fixes the lifetime at 4 s and keeps a second throttle
+/// next to ours, so the other side saw "…" blink at every short pause.
+/// Yazıyor bildirimi. `Room::typing_notice` yerine doğrudan gönderilir: SDK ömrü 4 sn'de sabit tutar ve bizimkinin yanında ikinci bir
+/// seyreltme yapar; bu yüzden karşı taraf her kısa duraksamada "…"nın yanıp söndüğünü görüyordu.
 #[tauri::command]
 pub async fn yaziyor_bildir(durum: State<'_, AppState>, oda_id: String, yaziyor: bool) -> Sonuc<()> {
     // Never send outgoing typing=true when the user disabled typing notices; allow false to clear an active indicator.
@@ -66,7 +77,12 @@ pub async fn yaziyor_bildir(durum: State<'_, AppState>, oda_id: String, yaziyor:
     }
     let client = durum.client().await?;
     let oda = oda_bul(&client, &oda_id)?;
-    oda.typing_notice(yaziyor).await?;
+    if oda.state() != RoomState::Joined {
+        return Ok(());
+    }
+    let hal = if yaziyor { Typing::Yes(TypingInfo::new(YAZIYOR_OMRU)) } else { Typing::No };
+    let istek = create_typing_event::v3::Request::new(oda.own_user_id().to_owned(), oda.room_id().to_owned(), hal);
+    client.send(istek).await?;
     Ok(())
 }
 

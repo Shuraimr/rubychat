@@ -32,7 +32,7 @@ use tauri::{AppHandle, State};
 use crate::{
     dil::sec,
     durum::AppState,
-    hata::{Hata, Sonuc},
+    hata::{dizin_hatasi, Hata, Sonuc},
     matrix::{
         oda_kurali::{durumu_gelsin, gecmis_adi, gecmis_coz, katilma_kurali, kural_adi, yansisin, yol, ARAMA_UYELIGI},
         odalar::bas_harf,
@@ -452,6 +452,19 @@ async fn ayarlar_yansidi(oda: &Room, d: &AyarDegisikligi, adres: Option<&Option<
     })
 }
 
+/// Lists the room in the server's directory, or takes it out. Nothing is asked when it already is so: a closed directory would refuse even that.
+/// Odayı sunucunun dizininde gösterir ya da oradan alır. Zaten öyleyse bir şey istenmez: kapalı dizin bunu bile reddederdi.
+async fn dizinde_goster(client: &Client, oda: &Room, acik: bool) -> Sonuc<()> {
+    let istenen = if acik { Visibility::Public } else { Visibility::Private };
+    let gizlilik = oda.privacy_settings();
+    if gizlilik.get_room_visibility().await.is_ok_and(|v| matches!(v, Visibility::Public) == acik) {
+        return Ok(());
+    }
+    // Without the right to set the address the room itself forbids it, not the server · Adresi belirleme yetkisi yoksa engel sunucu değil odadır
+    let yetkili = yazabilir(oda, StateEventType::RoomCanonicalAlias).await;
+    gizlilik.update_room_visibility(istenen).await.map_err(|e| if yetkili { dizin_hatasi(client, e) } else { e.into() })
+}
+
 /// Writes only the settings that are given. · Yalnızca verilen ayarları yazar.
 #[tauri::command]
 pub async fn oda_ayarlarini_yaz(durum: State<'_, AppState>, oda_id: String, istek: AyarDegisikligi) -> Sonuc<()> {
@@ -486,9 +499,6 @@ pub async fn oda_ayarlarini_yaz(durum: State<'_, AppState>, oda_id: String, iste
     if let Some(g) = d.gecmis.as_deref() {
         oda.privacy_settings().update_room_history_visibility(gecmis_coz(g)?).await?;
     }
-    if let Some(acik) = d.dizinde {
-        oda.privacy_settings().update_room_visibility(if acik { Visibility::Public } else { Visibility::Private }).await?;
-    }
     if d.duyuru.is_some() || d.aramalar.is_some() || d.uye_davet.is_some() {
         yetkileri_yaz(&oda, d).await?;
     }
@@ -496,9 +506,15 @@ pub async fn oda_ayarlarini_yaz(durum: State<'_, AppState>, oda_id: String, iste
     if d.sifrele && !oda.encryption_state().is_encrypted() {
         oda.enable_encryption().await?;
     }
+    // Last, and its refusal waits until the rest has arrived: the directory is the server's, the other settings are the room's own.
+    // En son, reddi de ötekiler yerine ulaşana dek bekler: dizin sunucunundur, öteki ayarlar odanın kendisinin.
+    let dizin = match d.dizinde {
+        Some(acik) => dizinde_goster(&client, &oda, acik).await,
+        None => Ok(()),
+    };
     // The screen reads the settings again right after this. · Ekran bunun hemen ardından ayarları yeniden okur.
     yansisin(|| ayarlar_yansidi(&oda, d, adres.as_ref())).await;
-    Ok(())
+    dizin
 }
 
 /// Sets a room/space avatar from a temporary picked file (same flow as the profile avatar). Returns the mxc URI.
