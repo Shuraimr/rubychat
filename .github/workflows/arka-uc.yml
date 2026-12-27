@@ -14,6 +14,12 @@ on:
     paths: ["src-tauri/**", "!src-tauri/gen/**", ".github/workflows/arka-uc.yml"]
   pull_request:
     paths: ["src-tauri/**", "!src-tauri/gen/**", ".github/workflows/arka-uc.yml"]
+  # The release waits for these tests too (surum.yml) · Sürüm de bu denemeleri bekler (surum.yml)
+  workflow_call:
+    inputs:
+      gunluk:
+        type: string
+        default: ""
   workflow_dispatch:
     inputs:
       gunluk:

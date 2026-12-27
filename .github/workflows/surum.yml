@@ -109,6 +109,12 @@ jobs:
           path: rubychat-*.apk
           if-no-files-found: error
 
+  # Nothing is published while a Rust test fails · Rust denemelerinden biri başarısızken hiçbir şey yayınlanmaz
+  arka-uc:
+    name: Arka uç
+    needs: denetle
+    uses: ./.github/workflows/arka-uc.yml
+
   paketler:
     name: Öteki paketler
     needs: denetle
@@ -119,7 +125,7 @@ jobs:
   # Sürümün kendisinden önce: uygulama yeni sürümü gördüğü an adresinde de bulunmalı. Betalar yalnızca sürüm sayfasında kalır.
   adres:
     name: Flatpak güncelleme adresi
-    needs: [denetle, apk, paketler]
+    needs: [denetle, apk, arka-uc, paketler]
     if: github.ref_type == 'tag' && !contains(github.ref_name, '-')
     runs-on: ubuntu-24.04
     permissions:
@@ -141,8 +147,8 @@ jobs:
 
   yayinla:
     name: Sürümü yayınla
-    needs: [denetle, apk, paketler, adres]
-    if: ${{ !cancelled() && github.ref_type == 'tag' && needs.apk.result == 'success' && needs.paketler.result == 'success' && (needs.adres.result == 'success' || needs.adres.result == 'skipped') }}
+    needs: [denetle, apk, arka-uc, paketler, adres]
+    if: ${{ !cancelled() && github.ref_type == 'tag' && needs.apk.result == 'success' && needs.paketler.result == 'success' && needs.arka-uc.result == 'success' && (needs.adres.result == 'success' || needs.adres.result == 'skipped') }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
