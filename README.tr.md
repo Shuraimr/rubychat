@@ -27,11 +27,12 @@ rubychat, açık ve merkezsiz mesajlaşma ağı [Matrix](https://matrix.org) iç
 | Android (arm64) | `rubychat-<sürüm>.apk` | Dosyayı telefonda aç, bu kaynaktan kuruluma izin ver. |
 | Windows 10/11 (x64) | `rubychat-<sürüm>-x64-setup.exe` | Dosyayı aç. Henüz imzalı değil; Windows "Windows kişisel bilgisayarınızı korudu" diyebilir: Ek bilgi → Yine de çalıştır. |
 | Linux, her dağıtım | Flatpak | `flatpak install --user https://shuraimr.github.io/rubychat/rubychat.flatpakref` |
-| Debian, Ubuntu, Mint | `rubychat-<sürüm>-amd64.deb` | `sudo apt install ./rubychat-<sürüm>-amd64.deb` |
-| Fedora, openSUSE | `rubychat-<sürüm>-x86_64.rpm` | `sudo dnf install ./rubychat-<sürüm>-x86_64.rpm` ya da `sudo zypper install --allow-unsigned-rpm ./rubychat-<sürüm>-x86_64.rpm` |
+| Fedora | dnf deposu | `sudo curl -fsSLo /etc/yum.repos.d/rubychat.repo https://shuraimr.github.io/rubychat/rubychat.repo && sudo dnf install rubychat` |
+| Ubuntu, Debian, Mint | apt deposu | `sudo wget -qO /etc/apt/sources.list.d/rubychat.sources https://shuraimr.github.io/rubychat/rubychat.sources && sudo apt update && sudo apt install rubychat` |
+| openSUSE | zypper deposu | `sudo zypper addrepo https://shuraimr.github.io/rubychat/rubychat.repo && sudo zypper install rubychat` |
 | Linux, kurmadan | `rubychat-<sürüm>-x86_64.AppImage` | Çalıştırma izni ver ve aç. |
 
-Bütün paketler [Releases](https://github.com/Shuraimr/rubychat/releases) sayfasında, SHA-256 değerleriyle birlikte. Bir kez kurman yeter: yeni sürüm çıkınca rubychat sana sorar, dosyayı doğrular ve güncellemeyi kendisi kurar. .deb ve .rpm'de sistem parolanı sorar. rubychat'i 0.1.1 ya da öncesinde Flatpak dosyasından kurduysan şunu bir kez çalıştır: `flatpak remote-add --user --if-not-exists rubychat https://shuraimr.github.io/rubychat/rubychat.flatpakrepo && flatpak install --user --reinstall rubychat dev.rubyyard.rubychat`; hesabın ve mesajların yerinde kalır. .deb ve .rpm için en az Ubuntu 22.04, Debian 12 ya da Fedora 36 gerekir. Uygulama içi aramalar Windows sürümünde henüz yok.
+Bütün paketler [Releases](https://github.com/Shuraimr/rubychat/releases) sayfasında, SHA-256 değerleriyle birlikte. Bir kez kurman yeter: yeni sürüm çıkınca rubychat sana sorar, dosyayı doğrular ve güncellemeyi kendisi kurar. dnf, apt ve zypper depolarından kurduysan yeni sürüm olağan sistem güncellemenle de gelir; dnf ve zypper ilk seferde imza anahtarını gösterir, parmak izi `2696 E929 389E 214B 89E9 9BFD 9E88 CAED 9C1C E866`. .deb ve .rpm dosyaları da sürüm sayfasında; birini elle kurduysan aynı komut seni depoya geçirir. rubychat'i 0.1.1 ya da öncesinde Flatpak dosyasından kurduysan şunu bir kez çalıştır: `flatpak remote-add --user --if-not-exists rubychat https://shuraimr.github.io/rubychat/rubychat.flatpakrepo && flatpak install --user --reinstall rubychat dev.rubyyard.rubychat`; hesabın ve mesajların yerinde kalır. .deb ve .rpm için en az Ubuntu 22.04, Debian 12 ya da Fedora 36 gerekir. Uygulama içi aramalar Windows sürümünde henüz yok.
 
 ## Ekranlar
 
