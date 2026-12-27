@@ -78,7 +78,7 @@
     const onbellek = !tazele ? sonCapaAyrinti() : null;
     if (onbellek && (!kaynak || onbellek.oge === kaynak)) {
       const k = capaKonumla(onbellek, en, vw, vh, false);
-      return { ...k, maxYukseklik: Math.min(540, k.maxYukseklik) };
+      return { ...k, maxYukseklik: Math.min(720, k.maxYukseklik) };
     }
     const r = kaynak?.getBoundingClientRect();
     if (r && r.width > 0 && r.height > 0) {
@@ -93,12 +93,12 @@
         vh,
         false,
       );
-      return { ...k, maxYukseklik: Math.min(540, k.maxYukseklik) };
+      return { ...k, maxYukseklik: Math.min(720, k.maxYukseklik) };
     }
     return {
       sol: 12,
       ust: 64,
-      maxYukseklik: Math.max(220, Math.min(540, vh - 80)),
+      maxYukseklik: Math.max(220, Math.min(720, vh - 80)),
       kok: "left top",
     };
   }

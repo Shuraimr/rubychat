@@ -23,6 +23,7 @@ import { enOda2 } from "./en-oda2";
 import { enListe } from "./en-liste";
 import { enOda } from "./en-oda";
 import { enEngel } from "./en-engel";
+import { enKurulum } from "./en-kurulum";
 import { enMedya2 } from "./en-medya2";
 import { enKesfet } from "./en-kesfet";
 import { enGizlilik } from "./en-gizlilik";
@@ -453,7 +454,6 @@ export const en: Record<Anahtar, string> = {
   "giris.hosgeldinAlt": "Sign in with your Matrix account. Messages are end-to-end encrypted; keys stay only on this device.",
   "giris.sunucuSatir": "Server: {sunucu}",
   "giris.degistir": "Change",
-  "giris.kayitSatir": "No account? Register",
   "giris.hataAg": "Couldn't reach the server",
   "giris.hataAgAlt": "Check your internet or the server address.",
   "giris.hataSunucu": "Server not found",
@@ -847,6 +847,9 @@ export const en: Record<Anahtar, string> = {
   "hesap.surumler": "Matrix versions",
   "ozellestir.fotoSec": "Choose photo",
   "ozellestir.fotoKaldir": "Remove",
+  "ozellestir.foto": "Your photo",
+  "ozellestir.fotoDegistir": "Change",
+  "ozellestir.bulanik": "Blur",
   "ozellestir.karart": "Dimming",
   "ozellestir.fotoNot": "The photo isn't uploaded; it's compressed and kept only on this device.",
   "ayar.gif": "GIF (KLIPY)",
@@ -886,6 +889,7 @@ export const en: Record<Anahtar, string> = {
   ...enListe,
   ...enOda,
   ...enEngel,
+  ...enKurulum,
   ...enMedya2,
   ...enDosyabak,
   ...enKesfet,

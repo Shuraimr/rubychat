@@ -19,11 +19,12 @@ import type { ZamanOgesi } from "../api/tipler";
 import { vurgula } from "../arama-mesaj/vurgula";
 import { hareketVar, sureMs } from "../hareket";
 import { masaustuUygulama } from "../pano";
+import { ayarlar } from "./ayarlar.svelte";
 import { Gunler } from "./gunler";
 import { gezinme } from "./gezinme.svelte";
 import { odalar } from "./odalar.svelte";
 import { zaman } from "./zaman.svelte";
-import { ayniMi, dilim, sonuncu } from "./zamanListe";
+import { ayniMi, dilim, doldurandan, sonuncu } from "./zamanListe";
 
 /** Undrawn messages that must be waiting before the next page may wait, and how much a page brings
  *  Sonraki sayfanın bekleyebilmesi için çizilmeden hazır durması gereken mesaj ve bir sayfanın getirdiği */
@@ -51,6 +52,14 @@ const bakiliyor = () => !(gezinme.genis && gezinme.sekme === "ben") && !document
 
 const sikistir = (n: number, en: number, ust: number) => Math.min(ust, Math.max(en, n));
 
+/** What the last rooms measured. A room starts with its own heights (or the last room's): they are inherited by every message, so starting with a
+ *  guess and correcting it styled the whole room twice.
+ *  Son odaların ölçtükleri. Oda kendi yükseklikleriyle (yoksa son odanınkilerle) başlar: bunlar her mesaja geçer; tahminle başlayıp düzeltmek
+ *  bütün odayı iki kez biçimlendiriyordu. */
+interface Olcu { tepe: number; alt: number; iskelet: number; ekran: number }
+const olculer = new Map<string, Olcu>();
+let sonOlcu: Olcu = { tepe: 64, alt: 76, iskelet: 26, ekran: 0 };
+
 /** A row and where it stood: `ust` is measured inside the content, so scrolling does not change it · Bir satır ve durduğu yer: `ust` içeriğin içinde ölçülür, kaydırma değiştirmez */
 interface Capa { olayId: string; ust: number }
 
@@ -58,8 +67,8 @@ export class Cizelge {
   /** The scrolling box · Kayan kutu */
   kutu = $state<HTMLDivElement>();
   /** Heights of the header and the composer that float over the list · Listenin üstünde yüzen başlık ve yazma alanının yükseklikleri */
-  tepe = $state(64);
-  alt = $state(76);
+  tepe = $state(sonOlcu.tepe);
+  alt = $state(sonOlcu.alt);
   /** The rows on the page · Sayfadaki satırlar */
   #cizilen = $state.raw<ZamanOgesi[]>([]);
   /** Glued to the newest message · En yeni mesaja yapışık */
@@ -76,7 +85,7 @@ export class Cizelge {
   /** Messages that came while the room was open: they rise into place once · Oda açıkken gelen mesajlar: yerlerine bir kez yükselir */
   yeniGelenler = $state<Record<string, true>>({});
   /** Placeholder rows above the history: about two screens, so there is always something to scroll into · Geçmişin üstündeki yer tutucu satırlar: yaklaşık iki ekran, kaydırılacak bir şey hep olsun */
-  iskeletSayisi = $state(26);
+  iskeletSayisi = $state(sonOlcu.iskelet);
   /** The day whose date hangs over the messages instead of standing in its own place · Tarihi kendi yerinde durmayıp mesajların üstünde asılı kalan gün */
   asiliGun = $state<string | null>(null);
   /** The hanging date shows while the person moves, and gets off the words once they read · Asılı tarih kişi kaydırırken görünür, okumaya başlayınca kelimelerin üstünden çekilir */
@@ -147,7 +156,17 @@ export class Cizelge {
   /** The newest message already told as read · Okundu diye bildirilmiş en yeni mesaj */
   #okunan: string | null = null;
 
-  constructor() {
+  constructor(odaId: string) {
+    const olcu = olculer.get(odaId);
+    if (olcu) {
+      this.tepe = olcu.tepe;
+      this.alt = olcu.alt;
+    }
+    $effect(() => {
+      const { tepe, alt } = this;
+      // Zero while the bars are being taken down · Çubuklar kaldırılırken sıfır
+      if (tepe > 0 && alt > 0) olculer.set(odaId, (sonOlcu = { ...sonOlcu, tepe, alt }));
+    });
     // Before the page changes: choose the slice, measure the anchor · Sayfa değişmeden önce: dilimi seç, çapayı ölç
     $effect.pre(() => {
       const liste = zaman.ogeler;
@@ -226,6 +245,13 @@ export class Cizelge {
     return sikistir(Math.ceil((this.kutu?.clientHeight || window.innerHeight) / EN_ALCAK), 14, 60);
   }
 
+  /** First of the newest rows that fill the screen · Ekranı dolduran en yeni satırların ilki */
+  #dolduran(liste: ZamanOgesi[]) {
+    // Chat zoom and density make rows smaller than their least size at normal size · Sohbet ölçeği satırları normal boydaki en azlarından küçültebilir
+    const olcek = Math.min(1, ayarlar.sohbetOlcek);
+    return doldurandan(liste, ((this.kutu?.clientHeight || sonOlcu.ekran || window.innerHeight) + 80) / olcek, this.#ekran + 4);
+  }
+
   #listeyiAl(liste: ZamanOgesi[]) {
     if (liste.length === 0) {
       // The room starts over (opened again after an error) · Oda baştan başlıyor (hatadan sonra yeniden açıldı)
@@ -241,7 +267,8 @@ export class Cizelge {
 
   #sinirlar(liste: ZamanOgesi[], hedef: number): [number, number] {
     const n = liste.length;
-    const yeni = Math.max(0, n - this.#ekran - 4);
+    // Only what the screen shows; the rest follows a few rows per frame · Yalnızca ekranın gösterdiği; kalanı kare başına birkaç satırla gelir
+    const yeni = this.#dolduran(liste);
     // Keep the slice at the messages it had · Dilimi bulunduğu mesajlarda tut
     let bas = this.#ilkId === null ? -1 : liste.findIndex((o) => o.id === this.#ilkId);
     let son = this.sonda && zaman.odak === null ? n : this.#sonId === null ? -1 : liste.findIndex((o) => o.id === this.#sonId) + 1;
@@ -470,6 +497,7 @@ export class Cizelge {
     if (!kutu) return;
     this.#kutuBoyu = kutu.clientHeight - this.alt;
     this.iskeletSayisi = Math.max(26, Math.ceil((kutu.clientHeight * 2.2) / 52));
+    sonOlcu = { ...sonOlcu, iskelet: this.iskeletSayisi, ekran: kutu.clientHeight };
     if (this.#yapisik) this.#kaydir(kutu.scrollHeight);
     else if (!this.#savurma && this.#surekliCapa) this.#capayaDon([this.#surekliCapa]);
     this.#durumuYaz();
@@ -509,7 +537,9 @@ export class Cizelge {
     // Yukarı giden daha erken bırakılır: o sırada çizilen satırlar, dipten yeni ayrılanı geri dibe atıyordu.
     const yukari = kisi && kutu.scrollTop < this.#oncekiKonum;
     this.#oncekiKonum = kutu.scrollTop;
-    this.#yapisik = this.sonda && this.#dipten() < (yukari ? 8 : this.#yapisik ? 160 : 60);
+    // Only the person lets go of the bottom. Messages that grew right after opening did it too, and the room stayed above its newest message.
+    // Dibi yalnızca kişi bırakır. Açılışın hemen ardından uzayan mesajlar da bıraktırıyordu; oda en yeni mesajının yukarısında kalıyordu.
+    this.#yapisik = this.sonda && ((!kisi && this.#yapisik) || this.#dipten() < (yukari ? 8 : this.#yapisik ? 160 : 60));
     this.#durumuYaz();
     this.#gerekli(kisi);
   };
@@ -533,7 +563,7 @@ export class Cizelge {
       if (zaman.odak !== null) {
         this.#ilkId = this.#sonId = null;
         void zaman.canliyaDon();
-      } else this.#dilimle(zaman.ogeler, Math.max(0, zaman.ogeler.length - this.#ekran - 4), zaman.ogeler.length);
+      } else this.#dilimle(zaman.ogeler, this.#dolduran(zaman.ogeler), zaman.ogeler.length);
       return;
     }
     // Far away: jump near the end first, so the smooth part is always short. · Uzaktaysa önce sona yakın atla; yumuşak kısım hep kısa olsun.
@@ -552,6 +582,11 @@ export class Cizelge {
     const yakin = Math.max(320, kutu.clientHeight * 0.75);
     const ustGerek = this.#bas > 0 && ust < this.#hedefPay && (!this.#savurma || ust < yakin);
     const altGerek = this.#son < n && alt < this.#hedefPay;
+    // The rows do not even reach the top of the screen: fill it now, before this frame is painted · Satırlar ekranın tepesine bile varmıyor: bu kare boyanmadan doldur
+    if (ustGerek && ust < 0 && !this.#savurma && this.#cizilen.length > 0) {
+      this.#buyut();
+      return;
+    }
     if (ustGerek || altGerek) this.#kareIste(ustGerek && ust < yakin && kisi);
     else this.#bostaBuda();
 

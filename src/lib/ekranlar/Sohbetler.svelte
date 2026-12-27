@@ -3,9 +3,13 @@
   the bottom dock holds search, new chat and the profile; on wider shapes the search pill + hexagon stay at the bottom of this column.
   Sohbet listesi: başlık, klasör sekmeleri (Telegram tarzı; ayar düğmesiyle gizle / sırala) ve klasör başına bir sayfası olan kaydırılabilir sayfalayıcı.
   Telefonda arama, yeni sohbet ve profil alt dock'tadır; geniş şekillerde arama hapı + altıgen bu sütunun altında kalır.
+  Searching on wide shapes happens in this same list: the folder strip travels down to the field, so where to look and what to type are in
+  one place, and the rows narrow as you type. It finds chats and people; messages and commands belong to the launcher.
+  Geniş şekillerde arama bu listenin kendisinde olur: klasör şeridi arama alanının yanına iner, nerede aranacağı ile ne yazılacağı tek
+  yerdedir; satırlar yazdıkça azalır. Sohbet ve kişi bulur; mesajlar ve komutlar launcher'ın işidir.
 -->
 <script lang="ts">
-  import { onMount } from "svelte";
+  import { flushSync, onDestroy, onMount, tick, untrack } from "svelte";
   import { odaBildirimModuYaz, odaSabitle, odaSesiniAc, okunduIsaretle, okunmadiIsaretle } from "../api/komutlar";
   import BaglamMenusu, { type MenuEylemi } from "../bilesenler/BaglamMenusu.svelte";
   import { bildirim } from "../durum/bildirim.svelte";
@@ -26,9 +30,12 @@
   import SohbetAramasi from "./SohbetAramasi.svelte";
   import YeniSayfalar from "../bilesenler/YeniSayfalar.svelte";
   import type { YeniSayfa } from "../bilesenler/YeniMenusu.svelte";
+  import { eslesen, katla } from "../adEslesme";
   import { alanlar } from "../durum/alanlar.svelte";
   import { duzen } from "../durum/duzen.svelte";
   import { gezinme } from "../durum/gezinme.svelte";
+  import { waapiOynat } from "../gecis";
+  import { sureMs } from "../hareket";
   import { altKaydirma, kabuk } from "../durum/kabuk.svelte";
   import { istekler } from "../durum/istekler.svelte";
   import Avatar from "../bilesenler/Avatar.svelte";
@@ -38,7 +45,6 @@
   import { sohbetChipleri, type SekmeId } from "../durum/sohbetChipleri.svelte";
   import { t, type Anahtar as TrAnahtar } from "../i18n";
   import { bildirimIzni, bildirimIzniAc } from "../bildirim-sistem";
-  import Alanlar from "./Alanlar.svelte";
   import AlanGorunumu from "./AlanGorunumu.svelte";
 
   // Notification permission card (design 09). · Bildirim izni kartı (tasarım 09).
@@ -58,6 +64,8 @@
   const bekliyor = $derived(gezinme.genis && gezinme.sekme !== "sohbetler");
 
   let yeniSayfa = $state<YeniSayfa | null>(null);
+  /** Name typed in the search, for the "new chat" page · Aramada yazılan ad, "yeni sohbet" sayfası için */
+  let yeniKisi = $state("");
   // Opened by the Vim ":yeni" command · Vim ":yeni" komutuyla açılır
   $effect(() => {
     if (!klavye.yeniSohbetBekleyen || bekliyor) return;
@@ -199,6 +207,100 @@
     secili = id;
     kabuk.altGizli = false;
   }
+
+  // ---- Search in the list (wide shapes) · Listede arama (geniş şekiller) ----
+  let araniyor = $state(false);
+  let ara = $state("");
+  /** Highlighted row: the chats first, then the two rows under them · Vurgulu satır: önce sohbetler, sonra altlarındaki iki satır */
+  let araSira = $state(0);
+  let araKatman = 0;
+  let kok: HTMLDivElement | undefined = $state();
+  let kolonYuk = $state(800);
+  const araS = $derived(araniyor ? katla(ara.trim()) : "");
+  const araSatir = $derived(araS ? eslesen(odalar.suz(secili as Suzgec), araS) : []);
+  const araAdet = $derived(araS ? araSatir.length + 2 : 0);
+  $effect(() => {
+    void araS;
+    void secili;
+    araSira = 0;
+    if (untrack(() => araniyor)) for (const l of kok?.querySelectorAll(".liste") ?? []) l.scrollTop = 0;
+  });
+
+  /** The strip leaves its place at the top, or returns: the rows glide to where they now belong instead of jumping · Şerit yukarıdaki yerini bırakır ya da döner: satırlar yeni yerine sıçramaz, kayar */
+  function araDegis(yeni: boolean) {
+    const listeler = [...(kok?.querySelectorAll<HTMLElement>(".liste") ?? [])].filter((l) => l.scrollTop < 1);
+    flushSync(() => (araniyor = yeni));
+    const fark = (tepeYuk - ustYuk) * (yeni ? 1 : -1);
+    const sure = sureMs("--sure-yavas");
+    if (sure > 0) for (const l of listeler) waapiOynat(l, [{ transform: `translate3d(0, ${fark}px, 0)` }, { transform: "none" }], { duration: sure, easing: "cubic-bezier(.2, 0, 0, 1)" }, "transform");
+  }
+  function araAc() {
+    if (araniyor) return;
+    kabuk.altGizli = false;
+    araDegis(true);
+    araKatman = gezinme.katmanAc(() => {
+      araKatman = 0;
+      ara = "";
+      araDegis(false);
+      kok?.querySelector<HTMLElement>(".arama-hapi input")?.blur();
+    });
+  }
+  function araKapat() {
+    if (araKatman) gezinme.katmanKapat(araKatman);
+  }
+  onDestroy(() => {
+    if (araKatman) gezinme.katmanBirak(araKatman);
+  });
+  /** An empty search ends when the focus goes elsewhere; one with text waits · Boş arama, odak başka yere gidince biter; yazılı olan bekler */
+  function araBirak(kesin: boolean) {
+    if (!araniyor) return;
+    if (kesin) return araKapat();
+    setTimeout(() => {
+      if (!ara.trim() && document.hasFocus() && !document.activeElement?.closest(".tepsi, .alt-cubuk")) araKapat();
+    }, 0);
+  }
+  // The launcher takes over with the same text; two searches never stay open. The text is laid ready beforehand, as the launcher may
+  // read it before anything here runs; once it is open, closing this search must not wipe it.
+  // Launcher aynı metinle devralır; iki arama birden açık kalmaz. Metin önceden hazır durur, çünkü launcher onu buradaki hiçbir şey
+  // çalışmadan okuyabilir; açıldıktan sonra bu aramanın kapanması onu silmemeli.
+  $effect(() => {
+    const s = araniyor ? ara.trim() : "";
+    if (!untrack(() => klavye.palet)) klavye.paletSorgu = s;
+  });
+  $effect(() => {
+    if (klavye.palet) untrack(araKapat);
+  });
+  $effect(() => {
+    if (bekliyor || telefon) untrack(araKapat);
+  });
+
+  function araOdaAc(odaId: string) {
+    araKapat();
+    odaSec(odaId);
+    void tick().then(() => setTimeout(() => document.querySelector<HTMLElement>(".yazma textarea")?.focus(), 50));
+  }
+  function kisiBul() {
+    yeniKisi = ara.trim();
+    araKapat();
+    yeniSayfa = "kisi";
+  }
+  function araTus(e: KeyboardEvent) {
+    const k = e.key.toLowerCase();
+    const yon = k === "arrowdown" || (e.ctrlKey && (k === "j" || k === "n")) ? 1 : k === "arrowup" || (e.ctrlKey && (k === "k" || k === "p")) ? -1 : 0;
+    if (e.key === "Escape") {
+      if (ara) ara = "";
+      else araKapat();
+    } else if (yon && araAdet) {
+      araSira = (araSira + yon + araAdet) % araAdet;
+      void tick().then(() => kok?.querySelector(".liste .secili")?.scrollIntoView({ block: "nearest" }));
+    } else if (e.key === "Enter" && !e.isComposing && araAdet) {
+      if (araSira < araSatir.length) araOdaAc(araSatir[araSira].id);
+      else if (araSira === araSatir.length) kisiBul();
+      else klavye.palet = true;
+    } else return;
+    e.preventDefault();
+    e.stopPropagation();
+  }
   // On phones a space opened from here is shown by the Alanlar page: go there (only when it opens, so swiping back stays possible).
   // Telefonda buradan açılan alanı Alanlar sayfası gösterir: oraya git (yalnızca açılırken; geri kaydırmak mümkün kalsın).
   let oncekiAlan: string | null = null;
@@ -207,11 +309,6 @@
     if (telefon && id && !oncekiAlan) gezinme.sekmeSec("alanlar");
     oncekiAlan = id;
   });
-
-  // While waiting it keeps what it last showed: the Spaces section draws the open space itself, a second copy here would load it twice.
-  // Beklerken son gösterdiği neyse odur: açık alanı Alanlar bölümü zaten çizer, buradaki ikinci kopya onu iki kez yüklerdi.
-  let sonAlan = false;
-  const alanIcinde = $derived(gezinme.sekme === "alanlar" ? (sonAlan = false) : bekliyor ? sonAlan : (sonAlan = !!alanlar.gecerli && !telefon));
 
   const hata = $derived(odalar.esitleme.durum === "hata" && !odalar.ilkListeGeldi);
   const cevrimdisiBos = $derived(odalar.esitleme.durum === "cevrimdisi" && !odalar.ilkListeGeldi);
@@ -231,116 +328,135 @@
   );
 </script>
 
-<div class="sohbetler">
-  {#if alanIcinde}
-    <!-- Deeper inside a space: the full space screen with its own ← covers the tabs. · Bir alanın içinde: kendi ←'sı olan tam alan ekranı sekmeleri örter. -->
-    <Alanlar />
-  {:else}
-    <!-- Two storeys: the title row slides away while reading down (with the dock), the folder tray stays. Lists scroll under both. -->
-    <!-- İki kat: başlık satırı aşağı okurken (dock ile birlikte) kayıp gider, klasör tepsisi kalır. Listeler ikisinin altına kayar. -->
-    <!-- Landscape phone: one storey. The folders and the bell share a row, the big title goes (the dock says where you are). -->
-    <!-- Yatay telefon: tek kat. Klasörler ile zil aynı satırdadır, büyük başlık kalkar (nerede olduğunu dock söyler). -->
-    <div class="tepe" class:yuzen={telefon} class:tek-kat={gezinme.yatay} class:kompakt={katGizli} style:--ust-kay="{ustYuk}px" bind:clientHeight={tepeYuk}>
-      <div class="ust-sar" bind:clientHeight={ustYuk}>
-        <header class="ust" inert={katGizli}>
-          <span class="basliklar">
-            <h1>{t("sohbetler.baslik")}</h1>
-            {#if odalar.ilkListeGeldi}<span class="ozet">{#if odalar.okunmamisOda > 0}<b>{t("sohbetler.ozetYeni", { n: odalar.okunmamisOda })}</b>{" · "}{/if}{t("sohbetler.ozet", { n: odalar.suz("tumu").length })}</span>{/if}
-          </span>
-          <span class="ust-eylemler">
-            <!-- Bell stays here only on phones; wide layouts keep it in the rail/strip. · Zil burada yalnızca telefonda durur; geniş düzenlerde rayda/şerittedir. -->
-            {#if telefon}<Zil />{/if}
-          </span>
-        </header>
-      </div>
-      <div class="klasor-bolgesi">
-        <div class="tepsi">
-          <!-- Editing the folders lives at the end of the folder strip itself (it used to be a sliders icon in the title row, far from
-               what it edits). Holding a tab opens the same editor.
-               Klasörleri düzenlemek klasör şeridinin kendi sonunda (eskiden başlık satırında, düzenlediği şeyden uzakta bir ayar simgesiydi).
-               Bir sekmeyi basılı tutmak da aynı düzenleyiciyi açar. -->
-          <div class="tepsi-satir">
-            <KlasorSekmeleri {sekmeler} {secili} {ilerleme} kayiyor={klasorKaydiriliyor} sec={sekmeSec} duzenle={() => (cipDuzenle = true)} />
-            <button class="klasor-duzenle" aria-label={t("sohbetler.cipEkle")} title={t("sohbetler.cipEkle")} onclick={() => (cipDuzenle = true)}><Ikon ad="kalem" boyut={18} /></button>
-          </div>
-          {#if !telefon}<EsitlemeSeridi />{/if}
-        </div>
-      </div>
-      {#if telefon}<div class="esitleme-sar"><EsitlemeSeridi /></div>{/if}
+<div class="sohbetler" bind:this={kok} bind:clientHeight={kolonYuk}>
+  <!-- Two storeys: the title row slides away while reading down (with the dock), the folder tray stays. Lists scroll under both. -->
+  <!-- İki kat: başlık satırı aşağı okurken (dock ile birlikte) kayıp gider, klasör tepsisi kalır. Listeler ikisinin altına kayar. -->
+  <!-- Landscape phone: one storey. The folders and the bell share a row, the big title goes (the dock says where you are). -->
+  <!-- Yatay telefon: tek kat. Klasörler ile zil aynı satırdadır, büyük başlık kalkar (nerede olduğunu dock söyler). -->
+  <div class="tepe" class:yuzen={telefon} class:tek-kat={gezinme.yatay} class:kompakt={katGizli} class:inik={araniyor} style:--ust-kay="{ustYuk}px" style:--inis="{kolonYuk - tepeYuk}px" bind:clientHeight={tepeYuk}>
+    <div class="ust-sar" bind:clientHeight={ustYuk}>
+      <header class="ust" inert={katGizli}>
+        <span class="basliklar">
+          <h1>{t("sohbetler.baslik")}</h1>
+          {#if odalar.ilkListeGeldi}<span class="ozet">{#if odalar.okunmamisOda > 0}<b>{t("sohbetler.ozetYeni", { n: odalar.okunmamisOda })}</b>{" · "}{/if}{t("sohbetler.ozet", { n: odalar.suz("tumu").length })}</span>{/if}
+        </span>
+        <span class="ust-eylemler">
+          <!-- Bell stays here only on phones; wide layouts keep it in the rail/strip. · Zil burada yalnızca telefonda durur; geniş düzenlerde rayda/şerittedir. -->
+          {#if telefon}<Zil />{/if}
+        </span>
+      </header>
     </div>
-    {#if !telefon}<div class="perde" aria-hidden="true"></div>{/if}
+    <div class="klasor-bolgesi">
+      <!-- While searching, a press on the strip must not take the focus from the field. · Arama sürerken şeride basmak odağı alandan almamalı. -->
+      <!-- svelte-ignore a11y_no_static_element_interactions -->
+      <div class="tepsi" onmousedown={(e) => { if (araniyor) e.preventDefault(); }}>
+        <!-- Editing the folders lives at the end of the folder strip itself (it used to be a sliders icon in the title row, far from
+             what it edits). Holding a tab opens the same editor.
+             Klasörleri düzenlemek klasör şeridinin kendi sonunda (eskiden başlık satırında, düzenlediği şeyden uzakta bir ayar simgesiydi).
+             Bir sekmeyi basılı tutmak da aynı düzenleyiciyi açar. -->
+        <div class="tepsi-satir">
+          <KlasorSekmeleri {sekmeler} {secili} {ilerleme} kayiyor={klasorKaydiriliyor} sec={sekmeSec} duzenle={() => (cipDuzenle = true)} />
+          <button class="klasor-duzenle" aria-label={t("sohbetler.cipEkle")} title={t("sohbetler.cipEkle")} onclick={() => (cipDuzenle = true)}><Ikon ad="kalem" boyut={18} /></button>
+        </div>
+        {#if !telefon}<EsitlemeSeridi />{/if}
+      </div>
+    </div>
+    {#if telefon}<div class="esitleme-sar"><EsitlemeSeridi /></div>{/if}
+  </div>
+  {#if !telefon}<div class="perde" aria-hidden="true"></div>{/if}
 
-    <!-- Folders. On phones a swipe over the list changes folders by default (main pages use the dock); toggling the setting off restores main-page swiping. -->
-    <!-- Klasörler. Telefonda liste üstünde kaydırma varsayılan olarak klasör değiştirir (ana sayfalar dock'tan); ayar kapatılırsa ana sayfa kaydırması geri gelir. -->
-    <Sayfalayici
-      sayfalar={sekmeler.map((s) => s.id)}
-      {secili}
-      sec={sekmeSec}
-      ilerle={(f) => (ilerleme = f)}
-      kaydirmaDegis={(aktif) => (klasorKaydiriliyor = aktif)}
-      kilitli={telefon && !sohbetChipleri.klasorKaydir}
-      sinirli={telefon && sohbetChipleri.klasorKaydir}
-    >
-      {#snippet sayfa(id)}
-        {@const alan = id.startsWith("alan:") ? alanlar.ust.find((a) => `alan:${a.id}` === id) : undefined}
-        {@const satirlar = odalar.suz(id as Suzgec)}
-        <div class="sayfa" class:alan={!!alan} style="--tepe-yer:{tepeYuk}px">
-          {#if alan}
-            <AlanGorunumu adim={{ id: alan.id, ad: alan.ad }} gomulu />
-          {:else}
-            <div class="liste" use:altKaydirma use:gorunenIzle={{ aktif: id === secili }}>
-              {#if izinKarti}
-                <div class="izin-karti">
-                  <span class="izin-simge"><Ikon ad="zil" boyut={20} /></span>
-                  <span class="izin-metin"><b>{t("bildirim.izinBaslik")}</b><small>{t("bildirim.izinAciklama")}</small></span>
-                  <button class="izin-ac" onclick={izinIste}>{t("bildirim.izinAc")}</button>
+  <!-- Folders. On phones a swipe over the list changes folders by default (main pages use the dock); toggling the setting off restores main-page swiping. -->
+  <!-- Klasörler. Telefonda liste üstünde kaydırma varsayılan olarak klasör değiştirir (ana sayfalar dock'tan); ayar kapatılırsa ana sayfa kaydırması geri gelir. -->
+  <Sayfalayici
+    sayfalar={sekmeler.map((s) => s.id)}
+    {secili}
+    sec={sekmeSec}
+    ilerle={(f) => (ilerleme = f)}
+    kaydirmaDegis={(aktif) => (klasorKaydiriliyor = aktif)}
+    kilitli={telefon && !sohbetChipleri.klasorKaydir}
+    sinirli={telefon && sohbetChipleri.klasorKaydir}
+  >
+    {#snippet sayfa(id)}
+      {@const alan = id.startsWith("alan:") ? alanlar.ust.find((a) => `alan:${a.id}` === id) : undefined}
+      {@const satirlar = odalar.suz(id as Suzgec)}
+        {@const aranan = !!araS && id === secili}
+      <div class="sayfa" class:alan={!!alan} style="--tepe-yer:{tepeYuk}px;--ust-yer:{ustYuk}px">
+        {#if alan}
+          <AlanGorunumu adim={{ id: alan.id, ad: alan.ad }} gomulu />
+        {:else}
+          <div class="liste" class:araniyor use:altKaydirma use:gorunenIzle={{ aktif: id === secili }}>
+            {#if izinKarti && !aranan}
+              <div class="izin-karti">
+                <span class="izin-simge"><Ikon ad="zil" boyut={20} /></span>
+                <span class="izin-metin"><b>{t("bildirim.izinBaslik")}</b><small>{t("bildirim.izinAciklama")}</small></span>
+                <button class="izin-ac" onclick={izinIste}>{t("bildirim.izinAc")}</button>
+              </div>
+            {/if}
+            {#if odalar.davetler.length > 0 && id === "tumu" && !aranan}
+              <button class="istek-karti" data-dalga onclick={() => istekler.ac()}>
+                <span class="yuzler">{#each odalar.davetler.slice(0, 3) as d (d.id)}<Avatar harf={d.avatarHarf} mxc={d.avatarMxc} boyut={32} anahtar={sohbetRenk(d)} />{/each}</span>
+                <span class="izin-metin"><b>{t("istek.baslik")}</b><small>{odalar.davetler.length === 1 ? t("istek.kartTek", { ad: odalar.davetler[0].ad }) : t("istek.kart", { n: odalar.davetler.length })}</small></span>
+                <span class="rozet">{odalar.davetler.length}</span>
+              </button>
+            {/if}
+
+            {#if hata}
+              <BosDurum maskot="hata" baslik={t("sohbetler.yuklenemedi")} metin={t("sohbetler.yuklenemediAlt")} eylem={t("eylem.tekrarDene")} onEylem={() => void odalar.baslat()} />
+            {:else if cevrimdisiBos}
+              <BosDurum maskot="uyku" baslik={t("sohbetler.baglantiYok")} metin={t("sohbetler.baglantiYokAlt")} />
+            {:else if !odalar.ilkListeGeldi}
+              {#if iskeletZamani}
+                <div class="iskelet-kap" aria-busy="true" aria-label={t("sohbetler.esitleniyor")}>
+                  <div class="yukleniyor-maskot"><Maskot poz="yukleniyor" boyut={96} /><strong>{t("sohbetler.esitleniyorBaslik")}</strong><span>{t("sohbetler.esitleniyorAlt")}</span></div>
+                  {#each [0, 1, 2, 3] as i (i)}
+                    <div class="iskelet"><span class="i-avatar parilti"></span><span class="i-cizgiler"><span class="parilti" style:width="{58 + ((i * 17) % 30)}%"></span><span class="parilti" style:width="{74 - ((i * 13) % 30)}%"></span></span></div>
+                  {/each}
                 </div>
               {/if}
-              {#if odalar.davetler.length > 0 && id === "tumu"}
-                <button class="istek-karti" data-dalga onclick={() => istekler.ac()}>
-                  <span class="yuzler">{#each odalar.davetler.slice(0, 3) as d (d.id)}<Avatar harf={d.avatarHarf} mxc={d.avatarMxc} boyut={32} anahtar={sohbetRenk(d)} />{/each}</span>
-                  <span class="izin-metin"><b>{t("istek.baslik")}</b><small>{odalar.davetler.length === 1 ? t("istek.kartTek", { ad: odalar.davetler[0].ad }) : t("istek.kart", { n: odalar.davetler.length })}</small></span>
-                  <span class="rozet">{odalar.davetler.length}</span>
-                </button>
-              {/if}
-
-              {#if hata}
-                <BosDurum maskot="hata" baslik={t("sohbetler.yuklenemedi")} metin={t("sohbetler.yuklenemediAlt")} eylem={t("eylem.tekrarDene")} onEylem={() => void odalar.baslat()} />
-              {:else if cevrimdisiBos}
-                <BosDurum maskot="uyku" baslik={t("sohbetler.baglantiYok")} metin={t("sohbetler.baglantiYokAlt")} />
-              {:else if !odalar.ilkListeGeldi}
-                {#if iskeletZamani}
-                  <div class="iskelet-kap" aria-busy="true" aria-label={t("sohbetler.esitleniyor")}>
-                    <div class="yukleniyor-maskot"><Maskot poz="yukleniyor" boyut={96} /><strong>{t("sohbetler.esitleniyorBaslik")}</strong><span>{t("sohbetler.esitleniyorAlt")}</span></div>
-                    {#each [0, 1, 2, 3] as i (i)}
-                      <div class="iskelet"><span class="i-avatar parilti"></span><span class="i-cizgiler"><span class="parilti" style:width="{58 + ((i * 17) % 30)}%"></span><span class="parilti" style:width="{74 - ((i * 13) % 30)}%"></span></span></div>
-                    {/each}
-                  </div>
-                {/if}
-              {:else if satirlar.length === 0}
-                <!-- An invite is not a chat yet: a newcomer who only has one is still welcomed. · Davet henüz sohbet değildir: yalnızca daveti olan yeni gelen de karşılanır. -->
-                {#if odalar.liste.length === odalar.davetler.length}
-                  <BosDurum maskot="selam" baslik={t("sohbetler.bos")} metin={t("sohbetler.bosAlt")} eylem={t("sohbetler.yeniSohbet")} onEylem={() => (yeniSayfa = "kisi")} />
-                {:else}
-                  <BosDurum maskot="arama" boyut={96} baslik={t("sohbetler.sonucYok")} />
-                {/if}
+            {:else if satirlar.length === 0 && !aranan}
+              <!-- An invite is not a chat yet: a newcomer who only has one is still welcomed. · Davet henüz sohbet değildir: yalnızca daveti olan yeni gelen de karşılanır. -->
+              {#if odalar.liste.length === odalar.davetler.length}
+                <BosDurum maskot="selam" baslik={t("sohbetler.bos")} metin={t("sohbetler.bosAlt")} eylem={t("sohbetler.yeniSohbet")} onEylem={() => (yeniSayfa = "kisi")} />
               {:else}
-                <SohbetListesi {satirlar} seciliId={telefon ? null : gezinme.acikOdaId} sec={odaSec} uzun={odaMenusu} />
+                <BosDurum maskot="arama" boyut={96} baslik={t("sohbetler.sonucYok")} />
               {/if}
-              <!-- Room for the bottom bar (dock on phones, search pill + "+" on wide desktop) · Alt çubuk için yer (telefonda dock, geniş masaüstünde arama hapı + "+") -->
-              {#if telefon || !duzen.kompakt}<div class="alt-bosluk"></div>{/if}
-            </div>
-          {/if}
-        </div>
-      {/snippet}
-    </Sayfalayici>
+            {:else}
+              <!-- While searching the rows are only put out of sight: drawing them all again on closing the search was a hitch of 80 ms.
+                   Aranırken satırlar yalnızca gözden kalkar: arama kapanınca hepsini baştan çizmek 80 ms'lik bir takılmaydı. -->
+              <div class="satirlar" class:yok={aranan}><SohbetListesi {satirlar} seciliId={telefon ? null : gezinme.acikOdaId} sec={odaSec} uzun={odaMenusu} /></div>
+            {/if}
+            {#if aranan}
+              {#if araSatir.length}
+                <SohbetListesi satirlar={araSatir} seciliId={araSatir[araSira]?.id ?? null} sec={araOdaAc} uzun={odaMenusu} />
+              {:else}
+                <p class="ara-yok">{t("sohbetler.araYok", { ara: ara.trim() })}</p>
+              {/if}
+              <!-- What this search does not do itself is one step away, with the text already there. · Bu aramanın kendisinin yapmadığı bir adım ötede; metin hazır gider. -->
+              <div class="ara-devam">
+                <button type="button" class="ara-satir" class:secili={araSira === araSatir.length} data-dalga onmousedown={(e) => e.preventDefault()} onclick={kisiBul}>
+                  <Ikon ad="kisiEkle" boyut={20} /><span>{t("sohbetler.araKisiBul", { ara: ara.trim() })}</span>
+                </button>
+                <button type="button" class="ara-satir" class:secili={araSira === araSatir.length + 1} data-dalga onmousedown={(e) => e.preventDefault()} onclick={() => (klavye.palet = true)}>
+                  <Ikon ad="ara" boyut={20} /><span>{t("sohbetler.araHerYerde")}</span><kbd>Ctrl Space</kbd>
+                </button>
+              </div>
+            {/if}
+            <!-- Room for the bottom bar (dock on phones, search pill + "+" on wide desktop) · Alt çubuk için yer (telefonda dock, geniş masaüstünde arama hapı + "+") -->
+            <div class="alt-bosluk" class:inik={araniyor}></div>
+          </div>
+        {/if}
+      </div>
+    {/snippet}
+  </Sayfalayici>
 
-    {#if !telefon && !duzen.kompakt}<SohbetAramasi onsec={(s) => (yeniSayfa = s)} />{/if}
+  {#if !telefon}
+    <div class="alt-perde" class:gorunur={araniyor} aria-hidden="true"></div>
+    <SohbetAramasi tek={duzen.kompakt} bind:ham={ara} {araniyor} onara={araAc} onbirak={araBirak} ontus={araTus} onsec={(s) => (yeniSayfa = s)} />
   {/if}
 </div>
 
 {#if menu}<BaglamMenusu x={menu.x} y={menu.y} eylemler={menu.eylemler} onkapat={() => (menu = null)} />{/if}
-<YeniSayfalar sayfa={yeniSayfa} onkapat={() => (yeniSayfa = null)} />
+<YeniSayfalar sayfa={yeniSayfa} kisi={yeniKisi} onkapat={() => { yeniSayfa = null; yeniKisi = ""; }} />
 
 {#if cipDuzenle}
   <AltSayfa baslik={t("sohbetler.cipBaslik")} onkapat={() => (cipDuzenle = false)}>
@@ -399,6 +515,19 @@
   .ust-eylemler { flex: none; display: inline-flex; align-items: center; gap: 8px; }
   .klasor-bolgesi { position: relative; }
   .tepsi { margin: 0 12px 8px; overflow: hidden; border-radius: var(--kose-3); background: var(--panel-zemin); box-shadow: var(--kat-2); transition: opacity var(--sure-orta) var(--egri-cikis), transform var(--sure-orta) var(--egri-ac); }
+  /* Searching: the tray travels down and rests on the field · Aranırken: tepsi aşağı iner, arama alanının üstünde durur */
+  .tepe:not(.yuzen) .tepsi { transition: transform var(--sure-yavas) var(--egri-ac); }
+  .tepe.inik .tepsi { transform: translate3d(0, calc(var(--inis) - var(--alt-satir) - 2 * var(--alt-satir-pay) + 8px), 0); }
+  .satirlar { display: contents; }
+  .satirlar.yok { display: none; }
+  .alt-perde { position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; height: calc(var(--alt-satir) + 2 * var(--alt-satir-pay) + 5rem); background: linear-gradient(transparent, var(--zemin) 1.75rem); opacity: 0; pointer-events: none; transition: opacity var(--sure-orta) var(--egri-cikis); }
+  .alt-perde.gorunur { opacity: 1; }
+  .ara-yok { margin: 0; padding: 1.25rem 1rem .75rem; font-size: .875rem; color: var(--yazi-2); overflow-wrap: anywhere; }
+  .ara-devam { margin: .25rem .75rem 0; padding-top: .25rem; border-top: 1px solid var(--kenar-ince); display: grid; }
+  .ara-satir { min-height: 2.75rem; padding: .375rem .75rem; border-radius: var(--kose-2); display: flex; align-items: center; gap: .75rem; text-align: left; font-size: .875rem; color: var(--yazi-2); }
+  .ara-satir > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .ara-satir.secili { background: var(--ton); color: var(--ton-ustu); }
+  @media (hover: hover) { .ara-satir:not(.secili):hover { background: var(--uzerine); color: var(--yazi); } }
   /* The sync strip is the tray's lower storey. · Eşitleme şeridi tepsinin alt katıdır. */
   .tepsi :global(.serit) { border-bottom: 0; border-top: 1px solid var(--kenar-ince); }
 
@@ -461,6 +590,9 @@
   .izin-metin small { color: var(--yazi-2); font-size: .8125rem; }
   .izin-ac { flex: none; min-width: 3.5rem; min-height: 2.75rem; padding: 0 1rem; border-radius: var(--kose-2); background: var(--vurgu); color: var(--vurgu-ustu); --odak-renk: currentColor; --odak-ic: -4px; font-weight: 600; }
   .liste { contain: layout style; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-top: var(--tepe-yer); scroll-padding: var(--tepe-yer) 0 var(--dock-yer, 96px); }
+  /* The list's own class, not a new value for `--tepe-yer`: every row inherits that, and 128 of them were restyled at each opening (24 ms).
+     `--tepe-yer`e yeni değer değil, listenin kendi sınıfı: o değer bütün satırlara geçer, her açılışta 128 satır yeniden stilleniyordu (24 ms). */
+  .liste.araniyor { padding-top: var(--ust-yer); scroll-padding-top: var(--ust-yer); }
   /* Landscape phone: two columns, read like a page (newest top left, next to it the second). Cards and states span both. In rem, so
      that with large text one readable column stays one.
      Yatay telefon: iki sütun, sayfa gibi okunur (en yeni sol üstte, yanında ikinci). Kartlar ve durumlar ikisini de kaplar. rem ile;
@@ -475,6 +607,7 @@
   :global([data-yogunluk="kompakt"]) .tepe.yuzen .tepsi { margin: 0; }
   :global([data-yogunluk="kompakt"]) .iskelet { min-height: var(--liste-satir-boy); padding: 0 .75rem; }
   .alt-bosluk { flex: none; height: var(--dock-yer, calc(var(--alt-satir) + 2 * var(--alt-satir-pay) + .5rem)); }
+  .alt-bosluk.inik { height: calc(var(--alt-satir) + 2 * var(--alt-satir-pay) + 5rem); }
   .istek-karti { width: calc(100% - 1.5rem); margin: 0 .75rem .5rem; min-height: 4rem; padding: .625rem 1rem; display: flex; align-items: center; gap: .75rem; text-align: left; background: var(--ton); color: var(--ton-ustu); border-radius: var(--kose-3); }
   .istek-karti small { color: inherit; opacity: .85; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .yuzler { display: flex; flex: none; }

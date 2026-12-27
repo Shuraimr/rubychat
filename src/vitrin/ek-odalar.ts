@@ -238,6 +238,7 @@ export function odaKomut(veri: VitrinVerisi, komut: string, arg: Record<string, 
         const ozet = odaEkle(veri, { id, ad: istek.ad, takmaAd: takma, sifreli: !!istek.sifreli, alan: istek.alan }, [{ kullaniciId: ben.id, ad: ben.ad, avatarMxc: ben.avatarMxc, guc: 100, uyelik: "join" }]);
         veri.yetkiler[id] = { ...TAM_YETKI };
         veri.ayarlar[id] = tamAyar(istek, takma);
+        if (adres.get("dizin") === "kapali") veri.ayarlar[id].dizinde = false;
         const kural = istek.katilim;
         const giris = kural === "acik" ? "acik" : kural === "istek" ? "kapi" : "davet";
         if (istek.alan) {
@@ -321,9 +322,13 @@ export function odaKomut(veri: VitrinVerisi, komut: string, arg: Record<string, 
           if (o) o.sifreli = true;
           olay("sifreleme");
         }
+        // ?dizin=kapali: a server whose directory is closed, as matrix.org's is · dizini kapalı sunucu, matrix.org'unki gibi
+        const kapali = !!i.dizinde && !a.dizinde && adres.get("dizin") === "kapali";
+        if (kapali) delete i.dizinde;
         for (const k of ["istekDe", "dizinde", "duyuru", "aramalar", "uyeDavet"] as const) if (i[k] !== undefined) a[k] = i[k];
         yayin.odalar();
         yayin.zaman(odaId);
+        if (kapali) throw hata("dizin_kapali", veri.sunucu);
         return null;
       });
     }

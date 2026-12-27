@@ -1,6 +1,8 @@
 // Showcase mode ("vitrin") IPC mock: for local development and README screenshots only, never bundled into release builds.
 // Vitrin kipi IPC taklidi: yalnızca geliştirme ve README görselleri içindir, yayına girmez.
+import { oturum } from "../lib/durum/oturum.svelte";
 import { saat } from "../lib/durum/saat.svelte";
+import { tercihler } from "../lib/durum/tercihler.svelte";
 import type { InvokeArgs } from "@tauri-apps/api/core";
 import { emit } from "@tauri-apps/api/event";
 import { mockIPC, mockWindows } from "@tauri-apps/api/mocks";
@@ -38,7 +40,7 @@ import { bildirimYolla, vitrinGuncelleme, vitrinKurulum } from "./ek-bildirim";
 // ?vitrin&saat=12 shows the scenery of that hour · ?vitrin&saat=12 o saatin manzarasını gösterir
 const SAAT = new URLSearchParams(location.search).get("saat");
 if (SAAT !== null) saat.deneme = Number(SAAT) || 0;
-const SURUM = new URLSearchParams(location.search).get("surum") ?? "3.2.0";
+const SURUM = new URLSearchParams(location.search).get("surum") ?? "3.3.0";
 
 const SIFRELEME_HAZIR: SifrelemeDurumu = {
   caprazImza: "hazir",
@@ -275,6 +277,23 @@ function argNesne(payload?: InvokeArgs): Record<string, unknown> {
 }
 
 const YAZMA = new URLSearchParams(location.search).get("yazma");
+let kayitSayfasi: ReturnType<typeof setTimeout> | undefined;
+let kayitKalan: object[] = [];
+/** An answer that takes its time, like a server's · Bir sunucununki gibi zaman alan cevap */
+const gecikmeli = <T>(ms: number, deger: T): Promise<T> => new Promise((r) => setTimeout(() => r(deger), ms));
+// Written through the module: the imports above have already read the storage. · Modül üzerinden yazılır: yukarıdaki içe aktarmalar depoyu çoktan okudu.
+// `&gezdir=1`: signed in, and the raccoon shows the menus · oturum açık, rakun menüleri gösterir
+if (new URLSearchParams(location.search).has("gezdir")) {
+  tercihler.yaz("turGoruldu", true);
+  tercihler.yaz("gezdir", true);
+}
+// `&oturum=yok`: nothing of the last try is remembered either, or the app would open with it first · önceki denemeden de iz kalmaz, yoksa uygulama önce onunla açılırdı
+if (new URLSearchParams(location.search).get("oturum") === "yok") {
+  oturum.ben = null;
+  for (const a of ["rubychat.sonBen", "rubychat.profil", "rubychat.odaOnbellek"]) localStorage.removeItem(a);
+}
+// `&kurulum=1`: the first run again on every load · her yüklemede yeniden ilk açılış
+if (new URLSearchParams(location.search).has("kurulum")) tercihler.yaz("turGoruldu", false);
 function zamanYuk(odaId: string): ZamanGuncelleme {
   return {
     odaId,
@@ -535,6 +554,8 @@ function isleyici(komut: string, payload?: InvokeArgs): unknown {
     case "oturumu_geri_yukle":
       // `&oturum=hata`: the screen for a saved session that cannot be opened · kayıtlı oturumun açılamadığı ekran
       if (new URLSearchParams(location.search).get("oturum") === "hata") throw { tur: "depolama", mesaj: "vitrin" };
+      // `&oturum=yok`: signed out · oturum kapalı
+      if (new URLSearchParams(location.search).get("oturum") === "yok") return null;
       return veri.ben;
     case "giris":
     case "cihaz_girisi_bekle":
@@ -566,8 +587,37 @@ function isleyici(komut: string, payload?: InvokeArgs): unknown {
     case "sifre_degistir":
     case "eposta_sil":
     case "cihaz_girisi_iptal":
+      return null;
+    // ---- Creating an account · Hesap açma ----
+    // The server's name picks the case: matrix.org has a page, kapali.* takes nobody, davet.* wants a code, the rest have a form.
+    // Durumu sunucunun adı seçer: matrix.org'un sayfası var, kapali.* üye almaz, davet.* kod ister, ötekilerin formu var.
+    case "kayit_yolu": {
+      const s = String(arg.sunucu);
+      return gecikmeli(500, s === "matrix.org" ? { tur: "sayfa", eposta: "gerekli", davetKodu: false } : { tur: s.startsWith("kapali") ? "kapali" : "form", eposta: "istege_bagli", davetKodu: s.startsWith("davet") });
+    }
+    case "kayit_adi_dolu":
+      return gecikmeli(400, arg.ad === "rakun");
+    case "kayit_sayfasi_baslat":
+      return "https://account.matrix.org/register";
     case "kayit_penceresi_ac":
+      // The demo has no second window: the page "comes back" by itself. · Vitrinin ikinci penceresi yok: sayfa kendiliğinden "döner".
+      kayitSayfasi = setTimeout(() => void emit("kayit-dondu", "com.github.shuraimr.rubychat:/giris?code=vitrin"), 5000);
+      return null;
     case "kayit_penceresi_kapat":
+      clearTimeout(kayitSayfasi);
+      return null;
+    case "kayit_sayfasi_bitir":
+      return gecikmeli(900, veri.ben);
+    case "kayit_formu_baslat": {
+      const i = (arg.istek ?? {}) as { kullanici?: string; eposta?: string | null };
+      if (i.kullanici === "rakun") throw { tur: "diger", mesaj: "kayit:ad_alinmis" };
+      kayitKalan = [{ tur: "bitti", kullanici: i.kullanici ?? "ece" }];
+      if (i.eposta) kayitKalan.unshift({ tur: "eposta" });
+      return gecikmeli(700, { tur: "sartlar", belgeler: [{ ad: "Privacy Policy", adres: "https://example.org/privacy" }] });
+    }
+    case "kayit_formu_devam":
+      return gecikmeli(700, kayitKalan.shift());
+    case "kayit_iptal":
       return null;
     case "profil_avatar_ayarla":
     case "kurtarma_sifirla":

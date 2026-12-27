@@ -133,6 +133,11 @@
             <span class="ay-metin"><strong>{t("ayar.sohbet")}</strong><span>{t("ben.sohbetAlt")}</span></span>
             <Ikon ad="sagOk" boyut={20} />
           </button>
+          <button type="button" class="ay-satir dugme" data-dalga data-alt="aramaAyar" aria-current={secili === "aramaAyar" ? "page" : undefined} onclick={() => altAc("aramaAyar")}>
+            <span class="ay-simge"><Ikon ad="ara" boyut={20} /></span>
+            <span class="ay-metin"><strong>{t("aramaDuzeni.baslik")}</strong><span>{t("aramaDuzeni.benAlt")}</span></span>
+            <Ikon ad="sagOk" boyut={20} />
+          </button>
           <button type="button" class="ay-satir dugme" data-dalga data-alt="bildirimler" aria-current={secili === "bildirimler" ? "page" : undefined} onclick={() => altAc("bildirimler")}>
             <span class="ay-simge"><Ikon ad="zil" boyut={20} /></span>
             <span class="ay-metin"><strong>{t("ayar.bildirimler")}</strong><span>{t("ben.bildirimAlt")}</span></span>

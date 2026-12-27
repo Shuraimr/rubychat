@@ -73,6 +73,7 @@
     class:aktif={bildirimMerkezi.acik}
     type="button"
     data-zil-hedef="zil"
+    data-tanit="zil"
     aria-label={etiket}
     aria-expanded={bildirimMerkezi.acik}
     aria-haspopup="dialog"
@@ -94,6 +95,7 @@
     class:acik={bildirimMerkezi.acik}
     type="button"
     data-zil-hedef="zil"
+    data-tanit="zil"
     aria-label={etiket}
     aria-expanded={bildirimMerkezi.acik}
     aria-haspopup="dialog"
@@ -116,7 +118,9 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    background: var(--yuzey-2);
+    background: var(--panel-zemin);
+    /* The folder tray's shadow: the two float at the same height · Klasör tepsisinin gölgesi: ikisi aynı yükseklikte durur */
+    box-shadow: var(--kat-2);
     color: var(--yazi-2);
     transition: opacity var(--sure-hizli) var(--egri-cikis);
   }

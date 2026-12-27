@@ -26,6 +26,13 @@
   .ok.acik { transform: rotate(180deg); }
   /* The sections stay cells of the page's grid · Bölümler sayfa ızgarasının hücreleri olarak kalır */
   .acilan { display: contents; }
+  /* In two columns the short and tall sections pack closely; as grid rows every short one left a hole beside the tall one.
+     İki sütunda kısa ve uzun bölümler sıkıca dizilir; ızgara satırıyken her kısa bölüm uzunun yanında boşluk bırakıyordu. */
+  @container (min-width: 920px) {
+    :global(.ay-iki) > .acilan { display: block; grid-column: 1 / -1; columns: 2; column-gap: 1.25rem; }
+    :global(.ay-iki) > .acilan > :global(*) { break-inside: avoid; margin-bottom: 1.25rem; }
+    :global(.ay-iki) > .acilan > :global(.ay-tam) { column-span: all; }
+  }
   .acilan > :global(*) { animation: gelismis-gel var(--sure-orta) var(--egri-ac); }
   @keyframes gelismis-gel { from { opacity: 0; transform: translate3d(0, -8px, 0); } }
 </style>

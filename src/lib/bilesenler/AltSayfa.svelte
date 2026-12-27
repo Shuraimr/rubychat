@@ -74,12 +74,29 @@
   let ekranW = $state(typeof window !== "undefined" ? window.innerWidth : 1280);
   let ekranH = $state(typeof window !== "undefined" ? window.innerHeight : 800);
   let yenidenOlc = $state(false);
+  let icerikEl: HTMLDivElement | undefined = $state();
+  let istenen = $state(0);
+
+  // A card whose content has to scroll asks for a place with more room. Watched, not measured at mount: the observer speaks after the layout
+  // that happens anyway and before the paint, so nothing is computed twice and the card is not seen moving.
+  // İçeriği kaymak zorunda kalan kart daha geniş bir yer ister. Açılırken ölçülmez, gözlenir: gözlemci zaten yapılan yerleşimden sonra,
+  // boyamadan önce konuşur; hiçbir şey iki kez hesaplanmaz, kartın yer değiştirdiği görülmez.
+  $effect(() => {
+    if (!acilirMi || !kutu || !icerikEl) return;
+    const k = kutu;
+    const i = icerikEl;
+    const go = new ResizeObserver(() => {
+      if (i.scrollHeight > i.clientHeight + 1) istenen = Math.max(istenen, k.offsetHeight + i.scrollHeight - i.clientHeight);
+    });
+    go.observe(k);
+    return () => go.disconnect();
+  });
 
   // A second sheet does not pile up on the first: the first one TURNS INTO it. It starts at the first one's height in its place and grows or
-  // shrinks to its own; going back (←, Escape, back button, side mouse button) turns it into the first again, ✕ closes them all.
+  // shrinks to its own; going back (←, Escape, back button, side mouse button) turns it into the first again, a click on the backdrop closes them all.
   // On wide screens only cards that open beside a button do so; a centred dialog still stands over the page it asks about.
   // İkinci sayfa birincinin üstüne yığılmaz: birincisi ONA DÖNÜŞÜR. Onun yerinde, onun yüksekliğiyle başlar ve kendi boyuna uzar ya da kısalır;
-  // geri gitmek (←, Escape, geri tuşu, farenin yan tuşu) onu yeniden birincisi yapar, ✕ hepsini kapatır.
+  // geri gitmek (←, Escape, geri tuşu, farenin yan tuşu) onu yeniden birincisi yapar, arka plana dokunmak hepsini kapatır.
   // Geniş ekranda yalnızca düğme yanında açılan kartlar böyledir; ortada duran pencere sorduğu sayfanın üstünde kalır.
   const alttaki = untrack(() => {
     const s = yigin.at(-1);
@@ -101,7 +118,7 @@
   });
 
   const acilirMi = $derived(gezinme.genis && yerlesim === "otomatik" && !!yakalananCapa);
-  const konum = $derived(acilirMi && yakalananCapa ? capaKonumla(yakalananCapa, 420, ekranW, ekranH, yenidenOlc) : null);
+  const konum = $derived(acilirMi && yakalananCapa ? capaKonumla(yakalananCapa, 420, ekranW, ekranH, yenidenOlc, istenen) : null);
 
   function birak() {
     if (!kapatilabilir) return KAL;
@@ -229,13 +246,15 @@
           <h2>{baslik}</h2>
           <div class="baslik-sag">
             {#if ustEylem}{@render ustEylem()}{/if}
-            {#if kapatilabilir}
+            <!-- One way out in the header: ← when there is a sheet to go back to, × otherwise. The backdrop still closes them all.
+                 Başlıkta tek çıkış: dönülecek sayfa varsa ←, yoksa ×. Arka plana dokunmak yine hepsini kapatır. -->
+            {#if kapatilabilir && !geriVar}
               <button class="simge-dugme" onclick={kapat} aria-label={t("eylem.kapat")}><Ikon ad="kapat" boyut={20} /></button>
             {/if}
           </div>
         </header>
       </div>
-      <div class="icerik">{@render children()}</div>
+      <div class="icerik" bind:this={icerikEl}>{@render children()}</div>
       {#if altlik}<footer>{@render altlik()}</footer>{/if}
     </div>
   </div>
@@ -262,7 +281,7 @@
     padding-bottom: env(safe-area-inset-bottom);
   }
   .sayfa.tam { --en-cok: var(--gorunen-yukseklik, 100vh); min-height: var(--en-cok); border-radius: 0; padding-top: env(safe-area-inset-top); }
-  .dialog .sayfa { width: min(480px, calc(100% - 32px)); --en-cok: min(85%, 720px); border-radius: var(--kose-3); padding-bottom: 0; }
+  .dialog .sayfa { width: min(480px, calc(100% - 32px)); --en-cok: min(92%, 860px); border-radius: var(--kose-3); padding-bottom: 0; }
   /* Anchored popover card on desktop: fixed beside its trigger button, follows panel translucency. · Masaüstünde açılır kart: tetikleyici düğmenin yanında sabitlenir, panel saydamlığını izler. */
   .sayfa.acilir-kart {
     position: fixed;

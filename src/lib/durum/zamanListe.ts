@@ -152,6 +152,38 @@ export function dilim(ogeler: ZamanOgesi[], bas: number, son = ogeler.length): Z
   return d;
 }
 
+/** The least a row can take on the page, px at normal size. Too little only means a few rows more than needed; too much would leave a hole at the
+ *  top of a room that opens. · Bir satırın sayfada kaplayabileceği en az yer (normal boyda px). Az tahmin yalnızca birkaç fazla satır demektir;
+ *  çok tahmin, açılan odanın tepesinde boşluk bırakırdı. */
+export function enAzBoy(o: ZamanOgesi): number {
+  if (o.tur === "tarih_ayirici" || o.tur === "okunmamis_ayirici" || o.tur === "bosluk") return 0;
+  if (o.tur === "oda_olayi" || o.tur === "arama") return 20;
+  let boy = 36;
+  if (o.tur === "resim" || o.tur === "video" || o.tur === "cikartma" || o.tur === "anket") {
+    boy = 90;
+    // A real photo is at least 240 px wide, even on a narrow phone · Gerçek bir fotoğraf dar telefonda bile en az 240 px enindedir
+    const { genislik: g, yukseklik: y } = o.medya ?? {};
+    if (g && y && g >= 420) boy = Math.min(240, Math.max(90, Math.round((240 * y) / g)));
+  }
+  else if (o.tur === "metin" && o.metin) {
+    // No line holds a hundred letters, in any density · Hiçbir yoğunlukta bir satıra yüz harf sığmaz
+    let satir = 0;
+    for (const s of o.metin.split("\n")) satir += Math.max(1, Math.ceil(s.length / 100));
+    boy += (satir - 1) * 17;
+  }
+  if (o.yanit) boy += 36;
+  if (o.tepkiler.length > 0) boy += 24;
+  return boy;
+}
+
+/** First row to draw so that the newest ones surely fill `yer` px, at most `enCok` rows · En yeni satırların `yer` px'i kesin doldurması için çizilecek ilk satır, en çok `enCok` satır */
+export function doldurandan(ogeler: readonly ZamanOgesi[], yer: number, enCok: number): number {
+  const sinir = Math.max(0, ogeler.length - enCok);
+  let i = ogeler.length;
+  for (let boy = 0; i > sinir && boy < yer; ) boy += enAzBoy(ogeler[--i]);
+  return i;
+}
+
 /** The newest `n` rows, with their date · En yeni `n` satır, tarihiyle */
 export const sonu = (ogeler: ZamanOgesi[], n: number) => dilim(ogeler, Math.max(0, ogeler.length - n));
 

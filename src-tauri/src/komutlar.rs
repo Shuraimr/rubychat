@@ -10,7 +10,7 @@ use crate::{
     bildirim,
     durum::{AktifOturum, AppState, ParkliOturum},
     hata::{Hata, Sonuc},
-    matrix::{arama, cihaz_giris, dizin, engelleme, esitleme, hesaplar::Hesaplar, medya, odalar, oturum, sifreleme, zaman},
+    matrix::{arama, cihaz_giris, dizin, engelleme, esitleme, hesaplar::Hesaplar, kayit, medya, odalar, oturum, sifreleme, zaman},
     tipler::{
         AramaGonderIstegi, Ben, DizinDurumu, DogrulamaDurumu, MesajAramaSonucu, GirisIstegi, MedyaGonderIstegi, MedyaYetenekleri, MesajGonderIstegi, OdaBilgisi, OdaOzeti, SifrelemeDurumu,
         TurnSunucu,
@@ -250,6 +250,11 @@ pub async fn cihaz_girisi_baslat(sunucu: String) -> Sonuc<cihaz_giris::CihazKodu
 #[tauri::command]
 pub async fn cihaz_girisi_bekle(app: AppHandle, durum: State<'_, AppState>) -> Sonuc<Ben> {
     let onay = cihaz_giris::bekle().await?;
+    onayla_gir(&app, &durum, onay).await
+}
+
+/// The approved session becomes this device's session. · Onaylanan oturum bu cihazın oturumu olur.
+async fn onayla_gir(app: &AppHandle, durum: &AppState, onay: cihaz_giris::Onay) -> Sonuc<Ben> {
     let _kilit = durum.kilit.lock().await;
     // Cancelled (or restarted) while we waited for the lock: do not sign the person in. · Kilidi beklerken iptal edildi (ya da yeniden başlatıldı): kişiyi içeri alma.
     if !cihaz_giris::hala_gecerli(&onay) {
@@ -259,15 +264,55 @@ pub async fn cihaz_girisi_bekle(app: AppHandle, durum: State<'_, AppState>) -> S
     if durum.oturum.read().await.is_some() {
         return Err(Hata::Diger("iptal".into()));
     }
-    if let Some(p) = aktif_parki_al(&app, &durum).await {
+    if let Some(p) = aktif_parki_al(app, durum).await {
         parki_bitir(p).await;
     }
-    let veri = veri_dizini(&app)?;
+    let veri = veri_dizini(app)?;
     let (client, ben) = cihaz_giris::bitir(&veri, onay).await?;
-    ikizse_birak(&app, &veri, &client, &ben).await?;
-    oturumu_baslat(&app, &durum, client, &mut None).await?;
-    hesabi_kaydet_async(&app, ben.clone()).await;
+    ikizse_birak(app, &veri, &client, &ben).await?;
+    oturumu_baslat(app, durum, client, &mut None).await?;
+    hesabi_kaydet_async(app, ben.clone()).await;
     Ok(ben)
+}
+
+/// Creating an account (see matrix/kayit.rs) · Hesap açma (bkz. matrix/kayit.rs)
+#[tauri::command]
+pub async fn kayit_yolu(sunucu: String) -> Sonuc<kayit::KayitYolu> {
+    kayit::yolu_ogren(&sunucu).await
+}
+
+/// Is the name taken? · Ad alınmış mı?
+#[tauri::command]
+pub async fn kayit_adi_dolu(sunucu: String, ad: String) -> Sonuc<bool> {
+    kayit::ad_dolu(&sunucu, &ad).await
+}
+
+/// The address of the server's own sign-up page · Sunucunun kendi kayıt sayfasının adresi
+#[tauri::command]
+pub async fn kayit_sayfasi_baslat(sunucu: String) -> Sonuc<String> {
+    kayit::sayfa_baslat(&sunucu).await
+}
+
+/// `adres`: where that page sent the person back · `adres`: o sayfanın kişiyi geri yolladığı yer
+#[tauri::command]
+pub async fn kayit_sayfasi_bitir(app: AppHandle, durum: State<'_, AppState>, adres: String) -> Sonuc<Ben> {
+    let onay = kayit::sayfa_bitir(&adres).await?;
+    onayla_gir(&app, &durum, onay).await
+}
+
+#[tauri::command]
+pub async fn kayit_formu_baslat(istek: kayit::KayitIstegi) -> Sonuc<kayit::KayitAdimi> {
+    kayit::form_baslat(istek).await
+}
+
+#[tauri::command]
+pub async fn kayit_formu_devam() -> Sonuc<kayit::KayitAdimi> {
+    kayit::form_devam().await
+}
+
+#[tauri::command]
+pub fn kayit_iptal() {
+    kayit::iptal();
 }
 
 #[tauri::command]

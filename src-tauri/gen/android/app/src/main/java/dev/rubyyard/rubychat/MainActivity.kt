@@ -271,7 +271,7 @@ class BaglantiKoprusu(private val etkinlik: MainActivity) {
 
   /** In-app sign-up page (KayitPenceresi). · Uygulama içi kayıt sayfası (KayitPenceresi). */
   @JavascriptInterface
-  fun kayitAc(url: String, baslik: String, zemin: String, yazi: String): Boolean = KayitPenceresi.ac(etkinlik, url, baslik, zemin, yazi)
+  fun kayitAc(url: String, baslik: String, zemin: String, yazi: String, doldur: String): Boolean = KayitPenceresi.ac(etkinlik, url, baslik, zemin, yazi, doldur)
 
   @JavascriptInterface
   fun kayitKapat() = KayitPenceresi.kapat(etkinlik)
@@ -404,9 +404,10 @@ class MainActivity : TauriActivity() {
     web?.post { web?.evaluateJavascript("window.dispatchEvent(new CustomEvent('rubychat-arama-kapat'))", null) }
   }
 
-  /** A plain window event for the web UI (no detail). · Web arayüzü için düz pencere olayı (ayrıntısız). */
-  fun olayGonder(ad: String) {
-    web?.post { web?.evaluateJavascript("window.dispatchEvent(new CustomEvent(" + JSONObject.quote(ad) + "))", null) }
+  /** A window event for the web UI, with a text if there is one. · Web arayüzü için pencere olayı, varsa bir yazıyla. */
+  fun olayGonder(ad: String, ayrinti: String? = null) {
+    val ek = ayrinti?.let { ", { detail: " + JSONObject.quote(it) + " }" } ?: ""
+    web?.post { web?.evaluateJavascript("window.dispatchEvent(new CustomEvent(" + JSONObject.quote(ad) + ek + "))", null) }
   }
 
   fun bildirimIzniIste() {

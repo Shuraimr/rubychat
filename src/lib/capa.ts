@@ -12,6 +12,8 @@ const EN_AZ_YUKSEKLIK = 120;
 const RAHAT_YUKSEKLIK = 440;
 /** A row as wide as its page has no "beside": above or below is where its card goes, from this height on · Sayfası kadar geniş satırın "yanı" yoktur: kartı bu yükseklikten itibaren üstüne ya da altına gelir */
 const SATIR_YUKSEKLIK = 280;
+/** A card may cover its button only when less than this share of its content would be seen otherwise · Kart düğmesinin üstüne ancak içeriğinin bundan azı görünecekse gelir */
+const GORUNEN_PAY = 0.75;
 /** The scrolling part of a page, under its header · Sayfanın başlığının altında kayan bölümü */
 const SAYFA_SECICI = ".ay-icerik";
 
@@ -146,6 +148,8 @@ export function capaKonumla(
   vw = window.innerWidth,
   vh = window.innerHeight,
   yenidenOlc = false,
+  /** Height its content asks for, once known: a card that would scroll looks for a roomier place · Biliniyorsa içeriğin istediği boy: kayacak olan kart daha geniş bir yer arar */
+  istenen = 0,
 ): AcilirKonum {
   // Only re-measure on window resize so initial open never forces a synchronous layout pass before the enter animation.
   // Yalnızca pencere boyutu değişince yeniden ölç; ilk açılışta giriş animasyonu öncesi senkron düzen hesabı zorlanmasın.
@@ -164,11 +168,11 @@ export function capaKonumla(
     const sol = Math.max(KENAR_PAY, Math.min(r.right + KENAR_PAY, vw - w - KENAR_PAY));
     const ustYari = (r.top + r.bottom) / 2 <= vh / 2;
     if (ustYari) {
-      const ust = Math.max(KENAR_PAY, Math.min(r.top, vh - KENAR_PAY - EN_AZ_YUKSEKLIK));
+      const ust = Math.max(KENAR_PAY, Math.min(r.top, vh - KENAR_PAY - Math.max(EN_AZ_YUKSEKLIK, istenen)));
       const maxYukseklik = Math.max(EN_AZ_YUKSEKLIK, vh - ust - KENAR_PAY);
       return { sol, ust, maxYukseklik, kok: "left top" };
     }
-    const alt = Math.max(KENAR_PAY, Math.min(vh - r.bottom, vh - KENAR_PAY - EN_AZ_YUKSEKLIK));
+    const alt = Math.max(KENAR_PAY, Math.min(vh - r.bottom, vh - KENAR_PAY - Math.max(EN_AZ_YUKSEKLIK, istenen)));
     const maxYukseklik = Math.max(EN_AZ_YUKSEKLIK, vh - alt - KENAR_PAY);
     return { sol, alt, maxYukseklik, kok: "left bottom" };
   }
@@ -177,7 +181,8 @@ export function capaKonumla(
   // covered something it has nothing to do with (user, 2026-12-26). A page too narrow for it leaves only the window as the limit.
   // Kart, düğmesinin bulunduğu sayfaya aittir: sayfanın başlığına çıkınca adı ve geri yolunu, yan sütuna geçince ilgisi olmayan bir şeyi
   // örtüyordu (kullanıcı, 2026-12-26). Karta dar gelen sayfada sınır yalnızca penceredir.
-  const icinde = sayfa && sayfa.width >= w + KENAR_PAY * 2 && sayfa.height >= SATIR_YUKSEKLIK ? sayfa : null;
+  // A page still sliding in reaches past the window: a quick click would have put the card out there with it. · Daha kayarak giren sayfa pencereden taşar: hızlı bir tıklama kartı da onunla dışarı koyardı.
+  const icinde = sayfa && sayfa.width >= w + KENAR_PAY * 2 && sayfa.height >= SATIR_YUKSEKLIK && sayfa.left + w + KENAR_PAY * 2 <= vw ? sayfa : null;
   const solSinir = Math.max(KENAR_PAY, icinde ? icinde.left + KENAR_PAY : 0);
   const sagSinir = Math.min(vw - KENAR_PAY, icinde ? icinde.right - KENAR_PAY : vw);
   const ustSinir = Math.max(KENAR_PAY, icinde ? icinde.top + KENAR_PAY / 2 : 0);
@@ -186,7 +191,7 @@ export function capaKonumla(
 
   const altKalan = altSinir - r.bottom - KENAR_PAY;
   const ustKalan = r.top - KENAR_PAY - ustSinir;
-  const asagi = altKalan >= ALT_YETERLI || altKalan >= ustKalan;
+  const asagi = istenen > altKalan && ustKalan > altKalan ? false : altKalan >= ALT_YETERLI || altKalan >= ustKalan;
 
   const sol = r.left + w <= sagSinir ? Math.max(solSinir, r.left) : Math.max(solSinir, Math.min(r.right - w, sagSinir - w));
 
@@ -195,7 +200,9 @@ export function capaKonumla(
   const sagda = r.right + KENAR_PAY + w <= sagSinir;
   const yaninda = sagda || r.left - KENAR_PAY - w >= solSinir;
   const rahat = icinde && !yaninda ? SATIR_YUKSEKLIK : RAHAT_YUKSEKLIK;
-  const enUst = Math.max(altKalan, ustKalan) < rahat ? altSinir - Math.min(RAHAT_YUKSEKLIK, boy) : Infinity;
+  const enCok = Math.max(altKalan, ustKalan);
+  const dar = enCok < rahat || (yaninda ? enCok < istenen : enCok < istenen * GORUNEN_PAY);
+  const enUst = dar ? altSinir - Math.min(Math.max(RAHAT_YUKSEKLIK, istenen), boy) : Infinity;
   // Neither above nor below has room: the card stands to the right or left of its button, so the button stays in sight. Only where there
   // is no room for that either does it move up over the button.
   // Ne altta ne üstte yer var: kart düğmesinin sağında ya da solunda durur, düğme görünür kalır. Yalnızca buna da yer yoksa düğmenin üstüne kayar.

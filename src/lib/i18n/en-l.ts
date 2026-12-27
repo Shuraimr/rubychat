@@ -2,22 +2,6 @@
 // Tanıtım turu, kurulum raporu, rubychat alan kartı, oda önizleme ve Ben hakkında kartı
 export const enL = {
   // First-run tour · İlk kurulum tanıtım turu
-  "tur.gec": "Skip",
-  "tur.ileri": "Next",
-  "tur.basla": "Get started",
-  "tur.sayfa": "Step {n} of {toplam}",
-  "tur.kart1Baslik": "What is Matrix?",
-  "tur.kart1Metin": "Matrix is an open protocol for chat. Like email: it isn't tied to one company, and anyone can run their own server.",
-  "tur.kart2Baslik": "Homeserver",
-  "tur.kart2Metin": "Your account lives on a server (matrix.org, your own server, or a community's). Your messages and rooms are stored there.",
-  "tur.kart3Baslik": "Your ID: @name:server",
-  "tur.kart3Metin": "Your server sits next to your name: @shurai:matrix.org. To find someone, just type their full ID.",
-  "tur.kart4Baslik": "Federation",
-  "tur.kart4Metin": "People on different servers talk in the same room. Even if your server goes down, chats on other servers keep going.",
-  "tur.kart5Baslik": "End-to-end encryption",
-  "tur.kart5Metin": "Private chats are encrypted on your device; not even the server can read them. On a new device, your recovery key unlocks old messages.",
-  "tur.kart6Baslik": "Rooms and spaces",
-  "tur.kart6Metin": "Room = chat. Space = a community that groups rooms. You can search public ones in Explore.",
 
   // Setup report · Kurulum raporu
   "kurulumRaporu.baslik": "Setup report",
@@ -88,6 +72,9 @@ export const enL = {
   "rubychatAlan.aciklama": "Software, games and anything else on your mind. Come and join us.",
   "rubychatAlan.katil": "Join space",
   "rubychatAlan.ac": "Open space",
+  "rubychatAlan.acOda": "Open chat",
+  "rubychatAlan.katilOda": "Join chat",
+  "rubychatAlan.metaOdaUye": "{uye} members",
   "rubychatAlan.kapat": "Dismiss card",
   "kesfet.sonMesajlar": "Recent messages",
   "kesfet.onizle": "Preview {ad}",

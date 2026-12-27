@@ -45,6 +45,7 @@
   import { t } from "../i18n";
   import AnketOlustur from "./AnketOlustur.svelte";
   import { ortulu } from "../ortulu";
+  import { yaziyorBildirimiKur } from "../yaziyorBildirim";
   import AsagiIn from "./AsagiIn.svelte";
   import EkTepsisi from "./EkTepsisi.svelte";
   import Avatar from "./Avatar.svelte";
@@ -218,6 +219,12 @@
   /** Grow with the content up to 6 lines, at most 30% of the screen · İçerikle birlikte 6 satıra, en çok ekranın %30'una kadar büyür */
   function boyutla() {
     if (!kutu) return;
+    // Nothing written: one line, nothing to measure. Measuring forces a layout, and every room opens with an empty box.
+    // Yazı yok: tek satır, ölçülecek bir şey yok. Ölçmek yerleşim zorlar ve her oda boş kutuyla açılır.
+    if (!deger) {
+      kutu.style.height = "";
+      return;
+    }
     kutu.style.height = "auto";
     kutu.style.height = `${Math.min(kutu.scrollHeight, Math.max(44, Math.min(6 * parseFloat(getComputedStyle(kutu).lineHeight) + 28, innerHeight * 0.3)))}px`;
   }
@@ -284,34 +291,17 @@
   // The component is re-created per room; leaving the room cancels the modes. · Bileşen her odada yeniden kurulur; odadan çıkmak kipleri iptal eder.
   onDestroy(() => {
     yazma.iptal();
-    yaziyorDur();
+    bildirim.dur();
   });
 
-  // ---- Typing notice: announced while I type, throttled to one request per 3 s, stopped after 5 s of silence ----
-  // ---- Yazıyor bildirimi: yazarken duyurulur, 3 sn'de bir istekle seyreltilir, 5 sn sessizlikten sonra durdurulur ----
-  let yaziyor = false;
-  let sonBildirim = 0;
-  let durZamani: ReturnType<typeof setTimeout> | undefined;
-  function yaziyorDur() {
-    clearTimeout(durZamani);
-    if (!yaziyor) return;
-    yaziyor = false;
-    void yaziyorBildir(odaId, false).catch(() => {});
-  }
+  // ---- Typing notice · Yazıyor bildirimi ----
+  // Tied to this room: a queued "stopped" must not go to the room I switched to. · Bu odaya bağlı: sıradaki "durdu" geçtiğim odaya gitmemeli.
+  const bildirimOdasi = untrack(() => odaId);
+  const bildirim = yaziyorBildirimiKur((yaziyor) => yaziyorBildir(bildirimOdasi, yaziyor));
   function yaziyorBildirimi() {
     // Respect privacy toggle, and never announce while editing or on an empty box. · Gizlilik ayarını gözet; düzenlerken ve boş kutuda duyurma.
-    if (tercihler.d.gizlilikYaziyorKapat || yazma.duzenle || !deger.trim()) {
-      yaziyorDur();
-      return;
-    }
-    const simdi = Date.now();
-    if (!yaziyor || simdi - sonBildirim > 3000) {
-      yaziyor = true;
-      sonBildirim = simdi;
-      void yaziyorBildir(odaId, true).catch(() => {});
-    }
-    clearTimeout(durZamani);
-    durZamani = setTimeout(yaziyorDur, 5000);
+    if (tercihler.d.gizlilikYaziyorKapat || yazma.duzenle || !deger.trim()) bildirim.dur();
+    else bildirim.yazdi();
   }
 
   function degisti() {
@@ -334,7 +324,7 @@
       return;
     }
     titret("dokunus");
-    yaziyorDur();
+    bildirim.dur();
     bahisTetik = null;
     kapatilanBas = null;
     const toplanan = bahisleriTopla(deger, bahisler);
@@ -711,7 +701,7 @@
   /* Popover cards above the bar; kept at 1rem so emoji/attach/mention cards never blow up when chat zoom is high. */
   /* Çubuğun üstündeki açılır kartlar; sohbet ölçeği yüksekken taşmasın diye 1rem'de tutulur. */
   .ek, .emoji, .bahis { --kart-yer: calc(var(--gorunen-yukseklik, 100vh) - var(--tepe-yer, 88px) - var(--yazma-yer, 72px) - 12px); font-size: 1rem; position: absolute; z-index: 4; bottom: 100%; box-sizing: border-box; }
-  .bahis { left: .75rem; bottom: calc(100% + 4px); width: min(26rem, calc(100% - 1.5rem)); max-height: min(21rem, var(--kart-yer)); overflow-y: auto; overscroll-behavior: contain; padding: 6px; border-radius: var(--kose-3); display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; transform-origin: 1.5rem 100%; }
+  .bahis { left: .75rem; bottom: calc(100% + 4px); width: min(26rem, calc(100% - 1.5rem)); max-height: min(28rem, var(--kart-yer)); overflow-y: auto; overscroll-behavior: contain; padding: 6px; border-radius: var(--kose-3); display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; transform-origin: 1.5rem 100%; }
   .bahis-satir { width: 100%; min-width: 0; min-height: 48px; padding: 6px 10px; display: flex; align-items: center; gap: .625rem; text-align: left; border-radius: var(--kose-2); color: var(--yazi); }
   .bahis-satir:first-child { border-top-left-radius: var(--kose-3); border-top-right-radius: var(--kose-3); }
   .bahis-satir:last-child { border-bottom-left-radius: var(--kose-3); border-bottom-right-radius: var(--kose-3); }
@@ -723,7 +713,7 @@
   .bahis-alt { font-size: .75rem; line-height: 1.25; color: var(--yazi-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .bahis-satir.secili .bahis-alt, .bahis-satir:active .bahis-alt { color: inherit; opacity: .82; }
   .ek { left: .75rem; width: max-content; min-width: 14rem; max-width: calc(100% - 1.5rem); max-height: var(--kart-yer); overflow-y: auto; padding: 6px; display: grid; grid-template-columns: minmax(0, 1fr); transform-origin: 1.6rem 100%; }
-  .emoji { right: .75rem; width: min(26rem, calc(100% - 1.5rem)); height: min(22rem, var(--kart-yer)); border-radius: var(--kose-3); display: flex; flex-direction: column; overflow: hidden; transform-origin: calc(100% - 2rem) 100%; }
+  .emoji { right: .75rem; width: min(26rem, calc(100% - 1.5rem)); height: min(30rem, var(--kart-yer)); border-radius: var(--kose-3); display: flex; flex-direction: column; overflow: hidden; transform-origin: calc(100% - 2rem) 100%; }
   /* Landscape phone: the cards stand over their buttons in the centred column; the "+" menu takes two columns, one would have to scroll.
      Yatay telefon: kartlar ortalı sütunda, düğmelerinin üstünde durur; "+" menüsü iki sütundur, tek sütun kaydırma isterdi. */
   :global([data-sekil="yatay"]) .ek, :global([data-sekil="yatay"]) .bahis { left: var(--yan); }

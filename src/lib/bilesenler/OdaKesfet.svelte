@@ -14,7 +14,7 @@
   import { matrisBaglanti } from "../durum/matrisBaglanti.svelte";
   import { bulunanaGir, icerideAc, odaEylemi, odayaGir } from "../durum/odayaGir.svelte";
   import { oturum } from "../durum/oturum.svelte";
-  import { RUBYCHAT_ALAN_AD, RUBYCHAT_ALAN_ID, rubychatUyeMi, rubychatVia } from "../durum/rubychatAlan";
+  import { RUBYCHAT_ALAN_AD, RUBYCHAT_ALAN_ID, rubychatAlanMi, rubychatUyeMi, rubychatVia } from "../durum/rubychatAlan";
   import { tercihler } from "../durum/tercihler.svelte";
   import { hareketVar } from "../hareket";
   import { t } from "../i18n";
@@ -126,6 +126,9 @@
   let rubychatOdaSayisi = $state(0);
   let rubychatUyeSayisi = $state(0);
   const rubychatUye = $derived(rubychatUyeMi());
+  // The look-up below fills a plain Map, so its answer is counted here to be seen. · Aşağıdaki sorgu düz bir Map doldurur; cevabı görülsün diye burada sayılır.
+  let rubychatSoruldu = $state(0);
+  const rubychatAlan = $derived(rubychatSoruldu >= 0 && rubychatAlanMi());
 
   // Room preview modal state (phone mode) · Oda önizleme penceresi durumu (telefon kipi)
   let onizlenen = $state<BulunanOda | null>(null);
@@ -172,6 +175,7 @@
   const gorunenAlanlar = $derived(gomulu && !tamEkran && !alanlarTumu && dizinAlanlar.length > 4 ? dizinAlanlar.slice(0, 4) : dizinAlanlar);
 
   const rubychatMeta = $derived.by(() => {
+    if (!rubychatAlan) return rubychatUyeSayisi > 0 ? t("rubychatAlan.metaOdaUye", { uye: sayiBicimle(rubychatUyeSayisi) }) : "";
     if (rubychatOdaSayisi > 0 && rubychatUyeSayisi > 0) {
       return t("rubychatAlan.meta", { oda: sayiBicimle(rubychatOdaSayisi), uye: sayiBicimle(rubychatUyeSayisi) });
     }
@@ -191,6 +195,7 @@
     void alanIcerigi(RUBYCHAT_ALAN_ID)
       .then((s) => {
         alanlar.icerikler.set(RUBYCHAT_ALAN_ID, s);
+        rubychatSoruldu += 1;
         rubychatOdaSayisi = s.cocuklar.length || s.alan?.altSayisi || 0;
         rubychatUyeSayisi = s.alan?.uyeSayisi ?? 0;
       })
@@ -328,7 +333,7 @@
     const hedef = { kimlik: RUBYCHAT_ALAN_ID, odaId: RUBYCHAT_ALAN_ID, ad: RUBYCHAT_ALAN_AD, via: rubychatVia(oturum.ben?.kullaniciId) };
     const eylem = rubychatUye ? "ac" : odaEylemi({ odaId: RUBYCHAT_ALAN_ID, uye: false, katilim: "acik", bekleyen: null });
     const id = await odayaGir.gir({ ...hedef, eylem }, kapatHepsi);
-    if (id) icerideAc(id, RUBYCHAT_ALAN_AD, true);
+    if (id) icerideAc(id, RUBYCHAT_ALAN_AD, rubychatAlanMi());
   }
 
   function onizle(o: BulunanOda) {
@@ -421,7 +426,7 @@
           onclick={() => void rubychatKatil()}
         >
           {#if odayaGir.suren[RUBYCHAT_ALAN_ID]}<span class="yuklenme"></span>{/if}
-          {rubychatUye ? t("rubychatAlan.ac") : t("rubychatAlan.katil")}
+          {t(rubychatAlan ? (rubychatUye ? "rubychatAlan.ac" : "rubychatAlan.katil") : rubychatUye ? "rubychatAlan.acOda" : "rubychatAlan.katilOda")}
         </button>
         <span class="rc-meta">{rubychatMeta}</span>
       </div>

@@ -24,6 +24,7 @@ import { trOda2 } from "./tr-oda2";
 import { trListe } from "./tr-liste";
 import { trOda } from "./tr-oda";
 import { trEngel } from "./tr-engel";
+import { trKurulum } from "./tr-kurulum";
 import { trMedya2 } from "./tr-medya2";
 import { trKesfet } from "./tr-kesfet";
 import { trGizlilik } from "./tr-gizlilik";
@@ -404,7 +405,6 @@ export const tr = {
   "giris.hosgeldinAlt": "Matrix hesabınla gir. Mesajların uçtan uca şifreli; anahtarlar yalnızca bu cihazda.",
   "giris.sunucuSatir": "Sunucu: {sunucu}",
   "giris.degistir": "Değiştir",
-  "giris.kayitSatir": "Hesabın yok mu? Kayıt ol",
   "giris.hataAg": "Sunucuya ulaşılamadı",
   "giris.hataAgAlt": "İnternetini ya da sunucu adresini kontrol et.",
   "giris.hataSunucu": "Sunucu bulunamadı",
@@ -749,6 +749,7 @@ export const tr = {
   ...trListe,
   ...trOda,
   ...trEngel,
+  ...trKurulum,
   ...trMedya2,
   ...trDosyabak,
   ...trKesfet,

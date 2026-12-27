@@ -25,7 +25,8 @@ export const kabuk = new Kabuk();
  * Kaydırılabilir alan için eylem: aşağı kaydırmak (56px'ten sonra) menüyü + arama hapını gizler, yukarı kaydırmak geri getirir.
  */
 export function altKaydirma(node: HTMLElement) {
-  let onceki = node.scrollTop;
+  // A new area stands at the top; asking for it here would force a layout in the middle of drawing the page. · Yeni alan en baştadır; burada sormak, sayfa çizilirken yerleşim hesabı zorlardı.
+  let onceki = 0;
   let birikim = 0;
   const kay = () => {
     const simdi = node.scrollTop;

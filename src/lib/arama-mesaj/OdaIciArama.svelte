@@ -311,7 +311,7 @@
   @media (hover: hover) { .hap:hover:not(.aktif), .ok:hover, .sil:hover { background-image: linear-gradient(var(--uzerine), var(--uzerine)); } }
 
   .kim { position: relative; min-width: 0; display: flex; }
-  .kisiler { position: absolute; z-index: 4; left: 0; bottom: calc(100% + 10px); width: max-content; min-width: 13rem; max-width: 17rem; max-height: min(24rem, calc(var(--gorunen-yukseklik, 100vh) - var(--tepe-yer, 88px) - var(--yazma-yer, 72px) - 20px)); overflow-y: auto; overscroll-behavior: contain; padding: 6px; font-size: 1rem; transform-origin: 1.5rem 100%; }
+  .kisiler { position: absolute; z-index: 4; left: 0; bottom: calc(100% + 10px); width: max-content; min-width: 13rem; max-width: 17rem; max-height: min(32rem, calc(var(--gorunen-yukseklik, 100vh) - var(--tepe-yer, 88px) - var(--yazma-yer, 72px) - 20px)); overflow-y: auto; overscroll-behavior: contain; padding: 6px; font-size: 1rem; transform-origin: 1.5rem 100%; }
   .kisiler .acilir-satir { min-height: 2.75rem; padding: 4px 10px; gap: .625rem; }
   .kisiler .acilir-satir > span:not(.herkes) { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .kisiler .acilir-satir > :global(svg) { color: var(--vurgu); }

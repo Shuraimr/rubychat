@@ -126,7 +126,7 @@
     </section>
 
     <section class="ay-bolum">
-      <h2>{t("gorunum.vurgu")}</h2>
+      <h2>{t("gorunum.vurgu")}<span class="tas-ad">{taslar.find((x) => x.id === ayarlar.vurgu)?.ad ?? t("gorunum.ozelRenk")}</span></h2>
       <div class="ay-kart govde tas-kart">
         <div class="taslar" role="radiogroup" aria-label={t("gorunum.vurgu")}>
           {#each taslar as tas (tas.id)}
@@ -141,7 +141,6 @@
             {#if ayarlar.vurgu === "ozel"}<span class="isaret"><Ikon ad="onay" boyut={22} /></span>{:else}<span class="isaret"><Ikon ad="palet" boyut={22} /></span>{/if}
           </label>
         </div>
-        <span class="tas-ad">{taslar.find((x) => x.id === ayarlar.vurgu)?.ad ?? t("gorunum.ozelRenk")}</span>
       </div>
     </section>
 
@@ -161,6 +160,19 @@
       <h2>{t("gorunum.dil")}</h2>
       <div class="ay-kart"><div class="ay-secici"><Secici secenekler={diller} deger={dilSecimi()} sec={dilYaz} etiket={t("gorunum.dil")} /></div></div>
     </section>
+
+    <!-- Only a wide window has panels side by side · Yan yana panel yalnızca geniş pencerede var -->
+    {#if gezinme.genis}
+      <section class="ay-bolum">
+        <h2>{t("gorunum.panelBirlesim")}</h2>
+        <div class="ay-kart">
+          <div class="ay-secici">
+            <Secici secenekler={birlesimler} deger={ayarlar.panelBirlesim} sec={(id) => ayarlar.gorunumYaz("panelBirlesim", id)} etiket={t("gorunum.panelBirlesim")} />
+          </div>
+        </div>
+        <p class="ay-not">{t("gorunum.panelBirlesimAlt")}</p>
+      </section>
+    {/if}
 
     <Gelismis alt={t("gelismis.gorunum")}>
       <section class="ay-bolum">
@@ -205,19 +217,6 @@
           </div>
         </div>
       </section>
-
-      <!-- Only a wide window has panels side by side · Yan yana panel yalnızca geniş pencerede var -->
-      {#if gezinme.genis}
-        <section class="ay-bolum">
-          <h2>{t("gorunum.panelBirlesim")}</h2>
-          <div class="ay-kart">
-            <div class="ay-secici">
-              <Secici secenekler={birlesimler} deger={ayarlar.panelBirlesim} sec={(id) => ayarlar.gorunumYaz("panelBirlesim", id)} etiket={t("gorunum.panelBirlesim")} />
-            </div>
-          </div>
-          <p class="ay-not">{t("gorunum.panelBirlesimAlt")}</p>
-        </section>
-      {/if}
 
       <section class="ay-bolum">
         <h2>{t("gorunum.panelSaydam")}</h2>
@@ -341,8 +340,9 @@
      Altısı bir sırada; sığmadığı yerde (dar telefon, büyük yazı) üç ve üç: hiçbir zaman beş ve bir değil. */
   .taslar { display: grid; grid-template-columns: repeat(6, 2.75rem); gap: .5rem; }
   .tas-kart { container: taslar / inline-size; }
-  .ay-kart.tas-kart { gap: .625rem; }
-  .tas-ad { color: var(--yazi-2); font-size: .875rem; }
+  /* As tall as the choosers beside it, so the rows of the page line up · Yanındaki seçicilerle aynı boyda; sayfanın satırları hizalı kalır */
+  .ay-kart.tas-kart { padding: .875rem .75rem; }
+  .tas-ad { margin-left: .5rem; font-weight: 400; color: var(--yazi-2); }
   @container taslar (max-width: 18.9rem) { .taslar { grid-template-columns: repeat(3, 2.75rem); } }
   /* 44px touch-safe swatches with the corners of the buttons around them · 44px dokunma güvenli örnekler, köşeleri çevredeki düğmelerle aynı */
   .tas { position: relative; width: 2.75rem; height: 2.75rem; border-radius: var(--kose-2); display: inline-flex; align-items: center; justify-content: center; color: var(--zemin); outline: 2px solid transparent; outline-offset: 2px; transition: transform var(--sure-hizli) var(--egri-cikis); }

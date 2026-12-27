@@ -77,6 +77,9 @@ export const ecAramaDurumu = (isle: (d: EcAramaDurumu) => void): Promise<Unliste
 /** The in-app sign-up window was closed by hand (desktop). · Uygulama içi kayıt penceresi elle kapatıldı (masaüstü). */
 export const kayitKapandi = (isle: () => void): Promise<UnlistenFn> => listen("kayit-kapandi", () => isle());
 
+/** The sign-up page is done; carries the address it returned with (desktop). · Kayıt sayfası bitti; döndüğü adresi taşır (masaüstü). */
+export const kayitDondu = (isle: (adres: string) => void): Promise<UnlistenFn> => listen<string>("kayit-dondu", (o) => isle(o.payload));
+
 /** Download progress of an in-app update (`guncelleme-ilerleme`). · Uygulama içi güncelleme indirme ilerlemesi (`guncelleme-ilerleme`). */
 export const guncellemeIlerlemesiniDinle = (isle: (o: GuncellemeIlerleme) => void): Promise<UnlistenFn> =>
   listen<GuncellemeIlerleme>("guncelleme-ilerleme", (e) => isle(e.payload));

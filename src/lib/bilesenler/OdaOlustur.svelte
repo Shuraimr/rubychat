@@ -6,7 +6,7 @@
 -->
 <script lang="ts">
   import { onDestroy, untrack } from "svelte";
-  import { adresUygun, odaOlustur } from "../api/komutlar";
+  import { adresUygun, odaAyarlari, odaOlustur } from "../api/komutlar";
   import type { Hata, Katilim, YeniOda } from "../api/tipler";
   import { alanlar } from "../durum/alanlar.svelte";
   import { gezinme } from "../durum/gezinme.svelte";
@@ -16,6 +16,8 @@
   import AdresAlani, { type AdresDurumu } from "./AdresAlani.svelte";
   import AltSayfa from "./AltSayfa.svelte";
   import Anahtar from "./Anahtar.svelte";
+  import { bildirim } from "../durum/bildirim.svelte";
+  import { oturum } from "../durum/oturum.svelte";
   import { hataCoz, zamanAsimli } from "./BosDurum.svelte";
   import Ikon from "./Ikon.svelte";
   import RadyoListe from "./RadyoListe.svelte";
@@ -158,6 +160,7 @@
     mesgul = true;
     try {
       const id = await zamanAsimli(odaOlustur(istek), 60_000);
+      if (istek.dizinde) void listelendiMi(id);
       if (kapandi) return;
       onkapat();
       onolustu?.();
@@ -177,7 +180,7 @@
         formEl?.querySelector<HTMLElement>(".adres input")?.focus();
       } else if (h.mesaj === "zaman_asimi") islemHatasi = t("olustur.uzun");
       // Some servers let only their admins list rooms, and refuse the whole room for it. · Bazı sunucular odaları listelemeyi yalnız yöneticilerine açar ve bu yüzden odanın tamamını geri çevirir.
-      else if (h.tur === "yetki" && istek.dizinde) {
+      else if (h.tur === "dizin_kapali") {
         islemHatasi = t("olustur.dizinYok");
         dizinRed = true;
       }
@@ -185,6 +188,12 @@
     } finally {
       mesgul = false;
     }
+  }
+
+  /** Others create the room and leave it out of the directory without a word: look, and say so · Ötekiler odayı kurar ama dizine sessizce koymaz: bakılır ve söylenir */
+  async function listelendiMi(id: string) {
+    const a = await odaAyarlari(id).catch(() => null);
+    if (a && !a.dizinde) bildirim.goster(t("olustur.dizinSonra", { sunucu: oturum.ben?.kullaniciId.split(":").slice(1).join(":") ?? "" }), 7000);
   }
 
   const baslik = $derived(ust ? t(alanMi ? "alanYonet.altAlanOlusturBaslik" : "alanYonet.odaOlusturBaslik", { alan: ust.ad }) : t(`dock.${tur}`));
@@ -286,7 +295,13 @@
   .aciklama { font-size: .875rem; line-height: 1.45; color: var(--yazi-2); }
   .bolum { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .bolum > h3 { font-family: var(--yazi-tipi); font-size: .8125rem; font-weight: 500; color: var(--yazi-2); }
-  .gomulu { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 12px 16px 16px; }
+  .gomulu { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 10px 16px 12px; }
+  /* In the card beside the "+" the whole form is to be seen without scrolling: the same rows, less air (used with a mouse there). */
+  /* "+"nın yanındaki kartta form kaydırmadan bütünüyle görülsün: aynı satırlar, daha az boşluk (orada fareyle kullanılır). */
+  .gomulu .form { gap: 12px; }
+  .gomulu .aciklama { font-size: .8125rem; }
+  .gomulu :global(.alan-kutu) { min-height: 46px; }
+  .gomulu :global(:is(.ay-satir, .secenek)) { min-height: 0; padding-block: 8px; }
   .oneri { min-height: 44px; padding: 8px 16px; border-radius: var(--kose-2); background: var(--ton); color: var(--ton-ustu); font-size: .9375rem; font-weight: 500; overflow-wrap: anywhere; }
   footer { flex: none; display: grid; gap: 8px; padding: 8px 16px 16px; border-top: 1px solid var(--kenar-ince); }
 </style>

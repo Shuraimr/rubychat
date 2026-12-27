@@ -5,6 +5,7 @@ pub mod alanlar;
 pub mod arama;
 pub mod bildirim_modu;
 pub mod cihaz_giris;
+pub mod kayit;
 pub mod dizin;
 pub mod ec;
 pub mod engelleme;

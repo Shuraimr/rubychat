@@ -75,19 +75,22 @@
     serit?.scrollBy({ left: yon * serit.clientWidth * 0.65, behavior: hareketVar() ? "smooth" : "auto" });
   }
 
+  /** Bring a tab clear of the faded edge and its arrow (52px), or its ring is cut there · Sekmeyi solan kenardan ve okundan (52px) kurtar; yoksa halkası orada kesilir */
+  function gorunur(d: HTMLElement) {
+    if (!serit) return;
+    const sol = d.offsetLeft - 52;
+    const sag = d.offsetLeft + d.offsetWidth + 52;
+    const behavior = hareketVar() ? "smooth" : "auto";
+    if (sol < serit.scrollLeft) serit.scrollTo({ left: Math.max(0, sol), behavior });
+    else if (sag > serit.scrollLeft + serit.clientWidth) serit.scrollTo({ left: sag - serit.clientWidth, behavior });
+  }
+
   function olc() {
     kenarlar();
     olculer = sekmeler.map((x) => ({ x: dugmeler[x.id]?.offsetLeft ?? 0, w: dugmeler[x.id]?.offsetWidth ?? 0 }));
     const d = dugmeler[secili];
-    if (!d) return;
     // Bring the selected tab fully into view. · Seçili sekmeyi tamamen görünüme getir.
-    if (serit) {
-      const sol = d.offsetLeft - 40;
-      const sag = d.offsetLeft + d.offsetWidth + 40;
-      const yumusak = hareketVar();
-      if (sol < serit.scrollLeft) serit.scrollTo({ left: Math.max(0, sol), behavior: yumusak ? "smooth" : "auto" });
-      else if (sag > serit.scrollLeft + serit.clientWidth) serit.scrollTo({ left: sag - serit.clientWidth, behavior: yumusak ? "smooth" : "auto" });
-    }
+    if (d) gorunur(d);
   }
   $effect(() => {
     secili;
@@ -161,7 +164,7 @@
 <div class="sekmeler" class:surukluyor role="tablist" aria-label={t("sohbetler.suzgec")} bind:this={serit} onscroll={kenarlar} onpointerdown={basla} onpointermove={oyna} onpointerup={birak} onpointercancel={birak}>
   <span class="gosterge" class:hazir={gosterge.hazir} style:transform="translate3d({gosterge.x}px, 0, 0)" style:width="{gosterge.w}px" aria-hidden="true"></span>
   {#each sekmeler as s, i (s.id)}
-    <button class="sekme" class:aktif={secili === s.id} style:--yakin={yakinlik(i)} role="tab" aria-selected={secili === s.id} bind:this={dugmeler[s.id]} onclick={() => sec(s.id)} use:uzunBasma={{ ac: () => duzenle?.(), etkin: !!duzenle, sure: 450 }}>
+    <button class="sekme" class:aktif={secili === s.id} style:--yakin={yakinlik(i)} role="tab" aria-selected={secili === s.id} bind:this={dugmeler[s.id]} onfocus={(e) => gorunur(e.currentTarget)} onclick={() => sec(s.id)} use:uzunBasma={{ ac: () => duzenle?.(), etkin: !!duzenle, sure: 450 }}>
       <span class="ad">{s.ad}</span>
       {#if s.acilir}<Ikon ad="asagiOk" boyut={14} />{/if}
       {#if s.sayi && s.sayi > 0}<span class="sayi">{s.sayi > 99 ? "99+" : s.sayi}</span>{/if}

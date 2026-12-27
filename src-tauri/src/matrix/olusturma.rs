@@ -25,7 +25,7 @@ use tauri::State;
 use crate::{
     dil::sec,
     durum::AppState,
-    hata::{Hata, Sonuc},
+    hata::{dizin_hatasi, Hata, Sonuc},
     matrix::{
         alan_yonetimi::{mx, oda_bul},
         oda_kurali::{durumu_gelsin, ilk_yetkiler, katilma_kurali, yol},
@@ -144,7 +144,8 @@ pub async fn oda_olustur(durum: State<'_, AppState>, istek: YeniOda) -> Sonuc<St
     let yetkiler = ilk_yetkiler(istek.alan, &istek.katilim, istek.duyuru);
     r.power_level_content_override = Some(Raw::from_json(serde_json::value::to_raw_value(&yetkiler).map_err(mx)?));
 
-    let oda = client.create_room(r).await?;
+    let listelensin = matches!(r.visibility, Visibility::Public);
+    let oda = client.create_room(r).await.map_err(|e| if listelensin { dizin_hatasi(&client, e) } else { e.into() })?;
     if let Some(alan) = &ust {
         if let Err(e) = alana_bagla(&client, alan, &oda, istek.duyuru).await {
             // Take it back and say so, instead of leaving a room outside its space. · Odayı alanının dışında bırakmak yerine geri al ve söyle.

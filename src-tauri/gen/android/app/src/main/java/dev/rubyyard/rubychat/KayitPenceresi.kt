@@ -21,11 +21,11 @@ import androidx.core.view.WindowInsetsCompat
 
 /**
  * In-app sign-up page (src-tauri/src/kayit_penceresi.rs explains why): a full-screen dialog with the server's account page in a
- * WebView, so the person never leaves the app. The first jump to `/login` on the same host becomes `/register`. The UI closes it when
- * the login is approved ([kapat]); closing it by hand tells the UI (`rubychat-kayit-kapandi`).
+ * WebView, so the person never leaves the app. When the page is done it jumps to [DONUS]: the jump is stopped and its address goes to
+ * the UI (`rubychat-kayit-dondu`), which closes the dialog ([kapat]). Closing it by hand is told too (`rubychat-kayit-kapandi`).
  * Uygulama içi kayıt sayfası (nedeni src-tauri/src/kayit_penceresi.rs'de): sunucunun hesap sayfası WebView'da, tam ekran bir pencerede;
- * kişi uygulamadan hiç çıkmaz. Aynı sunucuda `/login`'e ilk sıçrayış `/register` olur. Giriş onaylanınca arayüz kapatır ([kapat]);
- * elle kapatılınca arayüze haber verilir (`rubychat-kayit-kapandi`).
+ * kişi uygulamadan hiç çıkmaz. Sayfa bitince [DONUS]'e sıçrar: sıçrayış durdurulur, adresi arayüze gider (`rubychat-kayit-dondu`),
+ * pencereyi arayüz kapatır ([kapat]). Elle kapatma da bildirilir (`rubychat-kayit-kapandi`).
  */
 object KayitPenceresi {
   /**
@@ -39,13 +39,12 @@ object KayitPenceresi {
   }
   private var aktif: Acik? = null
 
-  /** `/login?…` on the same host → `/register?…` · Aynı sunucuda `/login?…` → `/register?…` */
-  private fun kaydaCevir(adres: Uri, ana: String): Uri? =
-    if (adres.host == ana && adres.path?.trimEnd('/') == "/login") adres.buildUpon().path("/register").build() else null
+  /** Same as `DONUS` in src-tauri/src/matrix/kayit.rs · src-tauri/src/matrix/kayit.rs'deki `DONUS` ile aynı */
+  private const val DONUS = "com.github.shuraimr.rubychat:/giris"
 
   @SuppressLint("SetJavaScriptEnabled")
   /** False when the address is not a usable https one (nothing opens; the UI shows the error). · Adres kullanılabilir bir https değilse false (hiçbir şey açılmaz; arayüz hatayı gösterir). */
-  fun ac(etkinlik: MainActivity, url: String, baslik: String, zemin: String, yazi: String): Boolean {
+  fun ac(etkinlik: MainActivity, url: String, baslik: String, zemin: String, yazi: String, doldur: String): Boolean {
     val adres = Uri.parse(url)
     if (adres.scheme != "https") return false
     val ana = adres.host ?: return false
@@ -64,20 +63,23 @@ object KayitPenceresi {
       web.settings.javaScriptEnabled = true
       web.settings.domStorageEnabled = true
       CookieManager.getInstance().setAcceptCookie(true)
-      var cevrildi = false
       web.webViewClient = object : WebViewClient() {
         override fun shouldOverrideUrlLoading(view: WebView, istek: WebResourceRequest): Boolean {
           val u = istek.url
-          // Only https stays here; anything else (mailto:, intent:) is not followed. · Burada yalnızca https kalır; gerisi izlenmez.
-          if (u.scheme != "https") return true
-          if (!cevrildi) {
-            kaydaCevir(u, ana)?.let {
-              cevrildi = true
-              view.loadUrl(it.toString())
-              return true
-            }
+          if (u.toString().startsWith(DONUS)) {
+            etkinlik.olayGonder("rubychat-kayit-dondu", u.toString())
+            return true
           }
-          return false
+          // Only https stays here; anything else (mailto:, intent:) is not followed. · Burada yalnızca https kalır; gerisi izlenmez.
+          return u.scheme != "https" && u.scheme != "about"
+        }
+
+        override fun onPageFinished(view: WebView, adres: String) {
+          // The step pages of `/register` call this when done; see kayit_penceresi.rs. · `/register`in adım sayfaları bitince bunu çağırır; bkz. kayit_penceresi.rs.
+          view.evaluateJavascript("window.onAuthDone = () => { location.href = '$DONUS?tamam=1'; };", null)
+          // What was typed in the app goes into the page's fields, on this server only. · Uygulamada yazılanlar sayfanın alanlarına konur, yalnızca bu sunucuda.
+          val u = Uri.parse(adres)
+          if (doldur.isNotEmpty() && u.scheme == "https" && u.host == ana) view.evaluateJavascript(doldur, null)
         }
       }
 

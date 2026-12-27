@@ -1243,6 +1243,18 @@ async fn oynatici_adresi(app: &AppHandle, ekran: &Ekran, oda: &str) -> bool {
         && kapali.starts_with("HTTP/1.1 404") && bos.is_empty()
 }
 
+/// Our own sign-up form against a server that takes new people. · Yeni insan alan bir sunucuya karşı kendi kayıt formumuz.
+async fn hesap_acma(d: &mut Defter, adres: &str) {
+    use super::kayit::{form_baslat, yolu_ogren, KayitAdimi, KayitIstegi};
+    let istek = |ad: &str| KayitIstegi { sunucu: adres.into(), kullanici: ad.into(), sifre: SIFRE.into(), eposta: None, davet_kodu: None };
+    let yol = yolu_ogren(adres).await.ok().map(|y| serde_json::to_value(y).unwrap_or_default());
+    d.bak("sunucu kaydı kendi formumuzla alıyor", yol.is_some_and(|y| y["tur"] == "form" && y["davetKodu"] == false));
+    d.bak("hesap açıldı", matches!(form_baslat(istek("yenirakun")).await, Ok(KayitAdimi::Bitti { .. })));
+    let girdi = async { Client::builder().homeserver_url(adres).build().await.ok()?.matrix_auth().login_username("yenirakun", SIFRE).send().await.ok() }.await;
+    d.bak("açılan hesapla giriliyor", girdi.is_some());
+    d.bak("alınmış ad söyleniyor", matches!(form_baslat(istek("yenirakun")).await, Err(Hata::Diger(m)) if m == "kayit:ad_alinmis"));
+}
+
 async fn hepsi(app: &AppHandle, ekran: &Ekran, sunucu: &str, d: &mut Defter) {
     let mut kablo = Kablo::yeni(sunucu).await;
     let adres = format!("http://{}", kablo.adres);
@@ -1254,6 +1266,7 @@ async fn hepsi(app: &AppHandle, ekran: &Ekran, sunucu: &str, d: &mut Defter) {
     let ben = UserId::parse(&ben.kullanici_id).expect("kimliğim");
     let (ayse, mehmet) = tokio::join!(Kisi::gir(sunucu, "ayse"), Kisi::gir(sunucu, "mehmet"));
 
+    hesap_acma(d, &adres).await;
     let o = oda_kurma(app, d).await;
     davetler(app, d, &o, &ben, &ayse).await;
     kapi_calma(app, d, &o, &ben, &ayse, &mehmet).await;

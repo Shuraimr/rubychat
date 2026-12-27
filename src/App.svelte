@@ -110,6 +110,8 @@
     if (kesfetTam) untrack(() => (kesfetSecili = null));
   });
   /** Not the room itself: going to a similar room must not open a second layer · Odanın kendisi değil: benzer odaya geçmek ikinci katman açmamalı */
+  /** The room picked in Explore, previewed where the chat stands · Keşfet'te seçilen oda, sohbetin durduğu yerde önizlenir */
+  const kesfetYanda = $derived(kesfetAcik && !!kesfetSecili && !kesfetTam);
   const kesfetKartAcik = $derived(kesfetTam && !!kesfetSecili);
   // Over the full-screen gallery the chosen room is a layer of its own: Esc and back close it first.
   // Tam ekran galerinin üstünde seçilen oda ayrı bir katmandır: Esc ve geri önce onu kapatır.
@@ -390,12 +392,24 @@
       paketler.temizle();
     }
   });
-  /** Finishes or skips the first-run tour and opens the setup report once automatically. · İlk kurulum turunu bitirir/geçer ve kurulum raporunu bir kez otomatik açar. */
+  // The first time in: once the list is there and no sheet is asking for anything, the raccoon shows the menus.
+  // İlk giriş: liste gelip hiçbir pencere bir şey sormuyorken rakun menüleri gösterir.
+  $effect(() => {
+    if (!oturum.ben || !tercihler.d.gezdir || kurulum.turAcik || kurulum.acik || sifreleme.katman || guncelleme.sayfaAcik) return;
+    const z = setTimeout(() => kurulum.turAc(), 1800);
+    return () => clearTimeout(z);
+  });
+  /** Ends the first run. The setup report comes up by itself only when it has something to put right; an all-clear page would stand between
+   *  the person and signing up. · İlk açılışı bitirir. Kurulum raporu yalnızca düzeltilecek bir şey varsa kendiliğinden gelir; "her şey
+   *  yolunda" sayfası kişiyle hesap açma arasına girerdi. */
   function ilkTurBitir() {
     tercihler.yaz("turGoruldu", true);
+    tercihler.yaz("gezdir", true);
     if (!tercihler.d.raporGosterildi) {
       tercihler.yaz("raporGosterildi", true);
-      kurulumRaporuAc();
+      void kurulum.calistir().then(() => {
+        if (kurulum.satirlar.some((s) => s.durum !== "tamam")) kurulumRaporuAc();
+      });
     }
   }
 </script>
@@ -482,21 +496,21 @@
           </section>
         {/if}
         <section class="oda-sutunu" class:yok={kesfetTam}>
-          {#if kesfetAcik && kesfetSecili && !kesfetTam}
-            {#key kesfetSecili.oda.odaId}
-              {@render kesfetOnizleme(kesfetSecili)}
-            {/key}
-          {:else if gezinme.acikOdaId}
-            <!-- Under the settings the room keeps its place and a half-written message, but takes no focus. · Ayarların altında oda yerini ve yarım mesajı korur ama odak almaz. -->
-            <div class="oda-yuva" use:ortulu={ayarAcik}>{#key gezinme.acikOdaId}<Oda odaId={gezinme.acikOdaId} />{/key}</div>
-          {:else if !ayarAcik && !kesfetAcik}
+          {#if gezinme.acikOdaId}
+            <!-- Under the settings and Explore's preview the room keeps its place and a half-written message, but takes no focus; built again on every return it
+                 cost 46 ms. · Ayarların ve Keşfet önizlemesinin altında oda yerini ve yarım mesajı korur ama odak almaz; her dönüşte yeniden kurulması 46 ms'ydi. -->
+            <div class="oda-yuva" use:ortulu={ayarAcik || kesfetYanda}>{#key gezinme.acikOdaId}<Oda odaId={gezinme.acikOdaId} />{/key}</div>
+          {:else if !sabitSutun}
             <Baslangic />
-          {:else if !ayarAcik}
+          {:else if !ayarAcik && !kesfetYanda}
             <!-- Explore has its own invitation: there is no chat list on the left there · Keşfet'in kendi daveti var: orada solda sohbet listesi yok -->
             <div class="bos">
               {#if tercihler.d.surumManzarasi}<KartManzarasi sayfa rakun />{/if}
               <BosDurum maskot={tercihler.d.surumManzarasi ? undefined : "selam"} baslik={t("kesfet.sec")} metin={t("kesfet.secAlt")} />
             </div>
+          {/if}
+          {#if kesfetYanda && kesfetSecili}
+            <div class="ayar-paneli">{#key kesfetSecili.oda.odaId}{@render kesfetOnizleme(kesfetSecili)}{/key}</div>
           {/if}
           {#if gezinme.odaAyar}
             {#key gezinme.odaAyar.odaId}<Tembel ad="odaAyarlari" hedef={gezinme.odaAyar}>{#snippet iskelet()}<AyarIskeleti />{/snippet}</Tembel>{/key}
@@ -520,7 +534,7 @@
       <!-- Telefon: liste altta kalır (%25 sola kayar); oda üstüne sağdan girer, sağa kaydırınca kapanır.
            Dik de yan da bu tek ağaçtır; telefonu çevirmek hiçbir şeyi yeniden kurmaz (gezinme.svelte.ts, Sekil). -->
       <div class="telefon">
-        <div class="ekran" class:dikey={!gezinme.yatay} class:yatay={gezinme.yatay} class:itildi={!!gezinme.acikOdaId || !!gezinme.odaAyar} style:--dock-yer={dockYuk > 0 && !gezinme.yatay ? `${dockYuk + 12}px` : undefined} bind:this={ekran} inert={!!gezinme.acikOdaId || !!gezinme.odaAyar}>
+        <div class="ekran" class:dikey={!gezinme.yatay} class:yatay={gezinme.yatay} class:itildi={!!gezinme.acikOdaId || !!gezinme.odaAyar} style:--dock-yer={dockYuk > 0 && !gezinme.yatay ? `${dockYuk + 12}px` : undefined} bind:this={ekran} use:ortulu={!!gezinme.acikOdaId || !!gezinme.odaAyar}>
           <!-- Portrait phone: when folder swiping is on (default), horizontal swipe belongs to folders and the dock switches main pages; when off, swiping switches main pages. -->
           <!-- Dikey telefon: klasör kaydırması açıkken (varsayılan) yatay kaydırma klasörlerindir ve ana sayfalar dock'tan geçilir; kapalıyken kaydırma ana sayfaları değiştirir. -->
           <Sayfalayici sayfalar={ANA} secili={gezinme.sekme} sec={(id) => { gezinme.sekmeSec(id as Sekme); kabuk.altGizli = false; titret(6); }} ilerle={(f) => (kabuk.ilerleme = f)} kilitli={sohbetChipleri.klasorKaydir || !!gezinme.benAlt || !!gezinme.odaAyar || kabuk.aramaOdakta || (gezinme.sekme === "alanlar" && alanlar.yigin.length > 0)}>
@@ -574,7 +588,7 @@
 {#if klavye.yardim}<Tembel ad="klavyeYardim" />{/if}
 {#if oturum.ben}<BildirimPaneli />{/if}
 {#if oturum.ben}<UstBildirim />{/if}
-{#if kurulum.turAcik}<Tembel ad="tur" tekrar onbitir={() => kurulum.turKapat()} />{/if}
+{#if kurulum.turAcik && oturum.ben}<Tembel ad="gezdirme" onbitir={() => { tercihler.yaz("gezdir", false); kurulum.turKapat(); }} />{/if}
 <TembelKatman ad="kurulumRaporu" gerek={kurulum.acik} />
 <TembelKatman ad="guncelleme" gerek={guncelleme.sayfaAcik} />
 <Bildirim />
@@ -653,7 +667,13 @@
   /* Bilerek z-index yok: burada bir yığın bağlamı, bağlam menüsünün vurgulu mesajını kendi perdesinin altında hapseder. */
   .oda-katman { touch-action: pan-y; box-shadow: var(--kat-sayfa); position: absolute; inset: 0; background: var(--zemin); display: flex; flex-direction: column; }
   .ekran { position: relative; flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; transition: transform var(--sure-ekran) var(--egri-ac); }
-  .ekran[inert] :global(*) { animation-play-state: paused !important; }
+  /* Set aside with `use:ortulu`, not `inert`: that restyled every row, 24 ms before a chat could even start to slide in. One plain sheet over the
+     page takes the taps while the chat is still on its way. · `inert` ile değil `use:ortulu` ile kenara alınır: o her satırı yeniden
+     stillendiriyordu, sohbet daha kaymaya başlamadan 24 ms. Sohbet yoldayken dokunuşları sayfanın üstündeki tek düz örtü alır. */
+  /* `isolate`: the sheet stays under the chat even when nothing is shifted (reduced motion) · `isolate`: hiçbir şey kaymasa da (az hareket) örtü sohbetin altında kalır */
+  .ekran:global([data-ortulu]) { isolation: isolate; }
+  .ekran:global([data-ortulu])::after { content: ""; position: absolute; inset: 0; z-index: 99; }
+  .ekran:global([data-ortulu]) :global(.yuklenme) { animation-play-state: paused; }
   .ekran.itildi { transform: translate3d(-25%, 0, 0); }
   .ekran.dikey { --dock-yer: calc(96px + env(safe-area-inset-bottom)); }
   /* Landscape phone: the dock stands on the left edge, so the pages keep that side free instead of the bottom. px like the dock itself.

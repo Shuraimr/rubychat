@@ -7,6 +7,20 @@
 // hiçbir şey yeniden yerleştirilmez ya da boyanmaz; döngü varınca kendiliğinden durur. Fare yoksa ya da az harekette hiçbir şey kımıldamaz.
 import { hareketVar } from "./hareket";
 
+// One listener for the whole life of the app, not one per scene. The start page comes and goes with every chat, and the engine (WebKit) restyles
+// the entire document when a listener like `pointerleave` is added to it or taken away: closing a chat waited 25 ms for a drawing.
+// Uygulamanın ömrü boyunca tek dinleyici, sahne başına bir tane değil. Başlangıç sayfası her sohbetle gelip gider; motor (WebKit) belgeye
+// `pointerleave` gibi bir dinleyici takılıp çıkarılınca bütün belgeyi yeniden stillendirir: sohbet kapanışı bir çizim yüzünden 25 ms bekliyordu.
+const sahneler = new Set<{ gez: (e: PointerEvent) => void; cik: () => void }>();
+let dinliyor = false;
+function dinle() {
+  if (dinliyor) return;
+  dinliyor = true;
+  addEventListener("pointermove", (e) => sahneler.forEach((s) => s.gez(e)), { passive: true });
+  // The pointer left the window: it goes to nothing · İmleç pencereden çıktı: gittiği bir öğe yok
+  addEventListener("pointerout", (e) => e.relatedTarget || sahneler.forEach((s) => s.cik()), { passive: true });
+}
+
 const YUMUSAMA = 220; // ms to cover about two thirds of the way · yolun yaklaşık üçte ikisini alma süresi
 
 export function derinlik(kap: HTMLElement, sabit = false) {
@@ -41,13 +55,13 @@ export function derinlik(kap: HTMLElement, sabit = false) {
     if (!kare) (son = performance.now()), (kare = requestAnimationFrame(ciz));
   }
   const cik = () => yonel(0, 0);
-  addEventListener("pointermove", gez, { passive: true });
-  document.documentElement.addEventListener("pointerleave", cik);
+  dinle();
+  const sahne = { gez, cik };
+  sahneler.add(sahne);
   return {
     destroy() {
       cancelAnimationFrame(kare);
-      removeEventListener("pointermove", gez);
-      document.documentElement.removeEventListener("pointerleave", cik);
+      sahneler.delete(sahne);
     },
   };
 }

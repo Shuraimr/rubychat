@@ -14,9 +14,13 @@
 -->
 <script lang="ts" module>
   export { medyaDosyaIndir } from "./video";
+
+  /** Pictures already shown once: coming back to a room must not fade them in again · Bir kez gösterilmiş resimler: odaya dönünce yeniden belirerek gelmemeli */
+  const gorulenler = new Set<string>();
 </script>
 
 <script lang="ts">
+  import { untrack } from "svelte";
   import { medyaGonderimiIptal } from "../api/komutlar";
   import type { ZamanOgesi } from "../api/tipler";
   import Ikon from "../bilesenler/Ikon.svelte";
@@ -66,6 +70,7 @@
         dogal = { kaynak: md.kaynakId, g: i.naturalWidth, y: i.naturalHeight };
       }
     }
+    if (kucukSrc) gorulenler.add(kucukSrc);
     yuklendi = true;
   }
 
@@ -76,7 +81,7 @@
     }
   }
 
-  let yuklendi = $state(false);
+  let yuklendi = $state(untrack(() => !!kucukSrc && gorulenler.has(kucukSrc)));
   let hatali = $state(false);
   let gorAcik = $state(false);
   let gorBaslangicZamani = $state(0);

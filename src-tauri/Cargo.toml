@@ -1,6 +1,6 @@
 [package]
 name = "rubychat"
-version = "3.2.0"
+version = "3.3.0"
 description = "rubychat: a Matrix chat client (rubyyard family)"
 edition = "2021"
 license = "AGPL-3.0-or-later"
@@ -46,6 +46,9 @@ url = "2"
 # Kilit dosyasında zaten var (dolaylı): ek dosyaların MIME türleri; webview'den parçalı dosya yüklemesi için base64.
 mime = "0.3"
 base64 = "0.22"
+# PKCE of the sign-up page (src/matrix/kayit.rs); on Windows also the checksum of a downloaded update. Already in the lock file.
+# Kayıt sayfasının PKCE'si (src/matrix/kayit.rs); Windows'ta ayrıca indirilen güncellemenin özeti. Kilit dosyasında zaten var.
+sha2 = "0.10"
 # JNI helpers (Kotlin media/notification code). Pure Rust, so they also compile on the desktop where `cargo check` runs;
 # the calls themselves only happen on Android.
 # JNI yardımcıları (Kotlin medya/bildirim kodu). Saf Rust; `cargo check`in çalıştığı masaüstünde de derlenir,
@@ -116,8 +119,6 @@ windows = { version = "0.62", features = [
 ] }
 # The notification's app icon as a file · Bildirimdeki uygulama simgesi, dosya olarak
 png = "0.18"
-# Checksum of a downloaded update · İndirilen güncellemenin özeti
-sha2 = "0.10"
 # Named pipe: a second start hands its links to the running copy. · Adlandırılmış boru: ikinci açılış bağlantılarını çalışan kopyaya devreder.
 tokio = { version = "1", features = ["net", "io-util"] }
 [target.'cfg(target_os = "android")'.dependencies]

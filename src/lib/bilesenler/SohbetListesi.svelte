@@ -30,7 +30,7 @@
         const pay = (g.rootBounds.bottom - g.boundingClientRect.top) / g.boundingClientRect.height;
         cizilen += Math.max(10, Math.ceil(kalan * Math.min(1, pay)));
       },
-      { root: bosluk.parentElement, rootMargin: "1000px 0px" },
+      { root: bosluk.closest(".liste"), rootMargin: "1000px 0px" },
     );
     gozcu.observe(bosluk);
     return { destroy: () => gozcu.disconnect() };
