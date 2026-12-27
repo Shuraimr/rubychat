@@ -1,0 +1,18 @@
+# Tokyo Night. Colours by enkia, MIT: https://github.com/tokyo-night/tokyo-night-vscode-theme
+# config.toml:  theme = "tokyo-night"
+
+base = "dark" # dark, light
+
+[colors]
+background  = "#1A1B26"
+sidebar     = "#1F2335"
+card        = "#24283B"
+raised      = "#363B54"
+border      = "#414868"
+border_soft = "#363B54"
+text        = "#C0CAF5"
+text_soft   = "#A9B1D6"
+accent      = "#7AA2F7"
+error       = "#F7768E"
+success     = "#9ECE6A"
+warning     = "#E0AF68"

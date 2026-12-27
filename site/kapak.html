@@ -1,0 +1,46 @@
+<!doctype html>
+<!-- The picture a shared link shows, 1200 × 630. Not published; `sh araclar/site-kapak.sh` photographs it in both languages.
+     Paylaşılan bağlantının gösterdiği resim, 1200 × 630. Yayınlanmaz; `sh araclar/site-kapak.sh` iki dilde resmini çeker. -->
+<html lang="tr" data-taban="koyu" data-vakit="gun">
+<meta charset="utf-8" />
+<link rel="stylesheet" href="site.css" />
+<style>
+  html, body { width: 1200px; height: 630px; overflow: hidden; background: var(--hava); }
+  svg { position: absolute; inset: 0; }
+  h1 { position: absolute; left: 72px; top: 150px; width: 700px; color: #FFFFFF; font-size: 104px; letter-spacing: -.04em; line-height: .97; text-wrap: wrap; }
+  .marka { position: absolute; left: 72px; top: 52px; font-size: 40px; gap: 16px; color: #FFFFFF; }
+  .bulut { opacity: 1; inset: auto; }
+</style>
+<svg width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+      <g id="dag">
+        <path class="kaya-golge" d="M128 28 108 52 98 60 78 84 40 130H128L132 82 125 66 131 52 124 41z" /><path class="kaya" d="M128 28 124 41 131 52 125 66 132 82 128 130H228L182 86 172 80 152 54 144 48z" />
+        <path class="kar-golge" d="M128 28 108 52 98 60 94 64.600 103 63 108 68 114 60 120 69 125 66 131 52 124 41z" /><path class="kar" d="M128 28 124 41 131 52 125 66 134 60 140 69 147 60 155 66 163 68.300 152 54 144 48z" />
+      </g>
+      <g id="cam">
+        <path class="cam-golge" d="M0-34 7-22H4L10-11H6L12.500 1H1.600V8H-1.600V1H-12.500L-6-11H-10L-4-22H-7z" /><path class="cam" d="M0-34 7-22H4L10-11H6L12.500 1H2.500L1-11 1.800-22z" />
+      </g>
+    </defs>
+  <circle cx="1056" cy="118" r="82" fill="#FFF0BF" opacity=".26" /><circle cx="1056" cy="118" r="54" fill="#FFF0BF" />
+  <g fill="#FFFFFF" opacity=".4"><path transform="translate(816 96) scale(2.6)" d="M-22 6a6 6 0 0 1 1-11.900A10 10 0 0 1-2-9 8 8 0 0 1 12-4.500 5.300 5.300 0 0 1 20 6z" /></g>
+  <path class="uzak" d="M0 470C80 440 170 446 270 470S430 490 540 462 700 440 800 462 1000 480 1200 440V630H0z" />
+  <g transform="translate(560 22) scale(4)"><use href="#dag" /></g>
+  <path class="yakin" d="M0 548C120 530 240 554 400 546S640 526 780 536 1000 556 1200 530V630H0z" />
+  <use href="#cam" transform="translate(1100 528) scale(4.2)" /><use href="#cam" transform="translate(1024 534) scale(2.9)" />
+  <svg x="668" y="258" width="372" height="291" viewBox="1 40 92 72" overflow="visible"><image href="maskot/tepede.svg" x="1" y="46" width="88" height="72" /><g class="el">
+              <path class="kol" d="M60.500 86C59.500 82.500 63 80.200 67 81 71.500 81.800 75.500 80.500 77 77 78.300 74 78.300 70 77.300 65.500L83.500 64C85.200 69 85.800 74.500 84 79.500 81.500 86.500 74 90 67.500 89.800 64 89.700 61.200 88.500 60.500 86z" />
+              <path class="hat" d="M67 81C71.500 81.800 75.500 80.500 77 77 78.300 74 78.300 70 77.300 65.500M83.500 64C85.200 69 85.800 74.500 84 79.500 81.500 86.500 74 90 67.500 89.800 64 89.700 61.200 88.500 60.500 86" />
+              <path class="pati" d="M76 61.500C75 57.500 77.500 54.500 81 54.300 84.500 54.200 87 57 86.500 60.500 86 64 83.800 66.500 81 66.700 78.500 66.800 76.700 64.500 76 61.500z" />
+              <path class="hat" d="M79.500 55.500 80.600 58.800M83 55.300 83.600 58.500" />
+            </g></svg>
+</svg>
+<div class="marka"><img src="marka/logo.svg" alt="" width="64" height="64" />rubychat</div>
+<h1></h1>
+<script>
+  // Waits for the words on purpose: the picture is taken as soon as the page has loaded · Sözleri bilerek bekler: resim, sayfa yüklenir yüklenmez çekilir
+  const istek = new XMLHttpRequest();
+  istek.open("GET", `metin/${new URLSearchParams(location.search).get("dil") ?? "en"}.json`, false);
+  istek.send();
+  document.querySelector("h1").textContent = JSON.parse(istek.responseText).h1;
+</script>
+</html>

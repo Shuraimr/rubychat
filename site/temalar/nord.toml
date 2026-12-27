@@ -1,0 +1,18 @@
+# Nord. Colours by Sven Greb, MIT: https://github.com/nordtheme/nord
+# config.toml:  theme = "nord"
+
+base = "dark" # dark, light
+
+[colors]
+background  = "#2E3440"
+sidebar     = "#343B49"
+card        = "#3B4252"
+raised      = "#4C566A"
+border      = "#5B667C"
+border_soft = "#434C5E"
+text        = "#ECEFF4"
+text_soft   = "#C2CAD8"
+accent      = "#88C0D0"
+error       = "#E39AA2"
+success     = "#A3BE8C"
+warning     = "#EBCB8B"

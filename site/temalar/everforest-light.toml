@@ -1,0 +1,18 @@
+# Everforest Light. Colours by Sainnhe Park, MIT: https://github.com/sainnhe/everforest
+# config.toml:  theme = "everforest-light"
+
+base = "light" # dark, light
+
+[colors]
+background  = "#F3EAD3"
+sidebar     = "#F8F0DC"
+card        = "#FFFBEF"
+raised      = "#E6E2CC"
+border      = "#BDC3AF"
+border_soft = "#D8D3BA"
+text        = "#4B565C"
+text_soft   = "#5F6B66"
+accent      = "#5B6C00"
+error       = "#C0332F"
+success     = "#2A7F5B"
+warning     = "#8A6200"
