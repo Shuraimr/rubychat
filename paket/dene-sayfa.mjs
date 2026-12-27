@@ -86,14 +86,30 @@ if (asama === "acilis") {
   bak(satir("calisma_ortami") === "tamam", "WebView2 sürümü okunuyor");
   const g = await komut("guncelleme_denetle", { beta: false });
   bak(g.tamam?.paket === "kurucu", "güncelleyici Windows kurucusunu arıyor", JSON.stringify(g));
-  await calistir(`document.querySelector(".tur-kap .gec")?.click()`);
-  // The setup report follows the tour once; a person reads it and presses "Done". · Kurulum raporu turun ardından bir kez açılır; insan okuyup "Tamam"a basar.
+  // The first run asks for the language, then the look; both already stand as the device has them. · İlk açılış önce dili, sonra görünümü sorar; ikisi de cihazdaki gibi seçili gelir.
+  await cek("sayfa-0-dil");
+  await tikla(".diller ~ .buton.birincil");
+  bak(await bekle(`document.querySelector(".taslar ~ .buton.birincil")`, 5), "dilden sonra görünüm soruluyor", await ekran());
+  await uyu(600);
+  await cek("sayfa-0-gorunum");
+  await tikla(".taslar ~ .buton.birincil");
+  // The setup report comes by itself only when something needs putting right; a person reads it and presses "Done". · Kurulum raporu yalnızca düzeltilecek bir şey varsa kendiliğinden gelir; insan okuyup "Tamam"a basar.
   const bitti = ".rapor .altlik .birincil";
-  bak(await bekle(`document.querySelector("${bitti}")`, 15), "kurulum raporu açılıyor", await ekran());
-  await uyu(1500);
-  await cek("sayfa-0-rapor");
-  await calistir(`document.querySelector("${bitti}")?.click()`);
-  bak(await bekle(`!document.querySelector("${bitti}")`, 5), "rapor kapanıyor");
+  const sorunlu = (rapor.tamam ?? []).some((s) => s.durum !== "tamam");
+  const geldi = await bekle(`document.querySelector("${bitti}")`, sorunlu ? 15 : 4);
+  bak(geldi === sorunlu, sorunlu ? "kurulum raporu sorunu gösteriyor" : "her şey yolundayken kurulum raporu araya girmiyor", await ekran());
+  if (geldi) {
+    await uyu(1500);
+    await cek("sayfa-0-rapor");
+    await tikla(bitti);
+    bak(await bekle(`!document.querySelector("${bitti}")`, 5), "rapor kapanıyor");
+  }
+  // One question first: open an account, or "I already have one" · Önce tek soru: hesap aç ya da "Zaten hesabım var"
+  const varim = ".karsilama .tonlu-yuzey";
+  bak(await bekle(`document.querySelector("${varim}")`, 10), "karşılama geliyor", await ekran());
+  await uyu(800);
+  await cek("sayfa-0-karsilama");
+  await tikla(varim);
   bak(await bekle(`document.querySelector("form.kart input[autocomplete=username]")`, 10), "giriş ekranı geliyor", await ekran());
   await uyu(800);
 }
@@ -123,6 +139,13 @@ if (asama === "giris") {
   await cek("sayfa-2-anahtar");
   await calistir(`document.querySelector("${gec}")?.click()`);
   bak(await bekle(`!document.querySelector("${gec}")`, 5), "hatırlatma ertelenebiliyor");
+  // With nothing else asking, the raccoon offers to show the menus; this person says no. · Başka soran kalmayınca rakun menüleri göstermeyi önerir; buradaki kişi istemez.
+  const istemem = ".kat .eylemler .buton.metin";
+  bak(await bekle(`document.querySelector("${istemem}")`, 15), "rakun menüleri göstermeyi öneriyor", await ekran());
+  await uyu(1000);
+  await cek("sayfa-2-rakun");
+  await calistir(`document.querySelector("${istemem}")?.click()`);
+  bak(await bekle(`!document.querySelector("${istemem}")`, 5), "öneri geri çevrilebiliyor");
   await uyu(1000);
   await cek("sayfa-2-davet");
   const k = await komut("davet_kabul", { odaId: defter.oda });
