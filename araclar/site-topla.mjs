@@ -14,7 +14,7 @@ mkdirSync(hedef, { recursive: true });
 const al = (ad) => cpSync(join(site, ad), join(hedef, ad), { recursive: true, dereference: true });
 
 const sayfalar = ["index.html", "tr/index.html"];
-["site.css", "temalar", "rakun", "kapak-tr.png", "kapak-en.png", ...sayfalar].forEach(al);
+["site.css", "tema.js", "temalar", "rakun", "kapak-tr.png", "kapak-en.png", ...sayfalar].forEach(al);
 // The download links point at the release that is out, whatever the source says. · İndirme bağlantıları, kaynakta ne yazarsa yazsın yayındaki sürümü gösterir.
 const betik = readFileSync(join(site, "site.js"), "utf8");
 if (!/^const SURUM = ".*";$/m.test(betik)) throw new Error("site.js içinde SURUM yok");

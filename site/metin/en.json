@@ -68,6 +68,8 @@
  "otekiAd": "Türkçe",
  "otekiSoz": "Bu sayfayı Türkçe oku",
  "paylas": "Copy link",
+ "gonder": "Send to the store",
+ "gonderAlt": "Made your own? Send it to the store. You need a GitHub account, and I look at each theme before adding it.",
  "js": {
   "kopyalandi": "Copied",
   "kopyalanmadi": "Couldn't copy, select it by hand",
@@ -142,6 +144,8 @@
     "rakun": "Download it, right-click the file, allow it to run in Properties, then double-click. Nothing is installed; delete the file if you change your mind.",
     "otekine": "Use the terminal"
    }
-  }
+  },
+  "onceDegistir": "Change a colour first to make it your own",
+  "zorOkunur": "{ne} is hard to read on {zemin}. Fix that first"
  }
 }

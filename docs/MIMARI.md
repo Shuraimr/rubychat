@@ -448,6 +448,8 @@ Element Call webview'u yerine Android'de de aynı motor çalışır (`yerel-aram
   imzalar (`paket/anahtar.sh`), depodaki `.rpm` ayrıca imzalıdır (sürüm sayfasındaki değil). Depoda yalnızca son kararlı sürüm durur. Uygulama içi güncelleme yanında çalışır.
 - **Tanıtım sitesi:** `site/sablon.html` + `site/metin/*.json` → `node araclar/site.mjs` iki sayfayı yazar (`npm test` unutulanı yakalar). `araclar/site-topla.mjs`
   yayınlanacak dosyaları seçer, sürümü yazar, eksik dosyada durur; deneme `npm run vitrin` ile `dene/` altına derlenir. Yerelde: `npm run dev` → `/site/tr/`.
+- **Tema mağazası:** sitedeki "Mağazaya gönder", temayı `#tema=…` bağlantısıyla `.github/ISSUE_TEMPLATE/tema.yml` formuna taşır. Depo sahibi isteğe `mağazaya al`
+  etiketini koyunca `tema.yml` iş akışı `araclar/tema-al.mjs` ile ad, renkler ve okunurluğu denetler, dosyayı bunlardan baştan yazar, main'e ekler ve siteyi yayınlar.
 - **Güncelleme adresi tek yerden kurulur:** Pages'e her yayın bütün siteyi değiştirir; bu yüzden orada duran her şeyi `adres.yml` toplar. Sürümde yeni
   paketlerle, elle çalıştırılınca (main) son sürümün paketleriyle kurulur. `paket/dene-depo.sh` yedi dağıtımda kurar, eski sürümden geçirir, başka anahtarla imzalananı reddettirir.
 - **Platform katmanı:** `masaustu` takma adı Linux'ta `masaustu_linux.rs`, Windows'ta `masaustu_windows.rs`; ortak kısım `masaustu_ortak.rs`.
