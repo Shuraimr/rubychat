@@ -969,3 +969,18 @@ export interface AkilliVideoSonucu {
   /** True when metadata could not be stripped (e.g. non-MP4 with no encoder) · Üstveri silinemediyse true */
   ustveriSilinemedi: boolean;
 }
+
+/** `config.toml` and the themes beside it, as text (src-tauri/src/ayar_dosyasi.rs) · `config.toml` ve yanındaki temalar, metin olarak (src-tauri/src/ayar_dosyasi.rs) */
+export interface AyarDosyasi {
+  yol: string;
+  /** null = there is no file · null = dosya yok */
+  icerik: string | null;
+  /** It is there, but cannot be read · Orada, ama okunamıyor */
+  okunamadi: boolean;
+  temalar: TemaDosyasi[];
+}
+export interface TemaDosyasi {
+  /** File name without `.toml` · `.toml`suz dosya adı */
+  ad: string;
+  icerik: string;
+}

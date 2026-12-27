@@ -4,6 +4,7 @@
 // Görünüm dışındaki cihaz tercihleri (görünüm ayarlar.svelte.ts'te): sohbet, bildirim, titreşim, bağlantı önizleme, fotoğraf kalitesi.
 // localStorage'da tek JSON; her anahtar okunurken doğrulanır, bozuk/eski değer varsayılana düşer. Burada yalnızca gerçekten bir yere
 // bağlanmış seçenekler var (ayar ekranlarına bak).
+import { kilitli } from "../ayarDosyasi/kilit";
 import type { MedyaKalitesi } from "../medya/resim";
 
 /** Side-by-side layout in narrow windows: room strip instead of rail + list · Dar pencerede yan yana düzen: ray + liste yerine oda şeridi */
@@ -128,12 +129,30 @@ function oku(): TercihDeger {
 }
 
 class Tercihler {
-  d = $state<TercihDeger>(oku());
+  /** The person's own choices; only these are saved. `d` is them with the settings file's decisions on top.
+   *  Kişinin kendi seçimleri; yalnızca bunlar saklanır. `d`, bunların üstünde ayar dosyasının kararlarıdır. */
+  #kendi = oku();
+  #dosya: Partial<TercihDeger> = {};
+  d = $state<TercihDeger>({ ...this.#kendi });
+
+  /** Without what the settings file decides · Ayar dosyasının kararları olmadan */
+  get kendi(): Readonly<TercihDeger> {
+    return this.#kendi;
+  }
+
+  /** Lays the settings file's decisions over the person's own · Ayar dosyasının kararlarını kişinin kendi seçimlerinin üstüne koyar */
+  dosyaUygula(kararlar: Partial<TercihDeger>) {
+    const degisen = new Set([...Object.keys(this.#dosya), ...Object.keys(kararlar)]) as Set<keyof TercihDeger>;
+    this.#dosya = kararlar;
+    for (const k of degisen) this.d[k] = (kararlar[k] ?? this.#kendi[k]) as never;
+  }
 
   yaz<K extends keyof TercihDeger>(anahtar: K, deger: TercihDeger[K]) {
+    if (kilitli(`tercih.${anahtar}`)) return;
+    this.#kendi[anahtar] = deger;
     this.d[anahtar] = deger;
     try {
-      localStorage.setItem(ANAHTAR, JSON.stringify($state.snapshot(this.d)));
+      localStorage.setItem(ANAHTAR, JSON.stringify(this.#kendi));
     } catch {
       /* not persisted; still applies for this session · saklanamadı; bu oturum için yine geçerli */
     }

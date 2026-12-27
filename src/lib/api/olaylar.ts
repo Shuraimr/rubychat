@@ -87,3 +87,6 @@ export const guncellemeIlerlemesiniDinle = (isle: (o: GuncellemeIlerleme) => voi
 /** Incoming Matrix link opened by the OS (desktop D-Bus Open / cold-start argv). · İşletim sisteminden gelen Matrix bağlantısı (masaüstü D-Bus Open). */
 export const matrisBaglantiGeldi = (isle: (url: string) => void): Promise<UnlistenFn> =>
   listen<string>("rubychat-baglanti", (e) => isle(e.payload));
+
+/** config.toml or a theme beside it was saved (`ayar-dosyasi-degisti`). · config.toml ya da yanındaki bir tema kaydedildi (`ayar-dosyasi-degisti`). */
+export const ayarDosyasiDegisti = (isle: () => void): Promise<UnlistenFn> => listen("ayar-dosyasi-degisti", () => isle());

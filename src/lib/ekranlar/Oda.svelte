@@ -20,6 +20,7 @@
 </script>
 
 <script lang="ts">
+  import { kisayollar } from "../ayarDosyasi/kisayol.svelte";
   import { panoyaYaz } from "../pano";
   import { medyaKaydet } from "../api/komutlar";
   import { saatYaz } from "../zaman-bicim";
@@ -585,7 +586,7 @@
         <header class="ust">
           <button class="simge-dugme geri kapa" aria-label={t("basla.don")} title={t("basla.don")} onclick={() => gezinme.odaKapat()}><Ikon ad="geri" boyut={20} /></button>
           {#if duzen.listeGizli}
-            <button class="simge-dugme geri" data-zil-hedef="yanPanel" use:zilNabiz aria-label={t("klavye.listeAc")} title="{t("klavye.listeAc")} (Ctrl+B)" onclick={() => duzen.degistir()}><Ikon ad="yanPanel" /></button>
+            <button class="simge-dugme geri" data-zil-hedef="yanPanel" use:zilNabiz aria-label={t("klavye.listeAc")} title="{t("klavye.listeAc")} ({kisayollar.yazi("liste", "Ctrl+B")})" onclick={() => duzen.degistir()}><Ikon ad="yanPanel" /></button>
           {/if}
           <!-- Tap = room info, long press = customize sheet (both tactile) · Dokun = oda bilgisi, uzun bas = özelleştir sayfası (ikisi de dokunsal) -->
           {#if bilgi}
@@ -608,7 +609,7 @@
               class:tonlu={duzen.kisilerAcik}
               aria-label={duzen.kisilerAcik ? t("baslik.kisilerKapat") : t("baslik.kisilerAc")}
               aria-pressed={duzen.kisilerAcik}
-              title="{t("baslik.kisiler")} (Ctrl+Shift+L)"
+              title="{t("baslik.kisiler")} ({kisayollar.yazi("kisilerPaneli", "Ctrl+Shift+L")})"
               onclick={() => duzen.kisilerDegistir()}
             >
               {@render yuzler(24)}

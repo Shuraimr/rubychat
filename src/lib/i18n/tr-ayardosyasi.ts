@@ -1,0 +1,28 @@
+// Settings file (config.toml) · Ayar dosyası (config.toml)
+export const trAyarDosyasi = {
+  "ayarDosyasi.baslik": "Ayar dosyası",
+  "ayarDosyasi.yokAlt": "Ayarlarını, temanı ve kısayollarını config.toml dosyasında tut. Kaydedince hemen uygulanır.",
+  "ayarDosyasi.olustur": "Oluştur",
+  "ayarDosyasi.goster": "Klasörü aç",
+  "ayarDosyasi.sayi": "{n} ayar buradan geliyor.",
+  "ayarDosyasi.sifir": "Henüz açık satır yok. Bir satırın başındaki # işaretini sil ve kaydet.",
+  "ayarDosyasi.okunamadi": "Dosya okunamadı. Son okunan ayarlar geçerli.",
+  "ayarDosyasi.kilitli": "Bu ayar config.toml'dan geliyor ({satir}. satır).",
+  "ayarDosyasi.satir": "{n}. satır",
+  "ayarDosyasi.hataFazla": "Ayrıca {n} hata daha var.",
+  "ayarDosyasi.hata.yazim": "Bu satır okunamadı.",
+  "ayarDosyasi.hata.tirnak": "Metin tırnak içinde yazılır: \"dark\".",
+  "ayarDosyasi.hata.yok": "Bu yazım ayar dosyasında kullanılmıyor.",
+  "ayarDosyasi.hata.tekrar": "{ad} yukarıda zaten yazılmış.",
+  "ayarDosyasi.hata.bilinmeyen": "{ad} diye bir ayar yok.",
+  "ayarDosyasi.hata.deger": "{ad} şunlardan biri olabilir: {olur}.",
+  "ayarDosyasi.hata.sayi": "{ad} bu aralıkta bir sayı olmalı: {olur}.",
+  "ayarDosyasi.hata.evet": "{ad} ya true ya false olur, tırnaksız.",
+  "ayarDosyasi.hata.temaYok": "Bu adda tema yok. Olanlar: {olur}.",
+  "ayarDosyasi.hata.renk": "Renk \"#A7C080\" biçiminde yazılır.",
+  "ayarDosyasi.hata.tus": "Kısayol \"Ctrl+K\", \"Alt+K\" ya da \"F5\" gibi yazılır.",
+  "ayarDosyasi.hata.ayniTus": "{olur} yukarıda başka bir işe verilmiş.",
+  "ayarDosyasi.hata.koruma": "{ad} bir koruma; dosya onu gevşetemez. İstiyorsan önce uygulamanın ayarlarından değiştir.",
+  "ayarDosyasi.ornekBas":
+    "rubychat ayar dosyası. Kaydedince hemen uygulanır.\nBir ayarı buradan yönetmek için satırın başındaki # işaretini sil.\nBurada yazan, uygulamadaki seçimin önüne geçer; satırı silince kendi seçimin geri gelir.\nDosya, gizlilik ayarlarını sıkılaştırabilir ama gevşetemez; gevşetmek uygulamanın ayarlarından olur.\nParola ve anahtar yazma: bu dosya şifreli değildir.",
+} as const;

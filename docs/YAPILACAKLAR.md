@@ -101,13 +101,25 @@ Ayrıntı: `docs/MIMARI.md` "Aramalar: Element Call". Kullanıcının yapması g
 - [ ] Gerçek cihazda dene: fareyle dosya ve klasör sürükleme (Windows, Linux), Flatpak'ta portal üzerinden bırakma, "Birlikte aç" penceresi.
 - [ ] ZIP'in içindeki tek dosya için "Birlikte aç" yok.
 
-## 3.3 için: ayar dosyası (karar 2026-12-26)
-İleri düzey kullanıcılar ayarlarını dosyada tutabilsin. Dil **TOML**; Lua yalnızca ileride, ayrı ve izin isteyen bir eklenti sistemi olursa.
-- [ ] Önce ayarlar tek yerde toplanır: bugün `localStorage`'da yirmiye yakın ayrı yerde duruyorlar.
-- [ ] `~/.config/rubychat/config.toml` (görünüm, sohbet, bildirim, kısayol; en çok iki kat) ve `themes/`. Kaydedilince anında uygulanır; hatalı satırda uygulama yine açılır, satırı söyler.
-- [ ] Çelişince dosya kazanır (öneri, kullanıcıya sorulacak): o ayar uygulamada kilitli görünür, uygulama dosyaya yazmaz.
-- [ ] Serbest CSS yok, yalnızca adı belli renk ve ölçüler. Parola, belirteç, anahtar bu dosyaya yazılmaz, dosyadan okunmaz.
-- [ ] Flatpak'a yalnızca bu klasörün izni (`xdg-config/rubychat`). Android'de ayarları içe/dışa aktarma.
+## 3.4 için: ayar dosyası (karar 2026-12-26; KODLANDI 2026-12-27, vitrinde denendi, DERLENMEDİ)
+Ayrıntı: `docs/MIMARI.md` "Ayar dosyası". Dil TOML; Lua yalnızca ileride, ayrı ve izin isteyen bir eklenti sistemi olursa.
+Denenecek (masaüstünde, gerçek uygulamada):
+- [ ] Görünüm › Gelişmiş › Ayar dosyası › Oluştur: dosya ve `themes/everforest.toml` oluşuyor, klasör açılıyor
+- [ ] Bir satırın `#` işaretini silip kaydedince hemen uygulanıyor; satırı kapatınca kendi seçimin geri geliyor (düzenleyiciler: vim, VS Code, GNOME metin düzenleyici)
+- [ ] `theme = "everforest"`; uygulamayı kapatıp açınca ilk görüntü de o renklerde
+- [ ] Hatalı satır: uygulama açılıyor, satır numarası söyleniyor, öteki satırlar geçerli
+- [ ] Dosyadan gelen ayarı uygulamadan değiştirmeye çalışınca "config.toml'dan geliyor" deniyor
+- [ ] Kısayol değiştirme (`search = "Alt+K"`): eski tuş bırakılıyor, ipuçlarında ve yardım listesinde yenisi yazıyor
+- [ ] Uygulamada açık olan bir korumayı dosyadan kapatmaya çalışınca (`strip_metadata = false`) koruma açık kalıyor ve satır söyleniyor
+- [ ] Flatpak: dosya uygulamanın kendi klasöründe; `~/.config/rubychat` izni verilince oradan okunuyor. Windows: `%APPDATA%\rubychat`
+Kullanıcıya sorulacak: çelişince dosyanın kazanması (öneri olarak böyle yapıldı); Figma'da çizilmedi.
+Sonraya: kilitli ayarın ekranda da belli olması; Android'de ayarları içe/dışa aktarma; dil ayarı.
+
+## Kullanıcılardan gelen eleştiriler (2026-12-27; kararı bekliyor)
+- [ ] Arama dizini diskte şifreli dursun: veritabanı şifreli, ama `arama-dizini` çözülmüş metni açık tutuyor (klasör yalnızca kullanıcıya açık, 0700)
+- [ ] Hesap değiştirme Profil'in yanından: küçük ok, açılan listede öteki hesaplar ve "hesap ekle"
+- [ ] Geniş pencerede ayar sayfaları tek, daha dar sütun
+- [ ] Ayarlar bugün bütün hesaplarda ortak; hesap başına olsun mu
 
 ## 4.0 için (karar 2026-12-26)
 

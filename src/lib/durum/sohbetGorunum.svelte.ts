@@ -2,6 +2,8 @@
 // One GLOBAL set plus optional per-room overrides ("Yalnızca bu sohbet"). Applied as CSS variables on the room container (`gorunumStili`).
 // Sohbet görünümü, WhatsApp gibi: duvar kâğıdı (düz renk ya da kendi fotoğrafın + karartma) ve mesaj yazı boyutu.
 // Bir GENEL set ve isteğe bağlı oda başına ayar ("Yalnızca bu sohbet"). Oda kapsayıcısına CSS değişkeni olarak uygulanır (`gorunumStili`).
+import { kilitli } from "../ayarDosyasi/kilit";
+
 export type SohbetZemini = "varsayilan" | "amoled" | "mavi" | "yesil" | "mor" | "kirmizi" | "kum" | "gri";
 
 export interface OdaGorunumu {
@@ -60,7 +62,9 @@ function oku(): { genel: OdaGorunumu; odalar: Record<string, OdaGorunumu> } {
 }
 
 class SohbetGorunumu {
-  genel = $state<OdaGorunumu>(oku().genel);
+  /** The person's own global set, the one that is saved; `genel` has the settings file's decisions on top · Kişinin saklanan genel seti; `genel`de üstüne ayar dosyasının kararları konur */
+  #kendi = oku().genel;
+  genel = $state<OdaGorunumu>({ ...this.#kendi });
   odalar = $state<Record<string, OdaGorunumu>>(oku().odalar);
 
   /** The look of a room: its own override when there is one, else the global set · Bir odanın görünümü: varsa kendi ayarı, yoksa genel set */
@@ -71,9 +75,14 @@ class SohbetGorunumu {
     return !!this.odalar[odaId];
   }
 
+  /** Lays the settings file's decisions over the person's own · Ayar dosyasının kararlarını kişinin kendi seçimlerinin üstüne koyar */
+  dosyaUygula(kararlar: Partial<OdaGorunumu>) {
+    Object.assign(this.genel, this.#kendi, kararlar);
+  }
+
   #kaydet() {
     try {
-      localStorage.setItem(ANAHTAR, JSON.stringify({ genel: $state.snapshot(this.genel), odalar: $state.snapshot(this.odalar) }));
+      localStorage.setItem(ANAHTAR, JSON.stringify({ genel: this.#kendi, odalar: $state.snapshot(this.odalar) }));
     } catch {
       /* not persisted · saklanamadı */
     }
@@ -84,6 +93,9 @@ class SohbetGorunumu {
     if (odaId) {
       this.odalar[odaId] = { ...(this.odalar[odaId] ?? this.genel), [anahtar]: deger };
     } else {
+      // A photo would lie over the file's colour · Fotoğraf, dosyadaki rengin üstüne gelirdi
+      if (kilitli(`sohbet.${anahtar === "resim" ? "zemin" : anahtar}`)) return;
+      this.#kendi[anahtar] = deger;
       this.genel[anahtar] = deger;
     }
     this.#kaydet();

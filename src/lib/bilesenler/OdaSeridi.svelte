@@ -5,6 +5,7 @@
   altında son sohbetlerin klasörü (SohbetKlasoru), Alanlar, Keşfet, boşluk, Bildirimler, Görünüm ve Profil.
 -->
 <script lang="ts">
+  import { kisayollar } from "../ayarDosyasi/kisayol.svelte";
   import { onDestroy } from "svelte";
   import { titret } from "../dokunma";
   import { duzen } from "../durum/duzen.svelte";
@@ -91,7 +92,7 @@
       aria-label={t("basla.ara")}
       aria-expanded={klavye.palet}
       aria-haspopup="dialog"
-      title="{t("basla.ara")} (Ctrl+Space)"
+      title="{t("basla.ara")} ({kisayollar.yazi("palet", "Ctrl+Space")})"
       onclick={() => (klavye.palet = !klavye.palet)}
     >
       <Ikon ad="ara" boyut={20} />
@@ -120,7 +121,7 @@
       data-tanit="sohbetler"
       aria-current={acik && gezinme.sekme === "sohbetler" && !gezinme.benAlt ? "page" : undefined}
       aria-expanded={duzen.cekmece && gezinme.sekme === "sohbetler"}
-      title="{t("gezinme.sohbetler")} (Ctrl+B)"
+      title="{t("gezinme.sohbetler")} ({kisayollar.yazi("liste", "Ctrl+B")})"
       onclick={() => ac("sohbetler")}
     >
       <span class="hap">

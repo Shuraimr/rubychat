@@ -24,6 +24,7 @@ mod masaustu_windows;
 #[cfg(target_os = "linux")]
 mod tepsi_linux;
 mod arka_plan;
+mod ayar_dosyasi;
 mod kayit_penceresi;
 mod komutlar;
 mod matrix;
@@ -250,6 +251,8 @@ pub fn run() {
             }
             #[cfg(any(target_os = "linux", windows))]
             masaustu::dinle(app.handle());
+            #[cfg(desktop)]
+            ayar_dosyasi::izle(app.handle().clone());
             Ok(())
         })
         // Closing the main window hides it while "run in the background" is on (masaustu_ortak.rs). · "Arka planda çalış" açıkken ana pencereyi kapatmak onu gizler.
@@ -267,6 +270,8 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             arka_plan::masaustu_arka_plan,
             arka_plan::uygulamadan_cik,
+            ayar_dosyasi::ayar_dosyasi_oku,
+            ayar_dosyasi::ayar_dosyasi_olustur,
             komutlar::giris,
             komutlar::oturumu_geri_yukle,
             komutlar::cikis,
