@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: light)" srcset="docs/readme/baslik-acik.png">
-    <img src="docs/readme/baslik-koyu.png" alt="rubychat: telefon öncelikli, uçtan uca şifreli Matrix istemcisi" width="100%">
+    <img src="docs/readme/baslik-koyu.png" alt="rubychat: Matrix için sohbet uygulaması, telefonda ve bilgisayarda" width="100%">
   </picture>
 </p>
 
@@ -14,7 +14,7 @@
 
 <p align="center"><a href="README.md">English</a> · <b>Türkçe</b></p>
 
-rubychat, açık ve merkezsiz mesajlaşma ağı [Matrix](https://matrix.org) için bir sohbet uygulaması. Önce telefon için yapıldı; masaüstünde Linux ve Windows'ta da çalışır. Herhangi bir Matrix sunucusundaki hesabınla giriş yaparsın ve başka sunuculardaki insanlarla konuşursun. Sohbetler uçtan uca şifrelidir, anahtarlar cihazından çıkmaz.
+rubychat, açık ve merkezsiz mesajlaşma ağı [Matrix](https://matrix.org) için bir sohbet uygulaması. Android, Linux ve Windows'ta çalışır. Herhangi bir Matrix sunucusundaki hesabınla giriş yaparsın ve başka sunuculardaki insanlarla konuşursun. Sohbetler uçtan uca şifrelidir, anahtarlar cihazından çıkmaz.
 
 [rubyyard](https://github.com/Shuraimr/rubyyard) ailesinin parçasıdır; [Tauri 2](https://tauri.app), [matrix-rust-sdk](https://github.com/matrix-org/matrix-rust-sdk) ve [Svelte 5](https://svelte.dev) ile yazıldı.
 

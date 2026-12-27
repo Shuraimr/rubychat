@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: light)" srcset="docs/readme/header-light.png">
-    <img src="docs/readme/header-dark.png" alt="rubychat: a mobile-first, end-to-end encrypted Matrix client" width="100%">
+    <img src="docs/readme/header-dark.png" alt="rubychat: a chat app for Matrix, on your phone and your computer" width="100%">
   </picture>
 </p>
 
@@ -14,7 +14,7 @@
 
 <p align="center"><b>English</b> · <a href="README.tr.md">Türkçe</a></p>
 
-rubychat is a chat app for [Matrix](https://matrix.org), the open, decentralised messaging network. It is built for the phone first and also runs on the desktop, on Linux and Windows. Sign in with an account on any Matrix server and talk to people on any other server. Chats are end-to-end encrypted, and the keys never leave your device.
+rubychat is a chat app for [Matrix](https://matrix.org), the open, decentralised messaging network. It runs on Android, Linux and Windows. Sign in with an account on any Matrix server and talk to people on any other server. Chats are end-to-end encrypted, and the keys never leave your device.
 
 It is part of the [rubyyard](https://github.com/Shuraimr/rubyyard) family and is written with [Tauri 2](https://tauri.app), [matrix-rust-sdk](https://github.com/matrix-org/matrix-rust-sdk) and [Svelte 5](https://svelte.dev).
 
