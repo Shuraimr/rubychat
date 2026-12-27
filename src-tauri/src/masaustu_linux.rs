@@ -69,6 +69,26 @@ pub(crate) fn veriyolu() -> Result<DBusConnection, glib::Error> {
     gio::bus_get_sync(BusType::Session, Cancellable::NONE)
 }
 
+/// One call to the portal that opens things. The file goes as an open handle, not as an address: outside the Flatpak's box its path may be another.
+/// Bir şeyler açan portala tek çağrı. Dosya adres olarak değil açık tutamaç olarak gider: Flatpak kutusunun dışında yolu başka olabilir.
+fn portalda_ac(islev: &str, dosya: std::fs::File, secenek: VariantDict) -> Result<(), glib::Error> {
+    let arg = Variant::tuple_from_iter(["".to_variant(), glib::variant::Handle(0).to_variant(), secenek.end()]);
+    veriyolu()?
+        .call_with_unix_fd_list_sync(
+            Some("org.freedesktop.portal.Desktop"),
+            "/org/freedesktop/portal/desktop",
+            "org.freedesktop.portal.OpenURI",
+            islev,
+            Some(&arg),
+            None,
+            DBusCallFlags::NONE,
+            30_000,
+            Some(&gio::UnixFDList::from_array([dosya])),
+            Cancellable::NONE,
+        )
+        .map(|_| ())
+}
+
 /// The desktop's own "open with" window, through the portal: works the same in every package and also outside the Flatpak's box.
 /// Masaüstünün kendi "birlikte aç" penceresi, portal üzerinden: her pakette aynı çalışır, Flatpak kutusunun dışına da böyle ulaşılır.
 pub fn birlikte_ac(_app: &AppHandle, dosya: &std::path::Path) -> Result<(), String> {
@@ -76,24 +96,25 @@ pub fn birlikte_ac(_app: &AppHandle, dosya: &std::path::Path) -> Result<(), Stri
     let secenek = VariantDict::new(None);
     secenek.insert("ask", true);
     secenek.insert("writable", true);
-    let arg = Variant::tuple_from_iter(["".to_variant(), glib::variant::Handle(0).to_variant(), secenek.end()]);
-    veriyolu()
-        .and_then(|yol| {
-            yol.call_with_unix_fd_list_sync(
-                Some("org.freedesktop.portal.Desktop"),
-                "/org/freedesktop/portal/desktop",
-                "org.freedesktop.portal.OpenURI",
-                "OpenFile",
-                Some(&arg),
-                None,
-                DBusCallFlags::NONE,
-                30_000,
-                Some(&gio::UnixFDList::from_array([f])),
-                Cancellable::NONE,
-            )
-        })
-        .map(|_| ())
-        .map_err(|e| e.to_string())
+    portalda_ac("OpenFile", f, secenek).map_err(|e| e.to_string())
+}
+
+/// Shows a file in its folder. In a Flatpak only the portal can be reached; elsewhere the file manager is asked first, because not every desktop
+/// has a portal. The opener plugin (2.7.3) is of no use here: it calls the portal by a wrong name and with an address instead of a handle.
+/// Dosyayı klasöründe gösterir. Flatpak'ta yalnızca portala ulaşılır; başka yerde önce dosya yöneticisine sorulur, çünkü her masaüstünde portal
+/// yok. opener eklentisi (2.7.3) burada işe yaramıyor: portalı yanlış adla ve tutamaç yerine adresle çağırıyor.
+pub fn klasorde_goster(dosya: &std::path::Path) -> Result<(), String> {
+    if !crate::paket::flatpak_mi() {
+        let adres = url::Url::from_file_path(dosya).map_err(|()| "tam yol değil".to_owned())?;
+        let arg = (vec![adres.as_str()], "").to_variant();
+        let ad = "org.freedesktop.FileManager1";
+        let sonuc = veriyolu().and_then(|yol| yol.call_sync(Some(ad), "/org/freedesktop/FileManager1", ad, "ShowItems", Some(&arg), None, DBusCallFlags::NONE, 10_000, Cancellable::NONE));
+        if sonuc.is_ok() {
+            return Ok(());
+        }
+    }
+    let f = std::fs::File::open(dosya).map_err(|e| e.to_string())?;
+    portalda_ac("OpenDirectory", f, VariantDict::new(None)).map_err(|e| e.to_string())
 }
 
 /// Call first. `false` = another copy is running and was asked to show itself (or open the argv links): exit.

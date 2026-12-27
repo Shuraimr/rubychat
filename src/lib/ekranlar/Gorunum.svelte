@@ -8,6 +8,7 @@
 -->
 <script lang="ts">
   import Anahtar from "../bilesenler/Anahtar.svelte";
+  import AyarDosyasiKarti from "../bilesenler/AyarDosyasiKarti.svelte";
   import Baslik from "../bilesenler/Baslik.svelte";
   import Gelismis from "../bilesenler/Gelismis.svelte";
   import Ikon from "../bilesenler/Ikon.svelte";
@@ -257,7 +258,11 @@
                 step={Math.round(SOHBET_OLCEK_ADIM * 100)}
                 value={sohbetYuzde}
                 aria-label={t("gorunum.sohbetBoyutu")}
-                oninput={(e) => ayarlar.sohbetOlcekYaz(Number(e.currentTarget.value) / 100)}
+                oninput={(e) => {
+                  ayarlar.sohbetOlcekYaz(Number(e.currentTarget.value) / 100);
+                  // Refused when the settings file decides: the knob goes back too · Ayar dosyası karar veriyorsa kabul edilmez: topuz da geri döner
+                  e.currentTarget.value = String(Math.round(ayarlar.sohbetOlcek * 100));
+                }}
               />
               <button
                 type="button"
@@ -314,6 +319,7 @@
         <div class="ay-kart"><div class="ay-secici"><Secici secenekler={hareketler} deger={ayarlar.azAnimasyon} sec={(id) => ayarlar.gorunumYaz("azAnimasyon", id)} etiket={t("gorunum.animasyon")} /></div></div>
         <p class="ay-not">{t("gorunum.animasyonAlt")}</p>
       </section>
+      <AyarDosyasiKarti />
     </Gelismis>
   </div>
 </div>

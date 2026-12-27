@@ -5,6 +5,7 @@
   Akış içindedir (ölçülen yazma yüksekliğine dahil), asla satır kırmaz (fazlası kırpılır), yalnızca renk değişkenleri ve kısa solma kullanır.
 -->
 <script lang="ts">
+  import { kisayollar } from "../ayarDosyasi/kisayol.svelte";
   import type { ZamanOgesi } from "../api/tipler";
   import { sureMs } from "../hareket";
   import { t } from "../i18n";
@@ -30,7 +31,7 @@
   }
 
   function tusMetni(k: Komut): string {
-    return normalde && k.vimKey ? k.vimKey : k.key;
+    return normalde && k.vimKey ? k.vimKey : kisayollar.yazi(k.id, k.key);
   }
 
   /** Short opacity-only fade using --sure-hizli (0ms under reduced motion). · --sure-hizli ile yalnızca kısa opaklık solması (azaltılmış harekette 0ms). */

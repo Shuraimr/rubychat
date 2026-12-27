@@ -5,6 +5,8 @@
 // Görünüm seçeneklerini (tema, AMOLED, panel saydamlığı, vurgu, yazı tipi, yazı boyutu, azaltılmış hareket) de içerir: <html> üzerinde öznitelik olarak
 // uygulanır (styles/tokens.css bunlara tepki verir); `uygula()` main.ts'nin en üstünde çalışır, böylece ilk çizimde hazır olur.
 
+import { kilitli } from "../ayarDosyasi/kilit";
+
 const ANAHTAR = "rubychat.gurultuEngelleme";
 const GORUNUM_ANAHTARI = "rubychat.gorunum";
 
@@ -108,7 +110,13 @@ function okunakliUstRenk(hex: string): string {
 }
 
 class Ayarlar {
-  gurultuEngelleme = $state(oku());
+  /** The person's own choices; only these are saved. What the settings file decides lies over them and goes when its line goes.
+   *  Kişinin kendi seçimleri; yalnızca bunlar saklanır. Ayar dosyasının kararları bunların üstünde durur, satırı gidince gider. */
+  #kendi: Gorunum & { gurultuEngelleme: boolean } = { ...gorunumOku(), gurultuEngelleme: oku() };
+  /** Colours of a theme file · Bir tema dosyasının renkleri */
+  #temaRenkleri: Readonly<Record<string, string>> = {};
+
+  gurultuEngelleme = $state(true);
 
   tema = $state<Tema>(VARSAYILAN.tema);
   amoled = $state(VARSAYILAN.amoled);
@@ -124,7 +132,8 @@ class Ayarlar {
   sohbetOlcek = $state<number>(VARSAYILAN.sohbetOlcek);
 
   constructor() {
-    const g = gorunumOku();
+    const g = this.#kendi;
+    this.gurultuEngelleme = g.gurultuEngelleme;
     this.tema = g.tema;
     this.amoled = g.amoled;
     this.panelSaydamlik = g.panelSaydamlik;
@@ -139,8 +148,20 @@ class Ayarlar {
     this.sohbetOlcek = g.sohbetOlcek;
   }
 
+  /** Lays the settings file's decisions over the person's own · Ayar dosyasının kararlarını kişinin kendi seçimlerinin üstüne koyar */
+  dosyaUygula(kararlar: Partial<Gorunum & { gurultuEngelleme: boolean }>, renkler: Readonly<Record<string, string>>) {
+    const kok = document.documentElement;
+    for (const d of Object.keys(this.#temaRenkleri)) kok.style.removeProperty(d);
+    this.#temaRenkleri = renkler;
+    const sonuc = { ...this.#kendi, ...kararlar };
+    if (kararlar.sohbetOlcek !== undefined) sonuc.sohbetOlcek = olcekSinirla(kararlar.sohbetOlcek);
+    Object.assign(this, sonuc);
+    this.uygula();
+  }
+
   gurultuYaz(deger: boolean) {
-    this.gurultuEngelleme = deger;
+    if (kilitli("gorunum.gurultuEngelleme")) return;
+    this.#kendi.gurultuEngelleme = this.gurultuEngelleme = deger;
     try {
       localStorage.setItem(ANAHTAR, deger ? "1" : "0");
     } catch {
@@ -150,22 +171,11 @@ class Ayarlar {
 
   /** Change one appearance option, save and apply at once. · Bir görünüm seçeneğini değiştir, kaydet ve hemen uygula. */
   gorunumYaz<K extends keyof Gorunum>(anahtar: K, deger: Gorunum[K]) {
+    if (kilitli(`gorunum.${anahtar}`)) return;
     (this as unknown as Gorunum)[anahtar] = deger;
+    this.#kendi[anahtar] = deger as never;
     try {
-      const g: Gorunum = {
-        tema: this.tema,
-        amoled: this.amoled,
-        panelSaydamlik: this.panelSaydamlik,
-        panelBirlesim: this.panelBirlesim,
-        kose: this.kose,
-        vurgu: this.vurgu,
-        ozelRenk: this.ozelRenk,
-        yaziTipi: this.yaziTipi,
-        yaziBoyutu: this.yaziBoyutu,
-        azAnimasyon: this.azAnimasyon,
-        yogunluk: this.yogunluk,
-        sohbetOlcek: this.sohbetOlcek,
-      };
+      const { gurultuEngelleme: _, ...g } = this.#kendi;
       localStorage.setItem(GORUNUM_ANAHTARI, JSON.stringify(g));
     } catch {
       /* not persisted; still applies for this session · saklanamadı; bu oturum için yine geçerli */
@@ -223,6 +233,7 @@ class Ayarlar {
     } else {
       for (const d of ozel) kok.style.removeProperty(d);
     }
+    for (const [d, renk] of Object.entries(this.#temaRenkleri)) kok.style.setProperty(d, renk);
   }
 }
 export const ayarlar = new Ayarlar();

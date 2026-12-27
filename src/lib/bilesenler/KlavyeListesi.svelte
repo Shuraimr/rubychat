@@ -9,6 +9,8 @@
   import { tercihler } from "../durum/tercihler.svelte";
   import { t, type Anahtar } from "../i18n";
   import { YARDIM_GRUPLARI, YARDIM_OGELERI, type YardimGrubu, type YardimOgesi } from "../klavyeKisayol.svelte";
+  import { kisayollar } from "../ayarDosyasi/kisayol.svelte";
+  import { KISAYOLLAR } from "../ayarDosyasi/sema";
   import Ertele from "./Ertele.svelte";
   import Ikon from "./Ikon.svelte";
 
@@ -17,6 +19,10 @@
   let sorgu = $state("");
   let seciliGrup = $state<"tumu" | YardimGrubu>("tumu");
   let alan: HTMLInputElement | undefined = $state();
+
+  /** The person's own keys (settings file) in place of the usual ones · Alışılmış tuşların yerine kişinin kendi tuşları (ayar dosyası) */
+  const kendi = $derived(new Map(Object.values(KISAYOLLAR).flatMap((k) => (kisayollar.tuslar[k.id] ? [[k.tus, kisayollar.tuslar[k.id].yazi.split("+")] as const] : []))));
+  const tuslari = (o: YardimOgesi) => o.tuslar.map((d) => kendi.get(d.join("+")) ?? d);
 
   const katla = (s: string) => s.toLocaleLowerCase("tr").normalize("NFD").replace(/\p{M}/gu, "").replaceAll("ı", "i");
 
@@ -37,7 +43,7 @@
         if (o.grup !== g.id) return false;
         if (!aranan) return true;
         const etiket = katla(t(o.etiket));
-        const tuslar = katla(o.tuslar.map((d) => d.join("+") + " " + d.join("")).join(" "));
+        const tuslar = katla(tuslari(o).map((d) => d.join("+") + " " + d.join("")).join(" "));
         const ek = o.anahtarlar ? katla(o.anahtarlar) : "";
         const her = o.herZaman ? katla(t("klavye.herZamanRozet")) : "";
         return etiket.includes(aranan) || tuslar.includes(aranan) || grupAdi.includes(aranan) || ek.includes(aranan) || her.includes(aranan);
@@ -128,7 +134,7 @@
                     {#if o.herZaman}<span class="her-rozet">{t("klavye.herZamanRozet")}</span>{/if}
                   </dt>
                   <dd>
-                    {#each o.tuslar as dizi, di (di)}<kbd>{dizi.join(/^(Ctrl|Alt|Shift|Super)$/.test(dizi[0]) ? " + " : " ")}</kbd>{/each}
+                    {#each tuslari(o) as dizi, di (di)}<kbd>{dizi.join(/^(Ctrl|Alt|Shift|Super)$/.test(dizi[0]) ? " + " : " ")}</kbd>{/each}
                   </dd>
                 </div>
               {/each}

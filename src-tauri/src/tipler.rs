@@ -1106,3 +1106,23 @@ pub struct AkilliVideoSonucu {
     pub kodlayici_yok: bool,
     pub ustveri_silinemedi: bool,
 }
+
+/// `config.toml` and the themes beside it, as text (src/ayar_dosyasi.rs) · `config.toml` ve yanındaki temalar, metin olarak (src/ayar_dosyasi.rs)
+#[derive(Serialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct AyarDosyasi {
+    pub yol: String,
+    /// None = there is no file · None = dosya yok
+    pub icerik: Option<String>,
+    /// It is there, but cannot be read (no permission, a folder, far too big, not text) · Orada, ama okunamıyor (izin yok, klasör, çok büyük, metin değil)
+    pub okunamadi: bool,
+    pub temalar: Vec<TemaDosyasi>,
+}
+
+#[derive(Serialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct TemaDosyasi {
+    /// File name without `.toml` · `.toml`suz dosya adı
+    pub ad: String,
+    pub icerik: String,
+}

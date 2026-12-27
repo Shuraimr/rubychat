@@ -9,6 +9,8 @@ if (import.meta.env.MODE === "vitrin" || (import.meta.env.DEV && new URLSearchPa
 }
 
 import { ayarlar } from "./lib/durum/ayarlar.svelte";
+import { ayarDosyasi } from "./lib/durum/ayarDosyasi.svelte";
+ayarDosyasi.hatirla();
 ayarlar.uygula();
 
 import "./styles/fontlar.css";
@@ -42,6 +44,8 @@ void gizlilikAyarla({
 }).catch(() => {});
 
 void calmaHazirla();
+// The settings file: what it says now, and every time it is saved. · Ayar dosyası: şimdi ne dediği ve her kaydedilişi.
+void ayarDosyasi.baslat();
 
 const uygulama = mount(App, { target: hedef });
 

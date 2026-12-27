@@ -57,6 +57,7 @@ import type {
   KayitYolu,
   KayitIstegi,
   KayitAdimi,
+  AyarDosyasi,
 } from "./tipler";
 import type { EcAcIstegi, EcAcilis, EcAramaDurumu, SesAygitlari } from "../arama-ec/tipler";
 
@@ -74,6 +75,11 @@ async function cagir<T>(komut: string, args?: Record<string, unknown>): Promise<
     throw hataYap(e);
   }
 }
+
+/** The settings file as text; null on phones · Metin olarak ayar dosyası; telefonda null */
+export const ayarDosyasiOku = () => cagir<AyarDosyasi | null>("ayar_dosyasi_oku");
+/** Makes the first settings file; one that is there is left alone · İlk ayar dosyasını yapar; var olana dokunmaz */
+export const ayarDosyasiOlustur = (icerik: string, tema: string) => cagir<void>("ayar_dosyasi_olustur", { icerik, tema });
 
 export const giris = (istek: GirisIstegi) => cagir<Ben>("giris", { istek });
 export const oturumuGeriYukle = () => cagir<Ben | null>("oturumu_geri_yukle");

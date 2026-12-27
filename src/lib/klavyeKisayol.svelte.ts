@@ -8,6 +8,7 @@ import { mount, tick, unmount, untrack } from "svelte";
 import { odaBildirimModuYaz, odaSesiniAc } from "./api/komutlar";
 import type { ZamanOgesi } from "./api/tipler";
 import KlavyeDurum from "./bilesenler/KlavyeDurum.svelte";
+import { kisayollar, komboUyar } from "./ayarDosyasi/kisayol.svelte";
 import { bildirim } from "./durum/bildirim.svelte";
 import { ayarlar } from "./durum/ayarlar.svelte";
 import { duzen } from "./durum/duzen.svelte";
@@ -1918,6 +1919,10 @@ export function mesajKomutlari(oge: ZamanOgesi): Komut[] {
 }
 
 function tusEslesir(k: Komut, e: KeyboardEvent): boolean {
+  const ozel = kisayollar.tuslar[k.id];
+  if (ozel) return komboUyar(ozel, e);
+  // The person's own shortcut takes a key away from the command that had it · Kişinin kendi kısayolu, tuşu eski sahibinden alır
+  if (e.altKey || kisayollar.ozelMi(e)) return false;
   if (e.ctrlKey !== k.ctrl) return false;
   if (!k.shiftEsnek && e.shiftKey !== k.shift) return false;
   if (k.kod && e.code === k.kod) return true;
@@ -2217,7 +2222,9 @@ function normalTus(e: KeyboardEvent, listede: boolean): boolean {
 function tus(e: KeyboardEvent) {
   if (!oturum.ben || e.defaultPrevented || e.isComposing) return;
   // Never intercept Alt / Meta / AltGr combos (e.g. Turkish layout @, [, ], {, }). · Alt / Meta / AltGr bileşimlerini asla yakalama (örn. Türkçe düzende @, [, ], {, }).
-  if (e.altKey || e.metaKey || e.getModifierState("AltGraph")) return;
+  // Alt only for shortcuts from the settings file. · Alt yalnızca ayar dosyasındaki kısayollar için.
+  const ozel = kisayollar.ozelMi(e);
+  if ((e.altKey && !ozel) || e.metaKey || e.getModifierState("AltGraph")) return;
 
   // 1. Always-active commands: Ctrl+Space and Ctrl+B. · Her zaman etkin komutlar: Ctrl+Space ve Ctrl+B.
   const her = komutBul(e, "genel", true);
@@ -2293,8 +2300,8 @@ function tus(e: KeyboardEvent) {
 
   // Settings: no letters without Ctrl; the named keys (arrows, Enter, Home…) stay · Ayarlar: Ctrl'süz harf yok; adlı tuşlar (oklar, Enter, Home…) kalır
   const ayarda = ayarlarda();
-  if (ayarda && !e.ctrlKey && e.key.length === 1 && e.key !== " ") return klavye.bekleyenTemizle();
-  if (ayarda && e.ctrlKey && ayarTusu(e)) return;
+  if (ayarda && !ozel && !e.ctrlKey && e.key.length === 1 && e.key !== " ") return klavye.bekleyenTemizle();
+  if (ayarda && !ozel && e.ctrlKey && ayarTusu(e)) return;
 
   // 6. List context (when list side has focus): Ctrl+J/K and Enter. · Liste bağlamı (liste tarafı odaktayken): Ctrl+J/K ve Enter.
   if (listede) {
@@ -2310,7 +2317,7 @@ function tus(e: KeyboardEvent) {
 
   // 7. Non-Ctrl keys: NEVER eat characters while focus is in any text field; in Normal mode run Vim motions/actions.
   //    Ctrl'siz tuşlar: odak herhangi bir metin alanındayken ASLA karakter yeme; Normal kipte Vim hareket/eylemlerini çalıştır.
-  if (!e.ctrlKey) {
+  if (!e.ctrlKey && !ozel) {
     if (metinAlani(document.activeElement)) return;
     if (bahisAcik || acilirAcik()) return;
     normalTus(e, listede);

@@ -40,7 +40,7 @@ import { bildirimYolla, vitrinGuncelleme, vitrinKurulum } from "./ek-bildirim";
 // ?vitrin&saat=12 shows the scenery of that hour · ?vitrin&saat=12 o saatin manzarasını gösterir
 const SAAT = new URLSearchParams(location.search).get("saat");
 if (SAAT !== null) saat.deneme = Number(SAAT) || 0;
-const SURUM = new URLSearchParams(location.search).get("surum") ?? "3.3.0";
+const SURUM = new URLSearchParams(location.search).get("surum") ?? "3.4.0";
 
 const SIFRELEME_HAZIR: SifrelemeDurumu = {
   caprazImza: "hazir",
@@ -534,6 +534,14 @@ function metinAra(sorgu: string, odaId: string | null, sinir: number): MesajAram
   return sonuclar;
 }
 
+let ayarDosyasi: { icerik: string | null; temalar: { ad: string; icerik: string }[] } = { icerik: null, temalar: [] };
+Object.assign(window, {
+  ayarDosyasiYaz: (icerik: string | null, tema?: string) => {
+    ayarDosyasi = { icerik, temalar: tema === undefined ? ayarDosyasi.temalar : [{ ad: "deneme", icerik: tema }] };
+    void emit("ayar-dosyasi-degisti");
+  },
+});
+
 function isleyici(komut: string, payload?: InvokeArgs): unknown {
   const arg = argNesne(payload);
   const giz = ekGizlilikKomut(komut, arg);
@@ -564,6 +572,15 @@ function isleyici(komut: string, payload?: InvokeArgs): unknown {
       return veri.ben;
     case "ben":
       return veri.ben;
+    // The settings file: kept in memory; `ayarDosyasiYaz("[appearance]…")` in the console stands for saving it in an editor
+    // Ayar dosyası: bellekte durur; konsolda `ayarDosyasiYaz("[appearance]…")`, onu düzenleyicide kaydetmenin yerine geçer
+    case "ayar_dosyasi_oku":
+      return { yol: "/home/ece/.config/rubychat/config.toml", okunamadi: ayarDosyasi.icerik === "okunamaz", ...ayarDosyasi };
+    case "ayar_dosyasi_olustur":
+      ayarDosyasi = { icerik: String(arg.icerik), temalar: [{ ad: "everforest", icerik: String(arg.tema) }] };
+      return null;
+    case "klasorde_goster":
+      return null;
     case "hesaplari_al":
       return {
         aktif: "vitrin-ece",

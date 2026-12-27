@@ -31,7 +31,8 @@
   @container (min-width: 920px) {
     :global(.ay-iki) > .acilan { display: block; grid-column: 1 / -1; columns: 2; column-gap: 1.25rem; }
     :global(.ay-iki) > .acilan > :global(*) { break-inside: avoid; margin-bottom: 1.25rem; }
-    :global(.ay-iki) > .acilan > :global(.ay-tam) { column-span: all; }
+    /* The columns above drop their last margin at the break · Üstteki sütunlar son boşluklarını kırılmada yitirir */
+    :global(.ay-iki) > .acilan > :global(.ay-tam) { column-span: all; margin-top: 1.25rem; }
   }
   .acilan > :global(*) { animation: gelismis-gel var(--sure-orta) var(--egri-ac); }
   @keyframes gelismis-gel { from { opacity: 0; transform: translate3d(0, -8px, 0); } }

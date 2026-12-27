@@ -36,6 +36,7 @@
 </script>
 
 <script lang="ts">
+  import { kisayollar } from "../ayarDosyasi/kisayol.svelte";
   import { onDestroy, tick } from "svelte";
   import { atlama, EN_AZ_KARAKTER, MesajAramasi } from "../arama-mesaj/durum.svelte";
   import type { Bolum, Suzgec } from "../aramaDuzeni";
@@ -232,7 +233,7 @@
         etiket: t(listeGizliSimdi ? "palet.komutListeGoster" : "palet.komutListeGizle"),
         alt: t("palet.komutListeAlt"),
         ikon: "yanPanel",
-        kisayol: "Ctrl+B",
+        kisayol: kisayollar.yazi("liste", "Ctrl+B"),
         anahtarlar: "liste gizle goster yan panel sidebar toggle",
         calistir: () => duzen.degistir(),
       });

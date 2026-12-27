@@ -10,6 +10,7 @@
 -->
 <script lang="ts">
   import { onMount, untrack } from "svelte";
+  import { kisayollar } from "./lib/ayarDosyasi/kisayol.svelte";
   import { gizlilikAyarla, uygulamadanCik } from "./lib/api/komutlar";
   import type { BulunanOda } from "./lib/api/tipler";
   import { masaustuUygulama, masaustuWindows } from "./lib/pano";
@@ -470,7 +471,7 @@
                 type="button"
                 class="cekmece-kapat"
                 aria-label={t("palet.komutListeGizle")}
-                title="{t("palet.komutListeGizle")} (Ctrl+B)"
+                title="{t("palet.komutListeGizle")} ({kisayollar.yazi("liste", "Ctrl+B")})"
                 onclick={() => duzen.cekmeceKapat()}
               >
                 <Ikon ad="yanPanel" boyut={20} />

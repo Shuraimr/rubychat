@@ -518,3 +518,21 @@ Sayfa kapanınca (`onkapat`) aldığı değerler boşalır: gerekeni kapatmadan 
 - Vitrin (`npm run dev` → `/?vitrin`) artık durum tutan sahte bir sunucudur (`src/vitrin/ek-odalar.ts`, `ek-gecmis.ts`, `ek-bildirim.ts`): oda kur, davet et,
   ayrıl, engelle. Parametreler: `gecmis=N` `gecikme=ms` `yerel=N` `gecmisHata` · `istekler` `olaylar` `bildirim` `guncelleme[=hata]` ·
   `yazma=kapali|tasindi` `katil` `ayarHata=…` `oturum=hata` · `arama=izgara|izleme|paylasim|koptu` `medya` `liste` `dil=en`.
+
+## Ayar dosyası (`ayar_dosyasi.rs`, `src/lib/ayarDosyasi/`, 2026-12-27, 3.4.0)
+İsteyen, ayarlarını `config.toml`'da tutar (yalnızca masaüstü). Rust dosyayı bulur, metin olarak okur, ilkini yazar ve kaydedildiğini söyler (`ayar-dosyasi-degisti`); içinde
+ne olduğunu yalnızca arayüz bilir.
+- **Tek liste:** `sema.ts` › `AYARLAR` ve `KISAYOLLAR`. Yeni ayar orada tek satırdır; okuma, hata iletileri ve örnek dosya bu listeden çıkar. Dosyadaki adlar değiştirilmez.
+- **Dosya kazanır, kişinin seçimi silinmez:** `ayarlar`, `tercihler` ve `sohbetGorunumu` kişinin seçimini (`#kendi`, saklanan yalnızca budur) ayrı tutar; dosyanın kararları
+  `dosyaUygula(...)` ile üstüne konur. Yazan işlevler başta `kilitli("tercih.saat24")` sorar; dosya karar veriyorsa yazmaz ve satırını söyler.
+- **Uygulama dosyaya yazmaz**, yalnızca yokken bir kez oluşturur (`create_new`): her ayar bugünkü değeriyle, satır başında `#` ile.
+- **Okuyucu bizim** (`toml.ts`, yeni paket yok): bozuk satır yalnızca kendini kaybettirir, satır numarası söylenir. Tarih, satır içi tablo ve üç tırnaklı metin yok; bunlar da hata olarak söylenir.
+- **Tema:** `themes/<ad>.toml`; `base` ve `[colors]`. Yalnızca `RENKLER`'deki adlar, yalnızca `#RRGGBB`; serbest CSS yok. Parola, belirteç, anahtar bu dosyada olmaz.
+- **Koruma gevşetilemez:** `koruma` alanı olan ayarlarda (gizlilik, önizlemeler, bildirimde metin, güncelleme denetimi) dosya kişinin kendi seçiminden gevşek olamaz; öyleyse satır
+  uygulanmaz ve söylenir. Neden: başkasından kopyalanan bir dosya fotoğraf konumunu silmeyi ya da güncellemeleri sessizce kapatmamalı. Yeni bir gizlilik ayarına `koruma` yazılması denemeyle zorunlu.
+- **Sınırlar:** dosya 128 KB, tema 16 KB, en çok 64 tema, ad en çok 4 parça ve parça başına 64 harf, en çok 50 hata gösterilir. Günlüğe dosyanın yolu ya da içeriği yazılmaz.
+- **İlk görüntü:** dosyanın yalnızca geçerli satırları (`ozet`; yorumlar ve yanlışlar değil) `localStorage`'da durur, `main.ts` onu ilk çizimden önce uygular; dosyanın kendisi hemen ardından okunur.
+- **Fark etme:** saniyede bir dosyanın saatine bakılır (dosya yokken dört saniyede bir). Klasörü izlemek, başka yere bağlantı olan dosyayı kaçırırdı.
+- **Yer:** Linux `~/.config/rubychat/`, Windows `%APPDATA%\rubychat\`, Flatpak `~/.var/app/dev.rubyyard.rubychat/config/rubychat/`. Flatpak'a `~/.config` izni eklenmedi: Flatpak, yeni izin
+  isteyen sürüme kendiliğinden güncellemeyi reddeder. İzni kendisi verenin dosyası `~/.config/rubychat`'ten okunur:
+  `flatpak override --user --filesystem=xdg-config/rubychat:create dev.rubyyard.rubychat`
