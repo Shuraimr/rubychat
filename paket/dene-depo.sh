@@ -27,6 +27,8 @@ else
   if command -v dnf > /dev/null; then
     ekle() { curl -fsSLo $DOSYA "$YEREL/rubychat.repo" && yerel $DOSYA; }
     kur() { dnf install -y rubychat; }
+    # "dnf install" leaves an older installed copy as it is; the system update is what moves it. · "dnf install" kurulu eski kopyaya dokunmaz; onu sistem güncellemesi taşır.
+    yenile() { dnf upgrade -y rubychat; }
     dosyadan() { dnf install -y --nogpgcheck "$ESKI"/*.rpm; }
     kaldir() { dnf remove -y rubychat; dnf clean all; }
   else
@@ -39,9 +41,11 @@ else
   surum() { rpm -q --qf '%{VERSION}' rubychat 2>/dev/null; }
 fi
 
+declare -F yenile > /dev/null || yenile() { kur; }
 if [ -n "$ESKI" ]; then tekrar dosyadan > $K 2>&1 && [ "$(surum)" != "$SURUM" ] && iyi "eski sürüm dosyadan kuruldu: $(surum)" || kotu "eski sürüm kurulamadı"; fi
 ekle > $K 2>&1 && iyi "adres eklendi" || kotu "adres eklenemedi"
-tekrar kur > $K 2>&1; [ "$(surum)" = "$SURUM" ] && iyi "adresten kuruldu: $SURUM" || kotu "beklenen $SURUM, kurulu: $(surum)"
+if [ -n "$ESKI" ]; then tekrar yenile > $K 2>&1; else tekrar kur > $K 2>&1; fi
+[ "$(surum)" = "$SURUM" ] && iyi "adresten geldi: $SURUM" || kotu "beklenen $SURUM, kurulu: $(surum)"
 if [ -n "$ESKI" ]; then
   kaldir > $K 2>&1; [ -e /usr/bin/rubychat ] && kotu "kaldırılamadı"
   tekrar kur > $K 2>&1; [ "$(surum)" = "$SURUM" ] && iyi "sıfırdan kuruldu" || kotu "sıfırdan kurulamadı"
