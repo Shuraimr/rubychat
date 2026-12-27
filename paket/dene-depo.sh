@@ -33,6 +33,9 @@ else
     kaldir() { dnf remove -y rubychat; dnf clean all; }
   else
     DOSYA=/etc/zypp/repos.d/rubychat.repo
+    # The distribution's own servers sometimes refuse; nothing can be tried then, and that must not hold back a release.
+    # Dağıtımın kendi sunucuları bazen reddeder; o zaman denenecek bir şey yoktur ve bu, sürümü durdurmamalı.
+    tekrar zypper --non-interactive refresh > $K 2>&1 || { tail -5 $K; echo "::warning::$PRETTY_NAME kendi depolarını vermedi, denenemedi"; exit 0; }
     ekle() { curl -fsSLo /tmp/rubychat.repo "$YEREL/rubychat.repo" && yerel /tmp/rubychat.repo && zypper --non-interactive addrepo /tmp/rubychat.repo && zypper --non-interactive --gpg-auto-import-keys refresh rubychat; }
     kur() { zypper --non-interactive install --no-recommends rubychat; }
     dosyadan() { zypper --non-interactive --no-gpg-checks install --no-recommends --allow-unsigned-rpm "$ESKI"/*.rpm; }
@@ -54,7 +57,7 @@ if [ -n "$SAHTE" ]; then
   kaldir > $K 2>&1
   # Only the packages' address changes; the key stays the real one. · Yalnızca paketlerin adresi değişir, anahtar gerçeği kalır.
   sed -i -E "s#^(URIs: |baseurl=)$YEREL#\1${SAHTE%/}#" $DOSYA; grep -q "${SAHTE%/}" $DOSYA || kotu "sahte adres yazılamadı"
-  kur > $K 2>&1; [ ! -e /usr/bin/rubychat ] && grep -qiE "imza|sign|gpg|key|verif" $K && iyi "başkasının imzaladığını kurmuyor" || kotu "sahte adresten kuruldu ya da başka bir nedenle durdu"
+  kur > $K 2>&1; [ ! -e /usr/bin/rubychat ] && ! grep -q "nothing provides" $K && grep -qiE "imza|sign|gpg|key|verif" $K && iyi "başkasının imzaladığını kurmuyor" || kotu "sahte adresten kuruldu ya da başka bir nedenle durdu"
 fi
 [ $hata = 0 ] && echo "== tamam" || echo "== HATA VAR"
 exit $hata
