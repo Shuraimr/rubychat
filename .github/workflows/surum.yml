@@ -1,8 +1,8 @@
 # Release: pushing a tag like v0.2.0 builds everything on GitHub and publishes the release: Android APK, and from paketler.yml Flatpak,
-# .deb, .rpm, .AppImage and the Windows installer. The Flatpak also goes to its update address on GitHub Pages (flatpak/depo.sh).
+# .deb, .rpm, .AppImage and the Windows installer. The Linux packages also go to the update address on GitHub Pages (adres.yml).
 # The in-app updater reads these releases and knows its own file by the end of its name (`dosya_sonu` in src-tauri/src/paket.rs): do not change them.
 # Sürüm: v0.2.0 gibi bir etiket push'lanınca her şey GitHub'da derlenir ve yayınlanır: Android APK ve paketler.yml'den Flatpak,
-# .deb, .rpm, .AppImage ile Windows kurucusu. Flatpak ayrıca GitHub Pages'teki güncelleme adresine gider (flatpak/depo.sh).
+# .deb, .rpm, .AppImage ile Windows kurucusu. Linux paketleri ayrıca GitHub Pages'teki güncelleme adresine gider (adres.yml).
 # Uygulama içi güncelleyici bu sürümleri okur ve kendi dosyasını adının sonundan tanır (src-tauri/src/paket.rs `dosya_sonu`): değiştirme.
 #
 # The APK is signed with the SAME key as every earlier APK (repository secrets ANDROID_KEYSTORE_B64 / ANDROID_KEYSTORE_PASS):
@@ -124,26 +124,15 @@ jobs:
   # Before the release itself: the moment the app sees the new version, its address must already have it. Betas stay on the release page.
   # Sürümün kendisinden önce: uygulama yeni sürümü gördüğü an adresinde de bulunmalı. Betalar yalnızca sürüm sayfasında kalır.
   adres:
-    name: Flatpak güncelleme adresi
+    name: Güncelleme adresi
     needs: [denetle, apk, arka-uc, paketler]
     if: github.ref_type == 'tag' && !contains(github.ref_name, '-')
-    runs-on: ubuntu-24.04
+    uses: ./.github/workflows/adres.yml
+    secrets: inherit
     permissions:
+      contents: read
       pages: write
       id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.adres.outputs.page_url }}
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: flatpak-adresi
-          path: site
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: site
-      - id: adres
-        uses: actions/deploy-pages@v4
 
   yayinla:
     name: Sürümü yayınla

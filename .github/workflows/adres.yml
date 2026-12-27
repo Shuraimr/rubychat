@@ -1,0 +1,139 @@
+# The update address, https://shuraimr.github.io/rubychat/: what Flatpak, dnf, zypper and apt install rubychat from. A deploy replaces the
+# whole of GitHub Pages, so everything that lives there is put together here, in one place.
+#   a release (surum.yml)  the packages just built, before the release itself is published
+#   "Run workflow" on main the packages of the latest release: the address can be renewed without a new version
+#   a pull request         the same with a throwaway key; tried, never published
+# Güncelleme adresi, https://shuraimr.github.io/rubychat/: Flatpak, dnf, zypper ve apt rubychat'i buradan kurar. Her yayın GitHub Pages'in
+# tamamının yerine geçer; bu yüzden orada duran her şey burada, tek yerde toplanır.
+#   sürüm (surum.yml)      az önce derlenen paketler, sürümün kendisinden önce
+#   main'de "Run workflow" son sürümün paketleri: adres yeni sürüm olmadan yenilenebilir
+#   çekme isteği           aynısı, atılacak bir anahtarla; denenir, yayınlanmaz
+name: Güncelleme adresi
+
+on:
+  workflow_call:
+  workflow_dispatch:
+  pull_request:
+    paths: [".github/workflows/adres.yml", "paket/depo.sh", "paket/dene-depo.sh", "paket/anahtar.sh", "flatpak/depo.sh"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: adres-${{ github.event_name == 'pull_request' && github.ref || 'yayin' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  ADRES: https://shuraimr.github.io/rubychat
+
+jobs:
+  topla:
+    name: Topla
+    runs-on: ubuntu-24.04
+    outputs:
+      surum: ${{ steps.paketler.outputs.surum }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        if: github.ref_type == 'tag'
+        with:
+          pattern: "{flatpak,linux-paketleri}"
+          merge-multiple: true
+          path: paketler
+      - id: paketler
+        name: Paketler
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p paketler eski
+          son=$(gh release view --json tagName --jq .tagName)
+          if [ "$GITHUB_REF_TYPE" = tag ]; then surum=${GITHUB_REF_NAME#v}
+          else surum=${son#v}; gh release download "$son" --dir paketler --pattern '*.deb' --pattern '*.rpm' --pattern '*.flatpak'; fi
+          # The stable version before it, to try the update from · Güncellemenin deneneceği bir önceki kararlı sürüm
+          onceki=$(gh release list --exclude-pre-releases --exclude-drafts --limit 20 --json tagName --jq "[.[].tagName | select(. != \"v$surum\")][0]")
+          gh release download "$onceki" --dir eski --pattern '*.deb' --pattern '*.rpm'
+          ls -la paketler eski; echo "surum=$surum" >> "$GITHUB_OUTPUT"
+      - name: Araçlar
+        run: sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends flatpak ostree rpm createrepo-c apt-utils
+      - name: Adresi kur
+        env:
+          FLATPAK_ANAHTAR: ${{ github.event_name != 'pull_request' && secrets.FLATPAK_ANAHTAR || '' }}
+          ANAHTAR_SART: ${{ github.event_name != 'pull_request' && '1' || '' }}
+        run: |
+          export RUBYCHAT_ANAHTARLIK="$RUNNER_TEMP/anahtarlik"
+          ./flatpak/depo.sh paketler/*.flatpak "$ADRES" site
+          ./paket/depo.sh paketler "$ADRES" site
+          rm -rf "$RUBYCHAT_ANAHTARLIK"
+          du -sh site site/*
+      # Everybody who already updates from here trusts exactly this key. · Buradan güncelleme alan herkes tam olarak bu anahtara güvenir.
+      - name: Anahtar aynı mı
+        if: github.event_name != 'pull_request'
+        run: curl -fsSL "$ADRES/rubychat.gpg" | cmp - site/rubychat.gpg
+      - name: Flatpak adresi
+        run: |
+          python3 -m http.server 8080 --directory site > /dev/null 2>&1 & sleep 1
+          flatpak remote-add --user --gpg-import=site/rubychat.gpg rubychat http://127.0.0.1:8080/depo
+          flatpak install --user -y --noninteractive --no-deps --no-related rubychat dev.rubyyard.rubychat
+          kurulu=$(flatpak info --user --show-commit dev.rubyyard.rubychat); echo "kurulu: $kurulu"
+          [ "$kurulu" = "$(cat site/depo/refs/heads/app/dev.rubyyard.rubychat/x86_64/stable)" ]
+          kill %1
+      - name: Sahte adres
+        run: RUBYCHAT_ANAHTARLIK="$RUNNER_TEMP/baskasi" GITHUB_REF_TYPE=branch ./paket/depo.sh paketler "$ADRES" sahte > /dev/null
+      - uses: actions/upload-artifact@v4
+        with:
+          name: adres-deneme
+          path: |
+            site
+            sahte
+            eski
+          retention-days: 3
+          compression-level: 0
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  dene:
+    name: Dene · ${{ matrix.sistem }}
+    needs: topla
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        sistem: ["fedora:latest", "ubuntu:22.04", "ubuntu:24.04", "ubuntu:26.04", "debian:12", "debian:13", "opensuse/tumbleweed:latest"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: adres-deneme
+          path: d
+      - run: |
+          python3 -m http.server 8080 --directory d > /dev/null 2>&1 & sleep 1
+          docker run --rm --network host -v "$PWD:/is:ro" "${{ matrix.sistem }}" bash /is/paket/dene-depo.sh "$ADRES" http://127.0.0.1:8080/site "${{ needs.topla.outputs.surum }}" /is/d/eski http://127.0.0.1:8080/sahte
+
+  yayinla:
+    name: Yayınla
+    needs: [topla, dene]
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.adres.outputs.page_url }}
+    steps:
+      - id: adres
+        uses: actions/deploy-pages@v4
+
+  # The real address, as people reach it · Gerçek adres, insanların ulaştığı biçimiyle
+  canli:
+    name: Canlı · ${{ matrix.sistem }}
+    needs: [topla, yayinla]
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        sistem: ["fedora:latest", "ubuntu:24.04"]
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker run --rm -v "$PWD:/is:ro" "${{ matrix.sistem }}" bash /is/paket/dene-depo.sh "$ADRES" "$ADRES" "${{ needs.topla.outputs.surum }}"
