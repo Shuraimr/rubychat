@@ -519,7 +519,7 @@ Sayfa kapanınca (`onkapat`) aldığı değerler boşalır: gerekeni kapatmadan 
   ayrıl, engelle. Parametreler: `gecmis=N` `gecikme=ms` `yerel=N` `gecmisHata` · `istekler` `olaylar` `bildirim` `guncelleme[=hata]` ·
   `yazma=kapali|tasindi` `katil` `ayarHata=…` `oturum=hata` · `arama=izgara|izleme|paylasim|koptu` `medya` `liste` `dil=en`.
 
-## Ayar dosyası (`ayar_dosyasi.rs`, `src/lib/ayarDosyasi/`, 2026-12-27; vitrinde denendi, DERLENMEDİ)
+## Ayar dosyası (`ayar_dosyasi.rs`, `src/lib/ayarDosyasi/`, 2026-12-27, 3.4.0)
 İsteyen, ayarlarını `config.toml`'da tutar (yalnızca masaüstü). Rust dosyayı bulur, metin olarak okur, ilkini yazar ve kaydedildiğini söyler (`ayar-dosyasi-degisti`); içinde
 ne olduğunu yalnızca arayüz bilir.
 - **Tek liste:** `sema.ts` › `AYARLAR` ve `KISAYOLLAR`. Yeni ayar orada tek satırdır; okuma, hata iletileri ve örnek dosya bu listeden çıkar. Dosyadaki adlar değiştirilmez.

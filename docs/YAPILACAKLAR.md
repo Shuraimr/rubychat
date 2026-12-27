@@ -101,7 +101,7 @@ Ayrıntı: `docs/MIMARI.md` "Aramalar: Element Call". Kullanıcının yapması g
 - [ ] Gerçek cihazda dene: fareyle dosya ve klasör sürükleme (Windows, Linux), Flatpak'ta portal üzerinden bırakma, "Birlikte aç" penceresi.
 - [ ] ZIP'in içindeki tek dosya için "Birlikte aç" yok.
 
-## 3.4 için: ayar dosyası (karar 2026-12-26; KODLANDI 2026-12-27, vitrinde denendi, DERLENMEDİ)
+## 3.4 için: ayar dosyası (karar 2026-12-26; 3.4.0 ile çıktı; aşağıdakiler gerçek uygulamada denenecek)
 Ayrıntı: `docs/MIMARI.md` "Ayar dosyası". Dil TOML; Lua yalnızca ileride, ayrı ve izin isteyen bir eklenti sistemi olursa.
 Denenecek (masaüstünde, gerçek uygulamada):
 - [ ] Görünüm › Gelişmiş › Ayar dosyası › Oluştur: dosya ve `themes/everforest.toml` oluşuyor, klasör açılıyor
@@ -111,6 +111,7 @@ Denenecek (masaüstünde, gerçek uygulamada):
 - [ ] Dosyadan gelen ayarı uygulamadan değiştirmeye çalışınca "config.toml'dan geliyor" deniyor
 - [ ] Kısayol değiştirme (`search = "Alt+K"`): eski tuş bırakılıyor, ipuçlarında ve yardım listesinde yenisi yazıyor
 - [ ] Uygulamada açık olan bir korumayı dosyadan kapatmaya çalışınca (`strip_metadata = false`) koruma açık kalıyor ve satır söyleniyor
+- [ ] "Klasörü aç" (Ayar dosyası ve Güncellemeler): 3.4.0-beta.1'de Flatpak'ta açılmıyordu; .deb / .rpm, AppImage ve Windows'ta da denenecek
 - [ ] Flatpak: dosya uygulamanın kendi klasöründe; `~/.config/rubychat` izni verilince oradan okunuyor. Windows: `%APPDATA%\rubychat`
 Kullanıcıya sorulacak: çelişince dosyanın kazanması (öneri olarak böyle yapıldı); Figma'da çizilmedi.
 Sonraya: kilitli ayarın ekranda da belli olması; Android'de ayarları içe/dışa aktarma; dil ayarı.

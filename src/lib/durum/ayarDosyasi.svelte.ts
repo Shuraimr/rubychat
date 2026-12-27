@@ -112,7 +112,7 @@ class AyarDosyasiDurumu {
   }
 
   async goster() {
-    if (this.yol) await klasorAc(this.yol).catch(() => bildirim.goster(t("hata.diger"), 4000, { tur: "hata" }));
+    if (this.yol) await klasorAc(this.yol).catch(() => bildirim.goster(t("guncelleme.klasorAcilamadi"), 4000, { tur: "hata" }));
   }
 }
 export const ayarDosyasi = new AyarDosyasiDurumu();

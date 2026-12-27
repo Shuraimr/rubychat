@@ -320,6 +320,7 @@ pub fn run() {
             komutlar::bildirim_izni_iste,
             komutlar::bildirim_ayarlarini_ac,
             komutlar::disarida_ac,
+            komutlar::klasorde_goster,
             komutlar::bildirim_bekleyen_oda,
             komutlar::bekleyen_baglantilari_al,
             komutlar::uygulama_arka_planda,

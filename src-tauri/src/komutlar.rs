@@ -766,6 +766,20 @@ pub async fn disarida_ac(url: String) -> Sonuc<()> {
     tauri_plugin_opener::open_url(adres.as_str(), None::<&str>).map_err(|e| Hata::Diger(e.to_string()))
 }
 
+/// Shows a file in its folder (desktop only) · Dosyayı klasöründe gösterir (yalnızca masaüstü)
+#[tauri::command]
+pub async fn klasorde_goster(yol: String) -> Sonuc<()> {
+    let yol = std::path::PathBuf::from(yol);
+    tokio::task::spawn_blocking(move || {
+        #[cfg(target_os = "linux")]
+        return crate::masaustu_linux::klasorde_goster(&yol).map_err(Hata::Diger);
+        #[cfg(not(target_os = "linux"))]
+        tauri_plugin_opener::reveal_item_in_dir(&yol).map_err(|e| Hata::Diger(e.to_string()))
+    })
+    .await
+    .map_err(|e| Hata::Diger(e.to_string()))?
+}
+
 /// The room a tapped notification wants opened at cold start (consumed once). The UI calls it once at startup.
 /// Dokunulan bildirimin soğuk açılışta açılmasını istediği oda (bir kez tüketilir). Arayüz açılışta bir kez çağırır.
 #[tauri::command]

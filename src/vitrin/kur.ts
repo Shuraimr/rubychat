@@ -40,7 +40,7 @@ import { bildirimYolla, vitrinGuncelleme, vitrinKurulum } from "./ek-bildirim";
 // ?vitrin&saat=12 shows the scenery of that hour · ?vitrin&saat=12 o saatin manzarasını gösterir
 const SAAT = new URLSearchParams(location.search).get("saat");
 if (SAAT !== null) saat.deneme = Number(SAAT) || 0;
-const SURUM = new URLSearchParams(location.search).get("surum") ?? "3.4.0-beta.1";
+const SURUM = new URLSearchParams(location.search).get("surum") ?? "3.4.0";
 
 const SIFRELEME_HAZIR: SifrelemeDurumu = {
   caprazImza: "hazir",
@@ -578,6 +578,8 @@ function isleyici(komut: string, payload?: InvokeArgs): unknown {
       return { yol: "/home/ece/.config/rubychat/config.toml", okunamadi: ayarDosyasi.icerik === "okunamaz", ...ayarDosyasi };
     case "ayar_dosyasi_olustur":
       ayarDosyasi = { icerik: String(arg.icerik), temalar: [{ ad: "everforest", icerik: String(arg.tema) }] };
+      return null;
+    case "klasorde_goster":
       return null;
     case "hesaplari_al":
       return {
