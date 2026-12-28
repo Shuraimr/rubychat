@@ -60,12 +60,20 @@
     }
     e.dataTransfer!.dropEffect = yer ? "copy" : "none";
   }
+  /** The element the drag entered last · Sürüklemenin en son girdiği öğe */
+  let son: EventTarget | null = null;
+  function girdi(e: DragEvent) {
+    son = e.target;
+    surukleniyor(e);
+  }
   function ayrildi(e: DragEvent) {
-    // Moving from one element to the next also "leaves"; outside the window there is no next one. · Bir öğeden ötekine geçmek de "ayrılmaktır"; pencerenin dışında öteki yoktur.
-    if (!e.relatedTarget) yer = null;
+    // Moving from one element to the next also "leaves", but the next one was entered first (WebKitGTK does not name it in `relatedTarget`).
+    // Bir öğeden ötekine geçmek de "ayrılmaktır", ama ötekine daha önce girilmiştir (WebKitGTK onu `relatedTarget`ta söylemez).
+    if (e.target === son) yer = null;
   }
   function birakildi(e: DragEvent) {
-    const h = yer && hedef();
+    // Not by `yer`: WebKitGTK sends a mouse move just before the drop, and that takes the layer away. · `yer`e bakılmaz: WebKitGTK bırakmadan hemen önce bir fare hareketi yollar, o da katmanı kaldırır.
+    const h = hedef();
     yer = null;
     if (!dosyali(e)) {
       if (!yazilabilir(e)) e.preventDefault();
@@ -98,7 +106,7 @@
 <svelte:window
   ondragstart={() => (icten = true)}
   ondragend={() => (icten = false)}
-  ondragenter={surukleniyor}
+  ondragenter={girdi}
   ondragover={surukleniyor}
   ondragleave={ayrildi}
   ondrop={birakildi}
