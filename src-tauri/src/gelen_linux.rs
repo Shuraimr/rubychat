@@ -13,7 +13,6 @@ use std::{
     collections::BTreeMap,
     io::{Read, Seek, SeekFrom},
     path::{Path, PathBuf},
-    rc::Rc,
     sync::Mutex,
 };
 
@@ -138,44 +137,58 @@ pub async fn pano_dosyasi_oku(kimlik: u64, bas: u64, boy: u64) -> Option<Vec<u8>
     tauri::async_runtime::spawn_blocking(oku).await.ok()?.ok()
 }
 
-/// Flatpak only: puts the paths the portal opened in place of the plain ones while something is dragged over the window. WebKitGTK connects its
-/// own handlers "after", so this one always comes first.
-/// Yalnızca Flatpak: pencerenin üstünde bir şey sürüklenirken düz yolların yerine portalın açtıklarını koyar. WebKitGTK kendi işleyicilerini
-/// "sonra" bağlar; bu yüzden hep bu önce çalışır.
+/// Flatpak only: puts the paths the portal opened in place of the plain ones while something is dragged over the window.
+/// Yalnızca Flatpak: pencerenin üstünde bir şey sürüklenirken düz yolların yerine portalın açtıklarını koyar.
 pub fn birakmayi_portala_bagla(app: &AppHandle) {
     if !paket::flatpak_mi() {
         return;
     }
     let Some(pencere) = tauri::Manager::get_webview_window(app, "main") else { return };
-    let sonuc = pencere.with_webview(|w| {
-        let duz = gdk::Atom::intern(URI_LISTESI);
-        let portal = gdk::Atom::intern(PORTAL_TURU);
-        // Set when the portal could not help: the plain list asked for again then passes untouched. · Portal yardım edemediğinde kurulur: yeniden istenen düz liste o zaman olduğu gibi geçer.
-        let birak = Rc::new(Cell::new(false));
-        w.inner().connect_drag_data_received(move |gorunum, surukleme, _, _, veri: &SelectionData, _, zaman| {
-            let hedef = veri.target();
-            if hedef == duz && !birak.replace(false) {
-                let bilinen = gorunum.drag_dest_get_target_list().is_some_and(|l| l.find(&portal).is_some());
-                if bilinen && surukleme.list_targets().contains(&portal) {
-                    gorunum.stop_signal_emission_by_name("drag-data-received");
-                    gorunum.drag_get_data(surukleme, &portal, zaman);
-                }
-            } else if hedef == portal {
-                let acilan = veri.uris();
-                if acilan.is_empty() {
-                    birak.set(true);
-                    gorunum.stop_signal_emission_by_name("drag-data-received");
-                    gorunum.drag_get_data(surukleme, &duz, zaman);
-                } else {
-                    let liste: String = acilan.iter().map(|u| format!("{u}\r\n")).collect();
-                    veri.set(&duz, 8, liste.as_bytes());
-                }
-            }
-        });
-    });
-    if let Err(e) = sonuc {
+    if let Err(e) = pencere.with_webview(|w| portaldan_gecir(&w.inner(), SelectionData::uris)) {
         warn!("sürüklenen dosyalar portala bağlanamadı: {e}");
     }
+}
+
+/// `ac` turns the portal's answer into addresses. WebKitGTK connects its own handlers "after", so this one always comes first.
+/// `ac`, portalın yanıtını adreslere çevirir. WebKitGTK kendi işleyicilerini "sonra" bağlar; bu yüzden hep bu önce çalışır.
+fn portaldan_gecir(gorunum: &impl IsA<gtk::Widget>, ac: impl Fn(&SelectionData) -> Vec<glib::GString> + 'static) {
+    let duz = gdk::Atom::intern(URI_LISTESI);
+    let portal = gdk::Atom::intern(PORTAL_TURU);
+    // Set when the portal could not help: the plain list asked for again then passes untouched. · Portal yardım edemediğinde kurulur: yeniden istenen düz liste o zaman olduğu gibi geçer.
+    let birak = Cell::new(false);
+    // Set while our own answer is on its way to WebKitGTK · Kendi yanıtımız WebKitGTK'ya giderken kuruludur
+    let bizden = Cell::new(false);
+    gorunum.connect_drag_data_received(move |gorunum, surukleme, x, y, veri, bilgi, zaman| {
+        if bizden.get() {
+            return;
+        }
+        let hedef = veri.target();
+        if hedef == duz && !birak.replace(false) {
+            let bilinen = gorunum.drag_dest_get_target_list().is_some_and(|l| l.find(&portal).is_some());
+            if bilinen && surukleme.list_targets().contains(&portal) {
+                gorunum.stop_signal_emission_by_name("drag-data-received");
+                gorunum.drag_get_data(surukleme, &portal, zaman);
+            }
+        } else if hedef == portal {
+            gorunum.stop_signal_emission_by_name("drag-data-received");
+            let acilan = ac(veri);
+            if acilan.is_empty() {
+                birak.set(true);
+                gorunum.drag_get_data(surukleme, &duz, zaman);
+                return;
+            }
+            // `veri` stays GTK's: it frees those bytes itself when the signal ends. Writing into it freed them twice, and the app fell over at
+            // the first file dragged in (3.1.0 – 3.4.0). So a copy is changed, and sent as a signal of its own.
+            // `veri` GTK'nındır: baytlarını sinyal bitince kendisi boşaltır. İçine yazmak onları iki kez boşaltıyordu; uygulama sürüklenen ilk
+            // dosyada kapanıyordu (3.1.0 – 3.4.0). Bu yüzden bir kopyası değiştirilir ve ayrı bir sinyalle gönderilir.
+            let kopya = veri.clone();
+            let liste: String = acilan.iter().map(|u| format!("{u}\r\n")).collect();
+            kopya.set(&duz, 8, liste.as_bytes());
+            bizden.set(true);
+            gorunum.emit_by_name::<()>("drag-data-received", &[surukleme, &x, &y, &kopya, &bilgi, &zaman]);
+            bizden.set(false);
+        }
+    });
 }
 
 #[cfg(test)]
@@ -204,5 +217,92 @@ mod testler {
         assert_eq!(oku(kimlik, 3, 4).as_deref(), Some(&b"main"[..]));
         assert_eq!(oku(u64::MAX, 0, 4), None);
         std::fs::remove_dir_all(kok).unwrap();
+    }
+
+    /// Files dragged with a real mouse onto a real page: once the portal opens them, once it cannot. Needs a screen and xdotool; CI has both
+    /// (`arka-uc.yml`), elsewhere it is skipped.
+    /// Gerçek fareyle gerçek bir sayfaya sürüklenen dosyalar: bir kez portal açar, bir kez açamaz. Ekran ve xdotool ister; CI'da ikisi de var
+    /// (`arka-uc.yml`), başka yerde atlanır.
+    #[test]
+    fn suruklenen_dosya_sayfaya_ulasir() {
+        use std::{
+            process::Command,
+            rc::Rc,
+            time::{Duration, Instant},
+        };
+        use webkit2gtk::{WebView, WebViewExt};
+
+        if std::env::var_os("RUBYCHAT_DENEME_SURUKLE").is_none() {
+            println!("RUBYCHAT_DENEME_SURUKLE yok: atlandı");
+            return;
+        }
+        fn bekle(kosul: impl Fn() -> bool) -> bool {
+            let son = Instant::now() + Duration::from_secs(20);
+            while Instant::now() < son {
+                while gtk::events_pending() {
+                    gtk::main_iteration_do(false);
+                }
+                if kosul() {
+                    return true;
+                }
+                std::thread::sleep(Duration::from_millis(10));
+            }
+            false
+        }
+        const SAYFA: &str = r#"<!doctype html><title>bekliyor</title><body style="margin:0;height:100vh" ondragover="event.preventDefault()" ondrop="
+            event.preventDefault();
+            const d = event.dataTransfer.files;
+            if (d.length) d[0].text().then((t) => (document.title = d.length + ' ' + t), (e) => (document.title = 'okunamadı ' + e));
+            else document.title = 'dosya gelmedi'">"#;
+        // The mouse goes from the strip on top into the page. · Fare, üstteki şeritten sayfanın içine gider.
+        const FARE: &str = "mousemove 60 40 sleep 0.3 mousedown 1 sleep 0.2 mousemove 80 55 sleep 0.1 mousemove 110 80 sleep 0.2 \
+            mousemove 200 250 sleep 0.3 mousemove 205 300 sleep 1 mousemove 200 305 sleep 1 mouseup 1";
+
+        gtk::init().unwrap();
+        let dosya = std::env::temp_dir().join(format!("rubychat-birak-{}.txt", std::process::id()));
+        std::fs::write(&dosya, "kitap kulübü").unwrap();
+        let acik = glib::filename_to_uri(&dosya, None).unwrap();
+        let kapali = glib::GString::from("file:///gorunmeyen/klasor/dosya.txt");
+        for (portaldan, duzden) in [(vec![acik.clone()], kapali), (vec![], acik)] {
+            let pencere = gtk::Window::new(gtk::WindowType::Toplevel);
+            pencere.set_default_size(400, 500);
+            let kutu = gtk::Box::new(gtk::Orientation::Vertical, 0);
+            let kaynak = gtk::EventBox::new();
+            kaynak.set_size_request(400, 100);
+            let hedefler = [PORTAL_TURU, URI_LISTESI].map(|t| gtk::TargetEntry::new(t, gtk::TargetFlags::empty(), 0));
+            kaynak.drag_source_set(gdk::ModifierType::BUTTON1_MASK, &hedefler, gdk::DragAction::COPY);
+            kaynak.connect_drag_data_get(move |_, _, veri, _, _| {
+                let duz = veri.target() == gdk::Atom::intern(URI_LISTESI);
+                let icerik = if duz { format!("{duzden}\r\n") } else { "anahtar".into() };
+                veri.set(&veri.target(), 8, icerik.as_bytes());
+            });
+            let sayfa = WebView::new();
+            // GTK offers this by itself only on a desktop that has the portal; a test machine has none. · GTK bunu yalnızca portalı olan masaüstünde kendisi sunar; deneme makinesinde portal yok.
+            let bilinenler = sayfa.drag_dest_get_target_list().unwrap();
+            if bilinenler.find(&gdk::Atom::intern(PORTAL_TURU)).is_none() {
+                bilinenler.add(&gdk::Atom::intern(PORTAL_TURU), 0, bilinenler.find(&gdk::Atom::intern(URI_LISTESI)).unwrap());
+            }
+            let sorulan = Rc::new(Cell::new(0));
+            let (say, yanit) = (sorulan.clone(), portaldan.clone());
+            portaldan_gecir(&sayfa, move |veri| {
+                assert_eq!(veri.data(), b"anahtar");
+                say.set(say.get() + 1);
+                yanit.clone()
+            });
+            sayfa.load_html(SAYFA, None);
+            kutu.pack_start(&kaynak, false, false, 0);
+            kutu.pack_start(&sayfa, true, true, 0);
+            pencere.add(&kutu);
+            pencere.show_all();
+            assert!(bekle(|| sayfa.title().as_deref() == Some("bekliyor")), "sayfa açılmadı");
+
+            let mut fare = Command::new("xdotool").args(FARE.split_whitespace()).spawn().unwrap();
+            bekle(|| sayfa.title().as_deref() != Some("bekliyor"));
+            assert_eq!(sayfa.title().as_deref(), Some("1 kitap kulübü"), "portal: {portaldan:?}");
+            assert!(sorulan.get() > 0, "portala hiç sorulmadı");
+            assert!(fare.wait().unwrap().success());
+            unsafe { pencere.destroy() };
+        }
+        std::fs::remove_file(dosya).unwrap();
     }
 }
