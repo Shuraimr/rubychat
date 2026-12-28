@@ -100,6 +100,7 @@ Ayrıntı: `docs/MIMARI.md` "Aramalar: Element Call". Kullanıcının yapması g
 ## 3.1'den kalan (2026-12-25)
 - [ ] Yeni maskot çizimleri taslakta duruyor. Logo, manzara ve oturan rakun 3.1'e girdi; eski logo `docs/marka/eski/`.
 - [ ] Gerçek cihazda dene: fareyle dosya ve klasör sürükleme (Windows, Linux), Flatpak'ta portal üzerinden bırakma, "Birlikte aç" penceresi.
+- [ ] 3.4.1: Fedora'da H.265 video açma ve gönderme, gönderilen videonun kapağı; yazarken Ctrl+Q ile çıkınca karşıda "yazıyor…"un kalkması.
 - [ ] ZIP'in içindeki tek dosya için "Birlikte aç" yok.
 
 ## 3.4 için: ayar dosyası (karar 2026-12-26; 3.4.0 ile çıktı; aşağıdakiler gerçek uygulamada denenecek)

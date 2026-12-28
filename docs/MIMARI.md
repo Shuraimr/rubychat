@@ -470,9 +470,15 @@ Element Call webview'u yerine Android'de de aynı motor çalışır (`yerel-aram
   İki neden: Flatpak dosyaları yalnızca aktarma portalından açabilir; WebKitGTK 2.52 de bırakılan dosyayı sayfaya vermez (`types` içinde "Files" yoktur, Ubuntu 24.04).
 - Sürüklenenin dosya olduğunu `dosya-surukleniyor` olayı söyler. Türlerden tahmin edilmez: GTK4 dosya yöneticileri dosyayı düz yazı olarak da sunar.
 - GTK'nın verdiği `SelectionData`'ya **yazılmaz**, yalnızca okunur. 3.1.0 – 3.4.0'da yazılıyordu, bellek iki kez boşalıyordu (Flatpak'ta kapanma).
+- WebKitGTK bırakmadan birkaç ms önce bir `mousemove` yollar ve `dragleave`de `relatedTarget`ı boş bırakır: bırakma, ekrandaki katmana bakılarak karara bağlanmaz.
 - `BirakmaAlani` giriş yapılmamışken de ekrandadır: alan kimse yoksa dosya geri çevrilir, yoksa WebKit onu uygulamanın yerine açar.
 - **Denemeler:** `birakilan_dosya_bulunur` (gerçek fare, GTK + WebKitGTK), `paket/dene-flatpak.sh` (portaldan), `paket/dene-masaustu.sh` (kurulu .deb'i boş bir
   sunucuya karşı WebKitWebDriver'la kullanır: giriş, yazışma, video, ses, dosya bırakma, ayar dosyası, yeniden açılış).
+
+### Linux'ta video (2026-12-28, 3.4.1)
+- **WebKitGTK 2.54 (Fedora 45) sayfada olmayan `<video>`nun resmini çizmez:** kapak ve kesme şeridi için açılan gizli öğe sayfaya eklenir (`videoAc` / `videoKapat`).
+- **Düz Fedora H.265 ve 10 bit H.264 çözemez:** WebKitGTK hata vermeden yalnızca sesi çalar (`videoWidth` 0), oynatıcı bunu söyler. Gönderirken yeniden
+  kodlanamayan video olduğu gibi gider. Çözücü RPM Fusion'daki `libavcodec-freeworld`; .rpm onu önerir, depo kapalıysa öneri sessizce atlanır.
 
 ## Cila turu (2026-12-22)
 
