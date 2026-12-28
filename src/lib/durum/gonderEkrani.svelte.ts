@@ -165,9 +165,10 @@ export class Tepsi {
     const v = await videoAc(o.url).catch(() => null);
     if (!v) return;
     // A sharp first frame for the tray and the editor; the strip's frames are only 96 px high. · Tepsi ve düzenleyici için net ilk kare; şeridin kareleri yalnızca 96 px yüksekliğindedir.
-    const ilk = await posterAl(v);
+    const ilk = this.ogeler.includes(o) ? await posterAl(v) : null;
     if (ilk && this.ogeler.includes(o)) o.kucukUrl = URL.createObjectURL(ilk.blob);
-    o.kareler = await kareler(v, KARE_SAYISI).catch(() => []);
+    // Sent or removed already: nobody will see the strip. · Çoktan gönderildi ya da çıkarıldı: şeridi kimse görmeyecek.
+    if (this.ogeler.includes(o)) o.kareler = await kareler(v, KARE_SAYISI).catch(() => []);
     videoKapat(v);
   }
 
