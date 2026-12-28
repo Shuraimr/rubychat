@@ -581,7 +581,8 @@
 {/if}
 <!-- Beside the chat, not in it: turning the phone or resizing the window rebuilds the chat. · Sohbetin içinde değil yanında: telefonu döndürmek ya da pencereyi boyutlandırmak sohbeti yeniden kurar. -->
 {#if oturum.ben && gonderEkrani.duzenlenen}<TembelKatman ad="medyaAkisi" />{/if}
-{#if oturum.ben}<BirakmaAlani />{/if}
+<!-- Signed out too: a file dropped on the page would open in place of the app. · Giriş yapılmamışken de: sayfaya bırakılan dosya uygulamanın yerine açılırdı. -->
+<BirakmaAlani />
 {#if oturum.ben && dosyaBakisi.kaynak}{#key dosyaBakisi.kaynak}<TembelKatman ad="dosyaBakisi" kaynak={dosyaBakisi.kaynak} />{/key}{/if}
 <BaglantiOnay />
 {#if oturum.ben}<HizliGecis />{/if}

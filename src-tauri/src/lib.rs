@@ -247,7 +247,7 @@ pub fn run() {
             #[cfg(target_os = "linux")]
             {
                 matrix::ec::linux_medya_ac(app.handle());
-                gelen_linux::birakmayi_portala_bagla(app.handle());
+                gelen_linux::suruklemeyi_izle(app.handle());
             }
             #[cfg(any(target_os = "linux", windows))]
             masaustu::dinle(app.handle());
@@ -448,6 +448,11 @@ pub fn run() {
             matrix::gizlilik::yukleme_siniri,
             matrix::medya::video_akilli_sikistir,
         ])
-        .run(baglam())
-        .expect("rubychat başlatılamadı");
+        .build(baglam())
+        .expect("rubychat başlatılamadı")
+        .run(|app, olay| {
+            if let tauri::RunEvent::Exit = olay {
+                matrix::eylemler::cikarken_yaziyor_kapat(app);
+            }
+        });
 }

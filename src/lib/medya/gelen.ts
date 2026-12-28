@@ -68,19 +68,19 @@ export function aktarilanlar(v: DataTransfer | null | undefined): Gelen[] {
 }
 
 /**
- * Files copied in a Linux file manager. They come through GTK instead of the paste event: only GTK can ask the desktop to open them for the
- * Flatpak, whose sandbox does not see the folders they are in.
- * Linux dosya yöneticisinde kopyalanan dosyalar. Yapıştırma olayı yerine GTK'den gelirler: Flatpak'ın korumalı alanı onların durduğu
- * klasörleri görmez ve masaüstünden onları açmasını yalnızca GTK isteyebilir.
+ * Files copied in a Linux file manager, or dropped from it. They come through GTK instead of the page's event: only GTK can ask the desktop to
+ * open them for the Flatpak, and some WebKitGTK versions do not hand over dropped files at all (src-tauri/src/gelen_linux.rs).
+ * Linux dosya yöneticisinde kopyalanan ya da oradan bırakılan dosyalar. Sayfanın olayı yerine GTK'den gelirler: Flatpak için masaüstünden onları
+ * açmasını yalnızca GTK isteyebilir, bazı WebKitGTK sürümleri de bırakılan dosyaları hiç vermez (src-tauri/src/gelen_linux.rs).
  */
-async function gtkPanosu(): Promise<Gelen[]> {
+async function gtkDosyalari(birakilan: boolean): Promise<Gelen[]> {
   const PARCA = 4 * 1024 * 1024;
   const oku = async (kimlik: number, boyut: number): Promise<Blob> => {
     const parcalar: ArrayBuffer[] = [];
     for (let bas = 0; bas < boyut; bas += PARCA) parcalar.push(await panoDosyasiOku(kimlik, bas, PARCA));
     return new Blob(parcalar);
   };
-  const liste = await panoDosyalari();
+  const liste = await panoDosyalari(birakilan);
   const sonuc: Gelen[] = [];
   for (const o of liste) {
     if (o.klasor) {
@@ -95,10 +95,16 @@ async function gtkPanosu(): Promise<Gelen[]> {
   return sonuc;
 }
 
+/** What was dropped on the window · Pencereye bırakılanlar */
+export async function birakilanlar(olaydan: Gelen[]): Promise<Gelen[]> {
+  const dosyalar = masaustuLinux ? await gtkDosyalari(true).catch(() => []) : [];
+  return dosyalar.length ? dosyalar : olaydan;
+}
+
 /** Everything a Ctrl+V can carry except text · Ctrl+V'nin metin dışında taşıyabileceği her şey */
 export async function yapistirilanlar(olaydan: Gelen[]): Promise<Gelen[]> {
   if (!masaustuLinux) return olaydan;
-  const dosyalar = await gtkPanosu().catch(() => []);
+  const dosyalar = await gtkDosyalari(false).catch(() => []);
   if (dosyalar.length) return dosyalar;
   if (olaydan.length) return olaydan;
   const resim = await panodakiResim();

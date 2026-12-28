@@ -137,6 +137,9 @@
   let yukleniyor = $state(false);
   let yukleniyorGoster = $state(false);
   let hatali = $state(false);
+  // It plays, but only the sound: no decoder here for its picture (H.265 on a plain Fedora), and WebKit reports no error for that.
+  // Oynuyor ama yalnızca sesi: görüntüsünün çözücüsü burada yok (yalın Fedora'da H.265) ve WebKit bunun için hata bildirmez.
+  let goruntuYok = $state(false);
   let tamEkranda = $state(false);
   let pipte = $state(false);
   let hizMenusuAcik = $state(false);
@@ -189,6 +192,7 @@
       !oynuyor ||
       yukleniyorGoster ||
       hatali ||
+      goruntuYok ||
       surukleniyor ||
       sesSurukleniyor ||
       sesEtkilesimli ||
@@ -671,10 +675,18 @@
     arabellek = arabellekOrani(el, medyaSuresi || toplamSure);
   }
 
+  function bekliyor(e: Event) {
+    const el = e.currentTarget as HTMLMediaElement;
+    // "stalled" also comes for a paused file that has all it needs, and nothing would ever take the ring away again.
+    // "stalled" duraklatılmış, gerekeni almış dosya için de gelir; o zaman halkayı bir daha hiçbir şey kaldırmazdı.
+    if (!el.paused && el.readyState < HTMLMediaElement.HAVE_FUTURE_DATA) yukleniyor = true;
+  }
+
   function zamanIlerledi(e: Event) {
     const el = e.currentTarget as HTMLMediaElement;
     if (!surukleniyor) gecerliZaman = el.currentTime;
     onZaman?.(el.currentTime);
+    goruntuYok = el instanceof HTMLVideoElement && el.videoWidth === 0 && el.currentTime > 0.3;
     arabellek = arabellekOrani(el, medyaSuresi || toplamSure);
     if (kip === "onizleme" && sinirBitis !== null && el.currentTime >= sinirBitis) {
       el.pause();
@@ -1064,8 +1076,8 @@
           oncanplay={hazirGeldi}
           ontimeupdate={zamanIlerledi}
           onprogress={arabellekGuncelle}
-          onwaiting={() => (yukleniyor = true)}
-          onstalled={() => (yukleniyor = true)}
+          onwaiting={bekliyor}
+          onstalled={bekliyor}
           onplay={oynamaBasladi}
           onpause={oynamaDurdu}
           onended={oynamaBitti}
@@ -1200,8 +1212,8 @@
             onvolumechange={sesOlayi}
             ontimeupdate={zamanIlerledi}
             onprogress={arabellekGuncelle}
-            onwaiting={() => (yukleniyor = true)}
-            onstalled={() => (yukleniyor = true)}
+            onwaiting={bekliyor}
+            onstalled={bekliyor}
             onplay={oynamaBasladi}
             onpause={oynamaDurdu}
             onended={oynamaBitti}
@@ -1318,6 +1330,9 @@
     {:else if !hatali}
       <!-- Custom controls bar (fades out after 3s while playing) · Özel denetim çubuğu (oynatılırken 3 sn sonra solar) -->
       <div class="denetimler" class:gizli={!denetimlerGorunur} bind:clientHeight={denetimYuk}>
+        {#if goruntuYok}
+          <p class="goruntu-yok" role="status">{t("medya.goruntuYok")}</p>
+        {/if}
         {#if aciklama && kip === "tam"}
           <p class="video-aciklama">{aciklama}</p>
         {/if}
@@ -1860,6 +1875,12 @@
   .denetimler.gizli {
     opacity: 0;
     pointer-events: none;
+  }
+  .goruntu-yok {
+    margin: 2px 4px 4px;
+    font-size: 0.8125rem;
+    line-height: 1.35;
+    color: var(--yazi);
   }
   .video-aciklama {
     margin: 0 4px 4px;

@@ -210,8 +210,11 @@ fn boru_calistir(
                     break Ok(());
                 }
                 MessageView::Error(h) => {
-                    let detay = format!("{} ({:?})", h.error(), h.debug());
-                    break Err(VideoHata::Diger(detay));
+                    let hata = h.error();
+                    let detay = format!("{hata} ({:?})", h.debug());
+                    // No decoder for the file: it can still go as it is, like without an encoder. · Dosyanın çözücüsü yok: kodlayıcı yokken olduğu gibi yine de gidebilir.
+                    let cozucu_yok = hata.matches(gst::StreamError::CodecNotFound) || hata.matches(gst::CoreError::MissingPlugin);
+                    break Err(if cozucu_yok { VideoHata::KodlayiciYok(detay) } else { VideoHata::Diger(detay) });
                 }
                 _ => {}
             }
@@ -503,6 +506,14 @@ pub fn sikistir(
 
     let video_bagli = Arc::new(AtomicBool::new(false));
     let ses_bagli = Arc::new(AtomicBool::new(false));
+    // A plain Fedora cannot decode H.265: decodebin then gives the sound alone, and the muxer would wait for the picture forever.
+    // Düz Fedora H.265 çözemez: decodebin o zaman yalnızca sesi verir, paketleyici de görüntüyü sonsuza dek beklerdi.
+    let (video_geldi, ses_geldi, ses_beklenir) = (video_bagli.clone(), ses_bagli.clone(), a_kuyruk_opt.is_some());
+    decode.connect_no_more_pads(move |d| {
+        if !video_geldi.load(Ordering::SeqCst) || (ses_beklenir && !ses_geldi.load(Ordering::SeqCst)) {
+            gst::element_error!(d, gst::StreamError::CodecNotFound, ["bu video için çözücü yok"]);
+        }
+    });
     decode.connect_pad_added(move |_, yeni_pad| {
         let caps = yeni_pad.current_caps().unwrap_or_else(|| yeni_pad.query_caps(None));
         let Some(ad) = caps.structure(0).map(|s| s.name().as_str()) else { return };

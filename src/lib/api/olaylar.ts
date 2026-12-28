@@ -90,3 +90,7 @@ export const matrisBaglantiGeldi = (isle: (url: string) => void): Promise<Unlist
 
 /** config.toml or a theme beside it was saved (`ayar-dosyasi-degisti`). · config.toml ya da yanındaki bir tema kaydedildi (`ayar-dosyasi-degisti`). */
 export const ayarDosyasiDegisti = (isle: () => void): Promise<UnlistenFn> => listen("ayar-dosyasi-degisti", () => isle());
+
+/** Linux: something with addresses came over the window; are they files? · Linux: pencerenin üstüne adres taşıyan bir şey geldi; dosya mı? */
+export const dosyaSurukleniyor = (isle: (dosya: boolean) => void): Promise<UnlistenFn> =>
+  listen<boolean>("dosya-surukleniyor", (e) => isle(e.payload));

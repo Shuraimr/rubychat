@@ -58,6 +58,12 @@
   // Geniş masaüstünde liste altı kartını document.body'ye taşı; liste sütununca kırpılmasın, oda sütununun altında kalmasın. Form olunca da sütunun eninde kalır: daha genişken sohbetin üstüne taşıyordu.
   const portalli = $derived(gezinme.genis && konum === "sol");
 
+  // A new key at every step, not `asama` itself: going back at once, Svelte would bring the view that is still leaving back to life, with what
+  // `icerikCik` had put on it. Out of the flow, it left the open card as a thin line.
+  // Her adımda yeni bir anahtar, `asama`nın kendisi değil: hemen geri dönülünce Svelte, çıkmakta olan görünümü `icerikCik`in üstüne koyduklarıyla
+  // canlandırıyordu. Akışın dışında kaldığı için açık kart ince bir çizgiye iniyordu.
+  const gorunum = $derived({ asama });
+
   const olusturEylemleri: { id: "kisi" | "grup" | "alan"; ikon: IkonAdi; etiket: Anahtar }[] = [
     { id: "kisi", ikon: "kisi", etiket: "sohbetler.yeniSohbet" },
     { id: "grup", ikon: "sohbet", etiket: "dock.grup" },
@@ -308,7 +314,7 @@
   aria-label={formda ? formBaslik : t("dock.yeni")}
 >
   <div class="sahne" bind:this={sahneEl}>
-    {#key asama}
+    {#key gorunum}
       <div class="gorunum" in:icerikGir out:icerikCik>
         {#if !formda}
           <div class="menu-govde">

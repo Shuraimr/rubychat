@@ -18,6 +18,7 @@ export const trMedya = {
   "medya.geriAtla": "-{sn} sn",
   "medya.yukleniyor": "Yükleniyor…",
   "medya.videoHata": "Video oynatılamadı.",
+  "medya.goruntuYok": "Yalnızca sesi var: bu video türünün çözücüsü (codec) cihazında kurulu değil.",
   "medya.sesHata": "Ses oynatılamadı.",
   "medya.resimHata": "Görsel yüklenemedi.",
   "medya.tekrarDene": "Tekrar dene",

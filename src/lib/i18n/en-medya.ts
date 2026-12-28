@@ -20,6 +20,7 @@ export const enMedya: Record<keyof typeof trMedya, string> = {
   "medya.geriAtla": "-{sn}s",
   "medya.yukleniyor": "Loading…",
   "medya.videoHata": "Couldn't play the video.",
+  "medya.goruntuYok": "Sound only: this device has no decoder (codec) for this kind of video.",
   "medya.sesHata": "Couldn't play the audio.",
   "medya.resimHata": "Couldn't load the image.",
   "medya.tekrarDene": "Try again",

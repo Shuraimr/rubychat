@@ -13,7 +13,7 @@ import { resimIsi, resmiIncele } from "../medya/resimIsi";
 import { gizliDosyaAdi, resimUstveriSil } from "../medya/ustveri";
 import { t } from "../i18n";
 import { m } from "../medya/metin";
-import { posterAl, VARSAYILAN_SINIR_BAYT, videoPlani } from "../medya/video";
+import { posterAl, VARSAYILAN_SINIR_BAYT, videoKapat, videoPlani } from "../medya/video";
 import { bildirim } from "./bildirim.svelte";
 import { tercihler } from "./tercihler.svelte";
 
@@ -66,7 +66,7 @@ export interface Bekleyen {
   yuzde: number;
 }
 
-const birak = (o: GonderilecekOge) => o.videoEl?.removeAttribute("src");
+const birak = (o: GonderilecekOge) => videoKapat(o.videoEl);
 
 /** What goes out for a picture · Resim için giden */
 interface GidenResim {
@@ -251,8 +251,9 @@ class MedyaDurumu {
         const v = o.video;
         kimlik = await dosyaYukle(o.dosya, uzantiBul(ad, mime), (r) => (b.yuzde = Math.round(r * 15)));
         temizlenecek.push(kimlik);
-        genislik = v.genislik;
-        yukseklik = v.yukseklik;
+        // 0 when only its sound could be opened here · Burada yalnızca sesi açılabildiyse 0
+        genislik = v.genislik || null;
+        yukseklik = v.yukseklik || null;
         sureMs = Math.round((v.bitis - v.basla) * 1000);
         const kesildi = v.basla > 0.05 || v.bitis < v.sure - 0.05;
         const plan = videoPlani(v.bitis - v.basla, v.sure, o.dosya.size, o.kalite, v.sessiz, hedefSinir, v.genislik, v.yukseklik);

@@ -317,7 +317,8 @@ export const epostaSil = (adres: string) => cagir<void>("eposta_sil", { adres })
 /** Desktop Linux clipboard · Masaüstü Linux panosu */
 export const panoYaz = (metin: string) => cagir<boolean>("pano_yaz", { metin });
 export const panoResim = () => cagir<ArrayBuffer>("pano_resim");
-export const panoDosyalari = () => cagir<PanoOgesi[]>("pano_dosyalari");
+/** `birakilan`: what was just dropped on the window, instead of the clipboard · `birakilan`: pano yerine pencereye az önce bırakılanlar */
+export const panoDosyalari = (birakilan: boolean) => cagir<PanoOgesi[]>("pano_dosyalari", { birakilan });
 export const panoDosyasiOku = (kimlik: number, bas: number, boy: number) => cagir<ArrayBuffer>("pano_dosyasi_oku", { kimlik, bas, boy });
 
 /** Sign in with the phone · Telefonla giriş */

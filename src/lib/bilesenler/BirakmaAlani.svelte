@@ -5,11 +5,13 @@
   dosyanın sohbetine giderler. Dosya sürüklenirken onu alacak yer bunu söyler.
 -->
 <script lang="ts">
+  import { onMount } from "svelte";
+  import { dosyaSurukleniyor } from "../api/olaylar";
   import { gonderEkrani } from "../durum/gonderEkrani.svelte";
   import { bildirim } from "../durum/bildirim.svelte";
   import { odalar } from "../durum/odalar.svelte";
   import { perdeCik, perdeGir } from "../gecis";
-  import { aktarilanlar, yapistirilanlar } from "../medya/gelen";
+  import { aktarilanlar, birakilanlar, yapistirilanlar } from "../medya/gelen";
   import { m } from "../medya/metin";
   import { masaustuLinux } from "../pano";
   import Ikon from "./Ikon.svelte";
@@ -30,7 +32,18 @@
     return ustteki && a.yazma.contains(ustteki) ? { odaId: a.odaId, alan: a.yazma.closest(".oda") ?? a.yazma } : null;
   }
 
-  const dosyali = (e: DragEvent) => !icten && !!e.dataTransfer?.types.includes("Files");
+  /** WebKitGTK 2.52 does not say "Files" for a dragged file, only that there are addresses; GTK tells us what they are. · WebKitGTK 2.52 sürüklenen dosyaya "Files" demez, yalnızca adres olduğunu söyler; ne olduklarını GTK bildirir. */
+  let gtkDosyasi = false;
+  onMount(() => {
+    if (!masaustuLinux) return;
+    const birak = dosyaSurukleniyor((d) => (gtkDosyasi = d));
+    return () => void birak.then((f) => f());
+  });
+
+  const dosyali = (e: DragEvent) => {
+    const turler = e.dataTransfer?.types ?? [];
+    return !icten && (turler.includes("Files") || (gtkDosyasi && turler.includes("text/uri-list")));
+  };
   const yazilabilir = (e: Event) => e.target instanceof Element && !!e.target.closest("textarea, input, [contenteditable]");
 
   function surukleniyor(e: DragEvent) {
@@ -47,19 +60,27 @@
     }
     e.dataTransfer!.dropEffect = yer ? "copy" : "none";
   }
+  /** The element the drag entered last · Sürüklemenin en son girdiği öğe */
+  let son: EventTarget | null = null;
+  function girdi(e: DragEvent) {
+    son = e.target;
+    surukleniyor(e);
+  }
   function ayrildi(e: DragEvent) {
-    // Moving from one element to the next also "leaves"; outside the window there is no next one. · Bir öğeden ötekine geçmek de "ayrılmaktır"; pencerenin dışında öteki yoktur.
-    if (!e.relatedTarget) yer = null;
+    // Moving from one element to the next also "leaves", but the next one was entered first (WebKitGTK does not name it in `relatedTarget`).
+    // Bir öğeden ötekine geçmek de "ayrılmaktır", ama ötekine daha önce girilmiştir (WebKitGTK onu `relatedTarget`ta söylemez).
+    if (e.target === son) yer = null;
   }
   function birakildi(e: DragEvent) {
-    const h = yer && hedef();
+    // Not by `yer`: WebKitGTK sends a mouse move just before the drop, and that takes the layer away. · `yer`e bakılmaz: WebKitGTK bırakmadan hemen önce bir fare hareketi yollar, o da katmanı kaldırır.
+    const h = hedef();
     yer = null;
     if (!dosyali(e)) {
       if (!yazilabilir(e)) e.preventDefault();
       return;
     }
     e.preventDefault();
-    if (h) void gonderEkrani.tepsi(h.odaId).getir(aktarilanlar(e.dataTransfer));
+    if (h) void gonderEkrani.tepsi(h.odaId).getir(birakilanlar(aktarilanlar(e.dataTransfer)));
   }
 
   let yapistirmaGeldi = false;
@@ -85,7 +106,7 @@
 <svelte:window
   ondragstart={() => (icten = true)}
   ondragend={() => (icten = false)}
-  ondragenter={surukleniyor}
+  ondragenter={girdi}
   ondragover={surukleniyor}
   ondragleave={ayrildi}
   ondrop={birakildi}
