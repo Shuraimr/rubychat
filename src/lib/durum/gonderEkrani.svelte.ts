@@ -13,7 +13,7 @@ import { m } from "../medya/metin";
 import { AYNEN_GIDER, bosDuzenleme, duzenlendiMi, tahminiResimBoyutu, type MedyaKalitesi, type ResimOlcumu } from "../medya/resim";
 import { resimIsi, resmiIncele } from "../medya/resimIsi";
 import { resimUstveriSilinebilirMi } from "../medya/ustveri";
-import { kareler, metaOku, posterAl, videoAc, videoPlani } from "../medya/video";
+import { kareler, metaOku, posterAl, videoAc, videoKapat, videoPlani } from "../medya/video";
 
 export interface SecilenOge extends GonderilecekOge {
   id: number;
@@ -151,6 +151,8 @@ export class Tepsi {
   async #videoyuIncele(o: SecilenOge) {
     try {
       const v = await videoAc(o.url);
+      // Taken out of the tray meanwhile · Bu arada tepsiden çıkarıldı
+      if (!this.ogeler.includes(o)) return videoKapat(v);
       const { sure, genislik, yukseklik } = metaOku(v);
       o.videoEl = v;
       o.video = { sure, basla: 0, bitis: sure, sessiz: false, genislik, yukseklik };
@@ -166,8 +168,7 @@ export class Tepsi {
     const ilk = await posterAl(v);
     if (ilk && this.ogeler.includes(o)) o.kucukUrl = URL.createObjectURL(ilk.blob);
     o.kareler = await kareler(v, KARE_SAYISI).catch(() => []);
-    v.removeAttribute("src");
-    v.load();
+    videoKapat(v);
   }
 
   // ---- What it will weigh · Ne kadar tutacak ----
@@ -248,6 +249,8 @@ export class Tepsi {
 
   #birak(o: SecilenOge, kalan?: Set<string | null>) {
     for (const u of new Set([o.url, o.onizlemeUrl, o.kucukUrl])) if (u && !kalan?.has(u)) URL.revokeObjectURL(u);
+    // What is on its way still needs it for the cover (medya.svelte.ts closes it). · Yola çıkanın kapağı için hâlâ gerekir (medya.svelte.ts kapatır).
+    if (!kalan) videoKapat(o.videoEl);
   }
 
   bosalt(kalan?: Set<string | null>) {

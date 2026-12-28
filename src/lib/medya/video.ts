@@ -4,6 +4,7 @@
 // Ağır iş (yeniden kodlama) yereldir: bkz. src-tauri/.../VideoSikistir.kt.
 import { medyaKaydet } from "../api/komutlar";
 import { bildirim } from "../durum/bildirim.svelte";
+import { masaustuLinux } from "../pano";
 import { kucukResim, type HazirResim, type MedyaKalitesi } from "./resim";
 import { m } from "./metin";
 import { BLOB_DENEME, medyaBellegiBirak } from "./oynatici";
@@ -97,13 +98,20 @@ export interface VideoMeta {
   yukseklik: number;
 }
 
-/** A hidden <video> element for a blob URL, ready once metadata is known. · Blob adresi için gizli <video>; üstveri gelince hazır. */
+/** A hidden <video> element for a blob URL, ready once metadata is known; `videoKapat` when done with it. · Blob adresi için gizli <video>; üstveri gelince hazır, iş bitince `videoKapat`. */
 export async function videoAc(url: string): Promise<HTMLVideoElement> {
   for (let i = 1; ; i++) {
     const v = document.createElement("video");
     v.preload = "auto";
     v.muted = true;
     v.playsInline = true;
+    if (masaustuLinux) {
+      // WebKitGTK 2.54 (Fedora) draws no picture of a video that is not on the page: covers went out blank.
+      // WebKitGTK 2.54 (Fedora) sayfada olmayan videonun resmini çizmez: kapaklar boş gidiyordu.
+      v.style.cssText = "position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none";
+      v.ariaHidden = "true";
+      document.body.append(v);
+    }
     const acildi = await new Promise<boolean>((coz) => {
       v.onloadedmetadata = () => coz(true);
       v.onerror = () => coz(false);
@@ -113,9 +121,14 @@ export async function videoAc(url: string): Promise<HTMLVideoElement> {
     });
     v.onloadedmetadata = v.onerror = null;
     if (acildi) return v;
-    medyaBellegiBirak(v);
+    videoKapat(v);
     if (i > BLOB_DENEME) throw new Error("video açılamadı");
   }
+}
+
+export function videoKapat(v: HTMLVideoElement | null): void {
+  medyaBellegiBirak(v);
+  v?.remove();
 }
 
 export function metaOku(v: HTMLVideoElement): VideoMeta {
@@ -135,6 +148,9 @@ function ara(v: HTMLVideoElement, t: number): Promise<void> {
   });
 }
 
+/** Whether anything was drawn: a video whose picture is not there leaves the canvas see-through. · Bir şey çizildi mi: resmi olmayan video tuvali saydam bırakır. */
+const cizildi = (c: CanvasRenderingContext2D) => c.getImageData(c.canvas.width >> 1, c.canvas.height >> 1, 1, 1).data[3] > 0;
+
 /** `adet` evenly spaced frame thumbnails as data URLs (about 96 px high), drawn one after another. */
 /** Eşit aralıklı `adet` kare küçük resmi (yaklaşık 96 px yüksek), data URL olarak; sırayla çizilir. */
 export async function kareler(v: HTMLVideoElement, adet: number): Promise<string[]> {
@@ -148,6 +164,7 @@ export async function kareler(v: HTMLVideoElement, adet: number): Promise<string
   for (let i = 0; i < adet; i++) {
     await ara(v, Math.min(sure - 0.05, (sure * (i + 0.5)) / adet));
     c.drawImage(v, 0, 0, t.width, t.height);
+    if (!cizildi(c)) return [];
     cikti.push(t.toDataURL("image/jpeg", 0.6));
   }
   return cikti;
@@ -162,7 +179,14 @@ export async function posterAl(v: HTMLVideoElement, t = 0.1): Promise<HazirResim
     const tuval = document.createElement("canvas");
     tuval.width = v.videoWidth;
     tuval.height = v.videoHeight;
-    tuval.getContext("2d")!.drawImage(v, 0, 0);
+    const c = tuval.getContext("2d")!;
+    c.drawImage(v, 0, 0);
+    // The first picture may come a moment after "seeked". · İlk resim "seeked"den az sonra gelebilir.
+    for (let i = 0; i < 10 && !cizildi(c); i++) {
+      await new Promise((coz) => setTimeout(coz, 100));
+      c.drawImage(v, 0, 0);
+    }
+    if (!cizildi(c)) return null;
     return await kucukResim(tuval);
   } catch {
     return null;

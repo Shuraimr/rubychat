@@ -448,6 +448,11 @@ pub fn run() {
             matrix::gizlilik::yukleme_siniri,
             matrix::medya::video_akilli_sikistir,
         ])
-        .run(baglam())
-        .expect("rubychat başlatılamadı");
+        .build(baglam())
+        .expect("rubychat başlatılamadı")
+        .run(|app, olay| {
+            if let tauri::RunEvent::Exit = olay {
+                matrix::eylemler::cikarken_yaziyor_kapat(app);
+            }
+        });
 }

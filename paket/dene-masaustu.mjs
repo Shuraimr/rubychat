@@ -174,7 +174,10 @@ await bolum("gönderilecek video", async () => {
   if (!(await calistir(`return !!(${girdi})`))) await tikla(YAZILI("Ekle"));
   const id = Object.values(await calistir(`return ${girdi}`))[0];
   await s(`/element/${id}/value`, { text: resolve(ornekler, "film.mp4") });
-  bak(await bekle(`[...document.querySelectorAll("video")].some((v) => v.videoWidth === 640 && v.readyState >= 2)`, 25), "önizleme geldi", await ekran());
+  // The picture on the tile also goes out as the cover others see: it must have something on it. · Karodaki resim karşıdakinin göreceği kapak olarak da gider: üstünde bir şey olmalı.
+  const KAPAK = `document.querySelector(".serit .kare img")`;
+  const dolu = () => calistir(`const t = document.createElement("canvas"); t.width = 40; t.height = 24; const c = t.getContext("2d"); c.drawImage(${KAPAK}, 0, 0, 40, 24); const d = c.getImageData(0, 0, 40, 24).data; let n = 0; for (let i = 0; i < d.length; i += 4) n += d[i] + d[i + 1] + d[i + 2] > 60; return n / 960`);
+  if (bak(await bekle(`${KAPAK}?.naturalWidth`, 30), "önizleme geldi", await ekran())) bak((await dolu()) > 0.8, "önizlemede videonun karesi var", String(await dolu()));
   await uyu(1500);
   bak((await ekran()).includes("0:20"), "süresi yazıyor", await ekran());
   await cek("video-onizleme");
@@ -191,7 +194,7 @@ await bolum("sürüklenen dosya", async () => {
   birak(x, y);
   const gorulen = await calistir("return [...__gorulen]");
   bak(gorulen.some((g) => g.includes("Kitap kulübü")), "sürüklerken nereye gideceği yazıyor", JSON.stringify(gorulen));
-  if (!bak(await bekle(`document.querySelector(".serit .kare[aria-label=\"not.txt\"]")`, 8), "dosya yazı kutusunda bekliyor", `${JSON.stringify(gorulen)} ${await ekran()}`)) return;
+  if (!bak(await bekle(`document.querySelector(".serit .kare[aria-label='not.txt']")`, 8), "dosya yazı kutusunda bekliyor", `${JSON.stringify(gorulen)} ${await ekran()}`)) return;
   await cek("birakilan");
   await tikla(`document.querySelector("button.gonder:not(:disabled)")`);
   let o;

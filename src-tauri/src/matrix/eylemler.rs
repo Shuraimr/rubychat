@@ -3,7 +3,7 @@
 //! "Metin gönder"in ötesindeki mesaj eylemleri: tepki, silme, düzenleme, yazıyor, sabitleme, anket, iletme, çıkartma, varlık.
 //! Her komut ince: çizelge işi `zaman.rs`te, paketler `paketler.rs`te.
 
-use std::time::Duration;
+use std::{sync::Mutex, time::Duration};
 
 use futures_util::{stream, StreamExt};
 use matrix_sdk::{
@@ -19,7 +19,7 @@ use matrix_sdk::{
     Client, Room, RoomState,
 };
 use matrix_sdk_ui::Timeline;
-use tauri::State;
+use tauri::{AppHandle, Manager, State};
 
 use crate::{
     dil::sec,
@@ -75,15 +75,34 @@ pub async fn yaziyor_bildir(durum: State<'_, AppState>, oda_id: String, yaziyor:
     if yaziyor && crate::matrix::gizlilik::yaziyor_kapat() {
         return Ok(());
     }
+    yaziyor_yolla(&durum, &oda_id, yaziyor).await
+}
+
+/// The room that hears "typing" from me right now · Şu an benden "yazıyor" duyan oda
+static YAZILAN: Mutex<Option<String>> = Mutex::new(None);
+
+async fn yaziyor_yolla(durum: &AppState, oda_id: &str, yaziyor: bool) -> Sonuc<()> {
     let client = durum.client().await?;
-    let oda = oda_bul(&client, &oda_id)?;
+    let oda = oda_bul(&client, oda_id)?;
     if oda.state() != RoomState::Joined {
         return Ok(());
     }
+    *YAZILAN.lock().unwrap_or_else(|e| e.into_inner()) = yaziyor.then(|| oda_id.to_owned());
     let hal = if yaziyor { Typing::Yes(TypingInfo::new(YAZIYOR_OMRU)) } else { Typing::No };
     let istek = create_typing_event::v3::Request::new(oda.own_user_id().to_owned(), oda.room_id().to_owned(), hal);
     client.send(istek).await?;
     Ok(())
+}
+
+/// Quitting in the middle of a sentence: the page that would take my "typing…" back is gone, so the others went on seeing it for up to 30 s.
+/// Waits for the server for a second at most. · Cümlenin ortasında çıkış: "yazıyor…"umu geri alacak sayfa artık yok, karşıdakiler onu 30 sn'ye
+/// kadar görmeyi sürdürüyordu. Sunucuyu en çok bir saniye bekler.
+pub fn cikarken_yaziyor_kapat(app: &AppHandle) {
+    let Some(oda_id) = YAZILAN.lock().unwrap_or_else(|e| e.into_inner()).take() else { return };
+    let app = app.clone();
+    tauri::async_runtime::block_on(async move {
+        let _ = tokio::time::timeout(Duration::from_secs(1), yaziyor_yolla(&app.state::<AppState>(), &oda_id, false)).await;
+    });
 }
 
 // ---- Pinned messages · Sabit mesajlar ----

@@ -86,8 +86,10 @@ Recommends: gstreamer1-plugins-good
 Recommends: gstreamer1-plugins-bad-free
 Recommends: gstreamer1-plugin-openh264
 Recommends: gstreamer1-plugin-libav
+Recommends: libavcodec-freeworld
 Recommends: gstreamer-plugins-good
 Recommends: gstreamer-plugins-bad
+Recommends: gstreamer-plugins-libav
 
 %description
 $ACIKLAMA
