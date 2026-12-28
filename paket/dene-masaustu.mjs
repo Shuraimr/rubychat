@@ -40,7 +40,7 @@ const sonrakiler = async () => (await http(`rooms/${encodeURIComponent(ayse.oda)
 const surucu = spawn("WebKitWebDriver", [`--port=${KAPI}`], { stdio: "inherit", env: { ...process.env, TAURI_WEBVIEW_AUTOMATION: "true" } });
 let oturum = "";
 async function s(yol, veri, yontem = veri ? "POST" : "GET") {
-  const y = await fetch(`http://127.0.0.1:${KAPI}${oturum && `/session/${oturum}`}${yol}`, { method: yontem, body: veri && JSON.stringify(veri) });
+  const y = await fetch(`http://127.0.0.1:${KAPI}${oturum && `/session/${oturum}`}${yol}`, { method: yontem, headers: { "content-type": "application/json" }, body: veri && JSON.stringify(veri) });
   const { value } = await y.json();
   if (!y.ok) throw new Error(`${yol}: ${value?.error} ${value?.message}`);
   return value;
