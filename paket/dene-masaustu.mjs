@@ -74,7 +74,17 @@ async function oge(bul, sn = 15) {
   return Object.values(await calistir(`const e = ${bul}; e.scrollIntoView({ block: "center" }); await new Promise((r) => setTimeout(r, 350)); return e;`))[0];
 }
 /** A real click, with a real pointer · Gerçek imleçle gerçek tıklama */
-const tikla = async (bul, sn) => s(`/element/${await oge(bul, sn)}/click`, {});
+async function tikla(bul, sn) {
+  // Something still moving may cover it for a moment. · Hâlâ hareket eden bir şey onu bir an örtebilir.
+  for (let i = 0; ; i++) {
+    try {
+      return await s(`/element/${await oge(bul, sn)}/click`, {});
+    } catch (e) {
+      if (i > 5 || !/intercepted|stale|not interactable/.test(e.message)) throw e;
+      await uyu(500);
+    }
+  }
+}
 const yazdir = async (bul, text) => s(`/element/${await oge(bul)}/value`, { text });
 const TUS = { Ctrl: "\uE009", Alt: "\uE00A", Shift: "\uE008", Escape: "\uE00C", Space: " " };
 async function bas(kombo) {
