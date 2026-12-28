@@ -164,6 +164,9 @@ const oynat = (kim, etiket) =>
     bak(await bekle(`${el}.currentTime > 12.5 && ${el}.currentTime < 18`, 15), `${etiket}: sarılıyor`, JSON.stringify(await hal()));
     console.log("  ", JSON.stringify(await hal()));
     await calistir(`${el}.pause()`);
+    // WebKit says "stalled" about 3 s later, though it has all it needs. · WebKit, gerekeni almış olsa da yaklaşık 3 sn sonra "stalled" der.
+    await uyu(4000);
+    bak(!(await calistir(`return !!${kok}.querySelector(".yuklenme")`)), `${etiket}: duraklatınca yükleniyor halkası dönmüyor`);
   });
 await oynat(() => dosyaGonder("film.mp4", "m.video", { mimetype: "video/mp4", w: 640, h: 360, duration: 20000 }), "gelen video");
 await oynat(() => dosyaGonder("ses.ogg", "m.audio", { mimetype: "audio/ogg", duration: 20000 }), "gelen ses ogg");
@@ -197,8 +200,8 @@ await bolum("sürüklenen dosya", async () => {
   if (!bak(await bekle(`document.querySelector(".serit .kare[aria-label='not.txt']")`, 8), "dosya yazı kutusunda bekliyor", `${JSON.stringify(gorulen)} ${await ekran()}`)) return;
   await cek("birakilan");
   await tikla(`document.querySelector("button.gonder:not(:disabled)")`);
-  let o;
-  for (let i = 0; i < 40 && !o; i++, await uyu(300)) o = (await sonrakiler()).find((e) => e.content?.body === "not.txt");
+  let o; // Its name is hidden by default ("dosya.txt"). · Adı varsayılan olarak gizlenir ("dosya.txt").
+  for (let i = 0; i < 40 && !o; i++, await uyu(300)) o = (await sonrakiler()).find((e) => e.content?.msgtype === "m.file");
   bak(o?.content.info?.size === readFileSync(join(ornekler, "not.txt")).length, "dosya karşıya dolu ulaştı", JSON.stringify(o?.content));
 });
 

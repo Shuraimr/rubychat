@@ -675,6 +675,13 @@
     arabellek = arabellekOrani(el, medyaSuresi || toplamSure);
   }
 
+  function bekliyor(e: Event) {
+    const el = e.currentTarget as HTMLMediaElement;
+    // "stalled" also comes for a paused file that has all it needs, and nothing would ever take the ring away again.
+    // "stalled" duraklatılmış, gerekeni almış dosya için de gelir; o zaman halkayı bir daha hiçbir şey kaldırmazdı.
+    if (!el.paused && el.readyState < HTMLMediaElement.HAVE_FUTURE_DATA) yukleniyor = true;
+  }
+
   function zamanIlerledi(e: Event) {
     const el = e.currentTarget as HTMLMediaElement;
     if (!surukleniyor) gecerliZaman = el.currentTime;
@@ -1069,8 +1076,8 @@
           oncanplay={hazirGeldi}
           ontimeupdate={zamanIlerledi}
           onprogress={arabellekGuncelle}
-          onwaiting={() => (yukleniyor = true)}
-          onstalled={() => (yukleniyor = true)}
+          onwaiting={bekliyor}
+          onstalled={bekliyor}
           onplay={oynamaBasladi}
           onpause={oynamaDurdu}
           onended={oynamaBitti}
@@ -1205,8 +1212,8 @@
             onvolumechange={sesOlayi}
             ontimeupdate={zamanIlerledi}
             onprogress={arabellekGuncelle}
-            onwaiting={() => (yukleniyor = true)}
-            onstalled={() => (yukleniyor = true)}
+            onwaiting={bekliyor}
+            onstalled={bekliyor}
             onplay={oynamaBasladi}
             onpause={oynamaDurdu}
             onended={oynamaBitti}
@@ -1873,7 +1880,7 @@
     margin: 2px 4px 4px;
     font-size: 0.8125rem;
     line-height: 1.35;
-    color: var(--yazi-2);
+    color: var(--yazi);
   }
   .video-aciklama {
     margin: 0 4px 4px;
