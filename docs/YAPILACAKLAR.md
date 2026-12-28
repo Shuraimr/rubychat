@@ -101,6 +101,8 @@ Ayrıntı: `docs/MIMARI.md` "Aramalar: Element Call". Kullanıcının yapması g
 - [ ] Yeni maskot çizimleri taslakta duruyor. Logo, manzara ve oturan rakun 3.1'e girdi; eski logo `docs/marka/eski/`.
 - [ ] Gerçek cihazda dene: fareyle dosya ve klasör sürükleme (Windows, Linux), Flatpak'ta portal üzerinden bırakma, "Birlikte aç" penceresi.
 - [ ] 3.4.1: Fedora'da H.265 video açma ve gönderme, gönderilen videonun kapağı; yazarken Ctrl+Q ile çıkınca karşıda "yazıyor…"un kalkması.
+  CI'da kurulu paketle geçti (2026-12-28, boş sunucu): yukarıdakilerin hepsi, fareyle dosya bırakma (.deb), bağlantıyla katılma, davet kabul ve ret, dolu adresin
+  söylenmesi, oda kurma, dar pencerede Profil / Sohbetler düğmeleri, ayar dosyasının bütün satırları, "Klasörü aç" (.deb). Elle denenince tiklenir.
 - [ ] ZIP'in içindeki tek dosya için "Birlikte aç" yok.
 
 ## 3.4 için: ayar dosyası (karar 2026-12-26; 3.4.0 ile çıktı; aşağıdakiler gerçek uygulamada denenecek)
