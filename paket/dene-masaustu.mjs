@@ -95,8 +95,18 @@ async function bolum(ad, is) {
 }
 const css = (ad) => `getComputedStyle(document.documentElement).getPropertyValue("${ad}").trim().toUpperCase()`;
 
+/** Lets go of not.txt there, with a real mouse. The app's window stands in the corner of the bare screen, so the page's points are the screen's.
+ *  not.txt'yi oraya gerçek fareyle bırakır. Uygulamanın penceresi çıplak ekranın köşesinde durur; sayfanın noktaları ekranınkilerdir. */
+const birak = (x, y) => spawnSync("python3", ["paket/dene-surukle.py", join(ornekler, "not.txt"), x, y], { stdio: "inherit", timeout: 40000 });
+
 for (let i = 0; i < 50; i++) if (await fetch(`http://127.0.0.1:${KAPI}/status`).then((y) => y.ok, () => false)) break; else await uyu(100);
 await ac();
+
+await bolum("girişten önce bırakılan dosya", async () => {
+  await oge(YAZILI("Türkçe", ".diller *, button, [role=radio]"), 40);
+  birak(550, 380);
+  bak(await calistir(`return !!document.querySelector("#uygulama")?.childElementCount`), "uygulamanın yerine açılmadı", await ekran());
+});
 
 await bolum("giriş", async () => {
   ayse.belirtec = (await http("login", { veri: { type: "m.login.password", identifier: { type: "m.id.user", user: "ayse" }, password: "deneme-parolasi" } })).access_token;
@@ -166,10 +176,9 @@ await bolum("sürüklenen dosya", async () => {
   const BEKLEYEN = `document.querySelectorAll(".serit [role=listitem]")`;
   for (let i = 0; i < 3 && (await calistir(`return ${BEKLEYEN}.length`)); i++) await tikla(`document.querySelector(".serit .cikar")`), await uyu(500);
   bak(!(await calistir(`return ${BEKLEYEN}.length`)), "yazı kutusu boşaldı");
-  // The app's window stands in the corner of the bare screen, so the page's points are the screen's. · Uygulamanın penceresi çıplak ekranın köşesinde durur; sayfanın noktaları ekranınkilerdir.
   await calistir(`window.__gorulen = new Set(); addEventListener("dragover", () => __gorulen.add(document.querySelector(".birak")?.innerText ?? "")); addEventListener("drop", (e) => __gorulen.add("türler: " + [...e.dataTransfer.types]), true)`);
   const [x, y] = await calistir(`const k = document.querySelector("textarea").getBoundingClientRect(); return [Math.round(k.x + k.width / 2), Math.round(innerHeight / 2)]`);
-  spawnSync("python3", ["paket/dene-surukle.py", join(ornekler, "not.txt"), x, y], { stdio: "inherit", timeout: 40000 });
+  birak(x, y);
   const gorulen = await calistir("return [...__gorulen]");
   bak(gorulen.some((g) => g.includes("Kitap kulübü")), "sürüklerken nereye gideceği yazıyor", JSON.stringify(gorulen));
   if (!bak(await bekle(`document.querySelector(".serit .kare[aria-label=\"not.txt\"]")`, 8), "dosya yazı kutusunda bekliyor", `${JSON.stringify(gorulen)} ${await ekran()}`)) return;

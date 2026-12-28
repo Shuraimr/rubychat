@@ -72,17 +72,23 @@ guncelle dort; kod=$?; sleep 3
 if [ $kod = 0 ] && [ "$(kurulu)" = "$(yayindaki)" ]; then iyi "sonraki güncelleme uygulamanın içinden geldi"; else kotu "güncellenmedi (çıkış $kod)"; tail -20 "$CIKTI/dort.log"; fi
 
 echo "== Dışarıdan sürüklenen dosya"
-# From a folder the sandbox does not see: only the desktop's portal can hand it over. 3.1.0 – 3.4.0 closed at that moment.
-# Korumalı alanın görmediği bir klasörden: onu yalnızca masaüstünün portalı verebilir. 3.1.0 – 3.4.0 o anda kapanıyordu.
+# From a folder the sandbox does not see: only the desktop's portal can hand it over. Nobody is signed in, so it must be refused: 3.1.0 – 3.4.0
+# opened the file in place of the app, or closed.
+# Korumalı alanın görmediği bir klasörden: onu yalnızca masaüstünün portalı verebilir. Giriş yapılmamıştır, dosya geri çevrilmelidir: 3.1.0 – 3.4.0
+# dosyayı uygulamanın yerine açıyor ya da kapanıyordu.
 kapat
 flatpak run --user $KIMLIK > "$CIKTI/surukle.log" 2>&1 &
 sleep 15
 echo "Perşembe 19.00, kitap kulübü" > "$IS/not.txt"
+import -display :98 -window root "$CIKTI/surukle-once.png"
 GDK_BACKEND=x11 python3 paket/dene-surukle.py "$IS/not.txt" 550 380 > "$CIKTI/kaynak.log" 2>&1
 sleep 2
-import -display :98 -window root "$CIKTI/surukle.png" 2>/dev/null
+import -display :98 -window root "$CIKTI/surukle.png"
 grep -q "istenen: application/vnd.portal.filetransfer" "$CIKTI/kaynak.log" && iyi "dosya portaldan istendi" || { kotu "dosya portaldan istenmedi"; cat "$CIKTI/kaynak.log"; }
 [ -n "$(calisan)" ] && iyi "uygulama açık kaldı" || { kotu "uygulama kapandı"; tail -20 "$CIKTI/surukle.log"; }
+# The first screen is still there: at most a tenth of the picture changed. · İlk ekran yerinde: görüntünün en çok onda biri değişti.
+fark=$(compare -metric AE -fuzz 8% "$CIKTI/surukle-once.png" "$CIKTI/surukle.png" null: 2>&1 | grep -oE '^[0-9.e+]+')
+awk -v f="${fark:-9e9}" 'BEGIN { exit !(f < 1280 * 860 / 10) }' && iyi "dosya uygulamanın yerine açılmadı" || kotu "ekran değişti (${fark:-?} nokta)"
 
 [ $hata = 0 ] && echo "== tamam" || echo "== HATA VAR"
 exit $hata

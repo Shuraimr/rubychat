@@ -195,9 +195,9 @@ fn izle(gorunum: &impl IsA<gtk::Widget>, portalla: bool, ac: impl Fn(&SelectionD
         false
     });
     gorunum.connect_drag_leave(|_, _, _| suruklenen().ayrildi = true);
-    // WebKitGTK asks for the list as soon as the mouse comes in. Only look: `veri` is GTK's, which frees it itself (writing into it closed
+    // WebKitGTK asks for the list as soon as the mouse comes in. Only look: `veri` is GTK's, which frees it itself (writing into it could close
     // the app in 3.1.0 – 3.4.0). · WebKitGTK listeyi fare girer girmez ister. Yalnızca bakılır: `veri` GTK'nındır, onu kendisi boşaltır (içine
-    // yazmak 3.1.0 – 3.4.0'da uygulamayı kapatıyordu).
+    // yazmak 3.1.0 – 3.4.0'da uygulamayı kapatabiliyordu).
     gorunum.connect_drag_data_received(move |gorunum, surukleme, _, _, veri, _, zaman| {
         let hedef = veri.target();
         if hedef == duz {
@@ -349,5 +349,9 @@ mod testler {
             assert!(fare.wait().unwrap().success());
             unsafe { pencere.destroy() };
         }
+        // WebKit aborts when the process ends from another thread than the one it began on, and the test runner's is another. It runs alone here.
+        // WebKit, süreç başladığı iş parçacığından başkasından biterse kendini düşürür; deneme koşucusununki başkadır. Burada tek başına çalışır.
+        println!("bırakılan dosya bulundu");
+        std::process::exit(0);
     }
 }
