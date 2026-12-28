@@ -247,7 +247,7 @@ pub fn run() {
             #[cfg(target_os = "linux")]
             {
                 matrix::ec::linux_medya_ac(app.handle());
-                gelen_linux::birakmayi_portala_bagla(app.handle());
+                gelen_linux::suruklemeyi_izle(app.handle());
             }
             #[cfg(any(target_os = "linux", windows))]
             masaustu::dinle(app.handle());

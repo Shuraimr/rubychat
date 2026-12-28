@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Does the installed Flatpak really update itself? Publishes "new versions" of the finished app at an address on this machine and lets
 # rubychat fetch them through Flatpak's portal, as it does for people (src-tauri/src/guncelleme_flatpak.rs). Needs flatpak/derle.sh to have run.
+# At the end a file is dragged into it with a real mouse.
 # Kurulu Flatpak kendini gerçekten güncelliyor mu? Bitmiş uygulamanın "yeni sürümlerini" bu makinedeki bir adreste yayınlar ve rubychat'e
 # onları insanlardaki gibi Flatpak'ın portalıyla aldırır (src-tauri/src/guncelleme_flatpak.rs). Önce flatpak/derle.sh çalışmış olmalı.
+# Sonunda içine gerçek fareyle bir dosya sürüklenir.
 #
 #   paket/dene-flatpak.sh <folder for logs · kayıt klasörü>
 set -uo pipefail
@@ -68,6 +70,19 @@ if [ "$(kurulu)" = "$(yayindaki)" ]; then iyi "komut yeni sürümü kurdu"; else
 yayinla 6
 guncelle dort; kod=$?; sleep 3
 if [ $kod = 0 ] && [ "$(kurulu)" = "$(yayindaki)" ]; then iyi "sonraki güncelleme uygulamanın içinden geldi"; else kotu "güncellenmedi (çıkış $kod)"; tail -20 "$CIKTI/dort.log"; fi
+
+echo "== Dışarıdan sürüklenen dosya"
+# From a folder the sandbox does not see: only the desktop's portal can hand it over. 3.1.0 – 3.4.0 closed at that moment.
+# Korumalı alanın görmediği bir klasörden: onu yalnızca masaüstünün portalı verebilir. 3.1.0 – 3.4.0 o anda kapanıyordu.
+kapat
+flatpak run --user $KIMLIK > "$CIKTI/surukle.log" 2>&1 &
+sleep 15
+echo "Perşembe 19.00, kitap kulübü" > "$IS/not.txt"
+GDK_BACKEND=x11 python3 paket/dene-surukle.py "$IS/not.txt" 550 380 > "$CIKTI/kaynak.log" 2>&1
+sleep 2
+import -display :98 -window root "$CIKTI/surukle.png" 2>/dev/null
+grep -q "istenen: application/vnd.portal.filetransfer" "$CIKTI/kaynak.log" && iyi "dosya portaldan istendi" || { kotu "dosya portaldan istenmedi"; cat "$CIKTI/kaynak.log"; }
+[ -n "$(calisan)" ] && iyi "uygulama açık kaldı" || { kotu "uygulama kapandı"; tail -20 "$CIKTI/surukle.log"; }
 
 [ $hata = 0 ] && echo "== tamam" || echo "== HATA VAR"
 exit $hata

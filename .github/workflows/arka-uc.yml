@@ -71,7 +71,7 @@ jobs:
           RUBYCHAT_DENEME_SURUKLE: 1
           GDK_BACKEND: x11
           LIBGL_ALWAYS_SOFTWARE: 1
-        run: xvfb-run -a cargo test --locked --lib --manifest-path src-tauri/Cargo.toml --config 'profile.dev.package."*".opt-level=0' --config 'profile.dev.debug=false' suruklenen_dosya -- --nocapture
+        run: xvfb-run -a cargo test --locked --lib --manifest-path src-tauri/Cargo.toml --config 'profile.dev.package."*".opt-level=0' --config 'profile.dev.debug=false' birakilan_dosya_bulunur -- --nocapture
       # The app's own commands against a real, empty server: rooms, invitations, spaces, message loading (src/matrix/gercek_sunucu.rs).
       # Uygulamanın kendi komutları gerçek, boş bir sunucuya karşı: odalar, davetler, alanlar, mesaj yükleme (src/matrix/gercek_sunucu.rs).
       - name: Deneme sunucusunu aç (Synapse)

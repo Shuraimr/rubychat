@@ -5,11 +5,13 @@
   dosyanın sohbetine giderler. Dosya sürüklenirken onu alacak yer bunu söyler.
 -->
 <script lang="ts">
+  import { onMount } from "svelte";
+  import { dosyaSurukleniyor } from "../api/olaylar";
   import { gonderEkrani } from "../durum/gonderEkrani.svelte";
   import { bildirim } from "../durum/bildirim.svelte";
   import { odalar } from "../durum/odalar.svelte";
   import { perdeCik, perdeGir } from "../gecis";
-  import { aktarilanlar, yapistirilanlar } from "../medya/gelen";
+  import { aktarilanlar, birakilanlar, yapistirilanlar } from "../medya/gelen";
   import { m } from "../medya/metin";
   import { masaustuLinux } from "../pano";
   import Ikon from "./Ikon.svelte";
@@ -30,7 +32,18 @@
     return ustteki && a.yazma.contains(ustteki) ? { odaId: a.odaId, alan: a.yazma.closest(".oda") ?? a.yazma } : null;
   }
 
-  const dosyali = (e: DragEvent) => !icten && !!e.dataTransfer?.types.includes("Files");
+  /** WebKitGTK 2.52 does not say "Files" for a dragged file, only that there are addresses; GTK tells us what they are. · WebKitGTK 2.52 sürüklenen dosyaya "Files" demez, yalnızca adres olduğunu söyler; ne olduklarını GTK bildirir. */
+  let gtkDosyasi = false;
+  onMount(() => {
+    if (!masaustuLinux) return;
+    const birak = dosyaSurukleniyor((d) => (gtkDosyasi = d));
+    return () => void birak.then((f) => f());
+  });
+
+  const dosyali = (e: DragEvent) => {
+    const turler = e.dataTransfer?.types ?? [];
+    return !icten && (turler.includes("Files") || (gtkDosyasi && turler.includes("text/uri-list")));
+  };
   const yazilabilir = (e: Event) => e.target instanceof Element && !!e.target.closest("textarea, input, [contenteditable]");
 
   function surukleniyor(e: DragEvent) {
@@ -59,7 +72,7 @@
       return;
     }
     e.preventDefault();
-    if (h) void gonderEkrani.tepsi(h.odaId).getir(aktarilanlar(e.dataTransfer));
+    if (h) void gonderEkrani.tepsi(h.odaId).getir(birakilanlar(aktarilanlar(e.dataTransfer)));
   }
 
   let yapistirmaGeldi = false;

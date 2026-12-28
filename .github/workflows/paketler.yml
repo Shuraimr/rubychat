@@ -44,7 +44,7 @@ jobs:
       - name: Flatpak ve GNOME SDK
         run: |
           sudo apt-get update
-          sudo apt-get install -y flatpak ostree xdg-desktop-portal xvfb dbus-daemon imagemagick
+          sudo apt-get install -y flatpak ostree xdg-desktop-portal xvfb dbus-daemon imagemagick python3-gi gir1.2-gtk-3.0 xdotool
           flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
           flatpak install --user -y --noninteractive flathub org.gnome.Sdk//51 org.gnome.Platform//51 org.freedesktop.Sdk.Extension.llvm23//26.08
       # Crates are cached between releases; derle.sh builds offline, so they are fetched once here.
@@ -73,7 +73,7 @@ jobs:
           name: flatpak
           path: rubychat-*-x86_64.flatpak
           if-no-files-found: error
-      - name: Kendini güncellesin
+      - name: Kendini güncellesin, sürüklenen dosyayı alsın
         env:
           DISPLAY: ":98"
         run: dbus-run-session -- ./paket/dene-flatpak.sh goruntuler
@@ -178,6 +178,35 @@ jobs:
         if: ${{ !cancelled() }}
         with:
           name: goruntu-${{ steps.ad.outputs.ad }}
+          path: goruntuler
+
+  # The finished .deb used the way a person uses it, against an empty server. · Bitmiş .deb, boş bir sunucuya karşı, bir insanın kullandığı gibi kullanılır.
+  masaustu-dene:
+    name: Kullan · ubuntu:24.04 · deb
+    needs: linux
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux-paketleri
+          path: paketler
+      - name: Uygulama ve araçlar
+        run: |
+          printf 'Acquire::Retries "5";\nAcquire::http::Timeout "30";\n' | sudo tee /etc/apt/apt.conf.d/80sabir > /dev/null
+          sudo apt-get update -q
+          sudo apt-get install -yq ./paketler/*.deb webkit2gtk-driver xvfb dbus-x11 gnome-keyring pulseaudio pulseaudio-utils python3-gi gir1.2-gtk-3.0 xdotool ffmpeg > apt.log 2>&1 || { tail -20 apt.log; exit 1; }
+      - name: Sunucu
+        run: |
+          sudo bash paket/dene-sunucu.sh kur
+          sudo bash paket/dene-sunucu.sh calistir > sunucu.log 2>&1 &
+          timeout 90 bash -c 'until grep -q HAZIR sunucu.log; do sleep 1; done' || { tail -30 sunucu.log; exit 1; }
+      - name: Giriş, yazışma, video, ses, dosya bırakma, ayar dosyası
+        run: ./paket/dene-masaustu.sh /usr/bin/rubychat goruntuler http://localhost:8008
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: goruntu-masaustu
           path: goruntuler
 
   windows:

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# A small, empty Matrix server for the Windows test, inside the machine's own Linux (WSL).
+# A small, empty Matrix server for the tests: on Linux itself, for Windows inside the machine's own Linux (WSL).
 #   dene-sunucu.sh kur        installs it, then ends
 #   dene-sunucu.sh calistir   runs it and stays in the foreground, prints HAZIR once two accounts exist
 # Two parts, because a server started in one workflow step was gone in the next: the test starts it itself.
-# Windows denemesi için küçük, boş bir Matrix sunucusu; makinenin kendi Linux'unda (WSL). "kur" kurup biter; "calistir" ön planda çalışır,
+# Denemeler için küçük, boş bir Matrix sunucusu: Linux'ta doğrudan, Windows'ta makinenin kendi Linux'unda (WSL). "kur" kurup biter; "calistir" ön planda çalışır,
 # iki hesap hazır olunca HAZIR yazar. İki parça, çünkü iş akışının bir adımında açılan sunucu sonraki adımda yok oluyordu: denemenin kendisi açar.
 set -euo pipefail
 if [ "${1:-}" = kur ]; then
