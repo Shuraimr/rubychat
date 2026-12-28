@@ -10,7 +10,7 @@ const M = JSON.parse($("#metin").textContent);
 const KOK = import.meta.url.replace(/[^/]*$/, "");
 const DIL = kok.lang;
 const azHareket = matchMedia("(prefers-reduced-motion: reduce)");
-const SURUM = "3.4.0";
+const SURUM = "3.4.1";
 const DEPO = "https://github.com/Shuraimr/rubychat/releases/";
 // The form is .github/ISSUE_TEMPLATE/tema.yml · Form: .github/ISSUE_TEMPLATE/tema.yml
 const ISTEK = "https://github.com/Shuraimr/rubychat/issues/new?template=tema.yml&baglanti=";

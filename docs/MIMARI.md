@@ -465,6 +465,15 @@ Element Call webview'u yerine Android'de de aynı motor çalışır (`yerel-aram
   `paket/dene-parola.sh` parola yolunu gerçek polkit'le, `paket/dene-flatpak.sh` Flatpak'ın kendini güncellemesini üç kurulum biçiminde dener;
   `paket/dene-windows.ps1` + `dene-sayfa.mjs` Windows'ta kurar, açar, günceller, kaldırır. Görüntüler ve Windows filmi çalışmanın "Artifacts" bölümünde.
 
+### Dışarıdan gelen dosyalar (2026-12-28, 3.4.1)
+- **Linux'ta sürüklenen ve yapıştırılan dosyaları sayfa değil GTK bulur** (`gelen_linux.rs`); sayfa onları numarayla, parça parça okur (`pano_dosyalari`, `pano_dosyasi_oku`).
+  İki neden: Flatpak dosyaları yalnızca aktarma portalından açabilir; WebKitGTK 2.52 de bırakılan dosyayı sayfaya vermez (`types` içinde "Files" yoktur, Ubuntu 24.04).
+- Sürüklenenin dosya olduğunu `dosya-surukleniyor` olayı söyler. Türlerden tahmin edilmez: GTK4 dosya yöneticileri dosyayı düz yazı olarak da sunar.
+- GTK'nın verdiği `SelectionData`'ya **yazılmaz**, yalnızca okunur. 3.1.0 – 3.4.0'da yazılıyordu, bellek iki kez boşalıyordu (Flatpak'ta kapanma).
+- `BirakmaAlani` giriş yapılmamışken de ekrandadır: alan kimse yoksa dosya geri çevrilir, yoksa WebKit onu uygulamanın yerine açar.
+- **Denemeler:** `birakilan_dosya_bulunur` (gerçek fare, GTK + WebKitGTK), `paket/dene-flatpak.sh` (portaldan), `paket/dene-masaustu.sh` (kurulu .deb'i boş bir
+  sunucuya karşı WebKitWebDriver'la kullanır: giriş, yazışma, video, ses, dosya bırakma, ayar dosyası, yeniden açılış).
+
 ## Cila turu (2026-12-22)
 
 Rust ve Kotlin tarafı ilk kez GitHub Actions'ta derlenir; arayüz vitrin kipinde telefon ve geniş düzende denendi, gerçek hesapla denenmedi.
