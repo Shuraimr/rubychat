@@ -251,8 +251,9 @@ class MedyaDurumu {
         const v = o.video;
         kimlik = await dosyaYukle(o.dosya, uzantiBul(ad, mime), (r) => (b.yuzde = Math.round(r * 15)));
         temizlenecek.push(kimlik);
-        genislik = v.genislik;
-        yukseklik = v.yukseklik;
+        // 0 when only its sound could be opened here · Burada yalnızca sesi açılabildiyse 0
+        genislik = v.genislik || null;
+        yukseklik = v.yukseklik || null;
         sureMs = Math.round((v.bitis - v.basla) * 1000);
         const kesildi = v.basla > 0.05 || v.bitis < v.sure - 0.05;
         const plan = videoPlani(v.bitis - v.basla, v.sure, o.dosya.size, o.kalite, v.sessiz, hedefSinir, v.genislik, v.yukseklik);
