@@ -12,26 +12,45 @@
   Görünüm'deki tek anahtarla kapanır (`surumManzarasi`); bunu çağıran sorar, manzarasız sayfa kendi maskotunu gösterir.
 -->
 <script lang="ts">
+  import type { TemaManzarasi } from "../ayarDosyasi/sema";
   import { derinlik } from "../derinlik";
+  import { ayarDosyasi } from "../durum/ayarDosyasi.svelte";
   import { saat } from "../durum/saat.svelte";
   import { gokyuzu } from "../selam";
+  import Katman from "./Katman.svelte";
 
   let {
     sayfa = false,
     rakun = false,
     sabit = false,
+    manzara,
+    boy,
   }: {
     /** Along the bottom of a whole page, on the page's own ground · Bütün bir sayfanın altında, sayfanın kendi zemininde */
     sayfa?: boolean;
     rakun?: boolean;
     /** Never follows the pointer · İmleci hiç izlemez */
     sabit?: boolean;
+    /** Another theme's scenery, shown before it is installed; null = the release's own · Kurulmadan gösterilen başka temanın manzarası; null = sürümünki */
+    manzara?: TemaManzarasi | null;
+    /** The scene's height, where it is not the window's · Pencereye göre olmadığı yerde sahnenin boyu */
+    boy?: string;
   } = $props();
   const vakit = $derived(gokyuzu(saat.simdi));
+
+  // A theme may bring its own sky and its own drawing (Tema.manzara); a drawing takes the place of the whole mountain, colours alone repaint it.
+  // Tema kendi göğünü ve kendi çizimini getirebilir (Tema.manzara); çizim bütün dağın yerine geçer, yalnızca renk verirse dağ onunla boyanır.
+  const temanin = $derived(manzara === undefined ? ayarDosyasi.manzara : manzara);
+  const kenar = $derived(temanin?.kenar ?? []);
+  const hava = $derived(temanin?.[vakit]);
+  const cisim = $derived(vakit === "gece" ? temanin?.ay : temanin?.gunes);
+  /** Far things take more of the sky's colour, so one drawing serves all four times of the day · Uzaktakiler göğün renginden daha çok alır; tek çizim günün dört vaktine de yeter */
+  const boya = (k: { renk: string; derinlik: number }) => `color-mix(in srgb, ${k.renk} ${(vakit === "gece" ? 60 : 72) + k.derinlik * 5}%, var(--hava))`;
 </script>
 
 <!-- One drawing unit is 1/130 of the scene's height; the wide drawings are cut at the sides, never stretched. · Bir çizim birimi sahne boyunun 1/130'udur; geniş çizimler yanlardan kesilir, esnemez. -->
-<div class="manzara {vakit}" class:sayfa aria-hidden="true" use:derinlik={sabit}>
+{#key temanin}
+<div class="manzara {vakit}" class:sayfa class:kenarli={sayfa && kenar.length > 0} aria-hidden="true" use:derinlik={sabit} style:--boy={boy} style:--hava={hava} style:--cisim={cisim} style:--zemini={temanin?.katmanlar.at(-1)?.renk}>
   <div class="sahne">
     <div class="duzlem">
       {#if vakit === "gece"}<svg class="yildizlar" viewBox="0 0 1200 130" preserveAspectRatio="xMidYMax slice">
@@ -44,6 +63,17 @@
         </svg>
       {/if}
     </div>
+    {#if temanin?.katmanlar.length}
+      {#each temanin.katmanlar as k, i (i)}
+        <div class="duzlem" data-kayma={k.derinlik}>
+          <svg class="genis" viewBox="0 0 1200 130" preserveAspectRatio="xMidYMax slice"><Katman {k} renk={boya(k)} /></svg>
+          {#if rakun && i === temanin.katmanlar.length - 1}{@render oturan()}{/if}
+        </div>
+      {/each}
+      {#if sayfa && kenar.length}
+        <div class="duzlem" data-kayma="5"><svg class="kenar" viewBox="0 0 620 800">{#each kenar as k, i (i)}<Katman {k} renk={boya({ ...k, derinlik: 5 })} />{/each}</svg></div>
+      {/if}
+    {:else}
     <div class="duzlem" data-kayma="1">
       <svg class="genis" viewBox="0 0 1200 130" preserveAspectRatio="xMidYMax slice">
         <path class="uzak" d="M0 66C40 56 74 60 112 70S196 76 236 64S318 58 352 70S430 78 476 68S536 66 568 74S650 74 682 60S730 66 760 60S836 76 878 70S960 56 1004 66S1130 72 1200 60V140H0z" />
@@ -70,10 +100,14 @@
           </g>
         {/each}
       </svg>
-      {#if rakun}<img class="rakun" src="{import.meta.env.BASE_URL}maskot/tepede.svg" alt="" draggable="false" />{/if}
+      {#if rakun}{@render oturan()}{/if}
     </div>
+    {/if}
   </div>
 </div>
+{/key}
+
+{#snippet oturan()}<img class="rakun" src="{import.meta.env.BASE_URL}maskot/tepede.svg" alt="" draggable="false" />{/snippet}
 
 <style>
   /* Card: the near hill has the ground's colour and runs on under the words · Kart: yakın tepe zeminin rengindedir ve yazıların altında sürer */
@@ -120,5 +154,11 @@
   /* Clear of the raccoon's speech bubble on a narrow page · Dar sayfada rakunun konuşma balonuna değmez */
   .sayfa .dag { left: max(50% - var(--birim) * 18, 26% + 17.5rem - var(--birim) * 70); }
   .sayfa .camlar { right: 6%; }
+  /* What stands at the edge (a tree) stops short of the buttons in the middle, 28rem wide; on a narrow page it stands under them. The sun moves out of its way, over the mountain.
+     Kenarda duran (bir ağaç) ortadaki 28rem'lik düğmelere varmadan biter; dar sayfada onların altında kalır. Güneş ona yer açar, dağın üstüne geçer. */
+  .kenar { right: calc(var(--birim) * -12); bottom: calc(var(--birim) * 25); width: max(min(42%, 17rem), min(var(--birim) * 200, (100% - 28rem) / 2)); aspect-ratio: 31 / 40; }
+  .sayfa.kenarli:is(.sabah, .gun, .aksam, .gece) .gok { right: calc(50% - var(--birim) * 58); }
+  /* Too narrow for it between the bubble and the tree: to the left of the bubble · Balonla ağaç arasına sığmayacak kadar darsa balonun soluna */
+  @container (max-width: 52rem) { .sayfa.kenarli:is(.sabah, .gun, .aksam, .gece) .gok { right: auto; left: 7%; } }
   .sayfa .rakun { left: calc(30% - var(--birim) * 44); }
 </style>

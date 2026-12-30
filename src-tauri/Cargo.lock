@@ -6019,7 +6019,7 @@ checksum = "342e1478a6e1c839e7405033eabfdc954d4d5dabd39f34e83420a43a95acfb04"
 
 [[package]]
 name = "rubychat"
-version = "3.4.1"
+version = "4.0.0"
 dependencies = [
  "anyhow",
  "base64 0.22.1",

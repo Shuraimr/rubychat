@@ -14,6 +14,8 @@ const tablo = {
   // Ben (settings) and its sub-pages · Ben (ayarlar) ve alt sayfaları
   ben: () => import("./ekranlar/Ben.svelte"),
   gorunum: () => import("./ekranlar/Gorunum.svelte"),
+  temalar: () => import("./ekranlar/Temalar.svelte"),
+  temaVitrini: () => import("./bilesenler/TemaVitrini.svelte"),
   sohbet: () => import("./ekranlar/SohbetAyarlari.svelte"),
   aramaAyar: () => import("./ekranlar/AramaAyarlari.svelte"),
   bildirimler: () => import("./ekranlar/BildirimAyarlari.svelte"),

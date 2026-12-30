@@ -28,7 +28,7 @@ const TEMALAR: &str = "themes";
 /// Far more than anybody writes by hand; a wrong link to something huge must not fill the memory.
 /// Elle yazılandan çok daha fazla; dev bir şeye giden yanlış bir bağlantı belleği doldurmamalı.
 const EN_COK_BAYT: u64 = 128 * 1024;
-const EN_COK_TEMA_BAYT: u64 = 16 * 1024;
+const EN_COK_TEMA_BAYT: u64 = 64 * 1024;
 const EN_COK_TEMA: usize = 64;
 
 /// None = this platform has no such folder (phones). · None = bu platformda böyle bir klasör yok (telefon).

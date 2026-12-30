@@ -1,0 +1,67 @@
+# rubyslak. Colours by rubychat, MIT: https://github.com/Shuraimr/rubychat
+# config.toml:  theme = "rubyslak"
+
+base = "dark"
+required = ["messages", "regions"] # what it would break without; the rest is up to the person
+
+[colors]
+background  = "#1E1A22"
+sidebar     = "#2F1831"
+card        = "#2C2731"
+raised      = "#3F3447"
+border      = "#655670"
+border_soft = "#3D3345"
+text        = "#E8E4EA"
+text_soft   = "#B5ABBC"
+accent      = "#DDA3E2"
+error       = "#F58BA0"
+success     = "#4FC59A"
+warning     = "#ECB22E"
+rail        = "#1F0D22" # the bar at the edge
+header      = "#41174A" # title bars
+selected    = "#1164A3" # the chosen row
+list        = "#2F1831" # the list of chats
+
+# How the app looks with it; the same line in config.toml goes first
+[look]
+messages = "flat"
+corners = "soft"
+
+# Behind the empty pages: the sky at four times of the day and layers from back to front, 1200 x 130
+[scenery]
+sky_morning = "#C98CA0"
+sky_day     = "#8F78B8"
+sky_evening = "#B8617A"
+sky_night   = "#251629"
+sun         = "#F5C76E"
+moon        = "#EFDDF2"
+
+[scenery.far]
+color = "#7A5488"
+depth = 0.5
+path = "M-20 66c31.7-2 123.3-12.3 190-12 66.7 .3 136.7 14.7 210 14 73.3-.7 153.3-17.7 230-18 76.7-.3 161.7 15.3 230 16 68.3 .7 116.7-11.7 180-12 63.3-.3 166.7 8.3 200 10v76h-1240z"
+
+[scenery.farm]
+color = "#F0C36B"
+depth = 1.5
+path = "M610 65h20v11h-20zm-2 0l12-8.4 12 8.4zm22 3h12v8h-12zm-2 0l8-5 8 5zm-6-12h2.4v8h-2.4z"
+
+[scenery.trees]
+color = "#4A2C55"
+depth = 1.5
+path = "M590 51c4.2 10.4 3.9 23.4 0 26-3.9-2.6-4.2-15.6 0-26zm10 6c3.2 8 3 18 0 20-3-2-3.2-12 0-20zm55-10c4.8 12 4.5 27 0 30-4.5-3-4.8-18 0-30zm13 8c3.5 8.8 3.3 19.8 0 22-3.3-2.2-3.5-13.2 0-22zm-448-2c3.8 9.6 3.6 21.6 0 24-3.6-2.4-3.8-14.4 0-24zm12-6c4.8 12 4.5 27 0 30-4.5-3-4.8-18 0-30zm14 10c3.2 8 3 18 0 20-3-2-3.2-12 0-20zm684-8c4.5 11.2 4.2 25.2 0 28-4.2-2.8-4.5-16.8 0-28zm14 8c3.2 8 3 18 0 20-3-2-3.2-12 0-20zm156-4c3.8 9.6 3.6 21.6 0 24-3.6-2.4-3.8-14.4 0-24z"
+
+[scenery.field]
+color = "#8D5AA6"
+depth = 2
+path = "M-20 74h1240v66h-1240z"
+
+[scenery.rows]
+color = "#B98AD0"
+depth = 3
+path = "M287.4 74l1.2 0-612.6 58h-24zm26 0l1.2 0-560.6 58h-24zm26 0l1.2 0-508.6 58h-24zm26 0l1.2 0-456.6 58h-24zm26 0l1.2 0-404.6 58h-24zm26 0l1.2 0-352.6 58h-24zm26 0l1.2 0-300.6 58h-24zm26 0l1.2 0-248.6 58h-24zm26 0l1.2 0-196.6 58h-24zm26 0l1.2 0-144.6 58h-24zm26 0l1.2 0-92.6 58h-24zm26 0l1.2 0-40.6 58h-24zm26 0l1.2 0 11.4 58h-24zm26 0l1.2 0 63.4 58h-24zm26 0l1.2 0 115.4 58h-24zm26 0l1.2 0 167.4 58h-24zm26 0l1.2 0 219.4 58h-24zm26 0l1.2 0 271.4 58h-24zm26 0l1.2 0 323.4 58h-24zm26 0l1.2 0 375.4 58h-24zm26 0l1.2 0 427.4 58h-24zm26 0l1.2 0 479.4 58h-24zm26 0l1.2 0 531.4 58h-24zm26 0l1.2 0 583.4 58h-24zm26 0l1.2 0 635.4 58h-24z"
+
+[scenery.hill]
+color = "#5A3569"
+depth = 5
+path = "M-20 99c28.3-.8 111.7-5.3 170-5 58.3 .3 121.7 6.5 180 7 58.3 .5 115-4.3 170-4 55 .3 105 6.3 160 6 55-.3 111.7-7.8 170-8 58.3-.2 115 6.8 180 7 65 .2 175-5 210-6v44h-1240zm76.7-.8l-1.7-7 3.5 7zm2.4 0l.9-8.7 .9 8.7zm2.4 0l3.5-7-1.7 7zm75.2-2.7l-1.7-7 3.5 7zm2.4 0l.9-8.7 .9 8.7zm2.4 0l3.5-7-1.7 7zm95.2 3.5l-1.7-7 3.5 7zm2.4 0l.9-8.8 .9 8.8zm2.4 0l3.5-7-1.7 7zm85.2 3.5l-1.7-7 3.5 7zm2.4 0l.9-8.7 .9 8.7zm2.4 0l3.5-7-1.7 7zm245.2-1l-1.7-7 3.5 7zm2.4 0l.9-8.7 .9 8.7zm2.4 0l3.5-7-1.7 7zm115.2 1.9l-1.7-7 3.5 7zm2.4 0l.9-8.8 .9 8.8zm2.4 0l3.5-7-1.7 7zm115.2-6.8l-1.7-7 3.5 7zm2.4 0l.9-8.8 .9 8.8zm2.4 0l3.5-7-1.7 7zm125.2 5.1l-1.7-7 3.5 7zm2.4 0l.9-8.8 .9 8.8zm2.4 0l3.5-7-1.7 7zm85.2 1.5l-1.7-7 3.5 7zm2.4 0l.9-8.8 .9 8.8zm2.4 0l3.5-7-1.7 7zm115.2-4.5l-1.7-7 3.5 7zm2.4 0l.9-8.8 .9 8.8zm2.4 0l3.5-7-1.7 7z"

@@ -104,6 +104,7 @@
     padding: .25rem .5rem;
     border-radius: var(--kose-3);
     background: var(--menu-zemin);
+    -webkit-backdrop-filter: var(--bulanik, none); backdrop-filter: var(--bulanik, none);
     box-shadow: var(--kat-2);
   }
 </style>

@@ -22,6 +22,7 @@
   import Zil from "../bilesenler/Zil.svelte";
   import KlasorSekmeleri, { type Sekme } from "../bilesenler/KlasorSekmeleri.svelte";
   import { tercihler } from "../durum/tercihler.svelte";
+  import { kaydirarakGoster } from "../kaydir";
   import { klavye } from "../klavyeKisayol.svelte";
   import { hataBildir } from "../mesaj/eylemler";
   import Maskot from "../bilesenler/Maskot.svelte";
@@ -33,12 +34,14 @@
   import { eslesen, katla } from "../adEslesme";
   import { alanlar } from "../durum/alanlar.svelte";
   import { duzen } from "../durum/duzen.svelte";
+  import { ayarDosyasi } from "../durum/ayarDosyasi.svelte";
   import { gezinme } from "../durum/gezinme.svelte";
   import { waapiOynat } from "../gecis";
   import { sureMs } from "../hareket";
   import { altKaydirma, kabuk } from "../durum/kabuk.svelte";
   import { istekler } from "../durum/istekler.svelte";
   import Avatar from "../bilesenler/Avatar.svelte";
+  import Parcaciklar from "../bilesenler/Parcaciklar.svelte";
   import { sohbetRenk } from "../kisiRenk";
   import { odalar, type Siralama, type Suzgec } from "../durum/odalar.svelte";
   import { onYukle } from "../durum/onYukle.svelte";
@@ -292,7 +295,11 @@
       else araKapat();
     } else if (yon && araAdet) {
       araSira = (araSira + yon + araAdet) % araAdet;
-      void tick().then(() => kok?.querySelector(".liste .secili")?.scrollIntoView({ block: "nearest" }));
+      void tick().then(() => {
+        const satir = kok?.querySelector<HTMLElement>(".liste .secili");
+        const kutu = satir?.closest<HTMLElement>(".liste");
+        if (satir && kutu) kaydirarakGoster(kutu, satir);
+      });
     } else if (e.key === "Enter" && !e.isComposing && araAdet) {
       if (araSira < araSatir.length) araOdaAc(araSatir[araSira].id);
       else if (araSira === araSatir.length) kisiBul();
@@ -329,6 +336,8 @@
 </script>
 
 <div class="sohbetler" bind:this={kok} bind:clientHeight={kolonYuk}>
+  <!-- The phone's home page is this list: they drift behind the rows, and stop under an open chat · Telefonun ana sayfası bu listedir: satırların arkasından süzülür, açık sohbetin altında dururlar -->
+  {#if !gezinme.genis && !gezinme.acikOdaId && gezinme.sekme === "sohbetler"}<Parcaciklar p={ayarDosyasi.tema?.parcacik} oran={0.5} arkada soluk />{/if}
   <!-- Two storeys: the title row slides away while reading down (with the dock), the folder tray stays. Lists scroll under both. -->
   <!-- İki kat: başlık satırı aşağı okurken (dock ile birlikte) kayıp gider, klasör tepsisi kalır. Listeler ikisinin altına kayar. -->
   <!-- Landscape phone: one storey. The folders and the bell share a row, the big title goes (the dock says where you are). -->
@@ -509,6 +518,7 @@
   .tepsi-satir > :global(.sekme-kap) { flex: 1; min-width: 0; }
   /* A thin rule separates "edit" from the folders so it does not read as one more folder. · İnce bir çizgi "düzenle"yi klasörlerden ayırır; bir klasör daha gibi okunmasın. */
   .klasor-duzenle { position: relative; flex: none; width: 44px; height: 44px; margin: 4px 4px 4px 0; border-radius: var(--kose-2); display: inline-flex; align-items: center; justify-content: center; color: var(--yazi-2); }
+  :global(:is([data-sekil="telefon"], [data-sekil="yatay"])) .klasor-duzenle { margin-block: 0; }
   .klasor-duzenle::before { content: ""; position: absolute; left: -2px; top: 12px; bottom: 12px; width: 1px; background: var(--kenar-ince); }
   .klasor-duzenle:active { background: var(--basili); }
   @media (hover: hover) { .klasor-duzenle:hover { color: var(--yazi); background: var(--uzerine); } }

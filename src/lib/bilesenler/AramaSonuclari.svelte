@@ -25,7 +25,6 @@
   export type Oge = { bolum?: string } & (
     | { tur: "baglanti" }
     | { tur: "sohbet"; o: OdaOzeti }
-    | { tur: "daha"; n: number }
     | { tur: "son"; s: string }
     | { tur: "komut"; k: PaletKomutu }
     | { tur: "mesaj"; m: MesajAramaSonucu }
@@ -38,6 +37,8 @@
 <script lang="ts">
   import { kisayollar } from "../ayarDosyasi/kisayol.svelte";
   import { onDestroy, tick } from "svelte";
+  import { cubicOut } from "svelte/easing";
+  import { Tween } from "svelte/motion";
   import { atlama, EN_AZ_KARAKTER, MesajAramasi } from "../arama-mesaj/durum.svelte";
   import type { Bolum, Suzgec } from "../aramaDuzeni";
   import { katla, puan } from "../adEslesme";
@@ -52,8 +53,11 @@
   import { dikkatIster, odalar } from "../durum/odalar.svelte";
   import { sonAramaEkle, sonAramalariOku, sonAramalariTemizle, sonAramaSil, sorguAyir } from "../durum/sonAramalar";
   import { fareOynadi } from "../fareOynadi";
+  import { waapiOynat } from "../gecis";
+  import { egri, sureMs } from "../hareket";
   import { t, type Anahtar } from "../i18n";
   import { sohbetRenk } from "../kisiRenk";
+  import { kaydirarakGoster, kaydirmaDurdur, secimKutusu } from "../kaydir";
   import { klavye } from "../klavyeKisayol.svelte";
   import { matrisBaglantiCoz } from "../matrisBaglanti";
   import { goreliZaman } from "../zaman-bicim";
@@ -82,6 +86,25 @@
   const seritVar = $derived(suzgecler.length > 1);
   // A filter hidden while it was chosen falls back to "All". · Seçiliyken gizlenen süzgeç "Tümü"ne düşer.
   const suzgec = $derived<Suzgec>(suzgecler.some((x) => x.id === secilenSuzgec) ? secilenSuzgec : "tumu");
+  const suzgecSira = $derived(suzgecler.findIndex((x) => x.id === suzgec));
+  // The pill glides to the filter as it does over the chat list; here no finger moves it, so the way is made here.
+  // Hap süzgece sohbet listesindeki gibi süzülür; burada onu parmak taşımadığı için yolu burada üretilir.
+  const hap = Tween.of(() => suzgecSira, { duration: () => sureMs("--sure-orta"), easing: cubicOut });
+  // The new results come in from the side the pill went to. With Tab held down they simply stand there: a list that starts over each time is never seen.
+  // Yeni sonuçlar hapın gittiği yandan gelir. Tab basılı tutulurken yalnızca yerinde dururlar: her seferinde baştan başlayan liste hiç görülmez.
+  let oncekiSira = -1;
+  let sonGecis = 0;
+  $effect(() => {
+    const yon = Math.sign(suzgecSira - oncekiSira);
+    const ilk = oncekiSira < 0;
+    oncekiSira = suzgecSira;
+    const sure = sureMs("--sure-orta");
+    const simdi = performance.now();
+    const pesPese = simdi - sonGecis < sure;
+    sonGecis = simdi;
+    if (ilk || !yon || !liste || !sure || pesPese) return;
+    waapiOynat(liste, [{ transform: `translate3d(${yon * 16}px, 0, 0)`, opacity: 0.01 }, { transform: "none", opacity: 1 }], { duration: sure, easing: egri("--egri-ac"), fill: "backwards" }, "transform, opacity");
+  });
   function suzgecSec(id: string) {
     secilenSuzgec = id as Suzgec;
     alan?.focus();
@@ -95,7 +118,9 @@
   }
 
   let sira = $state(0);
-  let hepsi = $state(false);
+  let secimEl: HTMLElement | undefined = $state();
+  /** The keys moved the selection: the box glides and the list follows. The mouse is already there. · Seçimi tuşlar oynattı: kutu süzülür, liste izler. Fare zaten oradadır. */
+  let tusla = false;
   let sonlar = $state(sonAramalariOku());
   let liste: HTMLDivElement | undefined = $state();
   // Frozen at opening: a new message must not move the rows under the finger. · Açılışta dondurulur: yeni mesaj satırları oynatmamalı.
@@ -352,13 +377,9 @@
     if (yapistirilanBaglanti) l.push({ tur: "baglanti" });
     const bolumler: Record<Bolum, () => void> = {
       sohbetler: () => {
-        // Few chats first keeps the sections under them in sight; a chosen filter has nothing under it. · Başta az sohbet, altındaki bölümleri göz önünde tutar; seçilmiş süzgecin altında bir şey yoktur.
-        const gorunen = hepsi || suzgec !== "tumu" ? sohbetSonuc : sohbetSonuc.slice(0, aramaDuzeni.ilk);
-        const kalan = sohbetSonuc.length - gorunen.length;
-        ekle(suzgec === "tumu" ? t(yazi ? "sohbetler.bolumSohbetler" : "hizli.son") : t(SUZGEC_AD[suzgec]), [
-          ...gorunen.map((o): Oge => ({ tur: "sohbet", o })),
-          ...(kalan > 0 ? [{ tur: "daha", n: kalan } as Oge] : []),
-        ]);
+        // All of them, the list scrolls: a "2 more chats" row in the way of the keys was nonsense (user, 2026-12-30). Tab jumps to the sections below.
+        // Hepsi; liste kayar: tuşların önüne çıkan "2 sohbet daha" satırı saçmaydı (kullanıcı, 2026-12-30). Alttaki bölümlere Tab atlar.
+        ekle(suzgec === "tumu" ? t(yazi ? "sohbetler.bolumSohbetler" : "hizli.son") : t(SUZGEC_AD[suzgec]), sohbetSonuc.map((o): Oge => ({ tur: "sohbet", o })));
       },
       sonlar: () => {
         if (!sorgu.trim() && (suzgec === "tumu" || suzgec === "mesajlar")) ekle(t("sohbetler.sonAramalar"), sonlar.map((s): Oge => ({ tur: "son", s })));
@@ -383,8 +404,10 @@
     void sorgu;
     void suzgec;
     sira = 0;
-    hepsi = false;
-    if (liste) liste.scrollTop = 0;
+    if (liste) {
+      kaydirmaDurdur();
+      liste.scrollTop = 0;
+    }
   });
   $effect(() => {
     if (sonucSayisi === 0) sira = 0;
@@ -433,9 +456,6 @@
     else if (x.tur === "sohbet") {
       if (x.o.alan) alanAc(x.o);
       else void git(x.o.id);
-    } else if (x.tur === "daha") {
-      hepsi = true;
-      alan?.focus();
     } else if (x.tur === "son") {
       sorgu = x.s;
       alan?.focus();
@@ -444,16 +464,25 @@
     else if (!mesajBekliyor) mesajaGit(x.m);
   }
 
-  function secimiGoster() {
-    void tick().then(() => liste?.querySelector(".secili")?.scrollIntoView({ block: "nearest" }));
-  }
+  // One box for the selection, not a colour in every row: with a held key the rows left behind were still fading while the third was already chosen (user, 2026-12-30).
+  // Seçim için tek kutu, her satırda ayrı renk değil: tuş basılıyken üçüncü satır seçiliyken arkada kalanlar hâlâ soluyordu (kullanıcı, 2026-12-30).
+  $effect(() => {
+    void sira;
+    void ogeler;
+    if (!liste || !secimEl) return;
+    const satir = liste.querySelector<HTMLElement>(".satir.secili");
+    const yerles = secimKutusu(secimEl, liste, satir, !tusla);
+    if (tusla && satir) kaydirarakGoster(liste, satir);
+    tusla = false;
+    yerles();
+  });
   /** To the first row of the next / previous section · Sonraki / önceki bölümün ilk satırına */
   function bolumeAtla(yon: 1 | -1) {
     const baslar = ogeler.flatMap((x, i) => (i === 0 || x.bolum ? [i] : []));
     if (!baslar.length) return;
     const simdi = baslar.filter((i) => i <= sira).length - 1;
+    tusla = true;
     sira = baslar[(simdi + yon + baslar.length) % baslar.length];
-    secimiGoster();
   }
 
   function suzgeceAtla(yon: 1 | -1) {
@@ -476,11 +505,16 @@
   export function tus(e: KeyboardEvent) {
     const k = e.key.toLowerCase();
     const yon = k === "arrowdown" || (e.ctrlKey && (k === "j" || k === "n")) ? 1 : k === "arrowup" || (e.ctrlKey && (k === "k" || k === "p")) ? -1 : 0;
+    // Ctrl+H / Ctrl+L go left and right like Tab, beside Ctrl+J / Ctrl+K; the plain letters are being typed.
+    // Ctrl+H / Ctrl+L, Ctrl+J / Ctrl+K'nin yanında Tab gibi sola ve sağa gider; düz harfler alana yazılır.
+    const yana = e.key === "Tab" ? (e.shiftKey ? -1 : 1) : e.ctrlKey && !e.shiftKey && !e.altKey && !e.metaKey ? (k === "l" ? 1 : k === "h" ? -1 : 0) : 0;
     if (e.key === "Escape") onkapat();
-    else if (e.key === "Tab") (seritVar ? suzgeceAtla : bolumeAtla)(e.shiftKey ? -1 : 1);
+    else if (yana) (seritVar ? suzgeceAtla : bolumeAtla)(yana);
     else if (yon) {
-      if (sonucSayisi > 0) sira = (sira + yon + sonucSayisi) % sonucSayisi;
-      secimiGoster();
+      if (sonucSayisi > 1) {
+        tusla = true;
+        sira = (sira + yon + sonucSayisi) % sonucSayisi;
+      }
     } else if (e.key === "Enter" && !e.isComposing) ac(ogeler[sira]);
     else return;
     e.preventDefault();
@@ -491,11 +525,12 @@
 <div class="sonuclar">
 {#if seritVar}
   <div class="tepsi">
-    <KlasorSekmeleri sekmeler={suzgecler} secili={suzgec} ilerleme={suzgecler.findIndex((x) => x.id === suzgec)} sec={suzgecSec} {duzenle} />
+    <KlasorSekmeleri sekmeler={suzgecler} secili={suzgec} ilerleme={hap.current} sec={suzgecSec} {duzenle} />
     <button type="button" class="duzenle" aria-label={t("palet.komutAramaAyar")} title={t("palet.komutAramaAyar")} onclick={duzenle}><Ikon ad="kalem" boyut={18} /></button>
   </div>
 {/if}
-<div class="liste" id="palet-liste" role="listbox" bind:this={liste}>
+<div class="liste" id="palet-liste" role="listbox" bind:this={liste} onwheel={kaydirmaDurdur}>
+      <span class="secim" bind:this={secimEl} role="presentation"></span>
       {#if mesajArama.dizin?.dolduruluyor && mesajGecerli}
         <p class="durum" role="status">{t("mesajAra.dizin", { n: mesajArama.dizin.belgeSayisi })}</p>
       {/if}
@@ -511,7 +546,7 @@
             type="button"
             class="satir"
             class:mesaj-satir={x.tur === "mesaj"}
-            class:ince={x.tur === "son" || x.tur === "daha"}
+            class:ince={x.tur === "son"}
             class:secili={i === sira}
             id="palet-{i}"
             role="option"
@@ -528,7 +563,7 @@
                 <span class="alt">{yapistirilanBaglanti?.kimlik}</span>
               </span>
             {:else if x.tur === "sohbet"}
-              <Avatar harf={x.o.avatarHarf} mxc={x.o.avatarMxc} boyut={36} anahtar={x.o.alan ? x.o.id : sohbetRenk(x.o)} />
+              <Avatar harf={x.o.avatarHarf} mxc={x.o.avatarMxc} boyut={32} anahtar={x.o.alan ? x.o.id : sohbetRenk(x.o)} />
               <span class="ad">{x.o.ad}</span>
               {#if x.o.alan}
                 <span class="etiket" title={t("alanlar.baslik")}><Ikon ad="izgara" boyut={14} /></span>
@@ -536,9 +571,6 @@
                 <OkunmamisRozeti oda={x.o} />
                 <span class="zaman">{goreliZaman(x.o.sonZaman)}</span>
               {/if}
-            {:else if x.tur === "daha"}
-              <span class="ince-ikon"><Ikon ad="asagiOk" boyut={18} /></span>
-              <span class="ad">{t("palet.daha", { n: x.n })}</span>
             {:else if x.tur === "son"}
               <span class="ince-ikon"><Ikon ad="saat" boyut={18} /></span>
               <span class="ad">{x.s}</span>
@@ -582,7 +614,7 @@
 </div>
 
 <style>
-  .sonuclar { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+  .sonuclar { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
   .tepsi { flex: none; display: flex; align-items: center; border-bottom: 1px solid var(--kenar-ince); }
   .tepsi > :global(.sekme-kap) { flex: 1; min-width: 0; }
   .duzenle { position: relative; flex: none; width: 44px; height: 44px; margin: 4px 4px 4px 0; border-radius: var(--kose-2); display: inline-flex; align-items: center; justify-content: center; color: var(--yazi-2); }
@@ -590,7 +622,7 @@
   .duzenle:active { background: var(--basili); }
   @media (hover: hover) { .duzenle:hover { color: var(--yazi); background: var(--uzerine); } }
   .liste {
-    flex: 1; min-width: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+    position: relative; flex: 1; min-width: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
     padding: 8px; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 2px;
   }
   .bolum {
@@ -599,21 +631,24 @@
   }
   .bolum:first-child { padding-top: .25rem; }
   .bolum button { min-height: 1.75rem; margin: -.25rem -.5rem; padding: 0 .5rem; border-radius: var(--kose-1); font-size: .8125rem; font-weight: 500; color: var(--yazi-2); }
-  .sira { display: flex; align-items: center; min-width: 0; }
+  /* Every chat is in the list; the ones out of sight are not drawn · Bütün sohbetler listede; gözden uzaktakiler çizilmez */
+  .sira { display: flex; align-items: center; min-width: 0; content-visibility: auto; contain-intrinsic-height: auto 2.75rem; }
+  .secim { position: absolute; top: 0; left: 8px; right: 8px; border-radius: var(--kose-2); background: var(--ton); opacity: 0; pointer-events: none; }
+  .sira { position: relative; }
   .sira > .satir { flex: 1; min-width: 0; }
   .sil { flex: none; width: 2.5rem; height: 2.5rem; border-radius: var(--kose-2); display: grid; place-items: center; color: var(--yazi-2); }
   @media (hover: hover) { :is(.sil, .bolum button):hover { color: var(--yazi); background: var(--uzerine); } }
   .satir.ince { min-height: 2.5rem; }
   .satir.ince .ad { font-weight: 400; }
-  .ince-ikon { flex: none; width: 2.25rem; display: grid; place-items: center; color: var(--yazi-2); }
+  .ince-ikon { flex: none; width: 2rem; display: grid; place-items: center; color: var(--yazi-2); }
   .secili .ince-ikon { color: inherit; }
 
   .satir {
-    min-height: 3.125rem; padding: .375rem .75rem; border-radius: var(--kose-3);
+    min-height: 2.75rem; padding: .25rem .75rem; border-radius: var(--kose-2);
     display: flex; align-items: center; gap: .75rem; text-align: left; color: var(--yazi);
   }
   .satir.mesaj-satir { align-items: flex-start; padding-top: .5rem; padding-bottom: .5rem; }
-  .satir.secili { background: var(--ton); color: var(--ton-ustu); }
+  .satir.secili { color: var(--ton-ustu); }
   .ad { flex: 1; min-width: 0; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .zaman { flex: none; font-size: .75rem; color: var(--yazi-2); font-variant-numeric: tabular-nums; }
   .secili .zaman, .secili .alt, .secili .ozet, .secili .etiket { color: inherit; opacity: .88; }
@@ -630,7 +665,7 @@
   .secili .ozet mark { background: var(--vurgu); color: var(--vurgu-ustu); }
 
   .komut-ikon {
-    flex: none; width: 2.25rem; height: 2.25rem; border-radius: var(--kose-2);
+    flex: none; width: 2rem; height: 2rem; border-radius: var(--kose-1);
     display: grid; place-items: center; background: var(--yuzey-3); color: var(--yazi-2);
   }
   .secili .komut-ikon { background: color-mix(in srgb, var(--ton-ustu) 14%, transparent); color: inherit; }

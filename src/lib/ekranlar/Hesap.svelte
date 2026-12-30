@@ -32,6 +32,7 @@
   import Ikon, { type IkonAdi } from "../bilesenler/Ikon.svelte";
   import SilOnay from "../bilesenler/SilOnay.svelte";
   import { disariAc } from "../disAc";
+  import { destekli, hesapSayfasi } from "../hesapSayfasi";
   import { bildirim } from "../durum/bildirim.svelte";
   import { gezinme } from "../durum/gezinme.svelte";
   import { oturum } from "../durum/oturum.svelte";
@@ -88,18 +89,12 @@
     clearTimeout(iskeletTimer);
   });
 
-  /** `base?action=…` (keeps an existing query string) · `base?action=…` (var olan sorgu dizesini korur) */
-  function eylemAdresi(eylem: string | null): string | null {
-    if (!bilgi?.hesapUrl) return null;
-    if (!eylem) return bilgi.hesapUrl;
-    return `${bilgi.hesapUrl}${bilgi.hesapUrl.includes("?") ? "&" : "?"}action=${encodeURIComponent(eylem)}`;
-  }
-  const destekli = (...adaylar: string[]) => adaylar.find((a) => bilgi?.eylemler.includes(a)) ?? adaylar[0];
+  const eylemAdresi = (eylem: string | null) => hesapSayfasi(bilgi, eylem);
 
   const oidcSatirlari = $derived<{ ikon: IkonAdi; ad: Anahtar; alt: Anahtar; eylem: string | null; tehlike?: boolean }[]>([
     { ikon: "anahtar", ad: "hesap.sifre", alt: "hesap.sifreAltWeb", eylem: "org.matrix.profile" },
     { ikon: "kisi", ad: "hesap.eposta", alt: "hesap.epostaAltWeb", eylem: "org.matrix.profile" },
-    { ikon: "cihaz", ad: "hesap.oturumlar", alt: "hesap.oturumlarAltWeb", eylem: destekli("org.matrix.devices_list", "org.matrix.sessions_list") },
+    { ikon: "cihaz", ad: "hesap.oturumlar", alt: "hesap.oturumlarAltWeb", eylem: destekli(bilgi, "org.matrix.devices_list", "org.matrix.sessions_list") },
     { ikon: "cop", ad: "hesap.kapat", alt: "hesap.kapatAltWeb", eylem: "org.matrix.account_deactivate", tehlike: true },
   ]);
   function webAc(u: string | null) {

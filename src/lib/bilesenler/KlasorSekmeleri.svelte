@@ -206,4 +206,8 @@
   .sayi { min-width: 1.125rem; height: 1.125rem; padding: 0 .3125rem; border-radius: var(--kose-1); display: inline-flex; align-items: center; justify-content: center; background: var(--vurgu); color: var(--vurgu-ustu); font-size: .6875rem; font-weight: 700; line-height: 1; }
   .aktif .sayi { background: color-mix(in srgb, var(--vurgu) 85%, transparent); }
   @media (hover: hover) { .sekme:not(.aktif):hover { color: var(--yazi); } }
+  /* Phone: a lower strip. The finger still gets 44px, only the pill inside is smaller (user, 2026-12-30).
+     Telefon: daha alçak şerit. Parmağa yine 44px kalır, yalnızca içindeki hap küçülür (kullanıcı, 2026-12-30). */
+  :global(:is([data-sekil="telefon"], [data-sekil="yatay"])) .sekmeler { padding: 0 4px; gap: 0; }
+  :global(:is([data-sekil="telefon"], [data-sekil="yatay"])) .sekme { padding-inline: .75rem; font-size: .875rem; }
 </style>

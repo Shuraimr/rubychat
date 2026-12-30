@@ -5,7 +5,9 @@
 // Görünüm seçeneklerini (tema, AMOLED, panel saydamlığı, vurgu, yazı tipi, yazı boyutu, azaltılmış hareket) de içerir: <html> üzerinde öznitelik olarak
 // uygulanır (styles/tokens.css bunlara tepki verir); `uygula()` main.ts'nin en üstünde çalışır, böylece ilk çizimde hazır olur.
 
+import type { MagazaTemasi, Tema as TemaDosyasi } from "../ayarDosyasi/sema";
 import { kilitli } from "../ayarDosyasi/kilit";
+import { okunakliUstRenk } from "../renk";
 
 const ANAHTAR = "rubychat.gurultuEngelleme";
 const GORUNUM_ANAHTARI = "rubychat.gorunum";
@@ -22,6 +24,8 @@ export type PanelBirlesim = "bitisik" | "ayrik";
 /** Corner radii of the whole app (`data-kose` on <html>, styles/tokens.css) · Bütün uygulamanın köşe yarıçapları (<html> üzerinde `data-kose`, styles/tokens.css) */
 export type Kose = "koseli" | "yumusak" | "yuvarlak";
 export type Yogunluk = "rahat" | "varsayilan" | "kompakt";
+/** Messages in bubbles on two sides, or flat rows from the left with the sender's name (`data-mesaj` on <html>) · Mesajlar iki yanda balonda ya da soldan, gönderenin adıyla düz satırlarda (<html> üzerinde `data-mesaj`) */
+export type MesajBicimi = "balon" | "duz";
 
 export const SOHBET_OLCEK_MIN = 0.8;
 export const SOHBET_OLCEK_MAKS = 1.5;
@@ -40,6 +44,14 @@ interface Gorunum {
   yaziBoyutu: YaziBoyutu;
   azAnimasyon: AzAnimasyon;
   yogunluk: Yogunluk;
+  mesajBicimi: MesajBicimi;
+  /** What lies behind an open card is blurred. On a GTX 1650 it costs 1–2 ms of the opening and nothing while scrolling (WebKitGTK, 2026-12-30);
+   *  phones and old graphics chips were not measured, so it is off until the person or the theme asks.
+   *  Açık bir kartın arkası bulanıklaşır. GTX 1650'de açılışta 1–2 ms tutar, kaydırırken hiç (WebKitGTK, 2026-12-30); telefonlar ve eski
+   *  ekran kartları ölçülmedi, bu yüzden kişi ya da tema isteyene dek kapalıdır. */
+  bulanik: boolean;
+  /** Glass surfaces (styles/cam.css); a theme or config.toml asks for it, there is no switch · Cam yüzeyler (styles/cam.css); tema ya da config.toml ister, ekranda anahtarı yok */
+  cam: boolean;
   /** Desktop-only scale for the chat area (0.8 .. 1.5), independent of global text size · Yalnızca masaüstünde sohbet alanı ölçeği (0.8 .. 1.5), genel yazı boyutundan bağımsız */
   sohbetOlcek: number;
 }
@@ -56,6 +68,9 @@ const VARSAYILAN: Gorunum = {
   yaziBoyutu: "normal",
   azAnimasyon: "sistem",
   yogunluk: "varsayilan",
+  mesajBicimi: "balon",
+  bulanik: false,
+  cam: false,
   sohbetOlcek: 1,
 };
 
@@ -91,6 +106,9 @@ function gorunumOku(): Gorunum {
     if (ham.yaziBoyutu === "kucuk" || ham.yaziBoyutu === "normal" || ham.yaziBoyutu === "buyuk") g.yaziBoyutu = ham.yaziBoyutu;
     if (ham.azAnimasyon === "sistem" || ham.azAnimasyon === "acik") g.azAnimasyon = ham.azAnimasyon;
     if (ham.yogunluk === "rahat" || ham.yogunluk === "varsayilan" || ham.yogunluk === "kompakt") g.yogunluk = ham.yogunluk;
+    if (ham.mesajBicimi === "balon" || ham.mesajBicimi === "duz") g.mesajBicimi = ham.mesajBicimi;
+    if (typeof ham.bulanik === "boolean") g.bulanik = ham.bulanik;
+    if (typeof ham.cam === "boolean") g.cam = ham.cam;
     if (typeof ham.sohbetOlcek === "number" && Number.isFinite(ham.sohbetOlcek)) g.sohbetOlcek = olcekSinirla(ham.sohbetOlcek);
   } catch {
     /* blocked or corrupt storage: defaults · depolama engelli ya da bozuk: varsayılanlar */
@@ -98,18 +116,36 @@ function gorunumOku(): Gorunum {
   return g;
 }
 
-/** Black or white text, whichever is more readable on this colour (WCAG relative luminance). · Bu renkte hangisi daha okunaklıysa siyah ya da beyaz yazı (WCAG bağıl parlaklık). */
-function okunakliUstRenk(hex: string): string {
-  const k = (i: number) => {
-    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
-    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-  };
-  const l = 0.2126 * k(1) + 0.7152 * k(3) + 0.0722 * k(5);
-  // contrast with white = 1.05 / (l + .05), with black = (l + .05) / .05 · beyazla karşıtlık = 1.05 / (l + .05), siyahla = (l + .05) / .05
-  return 1.05 / (l + 0.05) > (l + 0.05) / 0.05 ? "#FFFFFF" : "#0A0A0A";
+/** An accent of one's own (or a theme's): the tones are derived with color-mix, the text colour is picked by luminance.
+ *  Kişinin (ya da temanın) kendi vurgusu: tonlar color-mix ile türetilir, yazı rengi parlaklığa göre seçilir. */
+export const vurguDegiskenleri = (renk: string): Record<string, string> => ({
+  "--vurgu": renk,
+  "--vurgu-ustu": okunakliUstRenk(renk),
+  "--ton": "color-mix(in srgb, var(--vurgu) 22%, var(--zemin))",
+  "--ton-ustu": "color-mix(in srgb, var(--vurgu) 28%, var(--yazi))",
+});
+
+/** Its colours and its pattern, as CSS variables. The path has passed CIZIM and the colour RENK: nothing in them can leave the picture.
+ *  Renkleri ve deseni, CSS değişkenleri olarak. Yol CIZIM'den, renk RENK'ten geçti: içlerindeki hiçbir şey resmin dışına çıkamaz. */
+export function temaDegiskenleri(x: TemaDosyasi | null): Record<string, string> {
+  if (!x?.desen) return x?.renkler ?? {};
+  const { yol, renk, boy } = x.desen;
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><path fill='${renk}' d='${yol}'/></svg>`;
+  return { ...x.renkler, "--desen": `url("data:image/svg+xml,${encodeURIComponent(svg).replace(/'/g, "%27")}")`, "--desen-boy": `${boy}px` };
 }
+/** Which regions the theme paints: "cubuk liste baslik secili" · Temanın boyadığı bölgeler */
+export const temaBolgeleri = (x: TemaDosyasi | null): string | undefined =>
+  Object.entries({ cubuk: "--cubuk", liste: "--liste-zemin", baslik: "--baslik-zemin", secili: "--secili" }).filter(([, d]) => x?.renkler[d]).map(([ad]) => ad).join(" ") || undefined;
+
+/** A theme's values for one element, over the defaults of `.tema-demo` (tokens.css) · Bir temanın tek bir öğe için değerleri, `.tema-demo` varsayılanlarının üstüne (tokens.css) */
+export const temaStili = (x: MagazaTemasi) =>
+  Object.entries({ ...(x.gorunum.ozelRenk && vurguDegiskenleri(x.gorunum.ozelRenk)), ...temaDegiskenleri(x.tema) }).map(([d, v]) => `${d}:${v}`).join(";");
+
 
 class Ayarlar {
+  /** Told after the person has changed an option themselves; an installed theme gives way (ayarDosyasi.svelte.ts).
+   *  Kişi bir seçeneği kendisi değiştirince söylenir; kurulu tema ona yol verir (ayarDosyasi.svelte.ts). */
+  kisiSecti: ((anahtar: string) => void) | null = null;
   /** The person's own choices; only these are saved. What the settings file decides lies over them and goes when its line goes.
    *  Kişinin kendi seçimleri; yalnızca bunlar saklanır. Ayar dosyasının kararları bunların üstünde durur, satırı gidince gider. */
   #kendi: Gorunum & { gurultuEngelleme: boolean } = { ...gorunumOku(), gurultuEngelleme: oku() };
@@ -129,6 +165,9 @@ class Ayarlar {
   yaziBoyutu = $state<YaziBoyutu>(VARSAYILAN.yaziBoyutu);
   azAnimasyon = $state<AzAnimasyon>(VARSAYILAN.azAnimasyon);
   yogunluk = $state<Yogunluk>(VARSAYILAN.yogunluk);
+  mesajBicimi = $state<MesajBicimi>(VARSAYILAN.mesajBicimi);
+  bulanik = $state(VARSAYILAN.bulanik);
+  cam = $state(VARSAYILAN.cam);
   sohbetOlcek = $state<number>(VARSAYILAN.sohbetOlcek);
 
   constructor() {
@@ -145,18 +184,29 @@ class Ayarlar {
     this.yaziBoyutu = g.yaziBoyutu;
     this.azAnimasyon = g.azAnimasyon;
     this.yogunluk = g.yogunluk;
+    this.mesajBicimi = g.mesajBicimi;
+    this.bulanik = g.bulanik;
+    this.cam = g.cam;
     this.sohbetOlcek = g.sohbetOlcek;
   }
 
   /** Lays the settings file's decisions over the person's own · Ayar dosyasının kararlarını kişinin kendi seçimlerinin üstüne koyar */
-  dosyaUygula(kararlar: Partial<Gorunum & { gurultuEngelleme: boolean }>, renkler: Readonly<Record<string, string>>) {
+  dosyaUygula(kararlar: Partial<Gorunum & { gurultuEngelleme: boolean }>, tema: TemaDosyasi | null) {
     const kok = document.documentElement;
     for (const d of Object.keys(this.#temaRenkleri)) kok.style.removeProperty(d);
-    this.#temaRenkleri = renkler;
+    this.#temaRenkleri = temaDegiskenleri(tema);
+    const bolge = temaBolgeleri(tema);
+    if (bolge) kok.dataset.bolge = bolge;
+    else delete kok.dataset.bolge;
     const sonuc = { ...this.#kendi, ...kararlar };
     if (kararlar.sohbetOlcek !== undefined) sonuc.sohbetOlcek = olcekSinirla(kararlar.sohbetOlcek);
     Object.assign(this, sonuc);
     this.uygula();
+  }
+
+  /** What the person has chosen themselves, whatever lies over it now · Üstünde şu an ne durursa dursun, kişinin kendi seçtiği */
+  kendisi<K extends keyof Gorunum>(anahtar: K): Gorunum[K] {
+    return this.#kendi[anahtar];
   }
 
   gurultuYaz(deger: boolean) {
@@ -181,6 +231,7 @@ class Ayarlar {
       /* not persisted; still applies for this session · saklanamadı; bu oturum için yine geçerli */
     }
     this.uygula();
+    this.kisiSecti?.(anahtar);
   }
 
   /** Set the desktop-only chat scale (clamped to 80%–150%, 5% steps). · Yalnızca masaüstü sohbet ölçeğini ayarla (%80–%150 arası, %5 adımlar). */
@@ -217,21 +268,17 @@ class Ayarlar {
     ayarla("data-boyut", this.yaziBoyutu === "normal" ? null : this.yaziBoyutu);
     ayarla("data-az-animasyon", this.azAnimasyon === "acik" ? "" : null);
     ayarla("data-yogunluk", this.yogunluk === "varsayilan" ? null : this.yogunluk);
+    ayarla("data-mesaj", this.mesajBicimi === "balon" ? null : this.mesajBicimi);
+    ayarla("data-bulanik", this.bulanik ? "" : null);
+    ayarla("data-cam", this.cam ? "" : null);
     // Desktop-only chat zoom: phones always stay at 1 so a phone layout is never scaled unexpectedly.
     // Yalnızca masaüstü sohbet ölçeği: telefonlarda hep 1 kalır, böylece mobil yerleşim beklenmedik şekilde büyümez.
     const masaustu = window.matchMedia("(any-hover: hover) and (any-pointer: fine)").matches;
     if (masaustu && this.sohbetOlcek !== 1) kok.style.setProperty("--sohbet-olcek", String(this.sohbetOlcek));
     else kok.style.removeProperty("--sohbet-olcek");
-    const ozel = ["--vurgu", "--vurgu-ustu", "--ton", "--ton-ustu"];
-    if (this.vurgu === "ozel") {
-      // Custom colour: tones are derived from it with color-mix, the text colour is picked by luminance.
-      // Özel renk: tonlar color-mix ile ondan türetilir, yazı rengi parlaklığa göre seçilir.
-      kok.style.setProperty("--vurgu", this.ozelRenk);
-      kok.style.setProperty("--vurgu-ustu", okunakliUstRenk(this.ozelRenk));
-      kok.style.setProperty("--ton", "color-mix(in srgb, var(--vurgu) 22%, var(--zemin))");
-      kok.style.setProperty("--ton-ustu", "color-mix(in srgb, var(--vurgu) 28%, var(--yazi))");
-    } else {
-      for (const d of ozel) kok.style.removeProperty(d);
+    for (const [d, deger] of Object.entries(vurguDegiskenleri(this.ozelRenk))) {
+      if (this.vurgu === "ozel") kok.style.setProperty(d, deger);
+      else kok.style.removeProperty(d);
     }
     for (const [d, renk] of Object.entries(this.#temaRenkleri)) kok.style.setProperty(d, renk);
   }

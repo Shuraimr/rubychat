@@ -153,7 +153,8 @@ code { overflow-wrap: anywhere; }
 .dosya-ust { display: flex; align-items: center; justify-content: space-between; gap: 1rem; font-family: "Maple Mono", monospace; font-size: .9375rem; color: var(--yazi-2); }
 .yazi-dugme { min-height: 2.75rem; padding: 0 .875rem; margin: -.5rem -.875rem -.5rem 0; border: 0; border-radius: var(--k1); background: none; color: var(--vurgu); font: 600 .9375rem "Inter", sans-serif; }
 .yazi-dugme:hover { background: color-mix(in srgb, var(--vurgu) 12%, transparent); }
-.dosya pre { flex: 1; margin: 1rem 0 1.25rem; overflow-x: auto; font-size: .9375rem; line-height: 1.7; }
+/* A theme with a scenery is long: it scrolls in its own box · Manzarası olan tema uzundur: kendi kutusunda kayar */
+.dosya pre { flex: 1; max-height: 27rem; margin: 1rem 0 1.25rem; overflow: auto; font-size: .9375rem; line-height: 1.7; }
 .dosya pre i { font-style: normal; color: var(--yazi-2); } .dosya pre b { font-weight: 400; color: var(--vurgu); }
 .dosya-dugmeler { display: flex; flex-wrap: wrap; gap: .625rem; }
 .dosya-alt { display: flex; flex-direction: column; gap: 1rem; font-size: .9375rem; color: var(--yazi-2); }

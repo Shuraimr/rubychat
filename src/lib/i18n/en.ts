@@ -29,6 +29,7 @@ import { enKesfet } from "./en-kesfet";
 import { enGizlilik } from "./en-gizlilik";
 import { enMasaustu } from "./en-masaustu";
 import { enAyarDosyasi } from "./en-ayardosyasi";
+import { enTemalar } from "./en-temalar";
 import type { Anahtar } from "./tr";
 
 export const en: Record<Anahtar, string> = {
@@ -806,6 +807,7 @@ export const en: Record<Anahtar, string> = {
   "guvenlik.cihazAdi": "Device name",
   "guvenlik.cikisYap": "Sign out session",
   "guvenlik.cikisAlt": "The session \"{ad}\" will be signed out. The server may ask for your password.",
+  "guvenlik.cikisSayfada": "The session \"{ad}\" is signed out on your server's account page, which opens in your browser.",
   "hesap.baslik": "Account",
   "hesap.yuklenemedi": "Couldn't load account info.",
   "hesap.webHesap": "Account page",
@@ -897,4 +899,5 @@ export const en: Record<Anahtar, string> = {
   ...enGizlilik,
   ...enMasaustu,
   ...enAyarDosyasi,
+  ...enTemalar,
 };

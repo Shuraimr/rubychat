@@ -1,0 +1,47 @@
+/*
+  Regions a theme may paint apart from the page: the bar at the edge, the list of chats, the title bars, the ground of the chat with its pattern, the chosen row.
+  `data-bolge` on <html> (or on the small preview) names the ones the theme gives; without it nothing here applies. Flat colours only, and the words
+  on them take the colour the app has picked for that ground (sema.ts), so a theme cannot make them unreadable.
+  Temanın sayfadan ayrı boyayabildiği bölgeler: kenardaki çubuk, sohbet listesi, başlıklar, deseniyle sohbet zemini, seçili satır. <html>'deki (ya da küçük
+  önizlemedeki) `data-bolge` temanın verdiklerini söyler; yoksa buradaki hiçbir kural geçerli değildir. Yalnızca düz renk; üstlerindeki yazı,
+  uygulamanın o zemine seçtiği rengi alır (sema.ts), hiçbir tema onları okunmaz kılamaz.
+*/
+/* ---- The bar at the edge and the phone's dock · Kenardaki çubuk ve telefonun alt menüsü ---- */
+:root[data-bolge~="cubuk"] .kabuk > :is(.ray, .serit) { background: var(--cubuk); }
+:root[data-bolge~="cubuk"] .kap > .govde:has(> .dock) { background: var(--cubuk); border-color: transparent; }
+:root[data-bolge~="cubuk"] :is(.kabuk > :is(.ray, .serit), .dock) :is(.oge, .ray-oge, .ac) {
+  --yazi: var(--cubuk-yazi); --yazi-2: color-mix(in srgb, var(--cubuk-yazi) 80%, var(--cubuk)); --ton-ustu: var(--cubuk-yazi);
+  --ton: color-mix(in srgb, var(--cubuk-yazi) 20%, var(--cubuk)); --uzerine: color-mix(in srgb, var(--cubuk-yazi) 12%, transparent); --odak-renk: var(--cubuk-yazi);
+}
+:root[data-bolge~="cubuk"] :is(.kabuk > :is(.ray, .serit), .dock) :is(.zemin-hap, .gosterge .hap) { background: color-mix(in srgb, var(--cubuk-yazi) 20%, var(--cubuk)); }
+:root[data-bolge~="cubuk"] .serit .klasor .tepsi { background: color-mix(in srgb, var(--cubuk-yazi) 12%, var(--cubuk)); }
+
+/* ---- The list beside the chat, and the same list as the phone's page · Sohbetin yanındaki liste ve telefonda sayfa olan aynı liste ---- */
+/* Everything in it that fades out fades into this ground, so the ground itself changes · İçinde solan her şey bu zemine solar; onun için zeminin kendisi değişir */
+:root[data-bolge~="liste"] :is(.kabuk > .liste-sutunu, .telefon .sohbetler) { --zemin: var(--liste-zemin); }
+
+/* ---- Title bars · Başlıklar ---- */
+:root[data-bolge~="baslik"] :is(.sohbetler .tepe .ust, .oda .tepe .kart, .ay-sayfa > .baslik, .liste-sutunu .baslik, .telefon .yaprak > * > .baslik) {
+  --yazi: var(--baslik-zemin-yazi); --yazi-2: color-mix(in srgb, var(--baslik-zemin-yazi) 80%, var(--baslik-zemin)); --uzerine: color-mix(in srgb, var(--baslik-zemin-yazi) 12%, transparent); color: var(--yazi);
+}
+:root[data-bolge~="baslik"] :is(.ay-sayfa, .liste-sutunu .ana, .liste-sutunu .sayfa, .telefon .yaprak > *) > .baslik { background: var(--baslik-zemin); }
+:root[data-bolge~="baslik"] .oda .tepe .kart { background: var(--baslik-zemin); }
+:root[data-bolge~="baslik"] .oda .tepe .alt-yaziyor, :root[data-bolge~="baslik"] .sohbetler .tepe .ozet b { color: var(--yazi); }
+
+/* ---- The chat's ground and its pattern · Sohbetin zemini ve deseni ---- */
+:root:not([data-cam]) .oda > .oda-govde:not(#_) { background-image: var(--sohbet-desen, none); background-size: var(--desen-boy) var(--desen-boy); }
+
+/* ---- The chosen row · Seçili satır ---- */
+:root[data-bolge~="secili"] .satir.secili:is(button, [role]),
+:root[data-bolge~="secili"] .yan .ay-kart:not(.govde) > .ay-satir[aria-current="page"] {
+  --yazi: var(--secili-yazi); --yazi-2: color-mix(in srgb, var(--secili-yazi) 82%, var(--secili)); --odak-renk: var(--secili-yazi);
+  --vurgu: var(--secili-yazi); --vurgu-ustu: var(--secili); /* the unread count turns round, or it would drown · okunmamış sayısı tersine döner, yoksa zeminde kaybolurdu */
+  background: var(--secili); color: var(--yazi);
+}
+
+/* ---- The small preview of the themes page · Temalar sayfasının küçük önizlemesi ---- */
+.tema-demo[data-bolge~="baslik"] .ust { --yazi: var(--baslik-zemin-yazi); background: var(--baslik-zemin); color: var(--yazi); }
+.tema-demo[data-bolge~="baslik"] .ust .vurgulu { color: var(--yazi); }
+.tema-demo[data-bolge~="secili"] .acik-oda { --yazi: var(--secili-yazi); --yazi-2: color-mix(in srgb, var(--secili-yazi) 82%, var(--secili)); --vurgu: var(--secili-yazi); --vurgu-ustu: var(--secili); background: var(--secili); color: var(--yazi); }
+.tema-demo[data-bolge~="secili"] .acik-oda .vurgulu { color: var(--yazi); }
+.tema-demo:not([data-cam]) .sohbet { background: var(--desen, none) 0 0 / var(--desen-boy) var(--desen-boy), var(--sohbet-tema, var(--zemin)); }

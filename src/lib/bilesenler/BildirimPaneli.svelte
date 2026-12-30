@@ -335,6 +335,7 @@
     flex-direction: column;
     /* Solid like every menu: the list behind it must not be readable through the text. · Her menü gibi dolu: arkasındaki liste yazıların içinden okunmamalı. */
     background: var(--kart-zemin);
+    -webkit-backdrop-filter: var(--bulanik, none); backdrop-filter: var(--bulanik, none);
     color: var(--yazi);
     border-radius: var(--kose-3);
     border: 1px solid color-mix(in srgb, var(--kenar) 65%, transparent);

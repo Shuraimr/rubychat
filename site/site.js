@@ -10,7 +10,7 @@ const M = JSON.parse($("#metin").textContent);
 const KOK = import.meta.url.replace(/[^/]*$/, "");
 const DIL = kok.lang;
 const azHareket = matchMedia("(prefers-reduced-motion: reduce)");
-const SURUM = "3.4.1";
+const SURUM = "4.0.0";
 const DEPO = "https://github.com/Shuraimr/rubychat/releases/";
 // The form is .github/ISSUE_TEMPLATE/tema.yml · Form: .github/ISSUE_TEMPLATE/tema.yml
 const ISTEK = "https://github.com/Shuraimr/rubychat/issues/new?template=tema.yml&baglanti=";
@@ -91,7 +91,7 @@ function temaOku(dosya, metin) {
   const bas = metin.match(/^# (.+?)\. Colours by (.+?), /) ?? [];
   const renk = {};
   for (const [, ad, deger] of metin.matchAll(/^(\w+)\s*=\s*"(#[0-9A-Fa-f]{6})"/gm)) if (ad in RENK) renk[ad] = deger.toUpperCase();
-  return { dosya, ad: (bas[1] ?? dosya).replace(" (dark, medium)", ""), kim: bas[2] ?? "", taban: /^base\s*=\s*"light"/m.test(metin) ? "light" : "dark", renk };
+  return { dosya, ad: (bas[1] ?? dosya).replace(" (dark, medium)", ""), kim: bas[2] ?? "", taban: /^base\s*=\s*"light"/m.test(metin) ? "light" : "dark", renk, metin };
 }
 const ustRenk = (h) => (parlaklik(h) > 0.2 ? "#10131F" : "#FFFFFF");
 
@@ -108,7 +108,9 @@ const ilkRenkler = () => {
 let secili = kok.dataset.taban === "acik" ? { dosya: "rose-pine-dawn", ad: "Rosé Pine Dawn", kim: "Rosé Pine", taban: "light", renk: ilkRenkler() } : KENDI;
 let ozgun = true; // not edited by hand yet · henüz elle değiştirilmedi
 const dosyaAdi = () => (ozgun && secili.dosya ? secili.dosya : M.dosyaAdi);
-const dosyaMetni = () => dosyaYaz(ozgun && secili.dosya ? `# ${secili.ad}. Colours by ${secili.kim}, MIT\n` : "", secili.taban, secili.renk);
+// A store theme goes out as it is, with its look and its scenery; the page itself only knows the colours
+// Mağazadaki tema biçimi ve manzarasıyla olduğu gibi verilir; sayfanın kendisi yalnızca renkleri bilir
+const dosyaMetni = () => (ozgun && temalar.find((t) => t.dosya === secili.dosya)?.metin) || dosyaYaz(ozgun && secili.dosya ? `# ${secili.ad}. Colours by ${secili.kim}, MIT\n` : "", secili.taban, secili.renk);
 
 // A theme in an address: a store theme by its name, any other as "dark-" and its twelve colours (tema.js). It stands behind the #, so
 // the server never sees it. Whatever is not exactly that is refused.

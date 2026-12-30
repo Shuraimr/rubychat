@@ -7,16 +7,19 @@ import { tercihler } from "./tercihler.svelte";
 
 // Below this, rail + list leave the room less than about 660px. · Bunun altında ray + liste odaya yaklaşık 660px'ten az bırakır.
 const dar = window.matchMedia("(max-width: 1099px)");
+// Below this the list and the room do not fit side by side, whatever was chosen · Bunun altında, ne seçilmiş olursa olsun, liste ile oda yan yana sığmaz
+const cokDar = window.matchMedia("(max-width: 767px)");
 // Above 1180px the People panel docks beside the timeline; below it slides over as an overlay. · 1180px üstünde Kişiler paneli çizelgenin yanına yerleşir; altında üstüne kaplama olarak kayar.
 const genisMasaustu = window.matchMedia("(min-width: 1181px)");
 
 class Duzen {
   #dar = $state(dar.matches);
+  cokDar = $state(cokDar.matches);
   #genisMasaustu = $state(genisMasaustu.matches);
   cekmece = $state(false);
   #katman = 0;
   #kisilerKatman = 0;
-  kompakt = $derived(gezinme.genis && (tercihler.d.kompakt === "acik" || (tercihler.d.kompakt === "otomatik" && this.#dar)));
+  kompakt = $derived(gezinme.genis && (this.cokDar || tercihler.d.kompakt === "acik" || (tercihler.d.kompakt === "otomatik" && this.#dar)));
   /** Wide window, list hidden; without an open room the list always shows. · Geniş pencere, liste gizli; açık oda yoksa liste hep görünür. */
   listeGizli = $derived(gezinme.genis && !this.kompakt && tercihler.d.listeGizli && !!gezinme.acikOdaId);
   /** Wide desktop (>1180px): People panel shrinks the room instead of overlaying it. · Geniş masaüstü (>1180px): Kişiler paneli odayı kaplamak yerine daraltır. */
@@ -28,6 +31,7 @@ class Duzen {
 
   constructor() {
     dar.addEventListener("change", (e) => (this.#dar = e.matches));
+    cokDar.addEventListener("change", (e) => (this.cokDar = e.matches));
     genisMasaustu.addEventListener("change", (e) => (this.#genisMasaustu = e.matches));
     // A chosen room, or a layout without a drawer, closes it. · Seçilen oda ya da çekmecesiz düzen onu kapatır.
     $effect.root(() => {

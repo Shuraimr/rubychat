@@ -435,6 +435,12 @@ fn html_govde(t: &MessageType) -> Option<String> {
         MessageType::Text(m) => m.formatted.as_ref(),
         MessageType::Notice(m) => m.formatted.as_ref(),
         MessageType::Emote(m) => m.formatted.as_ref(),
+        // A caption is written in the same box as a message: people tagged in it and its bold words are here.
+        // Açıklama mesajla aynı kutuda yazılır: içinde etiketlenenler ve kalın sözcükler buradadır.
+        MessageType::Image(m) => m.formatted_caption(),
+        MessageType::Video(m) => m.formatted_caption(),
+        MessageType::File(m) => m.formatted_caption(),
+        MessageType::Audio(m) => m.formatted_caption(),
         _ => None,
     }?;
     matches!(f.format, MessageFormat::Html).then(|| f.body.clone())
@@ -567,6 +573,7 @@ fn esle(app: &AppHandle, oge: &TimelineItem, b: &Baglam, okuyucu_al: bool) -> Op
                             match crate::matrix::medya::esle(app, t, ilerleme) {
                                 Some((zt, aciklama, bilgi)) => {
                                     medya = Some(bilgi);
+                                    html = html_govde(t);
                                     (zt, aciklama)
                                 }
                                 None => (ZamanTuru::Diger, Some(mesaj.body().to_owned())),

@@ -287,6 +287,7 @@
     position: fixed;
     width: min(420px, calc(100vw - 16px));
     background: var(--kart-zemin);
+    -webkit-backdrop-filter: var(--bulanik, none); backdrop-filter: var(--bulanik, none);
     border: 1px solid color-mix(in srgb, var(--kenar) 65%, transparent);
     border-radius: var(--kose-3);
     padding-bottom: 0;

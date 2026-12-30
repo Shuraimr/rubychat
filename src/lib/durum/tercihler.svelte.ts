@@ -46,6 +46,10 @@ export interface TercihDeger {
   kesfetTam: boolean;
   /** The release's scenery on empty pages, the About card and the splash · Boş sayfalarda, Hakkında kartında ve açılışta sürümün manzarası */
   surumManzarasi: boolean;
+  /** Where the theme brings its own scenery, that one stands there instead · Tema kendi manzarasını getiriyorsa onun yerine o durur */
+  temaManzarasi: boolean;
+  /** The theme whose scenery was offered last: each is offered once · Manzarası en son önerilen tema: her biri bir kez önerilir */
+  manzaraSorulan: string;
   /** Explore shows whole descriptions in larger text · Keşfet açıklamaları kısaltmadan, daha büyük yazıyla gösterir */
   kesfetUzun: boolean;
   /** Modeless Ctrl keyboard shortcuts (lib/klavyeKisayol.svelte.ts) · Kipsiz Ctrl klavye kısayolları */
@@ -81,7 +85,7 @@ export interface TercihDeger {
 const VARSAYILAN: TercihDeger = {
   titresim: true, saat24: true, enterGonder: true, gelenGiden: true, odaRenkleri: true, baglantiOnizleme: "hepsi", sifreliOnizle: false, resimKalitesi: "standart", dosyaBakisi: false,
   bildirimAcik: true, bildirimOnizleme: true, bildirimTitresim: true, bildirimTamMetin: false, arkaPlan: true, acilistaBaslat: false,
-  klipyAnahtar: "", kompakt: "otomatik", listeGizli: false, sohbetKlasoru: true, kisilerPaneli: false, kesfetTam: false, surumManzarasi: true, kesfetUzun: false, ctrlKisayol: false, kisayolIpucuAcik: false,
+  klipyAnahtar: "", kompakt: "otomatik", listeGizli: false, sohbetKlasoru: true, kisilerPaneli: false, kesfetTam: false, surumManzarasi: true, temaManzarasi: false, manzaraSorulan: "", kesfetUzun: false, ctrlKisayol: false, kisayolIpucuAcik: false,
   guncellemeOtomatik: true, guncellemeBeta: false, guncellemeAtlanan: null,
   turGoruldu: false, gezdir: false, raporGosterildi: false, rubychatKartiKapali: false,
   gizlilikUstveriSil: true, gizlilikDosyaAdiGizle: true, gizlilikGizliOkundu: false, gizlilikYaziyorKapat: false, gizlilikCevrimiciGizle: false,
@@ -93,7 +97,7 @@ function oku(): TercihDeger {
   try {
     const ham = localStorage.getItem(ANAHTAR);
     const h = JSON.parse(ham ?? "{}") as Record<string, unknown>;
-    for (const k of ["titresim", "saat24", "enterGonder", "gelenGiden", "odaRenkleri", "sifreliOnizle", "dosyaBakisi", "bildirimAcik", "bildirimOnizleme", "bildirimTitresim", "bildirimTamMetin", "arkaPlan", "acilistaBaslat", "listeGizli", "sohbetKlasoru", "kisilerPaneli", "kesfetTam", "surumManzarasi", "kesfetUzun", "ctrlKisayol", "kisayolIpucuAcik", "guncellemeOtomatik", "guncellemeBeta", "raporGosterildi", "gezdir", "rubychatKartiKapali", "gizlilikUstveriSil", "gizlilikDosyaAdiGizle", "gizlilikGizliOkundu", "gizlilikYaziyorKapat", "gizlilikCevrimiciGizle"] as const) {
+    for (const k of ["titresim", "saat24", "enterGonder", "gelenGiden", "odaRenkleri", "sifreliOnizle", "dosyaBakisi", "bildirimAcik", "bildirimOnizleme", "bildirimTitresim", "bildirimTamMetin", "arkaPlan", "acilistaBaslat", "listeGizli", "sohbetKlasoru", "kisilerPaneli", "kesfetTam", "surumManzarasi", "temaManzarasi", "kesfetUzun", "ctrlKisayol", "kisayolIpucuAcik", "guncellemeOtomatik", "guncellemeBeta", "raporGosterildi", "gezdir", "rubychatKartiKapali", "gizlilikUstveriSil", "gizlilikDosyaAdiGizle", "gizlilikGizliOkundu", "gizlilikYaziyorKapat", "gizlilikCevrimiciGizle"] as const) {
       if (typeof h[k] === "boolean") g[k] = h[k] as boolean;
     }
     if (typeof h.turGoruldu === "boolean") {
@@ -117,6 +121,7 @@ function oku(): TercihDeger {
     if (["dusuk", "standart", "yuksek", "orijinal"].includes(h.resimKalitesi as string)) g.resimKalitesi = h.resimKalitesi as MedyaKalitesi;
     if (["otomatik", "acik", "kapali"].includes(h.kompakt as string)) g.kompakt = h.kompakt as Kompakt;
     if (typeof h.klipyAnahtar === "string" && h.klipyAnahtar.length < 200) g.klipyAnahtar = h.klipyAnahtar.trim();
+    if (typeof h.manzaraSorulan === "string" && h.manzaraSorulan.length <= 64) g.manzaraSorulan = h.manzaraSorulan;
     if (typeof h.guncellemeAtlanan === "string" && h.guncellemeAtlanan.trim().length > 0 && h.guncellemeAtlanan.length < 64) {
       g.guncellemeAtlanan = h.guncellemeAtlanan.trim();
     } else if (h.guncellemeAtlanan === null) {

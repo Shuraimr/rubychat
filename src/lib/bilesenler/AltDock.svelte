@@ -91,10 +91,12 @@
     if (katman) gezinme.katmanKapat(katman);
   }
 
-  // ---- Slide or flick a finger along the dock: switches main pages (Sohbetler · Alanlar · Profil) ----
-  // ---- Parmağı dock boyunca kaydır veya savur: ana sayfalar arasında geçer (Sohbetler · Alanlar · Profil) ----
-  const ANA_SEKMELER: Sekme[] = ["sohbetler", "alanlar", "ben"];
-  const SAYFALAR: (Sekme | null)[] = ["sohbetler", "alanlar", null, null, "ben"];
+  // ---- Slide a finger along the dock: the pages go with it, from one end to the other ----
+  // It used to jump from icon to icon, and over Yeni and Ara (which are no pages) nothing moved: the drag felt stuck there.
+  // ---- Parmağı dock boyunca kaydır: sayfalar bir uçtan ötekine onunla gider ----
+  // Eskiden simgeden simgeye atlardı; sayfa olmayan Yeni ile Ara'nın üstünde hiçbir şey kımıldamaz, sürükleme orada takılırdı.
+  /** Dock column → page position, the way back from `sutun` · Dock sütunu → sayfa konumu, `sutun`un tersi */
+  const konum = (c: number) => (c <= 1 ? Math.max(0, c) : 1 + (Math.min(4, c) - 1) / 3);
   function dockKaydir(node: HTMLElement) {
     // Along the dock and across it: x and y, or y and x when it stands. · Dock boyunca ve enine: x ile y, dik dururken y ile x.
     const boy = (e: PointerEvent) => (dik ? e.clientY : e.clientX);
@@ -103,15 +105,17 @@
     let bx = 0;
     let by = 0;
     let sonX = 0;
+    let ilkSutun = 0;
+    let ilkSayfa = 0;
     let surer = false;
-    let degisti = false;
     let yut = false;
+    const yer = () => konum(ilkSutun + (sonX - bx) / (((dik ? node.clientHeight : node.clientWidth) - 12) / 5));
     const bas = (e: PointerEvent) => {
       if (id !== -1 || !e.isPrimary) return;
       id = e.pointerId;
       bx = sonX = boy(e);
       by = enine(e);
-      surer = degisti = yut = false;
+      surer = yut = false;
     };
     const oyna = (e: PointerEvent) => {
       if (e.pointerId !== id || hizli.acik) return;
@@ -120,34 +124,22 @@
         if (Math.abs(sonX - bx) < 14 || Math.abs(sonX - bx) < Math.abs(enine(e) - by)) return;
         surer = yut = true;
         yeniKapat();
+        kabuk.altGizli = false;
+        ilkSutun = sutun;
+        ilkSayfa = Math.round(kabuk.ilerleme);
         node.setPointerCapture(id);
       }
-      const r = node.getBoundingClientRect();
-      const oran = dik ? (sonX - r.top - 6) / (r.height - 12) : (sonX - r.left - 6) / (r.width - 12);
-      const s = SAYFALAR[Math.max(0, Math.min(4, Math.floor(oran * 5)))];
-      if (s && s !== gezinme.sekme) {
-        degisti = true;
-        kabuk.altGizli = false;
-        titret("tik");
-        gezinme.sekmeSec(s);
-      }
+      kabuk.sayfalar?.tut(yer());
     };
     const birak = (e: PointerEvent) => {
       if (e.pointerId !== id) return;
-      const dx = sonX - bx;
-      const yukari = e.type === "pointerup";
       id = -1;
-      // Short horizontal swipe over the middle of the dock (without crossing a page icon) steps to the adjacent main page.
-      // Bir sayfa simgesinin üstünden geçmeyen kısa yatay kaydırma bitişik ana sayfaya geçer.
-      if (yukari && surer && !degisti && Math.abs(dx) >= 28) {
-        const ci = ANA_SEKMELER.indexOf(gezinme.sekme);
-        const hedef = ci >= 0 ? ANA_SEKMELER[ci + (dx > 0 ? 1 : -1)] : undefined;
-        if (hedef) {
-          kabuk.altGizli = false;
-          titret("tik");
-          gezinme.sekmeSec(hedef);
-        }
-      }
+      if (!surer) return;
+      // The nearest page; a short swipe that did not get halfway still steps to the next one. · En yakın sayfa; yarıya varmayan kısa kaydırma da bitişiğe geçer.
+      let hedef = Math.round(yer());
+      const dx = sonX - bx;
+      if (e.type === "pointerup" && hedef === ilkSayfa && Math.abs(dx) >= 28) hedef += dx > 0 ? 1 : -1;
+      kabuk.sayfalar?.birak(e.type === "pointerup" ? Math.max(0, Math.min(2, hedef)) : ilkSayfa);
     };
     const tik = (e: Event) => {
       if (!yut) return;

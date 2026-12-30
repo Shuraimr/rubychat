@@ -6,6 +6,7 @@ export const trAyarlar = {
   "ayarlar.hataZamanAsimi": "İstek zaman aşımına uğradı. Bağlantını kontrol edip yeniden dene.",
   "ayarlar.hataYetkiYok": "Bu işlem için yetkin yok.",
   "ayarlar.hataSunucuIzin": "Sunucun buna izin vermiyor.",
+  "ayarlar.hataDesteklenmiyor": "Sunucun bunu uygulamadan yapmayı desteklemiyor.",
   "ayarlar.hataAdresAlinmis": "Bu oda adresi zaten kullanılıyor. Başka bir adres dene.",
   "ayarlar.hataGecersizDeger": "Girdiğin bilgi geçersiz. Yazımı kontrol edip yeniden dene.",
   "ayarlar.hataCokSik": "Çok sık istek gönderildi. Birkaç saniye bekleyip yeniden dene.",

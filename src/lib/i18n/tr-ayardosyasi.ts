@@ -19,6 +19,7 @@ export const trAyarDosyasi = {
   "ayarDosyasi.hata.sayi": "{ad} bu aralıkta bir sayı olmalı: {olur}.",
   "ayarDosyasi.hata.evet": "{ad} ya true ya false olur, tırnaksız.",
   "ayarDosyasi.hata.temaYok": "Bu adda tema yok. Olanlar: {olur}.",
+  "ayarDosyasi.hata.cizim": "“{ad}” bir çizim yolu olmalı: harfler ve sayılar, en çok 6000 karakter.",
   "ayarDosyasi.hata.renk": "Renk \"#A7C080\" biçiminde yazılır.",
   "ayarDosyasi.hata.tus": "Kısayol \"Ctrl+K\", \"Alt+K\" ya da \"F5\" gibi yazılır.",
   "ayarDosyasi.hata.ayniTus": "{olur} yukarıda başka bir işe verilmiş.",

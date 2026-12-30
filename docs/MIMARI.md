@@ -528,6 +528,7 @@ Sayfa kapanınca (`onkapat`) aldığı değerler boşalır: gerekeni kapatmadan 
 
 ### Yatay telefon (2026-12-23)
 - Ekranın şekli `gezinme.sekil`: `telefon` | `yatay` (alçak ve 1024px'ten dar) | `tablet`. Kök öğedeki `data-sekil` aynı bilgiyi CSS'e verir.
+  Masaüstü uygulamasında şekil hep `tablet`tir (2026-12-30): dar pencere telefona dönmez, kompakt düzene geçer; 768px altında oda açık değilken yalnız liste durur. Web demosu telefona dönmeye devam eder.
 - Yatay telefon ayrı bir uygulama değildir: dikeyle aynı bileşen ağacıdır. Telefon çevrilince açık oda, okunan yer ve yarım mesaj olduğu gibi kalır.
   Yeni ekran yazarken `gezinme.yatay` ile ayrı ağaç kurma; farkı `:global([data-sekil="yatay"])` ile stilde ver.
 - Dock sol kenarda dik durur, listeler iki sütundur, oda bütün ekranı kaplar; başlık, mesajlar ve yazma alanı ortadaki tek sütunu paylaşır (`--yatay-sutun`).
@@ -550,10 +551,26 @@ ne olduğunu yalnızca arayüz bilir.
   `dosyaUygula(...)` ile üstüne konur. Yazan işlevler başta `kilitli("tercih.saat24")` sorar; dosya karar veriyorsa yazmaz ve satırını söyler.
 - **Uygulama dosyaya yazmaz**, yalnızca yokken bir kez oluşturur (`create_new`): her ayar bugünkü değeriyle, satır başında `#` ile.
 - **Okuyucu bizim** (`toml.ts`, yeni paket yok): bozuk satır yalnızca kendini kaybettirir, satır numarası söylenir. Tarih, satır içi tablo ve üç tırnaklı metin yok; bunlar da hata olarak söylenir.
-- **Tema:** `themes/<ad>.toml`; `base` ve `[colors]`. Yalnızca `RENKLER`'deki adlar, yalnızca `#RRGGBB`; serbest CSS yok. Parola, belirteç, anahtar bu dosyada olmaz.
+- **Tema:** `themes/<ad>.toml`; `base`, `required`, `[colors]`, `[look]`, `[pattern]`, `[particles]`, `[scenery]`, `[edge]`. Renkler `RENKLER` (on iki) ve `EK_RENKLER` (balonlar, yazılmayabilir); yalnızca `#RRGGBB`. Serbest CSS, kod, adres yok.
+  - `[look]` (`BICIM`): messages, corners, panels, density, transparency, blur, glass, font. config.toml'daki aynı satırın değerlerini alır, o satır yazılmışsa o geçerlidir.
+  - `[scenery]`: `sky_morning/day/evening/night`, `sun`, `moon`; `[scenery.<ad>]` arkadan öne en çok 24 katman: `path` (yalnızca çizim komutları, ≤6000 harf), `color`, `depth` 0–5, `at` ("x y boy açı, …": küçük bir yolu çok yere koyar, ≤240; `Katman.svelte`).
+    Tuval 1200×130, rakun y≈98–104'teki tepeye oturur. Uzak katman göğün renginden daha çok alır, tek çizim günün dört vaktine yeter (`KartManzarasi.svelte`).
+  - `[edge.<ad>]`: boş sayfanın sağ kenarında, yakın tepenin üstünde duran 620×800'lük ayrı çizim (Sakura'nın ağacı). Düğmelere varmadan biter; sohbetin arkasına hiçbir ayrıntılı çizim konmaz, yazı okunmuyordu (kullanıcı, 2026-12-30).
+  - `[pattern]`: sohbetin zemininde 240×240 tekrar eden tek yol; rengi zemine çok yakın olmalı. `[particles]` (`Parcaciklar.svelte`): `motion` fall / rise / twinkle, `count`, `size`, `seconds`, `tumble`, `color`, `color2`, `shade` (kıvrımın koyu yarısının çizimi), `wind` −1…1, `path`. Pencere arkadayken ve üstü örtülüyken durur, hareket azaltılmışsa hiç çizilmez.
+  - `required`: temanın onsuz bozulduğu parçalar (`regions`, `pattern`, `particles`, `scenery` ya da `[look]` adları); kurarken kapatılamaz.
+  - Manzarası olan tema bir kez sorar ("Manzaraya geç"); sonrası Görünüm › Temanın manzarası (`appearance.theme_scenery`).
+  - 3.4.1 ve öncesi yeni bölümleri "bilinmeyen satır" diye söyler, renkleri yine uygular: yeni biçimli mağaza temaları 4.0.0 ile birlikte yayınlanır.
+  Parola, belirteç, anahtar bu dosyada olmaz.
+- **Temalar sayfası** (Görünüm › Temalar, telefonda da; `Temalar.svelte`, `TemaDemo.svelte`, `TemaKarti.svelte`, `magaza.ts`): sitedeki temalar derlemeye girer, sayfa açılınca
+  siteye yalnızca yenisi sorulur (kimlik bilgisi ve adres gönderilmeden). Kurulan tema dosyaya değil `localStorage`'a (`rubychat.tema`) yazılır; sıra: kişinin seçimi < kurulu tema < `config.toml`.
+  - Elle "koyu / açık / sistem" seçmek temayı kaldırır; temanın verdiği başka bir ayarı değiştirmek yalnızca onu temadan alır (`birakilan`). Kaldırınca kişinin eski seçimleri aynen döner.
+  - İçeri aktarılan dosya (`eldenTema`) aynı okuyucudan geçer, renk atlayabilir, "mağazadan değil" uyarısıyla gösterilir. Hiçbir şey kurulmadan önce demoda görünür.
+  - Kurmadan önce sorular sayfanın kendi içindedir (`TemaSecimi.svelte`, ortada pencere açılmaz): Değişecekler, sonra Performans (parçacıklar; bulanıklık ve cam). Performans'ta kapatılan bulanıklık kişinin kendi bulanıklığını da kapatır.
+  - Görünüm'ün başındaki Temalar bölümü (`TemaVitrini.svelte`): takılı temanın ya da önerilen birinin demosu, altı kart, "Bütün temalar". Mağazayı da getirdiği için ayrı yüklenir (`tembel.ts`).
+  - Demo, `.tema-demo` kapsamıyla `tokens.css`'in aynı değerlerinden başlar; yalnızca bazı temaların verdiği değişkenler (`kristal.css`) orada sıfırlanır, yoksa kurulu temanınki sızar.
 - **Koruma gevşetilemez:** `koruma` alanı olan ayarlarda (gizlilik, önizlemeler, bildirimde metin, güncelleme denetimi) dosya kişinin kendi seçiminden gevşek olamaz; öyleyse satır
   uygulanmaz ve söylenir. Neden: başkasından kopyalanan bir dosya fotoğraf konumunu silmeyi ya da güncellemeleri sessizce kapatmamalı. Yeni bir gizlilik ayarına `koruma` yazılması denemeyle zorunlu.
-- **Sınırlar:** dosya 128 KB, tema 16 KB, en çok 64 tema, ad en çok 4 parça ve parça başına 64 harf, en çok 50 hata gösterilir. Günlüğe dosyanın yolu ya da içeriği yazılmaz.
+- **Sınırlar:** dosya 128 KB, tema 64 KB, en çok 64 tema, ad en çok 4 parça ve parça başına 64 harf, en çok 50 hata gösterilir. Günlüğe dosyanın yolu ya da içeriği yazılmaz.
 - **İlk görüntü:** dosyanın yalnızca geçerli satırları (`ozet`; yorumlar ve yanlışlar değil) `localStorage`'da durur, `main.ts` onu ilk çizimden önce uygular; dosyanın kendisi hemen ardından okunur.
 - **Fark etme:** saniyede bir dosyanın saatine bakılır (dosya yokken dört saniyede bir). Klasörü izlemek, başka yere bağlantı olan dosyayı kaçırırdı.
 - **Yer:** Linux `~/.config/rubychat/`, Windows `%APPDATA%\rubychat\`, Flatpak `~/.var/app/dev.rubyyard.rubychat/config/rubychat/`. Flatpak'a `~/.config` izni eklenmedi: Flatpak, yeni izin

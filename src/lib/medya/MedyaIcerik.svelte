@@ -20,7 +20,7 @@
 </script>
 
 <script lang="ts">
-  import { untrack } from "svelte";
+  import { untrack, type Snippet } from "svelte";
   import { medyaGonderimiIptal } from "../api/komutlar";
   import type { ZamanOgesi } from "../api/tipler";
   import Ikon from "../bilesenler/Ikon.svelte";
@@ -38,7 +38,8 @@
   import { medyaUrl } from "./url";
   import { medyaDosyaIndir } from "./video";
 
-  let { oge }: { oge: ZamanOgesi } = $props();
+  /** `aciklama`: the caption, drawn by the bubble as it draws any message · `aciklama`: açıklama; balon onu her mesajı çizdiği gibi çizer */
+  let { oge, aciklama }: { oge: ZamanOgesi; aciklama: Snippet } = $props();
 
   const md = $derived(oge.medya);
   const resim = $derived(md?.tur === "resim");
@@ -250,7 +251,7 @@
       {/if}
     </div>
   {/if}
-  {#if oge.metin}<p class="aciklama">{oge.metin}</p>{/if}
+  {#if oge.metin}<div class="aciklama">{@render aciklama()}</div>{/if}
   {#if gorAcik}
     <TembelKatman
       ad="goruntuleyici"

@@ -31,7 +31,6 @@
   import KartManzarasi from "./lib/bilesenler/KartManzarasi.svelte";
   import { matrisBaglanti, matrisBaglantiBaslat } from "./lib/durum/matrisBaglanti.svelte";
   import { kabuk } from "./lib/durum/kabuk.svelte";
-  import { sohbetChipleri } from "./lib/durum/sohbetChipleri.svelte";
   import { paketler } from "./lib/emoji/paketler.svelte";
   import { tercihler } from "./lib/durum/tercihler.svelte";
   import AramaCubugu from "./lib/bilesenler/AramaCubugu.svelte";
@@ -135,6 +134,8 @@
     return { ...o, update: (yeni: boolean) => (o.update(yeni), yeni || sekmeGir(el), undefined) };
   }
   const doluListe = $derived(duzen.kompakt && !sabitSutun && !gezinme.acikOdaId && !gezinme.odaAyar);
+  /** Too narrow for the list and the welcome beside it: the list alone · Liste ile yanındaki karşılamaya dar gelen pencere: yalnız liste */
+  const yalnizListe = $derived(doluListe && duzen.cokDar);
   const cekmeceAcik = $derived(duzen.kompakt && duzen.cekmece && !sabitSutun && !doluListe);
   const listeSutunuVar = $derived(duzen.kompakt ? sabitSutun || cekmeceAcik || doluListe : !duzen.listeGizli || sabitSutun);
   /** Wherever the list has a column or a card, the requests are shown IN it and take the list's place. As a second card on top, the two never had
@@ -460,7 +461,7 @@
             out:cekmeceCik
             class:cekmece={cekmeceAcik}
             class:sohbet-cekmece={cekmeceAcik && gezinme.sekme === "sohbetler"}
-            class:dolu={kesfetTam}
+            class:dolu={kesfetTam || yalnizListe}
             class:kesfet-sabit={duzen.kompakt && kesfetAcik && !kesfetTam}
             class:kesfet-genis={!duzen.kompakt && kesfetAcik && !kesfetTam}
             class:ayar-sutunu={ayarAcik}
@@ -496,7 +497,7 @@
             {#if istekListede}<div class="istek-icinde"><Istekler listede onkapat={() => (istekler.acik = false)} /></div>{/if}
           </section>
         {/if}
-        <section class="oda-sutunu" class:yok={kesfetTam}>
+        <section class="oda-sutunu" class:yok={kesfetTam || yalnizListe}>
           {#if gezinme.acikOdaId}
             <!-- Under the settings and Explore's preview the room keeps its place and a half-written message, but takes no focus; built again on every return it
                  cost 46 ms. · Ayarların ve Keşfet önizlemesinin altında oda yerini ve yarım mesajı korur ama odak almaz; her dönüşte yeniden kurulması 46 ms'ydi. -->
@@ -536,9 +537,9 @@
            Dik de yan da bu tek ağaçtır; telefonu çevirmek hiçbir şeyi yeniden kurmaz (gezinme.svelte.ts, Sekil). -->
       <div class="telefon">
         <div class="ekran" class:dikey={!gezinme.yatay} class:yatay={gezinme.yatay} class:itildi={!!gezinme.acikOdaId || !!gezinme.odaAyar} style:--dock-yer={dockYuk > 0 && !gezinme.yatay ? `${dockYuk + 12}px` : undefined} bind:this={ekran} use:ortulu={!!gezinme.acikOdaId || !!gezinme.odaAyar}>
-          <!-- Portrait phone: when folder swiping is on (default), horizontal swipe belongs to folders and the dock switches main pages; when off, swiping switches main pages. -->
-          <!-- Dikey telefon: klasör kaydırması açıkken (varsayılan) yatay kaydırma klasörlerindir ve ana sayfalar dock'tan geçilir; kapalıyken kaydırma ana sayfaları değiştirir. -->
-          <Sayfalayici sayfalar={ANA} secili={gezinme.sekme} sec={(id) => { gezinme.sekmeSec(id as Sekme); kabuk.altGizli = false; titret(6); }} ilerle={(f) => (kabuk.ilerleme = f)} kilitli={sohbetChipleri.klasorKaydir || !!gezinme.benAlt || !!gezinme.odaAyar || kabuk.aramaOdakta || (gezinme.sekme === "alanlar" && alanlar.yigin.length > 0)}>
+          <!-- One line from the first folder to Profil: with folder swiping on (default) the list goes through its folders first and then on to the main pages; off, straight to them. -->
+          <!-- İlk klasörden Profil'e tek çizgi: klasör kaydırması açıkken (varsayılan) liste önce klasörlerini gezer, sonra ana sayfalara geçer; kapalıyken doğrudan onlara. -->
+          <Sayfalayici bind:this={kabuk.sayfalar} sinirli sayfalar={ANA} secili={gezinme.sekme} sec={(id) => { gezinme.sekmeSec(id as Sekme); kabuk.altGizli = false; titret(6); }} ilerle={(f) => (kabuk.ilerleme = f)} kilitli={!!gezinme.benAlt || !!gezinme.odaAyar || kabuk.aramaOdakta || (gezinme.sekme === "alanlar" && alanlar.yigin.length > 0)}>
             {#snippet sayfa(id)}
               {#if id === "sohbetler"}<Sohbetler />{:else if id === "alanlar"}<Alanlar />{:else}<Tembel ad="ben">{#snippet iskelet()}<AyarIskeleti kartlar={[4, 4, 3]} />{/snippet}</Tembel>{/if}
             {/snippet}
