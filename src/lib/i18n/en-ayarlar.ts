@@ -8,6 +8,7 @@ export const enAyarlar: Record<keyof typeof trAyarlar, string> = {
   "ayarlar.hataZamanAsimi": "The request timed out. Check your connection and try again.",
   "ayarlar.hataYetkiYok": "You don't have permission for this action.",
   "ayarlar.hataSunucuIzin": "Your server doesn't allow this.",
+  "ayarlar.hataDesteklenmiyor": "Your server doesn't support doing this from the app.",
   "ayarlar.hataAdresAlinmis": "This room address is already taken. Try a different one.",
   "ayarlar.hataGecersizDeger": "The value you entered isn't valid. Check it and try again.",
   "ayarlar.hataCokSik": "Too many requests. Wait a few seconds and try again.",

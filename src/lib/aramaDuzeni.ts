@@ -1,7 +1,7 @@
 // The shape of the advanced search, without storage or screen, so it can be tested: which filter buttons and which sections of results
-// there are, in what order, which of them are hidden, and how many chats come before "N more".
+// there are, in what order, which of them are hidden, and how many chats come first on phones.
 // Gelişmiş aramanın biçimi; saklama ve ekran olmadan, denenebilsin diye: hangi süzgeç düğmeleri ve hangi sonuç bölümleri var, hangi
-// sırada, hangileri gizli ve "N sohbet daha"dan önce kaç sohbet geliyor.
+// sırada, hangileri gizli ve telefonda önce kaç sohbet geldiği.
 export type Suzgec = "tumu" | "okunmamis" | "kisiler" | "gruplar" | "alanlar" | "mesajlar" | "komutlar";
 export type Bolum = "sohbetler" | "sonlar" | "komutlar" | "mesajlar";
 export const SUZGECLER: readonly Suzgec[] = ["tumu", "okunmamis", "kisiler", "gruplar", "alanlar", "mesajlar", "komutlar"];

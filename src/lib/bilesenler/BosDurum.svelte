@@ -68,6 +68,8 @@
     if (kucuk.includes("limit_exceeded") || kucuk.includes("too many") || kod(429)) {
       return { metin: t("ayarlar.hataCokSik"), tekrarlanabilir: true };
     }
+    // Also a 404, but it means "no such request here", not "no such room" · Bu da 404'tür ama "böyle bir oda yok" değil, "burada böyle bir istek yok" demektir
+    if (kucuk.includes("unrecognized")) return { metin: t("ayarlar.hataDesteklenmiyor"), tekrarlanabilir: false };
     if (kucuk.includes("m_not_found") || kucuk.includes("not found") || kod(404)) {
       return { metin: t("ayarlar.hataBulunamadi"), tekrarlanabilir: false };
     }

@@ -5,7 +5,7 @@
   Ortak Material ayar gruplarını, onaylı tehlikeli eylemleri (anahtar yenileme, oturum kapatma) ve satır içi hata kurtarmayı kullanır.
 -->
 <script lang="ts" module>
-  import type { OturumCihazi } from "../api/tipler";
+  import type { HesapBilgisi, OturumCihazi } from "../api/tipler";
 
   // Per-account SWR cache so reopening Güvenlik renders known devices on frame 0 and refreshes quietly.
   // Hesap başına SWR önbelleği: Güvenlik yeniden açılınca bilinen cihazlar 0. karede çizilir ve arkada tazelenir.
@@ -15,7 +15,7 @@
 
 <script lang="ts">
   import { onDestroy, onMount, untrack } from "svelte";
-  import { cihazCikis, cihazYenidenAdlandir, kurtarmaSifirla, oturumlarListele, yedekAyarla } from "../api/komutlar";
+  import { cihazCikis, cihazYenidenAdlandir, hesapBilgisi, kurtarmaSifirla, oturumlarListele, yedekAyarla } from "../api/komutlar";
   import AltSayfa from "../bilesenler/AltSayfa.svelte";
   import Anahtar from "../bilesenler/Anahtar.svelte";
   import Baslik from "../bilesenler/Baslik.svelte";
@@ -25,10 +25,12 @@
   import Ikon from "../bilesenler/Ikon.svelte";
   import Maskot from "../bilesenler/Maskot.svelte";
   import SilOnay from "../bilesenler/SilOnay.svelte";
+  import { disariAc } from "../disAc";
   import { bildirim } from "../durum/bildirim.svelte";
   import { gezinme } from "../durum/gezinme.svelte";
   import { oturum } from "../durum/oturum.svelte";
   import { sifreleme } from "../durum/sifreleme.svelte";
+  import { oturumKapatmaSayfasi } from "../hesapSayfasi";
   import { t } from "../i18n";
   import { panoyaYaz } from "../pano";
   import { goreliZaman } from "../zaman-bicim";
@@ -111,7 +113,13 @@
       }
     }
   }
-  onMount(() => void cihazlariYukle());
+  // An OAuth server (matrix.org) signs sessions out only on its own account page. Not known (offline)? Then the old way is tried and says what went wrong.
+  // OAuth sunucusu (matrix.org) oturumları yalnızca kendi hesap sayfasında kapatır. Bilinmiyorsa (çevrimdışı) eski yol denenir, ters giden söylenir.
+  let hesap = $state<HesapBilgisi | null>(null);
+  onMount(() => {
+    void cihazlariYukle();
+    hesapBilgisi().then((b) => (hesap = b), () => {});
+  });
   onDestroy(() => {
     kapandi = true;
     clearTimeout(iskeletTimer);
@@ -125,6 +133,27 @@
   let parolaIste = $state(false);
   let cikisHata = $state<FormHata | null>(null);
   let islemMesgul = $state(false);
+
+  const kapatmaSayfasi = $derived(cikisHedef && hesap?.oidc ? oturumKapatmaSayfasi(hesap, cikisHedef.cihazId) : null);
+  // The page cannot tell the app that it is done: the list is asked again each time the user comes back, until the session is gone.
+  // Sayfa bittiğini uygulamaya söyleyemez: oturum listeden düşene dek, kullanıcı her döndüğünde liste yeniden sorulur.
+  let sayfadaKapanan: string | null = null;
+  async function sayfadaKapat() {
+    if (!cikisHedef || !kapatmaSayfasi) return;
+    const id = cikisHedef.cihazId;
+    try {
+      await disariAc(kapatmaSayfasi, "sekme");
+      sayfadaKapanan = id;
+      cikisHedef = null;
+    } catch {
+      cikisHata = { metin: t("baglanti.acilamadi"), tekrarlanabilir: false };
+    }
+  }
+  async function donunceTazele() {
+    if (!sayfadaKapanan || cihazYukleniyor || document.visibilityState !== "visible") return;
+    await cihazlariYukle();
+    if (!cihazlar?.some((c) => c.cihazId === sayfadaKapanan)) sayfadaKapanan = null;
+  }
 
   async function adKaydet() {
     if (!adDegisen || islemMesgul) return;
@@ -181,6 +210,9 @@
     }
   }
 </script>
+
+<svelte:window onfocus={() => void donunceTazele()} />
+<svelte:document onvisibilitychange={() => void donunceTazele()} />
 
 <div class="ay-sayfa">
   <Baslik baslik={t("guvenlik.baslik")} geri={() => gezinme.benAltKapat()} {kenar} />
@@ -347,8 +379,8 @@
 
   {#if cikisHedef}
     <AltSayfa baslik={t("guvenlik.cikisYap")} onkapat={() => !islemMesgul && (cikisHedef = null)}>
-      <form class="form" onsubmit={(e) => { e.preventDefault(); void cikisYap(); }} novalidate>
-        <p class="nrm">{t("guvenlik.cikisAlt", { ad: cikisHedef.ad ?? cikisHedef.cihazId })}</p>
+      <form class="form" onsubmit={(e) => { e.preventDefault(); void (kapatmaSayfasi ? sayfadaKapat() : cikisYap()); }} novalidate>
+        <p class="nrm">{t(kapatmaSayfasi ? "guvenlik.cikisSayfada" : "guvenlik.cikisAlt", { ad: cikisHedef.ad ?? cikisHedef.cihazId })}</p>
         {#if parolaIste}
           <p class="uyari-not">{t("ayarlar.parolaGerekli")}</p>
           <label class="alan">
@@ -370,8 +402,8 @@
         {/if}
         <div class="form-eylem">
           <button type="button" class="buton cizgili" disabled={islemMesgul} onclick={() => (cikisHedef = null)}>{t("eylem.iptal")}</button>
-          <button type="submit" class="buton tehlike" disabled={islemMesgul || (parolaIste && !parola)}>
-            {#if islemMesgul}<span class="yuklenme"></span>{/if}{t("guvenlik.cikisYap")}
+          <button type="submit" class="buton" class:tehlike={!kapatmaSayfasi} class:birincil={!!kapatmaSayfasi} disabled={islemMesgul || (parolaIste && !parola)}>
+            {#if islemMesgul}<span class="yuklenme"></span>{/if}{t(kapatmaSayfasi ? "hesap.kapatDugme" : "guvenlik.cikisYap")}
           </button>
         </div>
       </form>

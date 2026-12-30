@@ -1,0 +1,171 @@
+/*
+  Glass, the way Windows 7 drew it: a deep, lit wallpaper; a dark glass bar with white signs; windows whose frame is tinted glass with light
+  streaks, holding a bright sheet; buttons with a lit upper half that ends in a sharp line; a round, glowing start button.
+  Only when a theme (`[look] glass`) or config.toml asks for it: `data-cam` on <html>, or on the small preview of the themes page.
+  Everything is painted from the theme's own colours, so any theme can wear it. Nothing here blurs what scrolls behind it: it is all still
+  pictures, as cheap as a flat colour. The only real blur stands over the start page, where nothing moves.
+  Cam, Windows 7'nin çizdiği gibi: derin, ışıklı bir duvar kâğıdı; beyaz simgeli koyu cam çubuk; çerçevesi ışık şeritli renkli cam olan,
+  içinde aydınlık bir sayfa taşıyan pencereler; parlak üst yarısı keskin bir çizgide biten düğmeler; yuvarlak, ışıyan başlat düğmesi.
+  Yalnızca tema (`[look] glass`) ya da config.toml isterse: <html>'de ya da temalar sayfasının küçük önizlemesinde `data-cam`.
+  Hepsi temanın kendi renklerinden boyanır, her tema giyebilir. Arkasında kayanı bulanıklaştıran hiçbir şey yok: hepsi durağan resimdir,
+  düz renk kadar ucuzdur. Gerçek bulanıklık yalnızca hiçbir şeyin kımıldamadığı başlangıç sayfasındadır.
+*/
+:is(:root, .tema-demo)[data-cam] {
+  /* How strong the light is; a dark theme needs far less of it · Işığın gücü; koyu temaya çok daha azı yeter */
+  --cam-ust: 20%; --cam-orta: 7%; --cam-alt: 6%; --cam-cizgi: 22%; --cam-serit: 7%; --cam-boya: 34%; --cam-hale: #000000;
+  /* The wallpaper and the bar; a dark theme's accent is a pale colour, so it is deepened first · Duvar kâğıdı ve çubuk; koyu temanın vurgusu açık bir renktir, önce koyulaştırılır */
+  --cam-mavi: color-mix(in srgb, var(--vurgu) 46%, #0A1222); --cam-parilti: color-mix(in srgb, var(--vurgu) 62%, #0A1222);
+}
+:root[data-cam][data-tema="acik"], .tema-demo.acik[data-cam] { --cam-ust: 92%; --cam-orta: 48%; --cam-alt: 55%; --cam-cizgi: 88%; --cam-serit: 36%; --cam-boya: 56%; --cam-hale: #FFFFFF; --cam-mavi: var(--vurgu); --cam-parilti: color-mix(in srgb, var(--vurgu) 52%, #8FE6FF); }
+@media (prefers-color-scheme: light) {
+  :root[data-cam]:not([data-tema="koyu"]) { --cam-ust: 92%; --cam-orta: 48%; --cam-alt: 55%; --cam-cizgi: 88%; --cam-serit: 36%; --cam-boya: 56%; --cam-hale: #FFFFFF; --cam-mavi: var(--vurgu); --cam-parilti: color-mix(in srgb, var(--vurgu) 52%, #8FE6FF); }
+}
+:is(:root, .tema-demo)[data-cam] {
+  --cam-renk: color-mix(in srgb, var(--vurgu) 11%, var(--yuzey-2));
+  /* A row or a button: the line runs through its middle. Something tall: the light stays at its top. · Satır ya da düğme: çizgi ortasından geçer. Uzun yüzey: ışık üstünde kalır. */
+  --cam-isik: linear-gradient(color-mix(in srgb, #FFFFFF var(--cam-ust), transparent), color-mix(in srgb, #FFFFFF var(--cam-orta), transparent) 50%, transparent 50%, color-mix(in srgb, #FFFFFF var(--cam-alt), transparent));
+  --cam-uzun: linear-gradient(color-mix(in srgb, #FFFFFF var(--cam-ust), transparent), color-mix(in srgb, #FFFFFF var(--cam-orta), transparent) 1.5rem, transparent 6rem);
+  /* On the accent the words are white, so the light stays thin · Vurgunun üstünde yazı beyazdır, ışık ince kalır */
+  --cam-dolu: radial-gradient(90% 55% at 50% 108%, rgb(255 255 255 / .38), transparent), linear-gradient(rgb(255 255 255 / .3), rgb(255 255 255 / .08) 50%, transparent 50%);
+  --cam-kenar: inset 0 0 0 1px color-mix(in srgb, #FFFFFF var(--cam-cizgi), transparent), 0 0 0 1px color-mix(in srgb, var(--vurgu) 46%, transparent), 0 1px 4px color-mix(in srgb, var(--vurgu) 22%, transparent);
+  --cam-dolu-kenar: inset 0 0 0 1px rgb(255 255 255 / .42), 0 0 0 1px color-mix(in srgb, var(--vurgu) 78%, #000000), 0 2px 6px color-mix(in srgb, var(--vurgu) 32%, transparent);
+  /* A window: white line inside, dark line outside, its shadow on the wallpaper · Pencere: içte beyaz, dışta koyu çizgi, duvar kâğıdına düşen gölge */
+  --cam-pencere: 0 0 0 1px color-mix(in srgb, var(--vurgu) 30%, #04101C), 0 3px 12px rgb(0 8 20 / .5);
+/* Reflections: each has one clear edge and melts away on the other side · Yansımalar: her birinin bir kenarı belli, öteki yanı eriyip gider */
+  --cam-seritler:
+    linear-gradient(115deg, transparent 8%, color-mix(in srgb, #FFFFFF calc(var(--cam-serit) * .9), transparent) 24%, color-mix(in srgb, #FFFFFF calc(var(--cam-serit) * .35), transparent) 24.600%, transparent 34%),
+    linear-gradient(115deg, transparent 44%, color-mix(in srgb, #FFFFFF calc(var(--cam-serit) * .55), transparent) 53%, transparent 53.800%),
+    linear-gradient(115deg, transparent 60%, color-mix(in srgb, #FFFFFF calc(var(--cam-serit) * .75), transparent) 78%, color-mix(in srgb, #FFFFFF calc(var(--cam-serit) * .25), transparent) 78.700%, transparent 92%);
+  --cam-cerceve: linear-gradient(color-mix(in srgb, #FFFFFF var(--cam-orta), transparent), transparent 2.25rem), var(--cam-seritler), linear-gradient(color-mix(in srgb, var(--vurgu) var(--cam-boya), var(--zemin)), color-mix(in srgb, var(--vurgu) calc(var(--cam-boya) * .62), var(--zemin)));
+  /* The bar at the edge: smoked glass, white signs on it in every theme · Kenardaki çubuk: füme cam, her temada üstünde beyaz simgeler */
+  --cam-koyu: color-mix(in srgb, var(--cam-mavi) 42%, #0A1826);
+  /* The wallpaper: light in the middle, deep at the edges, thin arcs of light across it · Duvar kâğıdı: ortası ışıklı, kenarları derin, üstünde ince ışık yayları */
+  --cam-derin: color-mix(in srgb, var(--cam-mavi) 72%, #001A3A);
+  --cam-yaylar:
+    radial-gradient(140% 120% at 118% 128%, transparent 59.500%, rgb(255 255 255 / .5) 60%, rgb(255 255 255 / .1) 60.800%, transparent 66%),
+    radial-gradient(120% 130% at -22% 118%, transparent 61.600%, rgb(255 255 255 / .34) 62%, rgb(255 255 255 / .07) 62.600%, transparent 68%),
+    radial-gradient(90% 100% at 96% -46%, transparent 64.600%, rgb(255 255 255 / .28) 65%, rgb(255 255 255 / .06) 65.600%, transparent 72%);
+  --cam-duvar: var(--cam-yaylar), radial-gradient(75% 70% at 52% 46%, var(--cam-parilti), transparent), linear-gradient(var(--cam-derin), color-mix(in srgb, var(--cam-mavi) 88%, var(--cam-parilti)));
+}
+
+/* ---- Wallpaper and windows · Duvar kâğıdı ve pencereler ---- */
+:root[data-cam] .kabuk { background: var(--cam-duvar); }
+:root[data-cam] .kabuk > :is(.ray, .serit) {
+  background: linear-gradient(90deg, rgb(255 255 255 / .2), rgb(255 255 255 / .05) 50%, transparent 50%), color-mix(in srgb, var(--cam-koyu) 76%, transparent);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / .28), var(--cam-pencere);
+}
+:root[data-cam] :is(.kabuk > :is(.ray, .serit), .dock) :is(.oge, .ray-oge) { --yazi: #FFFFFF; --yazi-2: #DCE9F4; --ton-ustu: #FFFFFF; --ton: rgb(255 255 255 / .24); --uzerine: rgb(255 255 255 / .16); --odak-renk: #FFFFFF; text-shadow: 0 1px 2px rgb(0 10 25 / .7); }
+:root[data-cam] :is(.kabuk > :is(.ray, .serit), .dock) :is(.zemin-hap, .gosterge .hap) {
+  background: radial-gradient(80% 70% at 50% 110%, color-mix(in srgb, var(--vurgu) 40%, #9FF0FF), transparent), linear-gradient(rgb(255 255 255 / .5), rgb(255 255 255 / .2) 50%, rgb(255 255 255 / .08) 50%, rgb(255 255 255 / .2));
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / .55), 0 0 0 1px rgb(0 12 28 / .55);
+}
+:root[data-cam] .kabuk > :is(.liste-sutunu, .oda-sutunu:not(:has(> .oda-yuva))), :root[data-cam] .kabuk .oda > :is(.oda-govde, [data-kisiler-paneli]) { box-shadow: var(--cam-pencere); }
+:root[data-cam]:not([data-panel-birlesim="ayrik"]) .kabuk > .liste-sutunu { z-index: 1; }
+
+/* The frame of a window is its title bar; the sheet begins under it · Pencerenin çerçevesi başlık çubuğudur; sayfa onun altında başlar */
+:root[data-cam] :is(.liste-sutunu, .k-ust, .telefon .sohbetler) { background: linear-gradient(transparent 4rem, var(--zemin) calc(100% - 1rem)), var(--cam-cerceve); background-color: var(--zemin); background-size: 100% 9rem; background-repeat: no-repeat; }
+:root[data-cam] .liste-sutunu.ayar-sutunu { background: var(--zemin); }
+/* A page's title bar is closed by the frame's double line, so what scrolls slides under a real edge · Sayfanın başlık çubuğunu çerçevenin çift çizgisi kapatır; kayanlar gerçek bir kenarın altına girer */
+:root[data-cam] :is(.ay-sayfa, .liste-sutunu .ana, .liste-sutunu .sayfa, .telefon .yaprak > *) > .baslik { position: relative; z-index: 2; background: var(--cam-cerceve); box-shadow: inset 0 1px 0 color-mix(in srgb, #FFFFFF var(--cam-cizgi), transparent), inset 0 -1px 0 color-mix(in srgb, #FFFFFF var(--cam-cizgi), transparent), 0 1px 0 color-mix(in srgb, var(--vurgu) 55%, transparent), 0 4px 10px rgb(0 20 45 / .18); }
+:root[data-cam] .ay-sayfa > .baslik + .icerik { padding-top: .75rem; }
+/* What hides the rows under the title is the same picture, faded out at its end · Başlığın altında satırları örten de aynı resimdir, ucunda solar */
+:root[data-cam] .sohbetler > .perde { background: linear-gradient(transparent 4rem, var(--zemin) calc(100% - 1rem)), var(--cam-cerceve); background-color: var(--zemin); background-size: 100% 9rem; background-repeat: no-repeat; -webkit-mask: linear-gradient(#000 78%, transparent); mask: linear-gradient(#000 78%, transparent); }
+:root[data-cam] .sohbetler .tepe.yuzen::before { background: linear-gradient(transparent 40%, color-mix(in srgb, var(--zemin) 60%, transparent) 88%, var(--zemin)), var(--cam-cerceve); -webkit-mask: linear-gradient(#000 80%, transparent); mask: linear-gradient(#000 80%, transparent); }
+:root[data-cam] .oda .tepe .kart { background: var(--cam-cerceve); box-shadow: inset 0 1px 0 color-mix(in srgb, #FFFFFF var(--cam-cizgi), transparent), 0 1px 0 color-mix(in srgb, #FFFFFF var(--cam-cizgi), transparent), 0 2px 0 color-mix(in srgb, var(--vurgu) 55%, transparent), 0 4px 10px rgb(0 20 45 / .22); }
+/* Words on the frame stand in a halo of light, so the streaks may pass behind them · Çerçevedeki yazılar ışık halesinde durur, şeritler arkalarından geçebilir */
+:root[data-cam] :is(.sohbetler .tepe .ust, .oda .tepe .kart, .ay-sayfa > .baslik, .liste-sutunu .baslik) { --yazi-2: color-mix(in srgb, var(--yazi) 94%, var(--zemin)); text-shadow: 0 0 8px color-mix(in srgb, var(--cam-hale) 85%, transparent), 0 0 14px color-mix(in srgb, var(--cam-hale) 60%, transparent); }
+:root[data-cam] :is(.sohbetler .tepe .ozet b, .oda .tepe .alt-yaziyor) { color: color-mix(in srgb, var(--vurgu) 16%, var(--yazi)); }
+:root[data-cam] .oda .tepe .oda-rengi { opacity: .6; }
+:root[data-cam] .oda .tepe :is(.yuz-oge, .avatar) { text-shadow: none; }
+
+/* The chat lies on the wallpaper itself, seen in daylight; its lower end stays plain, the field fades the messages into it.
+   Sohbet duvar kâğıdının kendisinde durur, gün ışığında; alt ucu düz kalır, yazma alanı mesajları onun içine soldurur. */
+:root[data-cam] .oda > .oda-govde, :root[data-cam] .kabuk .oda > .oda-govde {
+  --yazi-2: color-mix(in srgb, var(--yazi) 78%, var(--zemin));
+  background:
+    linear-gradient(transparent 30%, var(--sohbet-zemin, var(--zemin)) calc(100% - 5rem)), var(--cam-yaylar),
+    radial-gradient(70% 60% at 50% 52%, color-mix(in srgb, var(--zemin) 80%, transparent), transparent),
+    linear-gradient(color-mix(in srgb, var(--vurgu) var(--cam-boya), var(--zemin)), color-mix(in srgb, var(--vurgu) calc(var(--cam-boya) * .4), var(--zemin)));
+}
+:root[data-cam] .oda > .oda-govde .yeni { color: color-mix(in srgb, var(--vurgu) 55%, var(--yazi)); }
+/* The empty page: the sky turns deep towards its corners and is lit where the words stand · Boş sayfa: gök köşelere doğru derinleşir, yazıların durduğu yer ışıklıdır */
+:root[data-cam] .manzara.sayfa, .tema-demo[data-cam] .manzara.sayfa {
+  background: var(--cam-yaylar), radial-gradient(58% 46% at 50% 30%, color-mix(in srgb, var(--zemin) 88%, transparent), color-mix(in srgb, var(--zemin) 46%, transparent) 55%, transparent), linear-gradient(to top, var(--hava) calc(var(--boy) * .7), color-mix(in srgb, var(--cam-derin) 62%, var(--hava)));
+}
+:root[data-cam] .basla { --yazi-2: color-mix(in srgb, var(--yazi) 95%, var(--zemin)); }
+
+/* ---- Things that lie on it · Üstünde duranlar ---- */
+/* Over the scenery they are real panes: the sky shows through, softly blurred. Nothing scrolls there, so the blur is drawn once.
+   Manzaranın üstünde gerçek camdırlar: gök arkadan hafif buğulu görünür. Orada bir şey kaymaz, bulanıklık bir kez çizilir. */
+:root[data-cam] .basla :is(.yollar button, .balon) {
+  background: linear-gradient(color-mix(in srgb, #FFFFFF calc(var(--cam-ust) * .7), transparent), color-mix(in srgb, #FFFFFF calc(var(--cam-orta) * .5), transparent) 50%, transparent 50%, color-mix(in srgb, #FFFFFF calc(var(--cam-alt) * .55), transparent)), color-mix(in srgb, var(--yuzey-2) 26%, transparent);
+  -webkit-backdrop-filter: blur(7px) saturate(1.5); backdrop-filter: blur(7px) saturate(1.5); box-shadow: var(--cam-kenar);
+}
+/* Blur switched off: the panes hold their words by themselves · Bulanıklık kapalıyken camlar yazıyı kendileri taşır */
+:root[data-cam]:not([data-bulanik]) .basla :is(.yollar button, .balon) { -webkit-backdrop-filter: none; backdrop-filter: none; background-color: color-mix(in srgb, var(--yuzey-2) 72%, transparent); }
+:root[data-cam] .basla .balon:not(#_) { background: linear-gradient(color-mix(in srgb, #FFFFFF calc(var(--cam-ust) * .8), transparent), color-mix(in srgb, #FFFFFF calc(var(--cam-orta) * .9), transparent) 60%), color-mix(in srgb, var(--yuzey-2) 66%, transparent); }
+:root[data-cam] :is(.sunucu-dugme, .suzgec-dugme, .sunucu-kart, .sohbetler .tepsi, .yazma .kutu, .kapsul, .buton.tonlu, .alt-cubuk .arama-hapi:not(#_), .ara-dugme, .izin-karti, .ay-kart:not(.govde) > *, .alan-kutu, .tarih span) {
+  background-color: color-mix(in srgb, var(--cam-renk) 86%, transparent); background-image: var(--cam-isik); box-shadow: var(--cam-kenar);
+}
+:root[data-cam] :is(.arama-hapi, .alan-kutu, .yazma .kutu) :is(input, textarea)::placeholder { font-style: italic; }
+:root[data-cam] :is(.ay-kart.govde, .oda-satir) { background-color: color-mix(in srgb, var(--cam-renk) 88%, transparent); background-image: var(--cam-uzun); box-shadow: var(--cam-kenar); }
+:root[data-cam] .ay-kart:not(.govde) { gap: 4px; }
+@media (hover: hover) {
+  /* Touched by the pointer it glows from below · İmleç değince alttan ışır */
+  :root[data-cam] :is(.basla .yollar button, button.ay-satir:not(:disabled), .ara-dugme):hover { background-color: color-mix(in srgb, var(--vurgu) 38%, color-mix(in srgb, var(--yuzey-2) 70%, transparent)); }
+  :root[data-cam] .satir:is(button, [role]):not(.secili):hover { background: var(--cam-isik), color-mix(in srgb, var(--vurgu) 10%, var(--zemin)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--vurgu) 26%, transparent); }
+}
+/* A chosen row, as in Explorer: pale blue glass in a thin blue line · Seçili satır, Gezgin'deki gibi: ince mavi çizgi içinde açık mavi cam */
+:root[data-cam] .satir.secili:is(button, [role]) { background: linear-gradient(color-mix(in srgb, #FFFFFF var(--cam-orta), transparent), transparent), color-mix(in srgb, var(--vurgu) 26%, var(--zemin)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--vurgu) 58%, transparent), inset 0 0 0 2px color-mix(in srgb, #FFFFFF var(--cam-cizgi), transparent); }
+/* The settings' own list is plain rows; only the open one is glass · Ayarların kendi listesi düz satırlardır; yalnızca açık olan camdır */
+:root[data-cam] .yan .ay-kart:not(.govde) > .ay-satir:not([aria-current="page"], #_) { background: none; box-shadow: none; }
+:root[data-cam] .yan .ay-kart:not(.govde) > .ay-satir[aria-current="page"]:not(#_) { background: var(--cam-isik), color-mix(in srgb, var(--vurgu) 30%, var(--zemin)); box-shadow: var(--cam-kenar); }
+
+/* Choices side by side: one strip of glass in a thin line, the chosen one pressed and lit · Yan yana seçenekler: ince çizgi içinde tek cam şerit, seçilen basılı ve ışıklı */
+:root[data-cam] .secici { gap: 0; padding: 0; overflow: hidden; box-shadow: var(--cam-kenar); }
+:root[data-cam] .secici button { border-radius: 0; }
+:root[data-cam] .secici button:not(.aktif) { background: var(--cam-isik), color-mix(in srgb, var(--vurgu) 20%, var(--yuzey-2)); box-shadow: inset 0 0 0 1px color-mix(in srgb, #FFFFFF var(--cam-cizgi), transparent), 1px 0 0 color-mix(in srgb, var(--vurgu) 36%, transparent); color: var(--yazi); }
+/* Whatever wears the accent · Vurguyu giyenler */
+:root[data-cam] :is(.buton.birincil, .simge-dugme.vurgulu, .yazma .gonder, .secici button.aktif, .izin-ac, .anahtar.acik .ray) { background-image: var(--cam-dolu); box-shadow: var(--cam-dolu-kenar); }
+:root[data-cam] :is(.sekmeler .gosterge, .yazma .yan) { background-image: var(--cam-isik); box-shadow: inset 0 0 0 1px color-mix(in srgb, #FFFFFF var(--cam-cizgi), transparent), inset 0 0 0 2px color-mix(in srgb, var(--vurgu) 34%, transparent); }
+/* "New" is the start button: a glass ball lit from below · "Yeni" başlat düğmesidir: alttan ışıyan cam küre */
+:root[data-cam] :is(.fab, .yeni-dugme) {
+  border-radius: 50%;
+  background: radial-gradient(75% 45% at 50% 12%, rgb(255 255 255 / .82), rgb(255 255 255 / .08) 92%, transparent), radial-gradient(70% 55% at 50% 100%, #8FF3FF, color-mix(in srgb, var(--vurgu) 40%, #36CFFF) 45%, transparent), radial-gradient(circle, var(--vurgu) 40%, color-mix(in srgb, var(--vurgu) 55%, #00112A));
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / .55), 0 0 0 1px color-mix(in srgb, var(--vurgu) 50%, #00112A), 0 0 10px color-mix(in srgb, var(--vurgu) 45%, #5FE0FF);
+}
+:root[data-cam] :is(.fab, .yeni-dugme) svg { color: #FFFFFF; filter: drop-shadow(0 1px 1.500px rgb(0 20 50 / .85)); }
+/* The latest chats in the bar: a tray in the glass · Çubuktaki son sohbetler: camın içinde bir göz */
+:root[data-cam] .serit .klasor .tepsi { background: rgb(255 255 255 / .16); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .3); }
+:root[data-cam] .serit .klasor .ac { color: #FFFFFF; }
+:root[data-cam] .dock .fab { width: 48px; }
+:root[data-cam] .kap > .govde:has(> .dock) { background: linear-gradient(rgb(255 255 255 / .3), rgb(255 255 255 / .08) 50%, transparent 50%), var(--cam-koyu); border-color: transparent; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .34), var(--cam-pencere); }
+
+/* Cards that open over the page: the blur behind them is real (Görünüm › Bulanıklık), and this is the tinted pane laid on it, with its
+   reflections. The launcher is a whole window: its frame is the pane, its results lie on a bright sheet inside.
+   Sayfanın üstünde açılan kartlar: arkalarındaki bulanıklık gerçektir (Görünüm › Bulanıklık), bu da onun üstüne konan renkli cam ve
+   yansımalarıdır. Arama penceresi tam bir penceredir: çerçevesi cam, sonuçları içindeki aydınlık sayfada durur. */
+:root[data-cam] {
+  --cam-levha: color-mix(in srgb, color-mix(in srgb, var(--vurgu) 26%, var(--yuzey-2)) var(--menu-oran), transparent);
+  --menu-zemin: var(--cam-seritler), linear-gradient(color-mix(in srgb, #FFFFFF var(--cam-orta), transparent), transparent 3rem), var(--cam-levha);
+  --kart-zemin: var(--menu-zemin);
+}
+:root[data-cam] :is(.palet, .acilir, .menu > .kart, .sayfa.acilir-kart) { border-color: transparent; box-shadow: inset 0 0 0 1px color-mix(in srgb, #FFFFFF var(--cam-cizgi), transparent), var(--cam-pencere); }
+:root[data-cam] .palet:not(#_) { border-radius: var(--kose-2); overflow: hidden; box-shadow: inset 0 0 0 1px color-mix(in srgb, #FFFFFF var(--cam-cizgi), transparent), var(--cam-pencere); background: var(--cam-seritler), linear-gradient(color-mix(in srgb, #FFFFFF var(--cam-orta), transparent), transparent 2.25rem), color-mix(in srgb, color-mix(in srgb, var(--vurgu) 44%, var(--zemin)) var(--palet-oran, 100%), transparent); }
+:root[data-cam] .palet:not(#_) > .alan { border: 0; background: none; box-shadow: none; }
+:root[data-cam] .palet:not(#_) > .govde { margin: 0 8px; border: 0; border-radius: var(--kose-0); background: color-mix(in srgb, var(--yuzey-1) 94%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--vurgu) 50%, transparent), 0 0 0 2px color-mix(in srgb, #FFFFFF calc(var(--cam-cizgi) * .7), transparent); overflow: hidden; }
+:root[data-cam] .palet:not(#_) > .altlik { --yazi-2: color-mix(in srgb, var(--yazi) 84%, var(--zemin)); border-top-color: transparent; background: none; }
+
+/* Bubbles · Balonlar */
+:root[data-cam]:not([data-mesaj]) .balon:not(.medyali, .sifre-yok) { background-image: linear-gradient(color-mix(in srgb, #FFFFFF var(--cam-orta), transparent), transparent 1.75em); box-shadow: inset 0 0 0 1px color-mix(in srgb, #FFFFFF var(--cam-cizgi), transparent), 0 0 0 1px color-mix(in srgb, var(--vurgu) 22%, transparent), 0 1px 4px color-mix(in srgb, var(--vurgu) 34%, transparent); }
+
+/* ---- The small preview of the themes page · Temalar sayfasının küçük önizlemesi ---- */
+.tema-demo[data-cam] { gap: 5px; padding: 5px; background: var(--cam-duvar); }
+.tema-demo[data-cam] > :is(.liste, .sohbet, .bos) { overflow: hidden; border: 0; border-radius: var(--kose-2); box-shadow: var(--cam-pencere); }
+.tema-demo[data-cam] > .liste { background: linear-gradient(transparent 2.5rem, var(--zemin)), var(--cam-cerceve); background-color: var(--zemin); background-size: 100% 5.5rem; background-repeat: no-repeat; }
+.tema-demo[data-cam] > .sohbet { background: var(--zemin); }
+.tema-demo[data-cam] .ust { background: var(--cam-cerceve); }
+.tema-demo[data-cam] .akis { background: linear-gradient(transparent 30%, var(--zemin)), var(--cam-yaylar), linear-gradient(color-mix(in srgb, var(--vurgu) var(--cam-boya), var(--zemin)), var(--zemin)); }
+.tema-demo[data-cam] :is(.yollar span, .yaz, .acik-oda) { background: var(--cam-isik), color-mix(in srgb, var(--cam-renk) 82%, transparent); box-shadow: var(--cam-kenar); }
+.tema-demo[data-cam] .konusma { background: var(--cam-uzun), var(--cam-renk); box-shadow: var(--cam-kenar); }
+.tema-demo[data-cam] .sohbet:not(.duz) .mesaj p { background-image: linear-gradient(color-mix(in srgb, #FFFFFF var(--cam-orta), transparent), transparent 1.75em); box-shadow: 0 1px 4px color-mix(in srgb, var(--vurgu) 34%, transparent); }

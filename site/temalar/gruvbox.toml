@@ -1,18 +1,90 @@
 # Gruvbox. Colours by Pavel Pertsev, MIT: https://github.com/morhetz/gruvbox
 # config.toml:  theme = "gruvbox"
 
-base = "dark" # dark, light
+base = "dark"
+required = [] # nothing in it is a must
 
 [colors]
-background  = "#282828"
-sidebar     = "#32302F"
-card        = "#3C3836"
-raised      = "#504945"
-border      = "#665C54"
-border_soft = "#504945"
-text        = "#EBDBB2"
-text_soft   = "#BDAE93"
-accent      = "#FABD2F"
-error       = "#FB4934"
-success     = "#B8BB26"
-warning     = "#FE8019"
+background   = "#282828"
+sidebar      = "#32302F"
+card         = "#3C3836"
+raised       = "#504945"
+border       = "#665C54"
+border_soft  = "#504945"
+text         = "#EBDBB2"
+text_soft    = "#BDAE93"
+accent       = "#FABD2F"
+error        = "#FB4934"
+success      = "#B8BB26"
+warning      = "#FE8019"
+my_bubble    = "#50472F"
+other_bubble = "#3C3836"
+rail         = "#1D2021" # the bar at the edge
+header       = "#32302F" # title bars
+selected     = "#504945" # the chosen row
+list         = "#32302F" # the list of chats
+
+# How the app looks with it; the same line in config.toml goes first
+[look]
+blur = true
+
+# Behind the messages: one tile, drawn 240 x 240 and repeated at this size
+[pattern]
+color = "#31302E"
+size = 96
+path = "M60 10l50 50-50 50-50-50zm0 9l-41 41 41 41 41-41zm0 13l28 28-28 28-28-28zm120 4l24 24-24 24-24-24zm-120 120l24 24-24 24-24-24zm120-26l50 50-50 50-50-50zm0 9l-41 41 41 41 41-41zm0 13l28 28-28 28-28-28z"
+
+# Drifts behind the messages and on the empty page, drawn in 24 x 24
+[particles]
+motion = "rise"
+tumble = false
+count = 12
+size = 8
+seconds = 26
+color = "#FE8019"
+color2 = "#FABD2F"
+path = "M12 3L19 12 12 21 5 12z"
+
+# Behind the empty pages: the sky at four times of the day and layers from back to front, 1200 x 130
+[scenery]
+sky_morning = "#C07B4A"
+sky_day     = "#6F9A8C"
+sky_evening = "#B5533A"
+sky_night   = "#1F1D1C"
+sun         = "#FABD2F"
+moon        = "#EBDBB2"
+
+[scenery.far]
+color = "#A8563A"
+depth = 0.5
+path = "M40 86l17-18.7 11.9-1.7 5.1-13.6 102 0 5.1 13.6 11.9 1.7 17 18.7zm290 0l12-13.2 8.4-1.2 3.6-9.6 72 0 3.6 9.6 8.4 1.2 12 13.2zm190 0l22-24.2 15.4-2.2 6.6-17.6 132 0 6.6 17.6 15.4 2.2 22 24.2zm340 0l13-15.4 9.1-1.4 3.9-11.2 78 0 3.9 11.2 9.1 1.4 13 15.4zm150 0l20-20.9 14-1.9 6-15.2 120 0 6 15.2 14 1.9 20 20.9zm-1030-2h1240v50h-1240z"
+
+[scenery.mesas]
+color = "#8A3F2C"
+depth = 1.5
+path = "M180 92l15-14.3 10.5-1.3 4.5-10.4 90 0 4.5 10.4 10.5 1.3 15 14.3zm520 0l17-17.6 11.9-1.6 5.1-12.8 102 0 5.1 12.8 11.9 1.6 17 17.6zm380 0l16-13.2 11.2-1.2 4.8-9.6 96 0 4.8 9.6 11.2 1.2 16 13.2zm-1100-2h1240v50h-1240z"
+
+[scenery.fields]
+color = "#B57614"
+depth = 2.5
+path = "M-20 96c40-1.3 156.7-8.2 240-8 83.3 .2 176.7 8.8 260 9 83.3 .2 156.7-8 240-8 83.3 0 176.7 8.2 260 8 83.3-.2 200-7.5 240-9v52h-1240z"
+
+[scenery.mill]
+color = "#EBDBB2"
+depth = 4
+path = "M634 100l2.8-32.2 6.4 0 2.8 32.2zm1.9-32.2l4.1-6.4 4.1 6.4zm260.2 28.2l1.8-21 4.2 0 1.8 21zm1.2-21l2.7-4.2 2.7 4.2z"
+
+[scenery.sails]
+color = "#D65D0E"
+depth = 4
+path = "M640.3 67.2l21.3 8.6-1.7 4.2-16.7-6.7 1.2-3-4.7-1.9zm.3 .9l-8.6 21.3-4.2-1.7 6.7-16.7 3 1.2 1.9-4.7zm-.9 .3l-21.3-8.6 1.7-4.2 16.7 6.7-1.2 3 4.7 1.9zm-.3-.9l8.6-21.3 4.2 1.7-6.7 16.7-3-1.2-1.9 4.7zm260.9 7.2l9.7 11.5-2.3 1.9-7.5-8.9 1.6-1.4-2.1-2.5zm0 .6l-11.5 9.7-1.9-2.3 8.9-7.5 1.4 1.6 2.5-2.1zm-.6 0l-9.7-11.5 2.3-1.9 7.5 8.9-1.6 1.4 2.1 2.5zm0-.6l11.5-9.7 1.9 2.3-8.9 7.5-1.4-1.6-2.5 2.1z"
+
+[scenery.cacti]
+color = "#79740E"
+depth = 5
+path = "M57.1 98.7v-31.1a2.9 2.9 0 0 1 5.8 0v16.8h3.4v-9.5a2.9 2.9 0 0 1 5.8 0v15.3h-9.2v8.5zm0-10.2h-9.2v-10.2a2.9 2.9 0 0 1 5.8 0v4.8h3.4zm29.2 9v-18.3a1.7 1.7 0 0 1 3.4 0v9.9h2v-5.6a1.7 1.7 0 0 1 3.4 0v9h-5.4v5zm0-6h-5.4v-6a1.7 1.7 0 0 1 3.4 0v2.8h2zm169.3 9v-25.6a2.4 2.4 0 0 1 4.8 0v13.9h2.8v-7.9a2.4 2.4 0 0 1 4.8 0v12.6h-7.6v7zm0-8.4h-7.5v-8.4a2.4 2.4 0 0 1 4.8 0v4h2.7zm497.4 8.2v-22a2 2 0 0 1 4.1 0v11.9h2.4v-6.7a2 2 0 0 1 4.1 0v10.8h-6.6v6zm0-7.2h-6.5v-7.2a2 2 0 0 1 4.1 0v3.4h2.4zm309.9 9.8v-32.9a3.1 3.1 0 0 1 6.1 0v17.8h3.6v-10.1a3.1 3.1 0 0 1 6.1 0v16.2h-9.6v9zm0-10.8h-9.7v-10.8a3.1 3.1 0 0 1 6.1 0v5.1h3.6zm31.2 9.7v-20.1a1.9 1.9 0 0 1 3.7 0v10.9h2.2v-6.2a1.9 1.9 0 0 1 3.7 0v9.9h-5.8v5.5zm0-6.6h-5.9v-6.6a1.9 1.9 0 0 1 3.7 0v3.1h2.2z"
+
+[scenery.hill]
+color = "#5C4632"
+depth = 5
+path = "M-20 99c28.3-.8 111.7-5.3 170-5 58.3 .3 121.7 6.5 180 7 58.3 .5 115-4.3 170-4 55 .3 105 6.3 160 6 55-.3 111.7-7.8 170-8 58.3-.2 115 6.8 180 7 65 .2 175-5 210-6v44h-1240z"

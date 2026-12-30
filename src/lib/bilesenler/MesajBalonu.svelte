@@ -20,6 +20,7 @@
   import { baglantilar, parcala } from "../baglanti/bul";
   import { kartGoster } from "../baglanti/onizleme";
   import { klipyBaglantisi } from "../gif/klipy";
+  import { ayarlar } from "../durum/ayarlar.svelte";
   import { tercihler } from "../durum/tercihler.svelte";
   import { baglantiAc, baglantiBas } from "../durum/baglantiOnay.svelte";
   import BaglantiKarti from "./BaglantiKarti.svelte";
@@ -97,6 +98,9 @@
     okuyanlarAc: (oge: ZamanOgesi, capa?: DOMRect) => void;
   } = $props();
 
+  // Flat rows (Görünüm › Mesaj biçimi): mine stand where everybody's do, with picture and name at the top of the group · Düz satırlar (Görünüm › Mesaj biçimi): benimkiler de herkesinkinin yerinde durur; resim ve ad grubun başında
+  const duz = $derived(ayarlar.mesajBicimi === "duz");
+  const benim = $derived(oge.kendi && !duz);
   const ilkMi = $derived(konum === "tek" || konum === "ilk");
   const sonMu = $derived(konum === "tek" || konum === "son");
   // Match sender-name ink to the sender's avatar gem colour · Gönderen adı rengini gönderenin avatar taş rengiyle eşle
@@ -163,8 +167,17 @@
   }
 </script>
 
+<!-- The words of a message, also when they stand under a picture · Bir mesajın sözleri; bir resmin altında durduklarında da -->
+{#snippet yazi()}
+  <!-- In-chat search highlights work on the plain text, so a formatted message shows its HTML only while no search is active. · Sohbet içi arama vurgusu düz metinde çalışır; biçimli mesaj HTML'ini yalnızca arama etkin değilken gösterir. -->
+  {#if oge.html && !vurguSorgu.trim()}<BicimliMetin html={oge.html} {odaId} />{:else}{#each parcalar as p, i (i)}{#if p.url}{@const adres = p.url}<button class="baglanti-metin" use:baglantiBas={adres} onclick={() => baglantiAc(adres)}>{p.m}</button>{:else if p.v}<mark>{p.m}</mark>{:else}{p.m}{/if}{/each}{/if}
+{/snippet}
 {#snippet saatSatiri(sinif: string)}
-  <span class={sinif}>{#if oge.duzenlendi}<span class="duzenlendi">{t("mesaj.duzenlendi")}</span>{/if}<span>{saatYaz(oge.zaman)}</span>{#if oge.kendi}<DurumIkonu durum={oge.durum} okundu={dm && okundu} />{/if}</span>
+  <span class={sinif}>{#if oge.duzenlendi}<span class="duzenlendi">{t("mesaj.duzenlendi")}</span>{/if}<span class="an">{saatYaz(oge.zaman)}</span>{#if oge.kendi}<DurumIkonu durum={oge.durum} okundu={dm && okundu} />{/if}</span>
+{/snippet}
+
+{#snippet gonderenAd()}
+  {#if ilkMi && (duz || (!oge.kendi && gonderenGoster))}<span class="gonderen-satir"><button class="gonderen" style:color={gonderenRenk} onclick={() => kullaniciKartiAc(oge.gonderen, odaId, oge.gonderenAd, oge.gonderenAvatarMxc)}>{oge.gonderenAd}</button>{#if duz}<span class="gonderen-saat">{saatYaz(oge.zaman)}</span>{/if}</span>{/if}
 {/snippet}
 
 {#if oge.tur === "arama"}
@@ -175,7 +188,8 @@
   <!-- data-olay-id: the jump logic (search result, reply quote, pinned bar) finds the row through it · data-olay-id: atlama mantığı (arama sonucu, yanıt alıntısı, sabit çubuğu) satırı bununla bulur -->
   <div
     class="satir {konum}"
-    class:kendi={oge.kendi}
+    class:kendi={benim}
+    class:duz
     class:yeni
     class:vurgulu
     data-olay-id={oge.olayId ?? undefined}
@@ -184,7 +198,7 @@
     use:ciftDokun={{ ac: kalpBirak, etkin: yanitlanabilir }}
   >
     <span class="yanit-ipucu" aria-hidden="true"><Ikon ad="yanitla" boyut={20} /></span>
-    {#if !oge.kendi}
+    {#if !benim}
       <span class="avatar-yer"></span>
     {/if}
     <div class="kolon">
@@ -194,13 +208,13 @@
       <!-- Balon ve alt köşelerine tutturulanlar: bir yanda gönderenin resmi, öbür yanda okuyanlar. İkisi de kendi satırını açmaz; balonun altındaki
            tepkiler ya da birinin okuması ne onları ne sohbeti oynatır. -->
       <div class="balon-yuva">
-      {#if !oge.kendi && sonMu}<span class="avatar-yer asili"><button class="avatar-dugme kucuk-hedef" aria-label={oge.gonderenAd} onclick={() => kullaniciKartiAc(oge.gonderen, odaId, oge.gonderenAd, oge.gonderenAvatarMxc)}><Avatar harf={oge.gonderenAd.charAt(0).toUpperCase() || "#"} mxc={oge.gonderenAvatarMxc} boyut={32} anahtar={oge.gonderen} /></button></span>{/if}
+      {#if !benim && (duz ? ilkMi : sonMu)}<span class="avatar-yer asili"><button class="avatar-dugme kucuk-hedef" aria-label={oge.gonderenAd} onclick={() => kullaniciKartiAc(oge.gonderen, odaId, oge.gonderenAd, oge.gonderenAvatarMxc)}><Avatar harf={oge.gonderenAd.charAt(0).toUpperCase() || "#"} mxc={oge.gonderenAvatarMxc} boyut={32} anahtar={oge.gonderen} /></button></span>{/if}
       {#if cikartma}
         <!-- A sticker has no bubble: just the image with a small time chip -->
         <!-- Çıkartmanın balonu yok: yalnızca resim ve küçük bir saat çipi -->
         <!-- svelte-ignore a11y_no_static_element_interactions -->
         <div class="cikartma-kap" use:uzunBasma={{ ac: (x, y) => menuAc(x, y, oge) }}>
-          {#if !oge.kendi && gonderenGoster && ilkMi}<button class="gonderen" style:color={gonderenRenk} onclick={() => kullaniciKartiAc(oge.gonderen, odaId, oge.gonderenAd, oge.gonderenAvatarMxc)}>{oge.gonderenAd}</button>{/if}
+          {@render gonderenAd()}
           {#if oge.yanit}<div class="cikartma-yanit"><YanitAlintisi yanit={oge.yanit} git={(id) => odaId && void mesajaGit(odaId, id)} /></div>{/if}
           <CikartmaGorsel {oge} />
           {@render saatSatiri("cikartma-saat")}
@@ -209,13 +223,13 @@
         <!-- svelte-ignore a11y_no_static_element_interactions -->
         <div
           class="balon {konum}"
-          class:kendi={oge.kendi}
+          class:kendi={benim}
           class:sifre-yok={oge.tur === "sifre_cozulemedi"}
           class:medyali={medya}
           class:eslesme
           use:uzunBasma={{ ac: (x, y) => menuAc(x, y, oge) }}
         >
-          {#if !oge.kendi && gonderenGoster && ilkMi}<button class="gonderen" style:color={gonderenRenk} onclick={() => kullaniciKartiAc(oge.gonderen, odaId, oge.gonderenAd, oge.gonderenAvatarMxc)}>{oge.gonderenAd}</button>{/if}
+          {@render gonderenAd()}
 
           {#if yanitAlintisiVar && oge.yanit}<YanitAlintisi yanit={oge.yanit} git={(id) => odaId && void mesajaGit(odaId, id)} />{/if}
 
@@ -235,7 +249,7 @@
             <AnketKarti {oge} />
             {@render saatSatiri("meta alt-satir")}
           {:else if medya}
-            <MedyaIcerik {oge} />
+            <MedyaIcerik {oge} aciklama={yazi} />
             {@render saatSatiri("meta alt-satir")}
           {:else if gifUrl}
             <div class="gif-kart">
@@ -252,8 +266,7 @@
             <div class="metin soluk">{t("oda.desteklenmeyen")}</div>
           {:else}
             <div class="metin" class:soluk={oge.tur === "diger"}>
-              <!-- In-chat search highlights work on the plain text, so a formatted message shows its HTML only while no search is active. · Sohbet içi arama vurgusu düz metinde çalışır; biçimli mesaj HTML'ini yalnızca arama etkin değilken gösterir. -->
-              {#if oge.html && !vurguSorgu.trim()}<BicimliMetin html={oge.html} {odaId} />{:else}{#each parcalar as p, i (i)}{#if p.url}{@const adres = p.url}<button class="baglanti-metin" use:baglantiBas={adres} onclick={() => baglantiAc(adres)}>{p.m}</button>{:else if p.v}<mark>{p.m}</mark>{:else}{p.m}{/if}{/each}{/if}
+              {@render yazi()}
               {@render saatSatiri("meta")}
             </div>
             {#each kartlar as k (k.url)}<BaglantiKarti b={k} sifreli={zaman.bilgi?.sifreli ?? false} />{/each}
@@ -268,7 +281,7 @@
         </div>
       {/if}
       {#if okuyanlar.length > 0}
-        <OkuyanAvatarlar kisiler={okuyanlar} kendi={oge.kendi} ac={(capa) => okuyanlarAc(oge, capa)} />
+        <OkuyanAvatarlar kisiler={okuyanlar} kendi={benim} ac={(capa) => okuyanlarAc(oge, capa)} />
       {/if}
       </div>
 
@@ -343,7 +356,7 @@
   .balon.medyali:is(.orta, .son):not(.kendi) { --medya-sol: var(--medya-bag); }
   .balon.medyali.kendi:is(.orta, .son) { --medya-sag: var(--medya-bag); }
   /* The picture reaches the edge, words do not: they start where they start in a text bubble · Görsel kenara dek uzanır, yazı uzanmaz: metin balonundaki yerinden başlar */
-  .balon.medyali > .gonderen { margin-inline: .25em; }
+  .balon.medyali > .gonderen-satir { margin-inline: .25em; }
   .balon.medyali :global(.aciklama) { padding-inline: .5em; }
   .gif-kart { position: relative; border-radius: calc(.75em * var(--kose-oran)); overflow: hidden; max-width: min(100%, 16em); }
   .gif-kart img, .gif-kart video { display: block; width: 100%; height: auto; }
@@ -357,10 +370,33 @@
   .balon.kendi.ilk { border-bottom-left-radius: var(--balon-r, calc(1em * var(--kose-oran))); border-bottom-right-radius: calc(.375em * var(--kose-oran)); }
   .balon.kendi.orta { border-top-left-radius: var(--balon-r, calc(1em * var(--kose-oran))); border-bottom-left-radius: var(--balon-r, calc(1em * var(--kose-oran))); border-top-right-radius: calc(.375em * var(--kose-oran)); border-bottom-right-radius: calc(.375em * var(--kose-oran)); }
   .balon.kendi.son { border-top-left-radius: var(--balon-r, calc(1em * var(--kose-oran))); border-top-right-radius: calc(.375em * var(--kose-oran)); }
+  /* Flat: no fill, no tail, the whole width; the fill comes back as the band of the selected row. The time stands beside the name; in the rows
+     below it, it waits for the pointer so the words have a clean right edge.
+     Düz: dolgu yok, kuyruk yok, bütün genişlik; dolgu, seçili satırın bandı olarak geri gelir. Saat adın yanındadır; altındaki satırlarda imleci
+     bekler, sözlerin sağ kenarı temiz kalsın. */
+  .satir.duz { align-items: flex-start; margin-top: calc(var(--grup-aralik, .5em) * 1.15); }
+  .satir.duz:is(.orta, .son) { margin-top: 0; }
+  .duz .kolon, :global([data-yogunluk="kompakt"]) .duz .kolon { flex: 1; max-width: min(100% - var(--sohbet-avatar, 2em) - 3rem, 56em); }
+  .duz .balon-yuva { width: 100%; }
+  .duz .avatar-yer.asili { top: .1875em; bottom: auto; right: 100%; }
+  .duz .balon { --balon-bg: transparent; color: var(--yazi); width: 100%; padding: .125em .5em; border-radius: var(--kose-1); }
+  .duz .balon.medyali { padding: .125em .5em; --medya-kose: calc(.625em * var(--kose-oran)); --medya-sol: var(--medya-kose); }
+  .duz .balon.medyali > .gonderen-satir { margin-inline: 0; }
+  .duz .balon.medyali :global(.aciklama) { padding-inline: 0; }
+  .duz .balon:is(.tek, .son)::after { content: none; }
+  .duz .cikartma-kap { padding-inline: .5em; }
+  .duz :global(.tepkiler) { margin: .125em 0 .25em .5em; }
+  .gonderen-saat { flex: none; font-size: .6875em; color: var(--yazi-2); font-variant-numeric: tabular-nums; }
+  .duz:is(.tek, .ilk) .meta .an { display: none; }
+  .duz .meta.alt-satir { justify-content: flex-start; margin-inline: 0; }
+  @media (hover: hover) { .duz:is(.orta, .son):not(:hover, [data-imlec]) .meta .an { opacity: 0; } }
+  /* No pointer to ask with: the time at the head of the group is enough · Soracak imleç yok: grubun başındaki saat yeter */
+  @media (hover: none) { .duz:is(.orta, .son) .meta .an { display: none; } }
   .balon.sifre-yok { --balon-bg: color-mix(in srgb, var(--bekliyor) 14%, var(--yuzey-1)); border: 1px solid color-mix(in srgb, var(--bekliyor) 30%, transparent); }
 
   /* Who is speaking is read before what is said, so the name is as large as the words and heavier · Kimin konuştuğu ne dendiğinden önce okunur; ad yazı kadar büyük ve daha kalın */
-  .gonderen { display: block; width: fit-content; max-width: 100%; min-height: 1.5em; margin: -.1em -.25em 0; padding: 0 .25em; border-radius: calc(.375em * var(--kose-oran)); font-size: .9375em; font-weight: 700; color: var(--vurgu); text-align: left; }
+  .gonderen-satir { display: flex; align-items: baseline; gap: .5em; min-width: 0; }
+  .gonderen { display: block; width: fit-content; min-width: 0; max-width: 100%; min-height: 1.5em; margin: -.1em -.25em 0; padding: 0 .25em; border-radius: calc(.375em * var(--kose-oran)); font-size: .9375em; font-weight: 700; color: var(--vurgu); text-align: left; }
   /* In-chat search: the current match is outlined, search words highlighted · Sohbet içi arama: şu anki eşleşme çerçeveli, aranan kelimeler vurgulu */
   .balon.eslesme { outline: 2px solid var(--vurgu); outline-offset: 1px; }
   mark { background: var(--isaret); color: var(--isaret-ustu); border-radius: calc(.25em * var(--kose-oran)); padding: 1px 0; }

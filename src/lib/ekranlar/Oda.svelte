@@ -65,6 +65,8 @@
   import { duzen } from "../durum/duzen.svelte";
   import { klavye, type OdaKlavye } from "../klavyeKisayol.svelte";
   import { kullaniciKartiAc } from "../durum/kullaniciKarti.svelte";
+  import { ayarDosyasi } from "../durum/ayarDosyasi.svelte";
+  import { ayarlar } from "../durum/ayarlar.svelte";
   import { gezinme } from "../durum/gezinme.svelte";
   import { istekler } from "../durum/istekler.svelte";
   import { uyeler } from "../durum/uyeler.svelte";
@@ -76,6 +78,7 @@
   import { gunEtiketi } from "../zaman-bicim";
   import { tercihler } from "../durum/tercihler.svelte";
   import OdaRengi from "../bilesenler/OdaRengi.svelte";
+  import Parcaciklar from "../bilesenler/Parcaciklar.svelte";
   import SohbetZemini from "../bilesenler/SohbetZemini.svelte";
   import { harfRenkleri, resimRenkleri, type RenkCifti } from "../odaRenk";
 
@@ -708,6 +711,10 @@
   </div>
 
   <SohbetZemini g={gorunum} resimAnahtari={odaId} bind:fotolu />
+  <!-- Like the pattern, only on the theme's own ground · Desen gibi, yalnızca temanın kendi zemininde -->
+  {#if gorunum.zemin === "varsayilan" && !gorunum.resim}
+    <Parcaciklar p={ayarDosyasi.tema?.parcacik} oran={gezinme.genis ? 1 : 0.6} soluk={ayarlar.mesajBicimi === "duz"} />
+  {/if}
   <div class="zaman-sarmal">
     <div class="zaman" class:tarihli={cizelge.tarihGorunur} bind:this={cizelge.kutu} onscroll={cizelge.kaydirildi}>
       <div class="sutun">

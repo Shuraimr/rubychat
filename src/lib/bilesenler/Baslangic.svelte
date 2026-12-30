@@ -6,6 +6,7 @@
 -->
 <script lang="ts">
   import { duzen } from "../durum/duzen.svelte";
+  import { ayarDosyasi } from "../durum/ayarDosyasi.svelte";
   import { gezinme } from "../durum/gezinme.svelte";
   import { saat } from "../durum/saat.svelte";
   import { tercihler } from "../durum/tercihler.svelte";
@@ -14,6 +15,7 @@
   import { vakit } from "../selam";
   import { klavye } from "../klavyeKisayol.svelte";
   import Ikon, { type IkonAdi } from "./Ikon.svelte";
+  import Parcaciklar from "./Parcaciklar.svelte";
   import KartManzarasi from "./KartManzarasi.svelte";
   import Maskot from "./Maskot.svelte";
 
@@ -39,6 +41,7 @@
 <div class="basla" class:manzarali>
   {#if manzarali}
     <KartManzarasi sayfa rakun />
+    <Parcaciklar p={ayarDosyasi.tema?.parcacik} arkada />
     <p class="balon"><strong>{selam}</strong><span>{cumle}</span></p>
     <h2>{t("oda.sec")}</h2>
   {:else}

@@ -16,8 +16,8 @@ import { gezinme } from "./durum/gezinme.svelte";
 import { dikkatIster, odalar } from "./durum/odalar.svelte";
 import { oturum } from "./durum/oturum.svelte";
 import { tercihler } from "./durum/tercihler.svelte";
-import { hareketVar } from "./hareket";
 import { t, type Anahtar } from "./i18n";
+import { kalanYol, kaydirarakGoster, kaydirmaDurdur, kaydirmaEkle } from "./kaydir";
 import { gercekOlay, hataBildir, iletilebilir } from "./mesaj/eylemler";
 import { ORTULU } from "./ortulu";
 
@@ -234,64 +234,6 @@ function hareketIptal() {
   kaydirmaDurdur();
 }
 
-// ---- Gliding: keys add to one distance that is worked off frame by frame ----
-// Held keys feed the same glide, so ten steps are one movement and not ten jumps. The distance is relative: rows drawn above meanwhile may move
-// the view without disturbing it.
-// ---- Süzülme: tuşlar, kare kare tüketilen tek bir mesafeye eklenir ----
-// Basılı tutulan tuş aynı süzülmeyi besler; on adım on sıçrama değil tek harekettir. Mesafe görelidir: bu sırada yukarıda çizilen satırlar
-// görünümü kaydırsa da onu bozmaz.
-const SUZULME_MS = 55;
-let suzulenKutu: HTMLElement | null = null;
-let suzulmeKalan = 0;
-let suzulmeKare = 0;
-let suzulmeAn = 0;
-
-function kaydirmaDurdur() {
-  if (suzulmeKare) cancelAnimationFrame(suzulmeKare);
-  suzulmeKare = 0;
-  suzulmeKalan = 0;
-}
-
-function suzul(simdi: number) {
-  suzulmeKare = 0;
-  const kutu = suzulenKutu;
-  if (!kutu?.isConnected) return kaydirmaDurdur();
-  // The real time since the last frame: on a slow computer the view keeps up with the selection. · Son kareden beri geçen gerçek süre: yavaş bilgisayarda görünüm seçimin gerisinde kalmaz.
-  const gecen = Math.max(4, simdi - suzulmeAn);
-  suzulmeAn = simdi;
-  // Whole pixels, at least one: WebKit keeps no fractions, smaller steps would never arrive. · Tam piksel, en az bir: WebKit küsurat tutmaz, daha küçük adım hiç varmazdı.
-  const pay = Math.round(suzulmeKalan * (1 - Math.exp(-gecen / SUZULME_MS)));
-  const adim = Math.abs(suzulmeKalan) <= 1 ? suzulmeKalan : pay || Math.sign(suzulmeKalan);
-  const once = kutu.scrollTop;
-  kutu.scrollTop = once + adim;
-  // The end of the list: nothing left to glide over · Listenin sonu: süzülecek yer kalmadı
-  if (Math.abs(kutu.scrollTop - once) < 0.5) return kaydirmaDurdur();
-  suzulmeKalan -= adim;
-  if (Math.abs(suzulmeKalan) < 0.5) return kaydirmaDurdur();
-  suzulmeKare = requestAnimationFrame(suzul);
-}
-
-function kaydirmaEkle(kutu: HTMLElement, fark: number) {
-  if (Math.abs(fark) < 0.5) return;
-  if (suzulenKutu !== kutu) {
-    kaydirmaDurdur();
-    suzulenKutu = kutu;
-  }
-  if (!hareketVar()) {
-    kutu.scrollTop += fark;
-    return;
-  }
-  suzulmeKalan += fark;
-  if (!suzulmeKare) {
-    suzulmeAn = performance.now();
-    suzulmeKare = requestAnimationFrame(suzul);
-  }
-}
-
-/** How far the content still has to move: subtract it from a measured place to know where it will be.
- *  İçeriğin daha ne kadar kayacağı: ölçülen yerden çıkarınca varacağı yer bulunur. */
-const kalanYol = (kutu: HTMLElement) => (suzulenKutu === kutu ? suzulmeKalan : 0);
-
 function hareketPlanla(tur: HareketTuru, adim: number, tekrar: boolean, yazmaOdagiKoru = false) {
   // Flush an unrelated queued motion first so switching targets never drops steps.
   // Farklı türde kuyruktaki hareketi önce uygula; hedef değişince adım kaybolmasın.
@@ -376,15 +318,23 @@ function odaSayfasi(): HTMLElement | null {
 /** Open composer / quick-switcher popover card · Açık yazma alanı / hızlı geçiş açılır kartı */
 const acilirAcik = () => !!document.querySelector(".acilir.acik:not([inert])");
 
+const kayar = (e: HTMLElement) => e.scrollHeight > e.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(e).overflowY);
+/** The nearest box around it that scrolls up and down · Çevresinde yukarı aşağı kayan en yakın kutu */
+function dikeyKutu(e: HTMLElement): HTMLElement | null {
+  for (let k = e.parentElement; k && k !== document.body; k = k.parentElement) if (kayar(k)) return k;
+  return null;
+}
+
 function odakla(e: HTMLElement | null): boolean {
   if (!e) return false;
   e.focus({ preventScroll: true });
-  // Instant scroll: smooth scrollIntoView queues overlapping animations during key repeat.
-  // Anlık kaydırma: yumuşak scrollIntoView tuş tekrarında üst üste animasyon biriktirir.
+  // The box around it glides (kaydir.ts); scrollIntoView is only for the boxes further out and sideways.
+  // Çevresindeki kutu süzülür (kaydir.ts); scrollIntoView yalnızca daha dıştaki kutular ve yana kayma için.
   // scrollIntoView also moves boxes with overflow: hidden. For a row in a panel still sliding in from the side it dragged the whole room
   // along until the slide ended. Those boxes are not for scrolling: put them back before anything is painted.
   // scrollIntoView, overflow: hidden kutuları da kaydırır. Yandan daha kayarak gelen paneldeki satır için kayma bitene dek bütün odayı
   // sürüklüyordu. O kutular kaydırılmak için değildir: hiçbir şey boyanmadan yerlerine konur.
+  const kutu = dikeyKutu(e);
   const once: [HTMLElement, number, number][] = [];
   for (let k = e.parentElement; k; k = k.parentElement) once.push([k, k.scrollLeft, k.scrollTop]);
   e.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
@@ -392,8 +342,9 @@ function odakla(e: HTMLElement | null): boolean {
     if (k.scrollLeft === sol && k.scrollTop === ust) continue;
     const stil = getComputedStyle(k);
     if (stil.overflowX === "hidden") k.scrollLeft = sol;
-    if (stil.overflowY === "hidden") k.scrollTop = ust;
+    if (stil.overflowY === "hidden" || k === kutu) k.scrollTop = ust;
   }
+  if (kutu) kaydirarakGoster(kutu, e);
   return true;
 }
 
@@ -725,7 +676,6 @@ function durakBolgesi(): HTMLElement | null {
 
 /** The box that scrolls around the focused stop, or the largest one in the panel · Odaktaki durağı kaydıran kutu, yoksa paneldeki en büyüğü */
 function kaydiranKutu(kap: HTMLElement): HTMLElement | null {
-  const kayar = (e: HTMLElement) => e.scrollHeight > e.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(e).overflowY);
   const odak = document.activeElement;
   for (let e = odak instanceof HTMLElement && kap.contains(odak) ? odak : kap; e && e !== document.body; e = e.parentElement as HTMLElement) if (kayar(e)) return e;
   return [...kap.querySelectorAll<HTMLElement>("*")].filter(kayar).sort((a, b) => b.clientHeight - a.clientHeight)[0] ?? null;

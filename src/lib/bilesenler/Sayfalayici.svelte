@@ -169,6 +169,22 @@
   // devredilmesine güveniyordu. Android'de bu devir güvenilmezdi (kaydırma hiçbir şey yapmıyordu); bu yüzden klasör kipinde açıkça
   // yana olan sürüklemeyi burada üstleniyoruz: yerel kaydırma durur, şerit parmağı birebir izler, bırakınca (mesafe ya da savurma
   // hızına göre) sonraki / önceki sayfaya oturur. Dikey sürüklemelere dokunulmaz; liste yine yerel olarak kayar.
+  // Nested pagers share one drag: the inner one hears it first and takes it with preventDefault; past its first / last page it leaves the
+  // drag alone, so the outer one carries on (last folder → Alanlar). It used to stop there, as if the page were locked.
+  // İç içe sayfalayıcılar tek sürüklemeyi paylaşır: önce içteki duyar ve preventDefault ile üstlenir; ilk / son sayfasının ötesinde
+  // karışmaz, dıştaki sürdürür (son klasör → Alanlar). Eskiden sayfa kilitliymiş gibi orada dururdu.
+  /** Can this pager, or a strip inside it, not take a drag in this direction? · Bu sayfalayıcı bu yöne sürüklemeyi üstlenemez mi, ya da içindeki bir şerit mi üstlenir? */
+  function baskasinin(kap: HTMLElement, e: Event, sol0: number, dx: number): boolean {
+    if (e.defaultPrevented) return true;
+    if (dx > 0 ? sol0 < 1 : sol0 > (sayfalar.length - 1) * kap.clientWidth - 1) return true;
+    for (let n = e.target as HTMLElement | null; n && n !== kap; n = n.parentElement) {
+      if (n instanceof HTMLInputElement && n.type === "range") return true;
+      const bos = n.scrollWidth - n.clientWidth;
+      if (bos < 2 || n.classList.contains("sayfalayici")) continue;
+      if (/auto|scroll/.test(getComputedStyle(n).overflowX) && (dx > 0 ? n.scrollLeft > 0 : n.scrollLeft < bos - 1)) return true;
+    }
+    return false;
+  }
   $effect(() => {
     const kap = el;
     if (!kap || !sinirli) return;
@@ -200,6 +216,7 @@
       if (yon === null) {
         if (Math.max(Math.abs(dx), Math.abs(dy)) < 8) return;
         yon = Math.abs(dx) > Math.abs(dy) * 1.2 ? "x" : "y";
+        if (yon === "x" && baskasinin(kap, e, sol0, dx)) yon = "y";
         if (yon === "y") return;
         kap.style.scrollSnapType = "none";
       }
@@ -274,6 +291,7 @@
       if (yon === null) {
         if (Math.max(Math.abs(dx), Math.abs(dy)) < 8) return;
         yon = Math.abs(dx) > Math.abs(dy) * 1.2 ? "x" : "y";
+        if (yon === "x" && baskasinin(kap, e, sol0, dx)) yon = "y";
         if (yon === "y") return;
         kap.setPointerCapture(id);
         yapisGeri();
@@ -331,7 +349,11 @@
     // A quarter of the width, or a flick (px/ms), moves one page; never more than one per swipe.
     // Genişliğin dörtte biri ya da bir savurma (px/ms) bir sayfa götürür; bir kaydırmada asla birden fazla değil.
     if (Math.abs(gidilen) > w * 0.25 || Math.abs(hiz) > 0.35) hedef = taban + (gidilen > 0 || (Math.abs(gidilen) <= w * 0.25 && hiz > 0) ? -1 : 1);
-    hedef = Math.max(0, Math.min(sayfalar.length - 1, hedef));
+    sayfayaOtur(kap, Math.max(0, Math.min(sayfalar.length - 1, hedef)));
+  }
+
+  function sayfayaOtur(kap: HTMLDivElement, hedef: number) {
+    const w = kap.clientWidth;
     if (hareketVar()) yumusakKay(kap, hedef * w);
     else {
       kap.scrollTo({ left: hedef * w, behavior: "instant" });
@@ -342,6 +364,23 @@
       clearTimeout(yedekZ);
       yedekZ = setTimeout(durdu, 40);
     }
+  }
+
+  // ---- Held from outside: the dock under the pages is dragged and the pages go with it ----
+  // ---- Dışarıdan tutma: sayfaların altındaki dock sürüklenir, sayfalar onunla gider ----
+  export function tut(konum: number) {
+    if (!el) return;
+    if (!parmakta) {
+      dokunBasla();
+      parmakta = true;
+      el.style.scrollSnapType = "none";
+    }
+    el.scrollLeft = konum * el.clientWidth;
+  }
+  export function birak(hedef: number) {
+    if (!el) return;
+    parmakta = false;
+    sayfayaOtur(el, hedef);
   }
 
   function kaydi() {

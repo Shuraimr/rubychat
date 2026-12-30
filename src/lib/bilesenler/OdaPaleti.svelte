@@ -58,7 +58,7 @@
   import { gezinme } from "../durum/gezinme.svelte";
   import { odalar } from "../durum/odalar.svelte";
   import { oturum } from "../durum/oturum.svelte";
-  import { menuCik, menuGir, perdeCik, perdeGir } from "../gecis";
+  import { paletCik, paletGir, perdeCik, perdeGir } from "../gecis";
   import { t } from "../i18n";
   import { klavye } from "../klavyeKisayol.svelte";
   import { matrisBaglantiCoz } from "../matrisBaglanti";
@@ -198,6 +198,46 @@
     if (i === 0) return new Date(m.zaman).toDateString() !== new Date().toDateString();
     return new Date(m.zaman).toDateString() !== new Date(onizlemeMesajlar[i - 1].zaman).toDateString();
   }
+
+  // ---- Height ---- · ---- Boy ----
+  const BOY_ANAHTARI = "rubychat.paletBoyu";
+  const EN_AZ_BOY = 160;
+  let govde: HTMLElement | undefined = $state();
+  /** px; null = the usual height · px; null = olağan boy */
+  let boy = $state<number | null>(null);
+  let cekis = $state.raw<{ y: number; boy: number } | null>(null);
+  try {
+    const n = Number(localStorage.getItem(BOY_ANAHTARI));
+    if (n >= EN_AZ_BOY && n < 5000) boy = n;
+  } catch {
+    /* blocked storage: the usual height · depolama engelli: olağan boy */
+  }
+  function boyVer(n: number) {
+    if (!govde) return;
+    // As far as the window goes · Pencerenin yettiği kadar
+    const yer = window.innerHeight - 16 - govde.getBoundingClientRect().top - (govde.parentElement!.getBoundingClientRect().bottom - govde.getBoundingClientRect().bottom);
+    boy = Math.round(Math.max(EN_AZ_BOY, Math.min(yer, n)));
+  }
+  function boyYaz() {
+    try {
+      if (boy === null) localStorage.removeItem(BOY_ANAHTARI);
+      else localStorage.setItem(BOY_ANAHTARI, String(boy));
+    } catch {
+      /* not kept, holds until the app closes · saklanamadı, uygulama kapanana dek geçerli */
+    }
+  }
+  function cekBasla(e: PointerEvent) {
+    if (e.button || !govde) return;
+    // The search field keeps the keyboard · Klavye arama alanında kalır
+    e.preventDefault();
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    cekis = { y: e.clientY, boy: govde.offsetHeight };
+  }
+  function cekBitir() {
+    if (!cekis) return;
+    cekis = null;
+    boyYaz();
+  }
 </script>
 
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
@@ -208,8 +248,8 @@
   role="dialog"
   aria-modal="true"
   aria-label={t("klavye.kPalet")}
-  in:menuGir|global
-  out:menuCik|global
+  in:paletGir|global
+  out:paletCik|global
   onintrostart={(e) => (katman = gezinme.katmanTazele(katman, birak, e))}
 >
   <div class="alan">
@@ -246,7 +286,7 @@
     <button type="button" class="genislet-dugme kapat" aria-label={t("eylem.kapat")} onmousedown={(e) => e.preventDefault()} onclick={() => gezinme.katmanKapat(katman)}>Esc</button>
   </div>
 
-  <div class="govde">
+  <div class="govde" bind:this={govde} style:--boy={boy === null ? undefined : `${boy}px`}>
     <div class="sonuc-yeri">
       <AramaSonuclari bind:this={sonuclar} bind:sorgu bind:secili {alan} onkapat={() => gezinme.katmanKapat(katman)} />
     </div>
@@ -325,22 +365,37 @@
       {@const bosluk = parca.indexOf(" ")}
       <span class="tus"><kbd>{parca.slice(0, bosluk)}</kbd>{parca.slice(bosluk + 1)}</span>
     {/each}
+    <!-- Pull it down for a longer list; a double click brings the usual height back · Uzun liste için aşağı çek; çift tık olağan boya döndürür -->
+    <div
+      class="tutamak"
+      class:cekiliyor={!!cekis}
+      role="separator"
+      aria-orientation="horizontal"
+      aria-label={t("palet.uzat")}
+      title={t("palet.uzat")}
+      onpointerdown={cekBasla}
+      onpointermove={(e) => { if (cekis) boyVer(cekis.boy + e.clientY - cekis.y); }}
+      onpointerup={cekBitir}
+      onpointercancel={cekBitir}
+      ondblclick={() => { boy = null; boyYaz(); }}
+    ></div>
   </div>
 </div>
 
 <style>
   .perde { position: fixed; inset: 0; z-index: 46; background: var(--perde-renk); }
   .palet {
-    position: fixed; z-index: 47; top: min(12vh, 96px); left: 50%; translate: -50% 0;
-    width: min(560px, calc(100vw - 32px)); max-height: min(720px, 84vh);
+    position: fixed; z-index: 47; top: min(14vh, 120px); left: 50%; translate: -50% 0;
+    width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - min(14vh, 120px) - 16px);
     display: flex; flex-direction: column; border-radius: var(--kose-3);
-    background: var(--yuzey-2); box-shadow: var(--kat-2); overflow: hidden;
+    background: color-mix(in srgb, var(--yuzey-2) var(--palet-oran, 100%), transparent); box-shadow: var(--kat-2); overflow: hidden;
+    -webkit-backdrop-filter: var(--bulanik, none); backdrop-filter: var(--bulanik, none);
   }
   .palet.genis { width: min(920px, calc(100vw - 32px)); }
 
   .alan {
     flex: none; display: flex; align-items: center; gap: .625rem;
-    height: 3.5rem; padding: 0 .75rem 0 1.25rem;
+    height: 3.25rem; padding: 0 .75rem 0 1.25rem;
     color: var(--yazi-2);
   }
   input { flex: 1; min-width: 0; height: 100%; background: none; border: 0; outline: none; color: var(--yazi); font-size: 1rem; }
@@ -358,7 +413,10 @@
 
   .alan { border-bottom: 1px solid var(--kenar-ince); }
 
-  .govde { flex: 1; min-height: 0; display: flex; overflow: hidden; }
+  /* A fixed height, about six rows: the card neither runs down the window nor changes its size with every letter. The handle under it makes it longer.
+     Sabit boy, yaklaşık altı satır: kart ne pencere boyunca uzar ne de her harfte boy değiştirir. Altındaki tutamak uzatır. */
+  .govde { flex: 0 1 var(--boy, 20.5rem); min-height: 0; display: flex; overflow: hidden; }
+  .palet.genis .govde { flex-basis: max(var(--boy, 0px), 26rem); }
   .sonuc-yeri { flex: 1; min-width: 0; min-height: 0; display: flex; }
   .palet.genis .sonuc-yeri { flex: 0 0 46%; max-width: 420px; }
 
@@ -374,6 +432,10 @@
     animation: oniz-gir var(--sure-gecis) var(--egri-ac);
   }
   @keyframes oniz-gir { from { opacity: 0; transform: translate3d(8px, 0, 0); } }
+  /* Another kind of preview (a chat, then a command) fades in; going from chat to chat keeps the frame still.
+     Başka türden önizleme (sohbetten komuta) belirir; sohbetten sohbete geçerken çerçeve yerinde durur. */
+  .oniz-ust, .oniz-liste, .oniz-ozet { animation: oniz-belir var(--sure-orta) linear; }
+  @keyframes oniz-belir { from { opacity: 0; } }
   .oniz-ust {
     flex: none; display: flex; align-items: center; gap: .625rem;
     padding: .625rem .875rem; border-bottom: 1px solid var(--kenar-ince);
@@ -431,10 +493,18 @@
   .oniz-ozet .bos { padding: 0; }
 
   .altlik {
-    flex: none; display: flex; flex-wrap: wrap; gap: .25rem 1rem; padding: .5rem 1.25rem; border-top: 1px solid var(--kenar-ince);
+    position: relative; flex: none; display: flex; flex-wrap: wrap; gap: .25rem 1rem; padding: .5rem 1.25rem .875rem; border-top: 1px solid var(--kenar-ince);
     font-size: .75rem; color: var(--yazi-2);
   }
   .tus { display: inline-flex; align-items: center; gap: .375rem; }
+  /* The whole lower edge can be held, the small bar only shows where · Alt kenarın tamamı tutulur, küçük çubuk yalnızca yerini gösterir */
+  .tutamak { position: absolute; left: 0; right: 0; bottom: 0; height: .875rem; cursor: ns-resize; touch-action: none; }
+  .tutamak::after {
+    content: ""; position: absolute; left: 50%; bottom: 5px; width: 2.25rem; height: 4px; margin-left: -1.125rem; border-radius: 2px;
+    background: var(--yazi-2); opacity: .45; transition: opacity var(--sure-hizli) linear;
+  }
+  .tutamak.cekiliyor::after { opacity: 1; background: var(--vurgu); }
+  @media (hover: hover) { .tutamak:hover::after { opacity: 1; } }
 
   /* Separate panels (Ben › Görünüm › Paneller): only the field floats on its own; the chats, the preview beside them and the bottom row stay one
      card (user, 2026-12-27). · Ayrık paneller (Ben › Görünüm › Paneller): yalnızca arama alanı ayrı yüzer; sohbetler, yanlarındaki önizleme ve alt

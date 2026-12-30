@@ -1,6 +1,7 @@
 /* Design tokens copied from the sister project rubyyard. Colors and durations are ONLY used through these variables. */
 /* Tasarım değişkenleri kardeş proje rubyyard'dan alındı. Renkler ve süreler YALNIZCA bu değişkenlerle kullanılır. */
-:root {
+/* .tema-demo: the small rubychat on the Temalar page starts from the same values, whatever the app itself wears · Temalar sayfasındaki küçük rubychat, uygulama ne giyerse giysin aynı değerlerden başlar */
+:root, .tema-demo {
   --zemin: #1A1A1D;
   --yuzey-1: #212124;
   --yuzey-2: #28282C;
@@ -151,7 +152,7 @@
     --giden-oran: 30%; --giden-taban: #FFFFFF;
   }
 }
-:root[data-tema="acik"] {
+:root[data-tema="acik"], .tema-demo.acik {
   --zemin: #E1E7F0; --yuzey-1: #F3F6FA; --yuzey-2: #FFFFFF; --yuzey-3: #D3DBE7; --yuzey-ust: #FFFFFF;
   --kenar: #AEBBCC; --kenar-ince: #C8D2DF; --yazi: #0B1220; --yazi-2: #3D4858;
   --hata: #A92C4A; --cozum: #1F6B55; --bekliyor: #744700; --isaret: #FFDF85;
@@ -205,17 +206,17 @@
 
 /* ---- Fonts: the selected family, headings included: a second typeface in the headings clashed with every choice but Inter. ---- */
 /* ---- Yazı tipi: seçilen aile, başlıklar dahil; başlıklarda kalan ikinci yazı tipi Inter dışındaki her seçimle çatışıyordu. ---- */
-:root[data-font="sistem"] { --yazi-tipi: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; --baslik-tipi: var(--yazi-tipi); }
-:root[data-font="atkinson"] { --yazi-tipi: "Atkinson Hyperlegible", system-ui, sans-serif; --baslik-tipi: var(--yazi-tipi); }
-:root[data-font="maple"] { --yazi-tipi: "Maple Arayuz", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; --baslik-tipi: var(--yazi-tipi); }
+:is(:root, .tema-demo)[data-font="sistem"] { --yazi-tipi: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; --baslik-tipi: var(--yazi-tipi); }
+:is(:root, .tema-demo)[data-font="atkinson"] { --yazi-tipi: "Atkinson Hyperlegible", system-ui, sans-serif; --baslik-tipi: var(--yazi-tipi); }
+:is(:root, .tema-demo)[data-font="maple"] { --yazi-tipi: "Maple Arayuz", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; --baslik-tipi: var(--yazi-tipi); }
 /* Every Maple letter is as wide as an "m", which stretches menus; a little less spacing brings words together. Code keeps its columns.
    Maple'ın her harfi "m" kadar geniştir, menüleri uzatır; biraz dar aralık sözcükleri toparlar. Kod kendi sütunlarını korur. */
 :root[data-font="maple"] body { letter-spacing: -.03em; }
 :root[data-font="maple"] { --ray-yazi: .625rem; }
 :root[data-font="maple"] :is(code, kbd, pre, .mono) { letter-spacing: normal; }
 
-:root[data-kose="koseli"] { --kose-0: 5px; --kose-1: 8px; --kose-2: 12px; --kose-3: 16px; --kose-4: 20px; --kose-oran: 1; }
-:root[data-kose="yuvarlak"] { --kose-0: 9px; --kose-1: 12px; --kose-2: 18px; --kose-3: 24px; --kose-4: 30px; --kose-oran: 1.4; }
+:is(:root, .tema-demo)[data-kose="koseli"] { --kose-0: 5px; --kose-1: 8px; --kose-2: 12px; --kose-3: 16px; --kose-4: 20px; --kose-oran: 1; }
+:is(:root, .tema-demo)[data-kose="yuvarlak"] { --kose-0: 9px; --kose-1: 12px; --kose-2: 18px; --kose-3: 24px; --kose-4: 30px; --kose-oran: 1.4; }
 
 /* ---- Text size ---- */
 /* ---- Yazı boyutu ---- */
@@ -275,9 +276,9 @@
 }
 
 /* Floating panels (dock, folder strip, room header, sheets): how much of the content behind shows through. Set by Görünüm › Panel
-   saydamlığı through `data-panel-saydam` on <html>: kapali = solid, hafif (default) = 88 %, belirgin = 74 %. No blur (too costly on phones).
+   saydamlığı through `data-panel-saydam` on <html>: kapali = solid, hafif (default) = 88 %, belirgin = 74 %. No blur here: the content behind these scrolls.
    Yüzen paneller (dock, klasör şeridi, oda başlığı, sayfalar): arkadaki içeriğin ne kadar göründüğü. Görünüm › Panel saydamlığı,
-   <html> üzerindeki `data-panel-saydam` ile ayarlar: kapali = dolu, hafif (varsayılan) = %88, belirgin = %74. Bulanıklık yok (telefonda pahalı). */
+   <html> üzerindeki `data-panel-saydam` ile ayarlar: kapali = dolu, hafif (varsayılan) = %88, belirgin = %74. Burada bulanıklık yok: arkalarındaki içerik kayar. */
 :root {
   --panel-oran: 88%;
   /* The bar over the messages is more solid: words shining through made the room's name hard to read. · Mesajların üstündeki çubuk daha dolu: alttan görünen sözler oda adını okunmaz yapıyordu. */
@@ -298,3 +299,9 @@
 }
 :root[data-panel-saydam="kapali"] { --panel-oran: 100%; --tepe-oran: 100%; --menu-oran: 100%; --perde-oran: 55%; }
 :root[data-panel-saydam="belirgin"] { --panel-oran: 74%; --tepe-oran: 86%; --menu-oran: 86%; --perde-oran: 22%; }
+/* Görünüm › Bulanıklık: what lies behind an open card is blurred, so the card can be thinner and the words behind it still stay out of its own.
+   Only for cards that open over the page, one at a time; never for bars or anything over a scrolling list, which would be blurred again every frame.
+   Görünüm › Bulanıklık: açık kartın arkası bulanıklaşır; kart daha ince olabilir, arkadaki sözler yine de kendi sözlerine karışmaz.
+   Yalnızca sayfanın üstünde açılan kartlar için, aynı anda bir tane; çubuklarda ve kayan listenin üstünde asla, orada her karede yeniden bulanıklaşırdı. */
+:root[data-bulanik]:not([data-panel-saydam="kapali"]) { --bulanik: blur(14px) saturate(1.25); --menu-oran: 76%; --palet-oran: 82%; }
+:root[data-bulanik][data-panel-saydam="belirgin"] { --menu-oran: 62%; --palet-oran: 70%; }

@@ -105,6 +105,41 @@ Ayrıntı: `docs/MIMARI.md` "Aramalar: Element Call". Kullanıcının yapması g
   söylenmesi, oda kurma, dar pencerede Profil / Sohbetler düğmeleri, ayar dosyasının bütün satırları, "Klasörü aç" (.deb). Elle denenince tiklenir.
 - [ ] ZIP'in içindeki tek dosya için "Birlikte aç" yok.
 
+## 4.0.0 için (3.4.2 olarak başladı, 2026-12-28)
+- [ ] Yeni site (2026-12-30): kaydırınca geçen dört temalı gün, batan ada, harf harf kilitlenen mesaj; "Tema yap" ayrı sayfa. Tarayıcıda 375, 1075, 1440 denendi; gerçek telefonda denenecek
+- [ ] OAuth sunucusunda (matrix.org) başka bir oturumu kapatma: Ben › Güvenlik › Oturumu kapat, hesap sayfasını o oturumla açar; dönünce liste yenilenir (kodlandı, gerçek hesapta denenecek).
+- [ ] Sonradan kurulan video çözücüsü: kütüphane GStreamer'ın listesinden sonra kurulmuşsa liste açılışta silinir, GStreamer yeniden yazar (`cozucu_listesi.rs`; kodlandı, CI'da derlenecek)
+- [ ] Yanıt şeridinin kendi zemini var, balonların üstüne binmiyor; uzun ad "…" ile kesiliyor (kodlandı, telefonda denenecek)
+- [ ] Mesaj menüsü telefonda daha küçük, uzun gönderen adı "…" ile kesiliyor (kodlandı, telefonda denenecek)
+- [ ] Klasör çubuğu telefonda 52 yerine 44px (kodlandı, telefonda denenecek)
+- [ ] Masaüstü uygulaması telefon görünümüne geçmiyor: dar pencerede kompakt düzen, en küçük genişlik 640 (kodlandı, gerçek pencerede denenecek)
+- [ ] Sohbet listesinin altındaki arama alanı dolgulu kart, satırlar altında soluyor (kodlandı, denenecek)
+- [ ] Launcher: "… sohbet daha" satırı kalktı, bütün sohbetler listede; kısa sabit boy, alttan çekince uzar, çift tık olağan boy; liste kenardan bir satır önce kayar; seçim tek kutu, yayla süzülür (kodlandı, denenecek)
+- [ ] Kartların köşesindeki açık renkli iz: yarı saydam kenarın altından zemin taşıyordu, `background-clip` tek kuralla her yerde (kodlandı, gerçek pencerede bakılacak)
+- [ ] Mesaj biçimi: Balon / Düz (Görünüm) (kodlandı, gerçek hesapta resim, yanıt ve çıkartmayla denenecek)
+- [ ] Bulanıklık ayarı, kendiliğinden kapalı. GTX 1650'de açılışta 1–2 ms, kaydırmada fark yok; telefonda ve eski ekran kartında ölçülecek
+- [ ] Tema dosyasında `[look]`, balon renkleri ve `[scenery]`; manzarası olan tema bir kez sorar (kodlandı, gerçek dosyayla denenecek)
+- [ ] Yeni mağaza temaları: Catppuccin Latte, Rosé Pine Moon; Everforest, Catppuccin, Rosé Pine ailelerine manzara. 4.0.0 ile BİRLİKTE yayınlanır, eski sürüm yeni satırları hata sayar
+- [ ] Tanıdık görünümler (kullanıcı, 2026-12-30): rubycord, rubysapp, rubygram, rubymessage, rubyslak, rubyterm. Ad bu tarzda olur, "… benzeri" yazılmaz (kodlandı, denenecek)
+- [ ] Launcher'da süzgeç geçişi: hap süzülür, liste hapın gittiği yandan gelir, önizleme belirir; Tab basılıyken liste oynamaz; Ctrl+H / Ctrl+L önceki / sonraki süzgeç (kodlandı, denenecek)
+- [ ] rubyaero ve cam seçeneği (`[look] glass`, `appearance.glass`): Windows 7 camı. Duvar kâğıdı, füme çubuk, cam başlıklar, "Yeni" başlat küresi; açılan kartlarda gerçek bulanıklığın üstünde renkli cam (`src/styles/cam.css`; kodlandı, gerçek pencerede ve telefonda denenecek)
+- [ ] Görünüm'de temanın belirlediği her seçimde "Tema" var ve seçili durur; başka seçim yalnızca onu temadan alır, "Tema" geri verir (kodlandı, denenecek)
+- [ ] Telefonda kaydırma tıkanmıyor: klasörler → Alanlar → Profil tek çizgi, alt menüyü sürükleyince sayfalar parmağı izler (kodlandı, telefonda denenecek)
+- [ ] Resim, video ve dosya açıklamasında etiket, kalın yazı ve bağlantı çiziliyor (`zaman.rs`, `MesajBalonu.svelte`; Rust yarısı CI'da derlenecek, gerçek hesapta denenecek)
+- [ ] Temalar sayfası telefonda sondaki bir tema seçiliyken boş açılıyordu (kodlandı, telefonda denenecek)
+- [ ] İstekler sayfası yeniden yazıldı (Figma "04 · Telefon", bölüm H): rakunlu pano, boşken adresini kopyala; gerçek telefonda davet, kapıdaki kişi ve geri çekme denenecek
+- [ ] Bütün temalarda bölge renkleri (çubuk, liste, başlık), sohbet deseni ve çoğunda süzülen parçacık (kodlandı, denenecek)
+- [ ] Tema kurarken sayfanın içinde "neler değişsin" ve Performans soruları; temanın zorunlu tuttuğu parçalar kilitli (kodlandı, denenecek)
+- [ ] Sakura ve Sakura Night: boş sayfanın sağında ayrıntılı ağaç, kâğıt fenerler, taş fener, süzülen yapraklar; sohbetin arkası sade (kodlandı, gerçek pencerede ve telefonda denenecek)
+- [ ] Görünüm'ün başında Temalar bölümü (kodlandı, denenecek)
+
+## Karar bekleyen (2026-12-30)
+- [ ] Temalar düzeni de değiştirebilsin: `chat.messages = "bubbles" | "flat"` (düz: balonsuz, solda resim, üstte ad ve saat), tema dosyasında `[layout]`
+- [ ] Temalar sayfası (Görünüm › Temalar, 2026-12-30, 4.0.0'da çıkacak; kodlandı, denenmesi bekleniyor): kart listesi, seçilen temayı giyen küçük demo rubychat, kur / kaldır, kendi `.toml` dosyanı içeri aktarma (tek satır uyarıyla). Denenecek: gerçek uygulamada ve telefonda kurma, yeniden açınca durması, telefonda dosya seçici, sitede yeni tema çıkınca listeye gelmesi
+- [ ] Android mağazası (2026-12-30, kullanıcı erteledi): öneri, GitHub Pages'te kendi F-Droid depomuz (Neo Store'a adresle eklenir, aynı imza). IzzyOnDroid yapay zekâyla yazılmış kodu ve 30 MB üstünü almıyor;
+  F-Droid en az 6 ay açık geliştirme ve kaynaktan derleme istiyor (hazır libwebrtc takılabilir). APK 131 MB: `librubychat_lib.so` sıkıştırılmadan duruyor, sıkıştırmak indirmeyi kabaca yarılar
+- [ ] Ad değişikliği: "Ruby Chat" adlı bir yapay zekâ sevgili uygulaması var
+
 ## 3.4 için: ayar dosyası (karar 2026-12-26; 3.4.0 ile çıktı; aşağıdakiler gerçek uygulamada denenecek)
 Ayrıntı: `docs/MIMARI.md` "Ayar dosyası". Dil TOML; Lua yalnızca ileride, ayrı ve izin isteyen bir eklenti sistemi olursa.
 Denenecek (masaüstünde, gerçek uygulamada):

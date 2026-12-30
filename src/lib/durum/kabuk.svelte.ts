@@ -12,6 +12,9 @@ class Kabuk {
   /** Fractional main-page position (0 = Sohbetler, 1 = Alanlar, 2 = Profil), follows the finger · Kesirli ana sayfa konumu, parmağı izler */
   ilerleme = $state(0);
 
+  /** The main pages in the dock's hand: `tut` follows the finger, `birak` settles on a page · Ana sayfalar dock'un elinde: `tut` parmağı izler, `birak` bir sayfaya oturtur */
+  sayfalar: { tut(konum: number): void; birak(hedef: number): void } | undefined = $state.raw();
+
   sifirla() {
     this.altGizli = false;
     this.aramaOdakta = false;

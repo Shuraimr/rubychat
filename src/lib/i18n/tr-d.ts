@@ -82,6 +82,7 @@ export const trD = {
   "guvenlik.cihazAdi": "Cihaz adı",
   "guvenlik.cikisYap": "Oturumu kapat",
   "guvenlik.cikisAlt": "\"{ad}\" oturumu kapatılacak. Sunucu şifreni isteyebilir.",
+  "guvenlik.cikisSayfada": "\"{ad}\" oturumu sunucunun hesap sayfasında kapatılır. Sayfa tarayıcıda açılacak.",
   // Account · Hesap
   "hesap.baslik": "Hesap",
   "hesap.yuklenemedi": "Hesap bilgisi alınamadı.",

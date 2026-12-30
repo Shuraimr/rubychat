@@ -21,6 +21,7 @@ export const enAyarDosyasi: Record<keyof typeof trAyarDosyasi, string> = {
   "ayarDosyasi.hata.sayi": "{ad} has to be a number in this range: {olur}.",
   "ayarDosyasi.hata.evet": "{ad} is either true or false, without quotes.",
   "ayarDosyasi.hata.temaYok": "No theme has this name. There are: {olur}.",
+  "ayarDosyasi.hata.cizim": "“{ad}” must be a drawing path: letters and numbers, at most 6000 characters.",
   "ayarDosyasi.hata.renk": "A colour is written like \"#A7C080\".",
   "ayarDosyasi.hata.tus": "A shortcut is written like \"Ctrl+K\", \"Alt+K\" or \"F5\".",
   "ayarDosyasi.hata.ayniTus": "{olur} is already used for something else above.",

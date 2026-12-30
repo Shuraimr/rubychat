@@ -166,13 +166,43 @@ function menu(giris: boolean) {
     const sure = sureMs(giris ? "--sure-menu" : "--sure-cikis");
     if (sure > 0) {
       const yer = giris ? gelis(node) : null;
-      const kapali = { opacity: 0, scale: giris ? "0.95" : "0.98", ...(yer ? { translate: yer } : {}) };
-      const acik = { opacity: 1, scale: "1", ...(yer ? { translate: "0px 0px" } : {}) };
+      // A card in quick motion is slightly out of focus, as to a camera; only with Görünüm › Bulanıklık. · Hızla gelen kart, kamerada olduğu gibi hafif netsizdir; yalnızca Görünüm › Bulanıklık açıkken.
+      const net = giris && "bulanik" in document.documentElement.dataset;
+      const kapali = { opacity: 0, scale: giris ? "0.95" : "0.98", ...(yer ? { translate: yer } : {}), ...(net ? { filter: "blur(4px)" } : {}) };
+      const acik = { opacity: 1, scale: "1", ...(yer ? { translate: "0px 0px" } : {}), ...(net ? { filter: "blur(0px)" } : {}) };
       waapiOynat(node, giris ? [kapali, { opacity: 1, offset: 0.6 }, acik] : [acik, kapali], { duration: sure, easing: giris ? egriOku("--egri-ac") : "linear", fill: giris ? "backwards" : "forwards" }, "transform, scale, translate, opacity");
     }
     return { duration: sure };
   };
 }
+/**
+ * The launcher drops in from above like a drawer and springs into its place; it is solid almost at once, the motion is the movement and not a fade
+ * (user, 2026-12-30: did not like the fade). Closing goes back up, in a third of the time.
+ * Launcher yukarıdan çekmece gibi iner ve yayla yerine oturur; neredeyse hemen dolu görünür, hareket solma değil yer değiştirmedir
+ * (kullanıcı, 2026-12-30: solmayı beğenmedi). Kapanış, sürenin üçte birinde yukarı döner.
+ */
+export function paletGir(node: Element) {
+  const sure = sureMs("--sure-sayfa");
+  const net = "bulanik" in document.documentElement.dataset;
+  if (sure > 0)
+    waapiOynat(
+      node,
+      [
+        { opacity: 0, transform: "translate3d(0, -28px, 0)", ...(net ? { filter: "blur(4px)" } : {}) },
+        { opacity: 1, offset: 0.12 },
+        { opacity: 1, transform: "none", ...(net ? { filter: "blur(0px)" } : {}) },
+      ],
+      { duration: sure, easing: egriOku("--egri-yay-sakin"), fill: "backwards" },
+      "transform, opacity",
+    );
+  return { duration: sure };
+}
+export function paletCik(node: Element) {
+  const sure = sureMs("--sure-cikis");
+  if (sure > 0) waapiOynat(node, [{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translate3d(0, -14px, 0)" }], { duration: sure, easing: egriOku("--egri-giris"), fill: "forwards" }, "transform, opacity");
+  return { duration: sure };
+}
+
 export const menuGir = menu(true);
 export const menuCik = menu(false);
 

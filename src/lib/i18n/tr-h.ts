@@ -1,8 +1,8 @@
 // Oda paleti (Ctrl+Space) · Room palette
 export const trH = {
+  "palet.uzat": "Çekerek uzat, çift tıkla olağan boya dön",
   "palet.yer": "Sohbet, mesaj ya da komut ara…",
   "palet.komutlar": "Komutlar",
-  "palet.daha": "{n} sohbet daha",
   "palet.bos": "\"{ara}\" için bir şey bulunamadı",
   "palet.mesajIpucu": "Mesajlarda aramak için en az 2 karakter yaz.",
   "palet.mesajYukleniyor": "Mesajlar aranıyor…",
@@ -54,7 +54,7 @@ export const trH = {
   "aramaDuzeni.bolum": "Sonuçların sırası",
   "aramaDuzeni.bolumAlt": "Tümü seçiliyken geçerli. Kapattığın bölüm orada çıkmaz.",
   "aramaDuzeni.ilk": "Önce kaç sohbet",
-  "aramaDuzeni.ilkAlt": "Fazlası tek satırda toplanır.",
+  "aramaDuzeni.ilkAlt": "Fazlasını görmek için aramada Kişiler ya da Gruplar'ı seç.",
   "aramaDuzeni.sifirla": "Baştaki hâline döndür",
   "sohbetler.araKisi": "Sohbet ya da kişi ara",
   "sohbetler.araYok": "Burada \"{ara}\" adlı sohbet yok.",

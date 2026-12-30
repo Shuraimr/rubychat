@@ -54,7 +54,7 @@
         {/if}
         <div class="ornek-bolumler">
           {#each gorunen[1] as id (id)}
-            <div><strong>{t(adlar[id])}</strong>{#each { length: id === "sohbetler" ? Math.min(aramaDuzeni.ilk, 6) : 2 } as _, i (i)}<i style:width="{72 - ((i * 23) % 40)}%"></i>{/each}</div>
+            <div><strong>{t(adlar[id])}</strong>{#each { length: id === "sohbetler" ? (gezinme.genis ? 4 : Math.min(aramaDuzeni.ilk, 6)) : 2 } as _, i (i)}<i style:width="{72 - ((i * 23) % 40)}%"></i>{/each}</div>
           {/each}
         </div>
       </div>
@@ -76,7 +76,8 @@
             {/each}
           </div>
           <p class="ay-not">{t(l.alt)}</p>
-          {#if l.tur === "bolum"}
+          <!-- The wide window's launcher lists every chat · Geniş pencerenin launcher'ı bütün sohbetleri listeler -->
+          {#if l.tur === "bolum" && !gezinme.genis}
             <h2 class="ikinci">{t("aramaDuzeni.ilk")}</h2>
             <div class="ay-kart"><div class="ay-secici"><Secici secenekler={sayilar} deger={String(aramaDuzeni.ilk)} sec={(n) => aramaDuzeni.ilkYaz(Number(n))} etiket={t("aramaDuzeni.ilk")} /></div></div>
             <p class="ay-not">{t("aramaDuzeni.ilkAlt")}</p>

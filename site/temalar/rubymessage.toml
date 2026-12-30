@@ -1,0 +1,71 @@
+# rubymessage. Colours by rubychat, MIT: https://github.com/Shuraimr/rubychat
+# config.toml:  theme = "rubymessage"
+
+base = "light"
+required = ["messages"] # what it would break without; the rest is up to the person
+
+[colors]
+background     = "#FFFFFF"
+sidebar        = "#F5F5F7"
+card           = "#EFEFF2"
+raised         = "#E3E3E8"
+border         = "#B4B4BC"
+border_soft    = "#DCDCE1"
+text           = "#111114"
+text_soft      = "#5F5F68"
+accent         = "#0866CC"
+error          = "#C4233A"
+success        = "#1D7541"
+warning        = "#855600"
+my_bubble      = "#0A6ADB"
+my_bubble_text = "#FFFFFF"
+other_bubble   = "#E9E9EC"
+rail           = "#E9E9EE" # the bar at the edge
+header         = "#F5F5F7" # title bars
+selected       = "#0A6ADB" # the chosen row
+list           = "#F5F5F7" # the list of chats
+
+# How the app looks with it; the same line in config.toml goes first
+[look]
+messages = "bubbles"
+corners = "round"
+font = "system"
+
+# Behind the empty pages: the sky at four times of the day and layers from back to front, 1200 x 130
+[scenery]
+sky_morning = "#FBD7C4"
+sky_day     = "#A6D3FA"
+sky_evening = "#F5B7A8"
+sky_night   = "#7C93C9"
+sun         = "#FFD268"
+moon        = "#FFFFFF"
+
+[scenery.far]
+color = "#A9CDF5"
+depth = 0.5
+path = "M-20 74c36.7-2.7 146.7-15.7 220-16 73.3-.3 140 14.7 220 14 80-.7 180-17.7 260-18 80-.3 130 15.7 220 16 90 .3 266.7-11.7 320-14v84h-1240z"
+
+[scenery.balloons]
+color = "#FFFFFF"
+depth = 2
+path = "M197 34a13 13 0 1 1 26 0c0 9.8-8.8 14.3-9.9 19.5h-6.2c-1.1-5.2-9.9-9.7-9.9-19.5zm426-8a17 17 0 1 1 34 0c0 12.8-11.6 18.7-12.9 25.5h-8.2c-1.3-6.8-12.9-12.7-12.9-25.5zm129 28a8 8 0 1 1 16 0c0 6-5.4 8.8-6.1 12h-3.8c-.7-3.2-6.1-6-6.1-12zm216-16a12 12 0 1 1 24 0c0 9-8.2 13.2-9.1 18h-5.8c-.9-4.8-9.1-9-9.1-18zm-555 20a7 7 0 1 1 14 0c0 5.2-4.8 7.7-5.3 10.5h-3.4c-.5-2.8-5.3-5.3-5.3-10.5zm699-34a8 8 0 1 1 16 0c0 6-5.4 8.8-6.1 12h-3.8c-.7-3.2-6.1-6-6.1-12z"
+
+[scenery.stripes]
+color = "#2F8BF2"
+depth = 2
+path = "M210 21c8.1 2.6 7.2 23.4 1.3 32.5h-2.6c-5.9-9.1-6.8-29.9 1.3-32.5zm-2.6 35.6h5.2v4.2h-5.2zm-.2-3.1l.4 3.4 .4 0-.4-3.4zm5.2 0l-.4 3.4 .4 0 .4-3.4zm427.6-44.5c10.5 3.4 9.4 30.6 1.7 42.5h-3.4c-7.7-11.9-8.8-39.1 1.7-42.5zm-3.4 46.6h6.8v5.4h-6.8zm-.2-4.1l.5 4.4 .4 0-.5-4.4zm6.8 0l-.5 4.4 .4 0 .5-4.4zm116.8-5.5c5 1.6 4.4 14.4 .8 20h-1.6c-3.6-5.6-4.2-18.4 .8-20zm-1.6 21.9h3.2v2.6h-3.2zm-.2-1.9l.2 2.1 .4 0-.2-2.1zm3.2 0l-.2 2.1 .4 0 .2-2.1zm218.6-40c7.4 2.4 6.6 21.6 1.2 30h-2.4c-5.4-8.4-6.2-27.6 1.2-30zm-2.4 32.9h4.8v3.8h-4.8zm-.2-2.9l.4 3.1 .4 0-.4-3.1zm4.8 0l-.4 3.1 .4 0 .4-3.1zm-562.2-5c4.3 1.4 3.9 12.6 .7 17.5h-1.4c-3.2-4.9-3.6-16.1 .7-17.5zm-1.4 19.2h2.8v2.2h-2.8zm-.2-1.7l.2 1.8 .4 0-.2-1.8zm2.8 0l-.2 1.8 .4 0 .2-1.8zm698.8-52.5c5 1.6 4.4 14.4 .8 20h-1.6c-3.6-5.6-4.2-18.4 .8-20zm-1.6 21.9h3.2v2.6h-3.2zm-.2-1.9l.2 2.1 .4 0-.2-2.1zm3.2 0l-.2 2.1 .4 0 .2-2.1z"
+
+[scenery.dunes]
+color = "#74AEEF"
+depth = 3
+path = "M-20 88c33.3-1.7 126.7-10.7 200-10 73.3 .7 160 13.7 240 14 80 .3 160-12.2 240-12 80 .2 146.7 13.3 240 13 93.3-.3 266.7-12.5 320-15v62h-1240z"
+
+[scenery.shade]
+color = "#5A9BE6"
+depth = 4
+path = "M-20 100c140-8 280-16 440-8-60 8-220 20-360 48h-80zm580 40c40-30 180-52 340-47-40 11-100 27-110 47zm450 0c30-28 120-54 210-62v62z"
+
+[scenery.hill]
+color = "#3F86DB"
+depth = 5
+path = "M-20 99c28.3-.8 111.7-5.3 170-5 58.3 .3 121.7 6.5 180 7 58.3 .5 115-4.3 170-4 55 .3 105 6.3 160 6 55-.3 111.7-7.8 170-8 58.3-.2 115 6.8 180 7 65 .2 175-5 210-6v44h-1240z"

@@ -22,11 +22,13 @@
 </div>
 
 <style>
-  .serit { display: flex; align-items: center; gap: .5em; padding: .25em .25rem 0 .75rem; min-height: 3.25em; animation: serit-gel var(--sure-orta) var(--egri-ac); }
+  /* A surface of its own: the composer floats, so without one the messages behind show through the words (user, 2026-12-30).
+     Kendi yüzeyi var: yazma alanı yüzer; yüzey olmayınca arkadaki mesajlar sözlerin içinden görünüyordu (kullanıcı, 2026-12-30). */
+  .serit { display: flex; align-items: center; gap: .5em; margin: 0 var(--serit-yan, .75rem); padding: 0 .125rem 0 .75em; min-height: 3em; border-radius: calc(1em * var(--kose-oran)); background: var(--yuzey-ust); box-shadow: var(--kat-1); animation: serit-gel var(--sure-orta) var(--egri-ac); }
   @keyframes serit-gel { from { opacity: 0; transform: translate3d(0, 8px, 0); } }
-  .cubuk { width: 3px; align-self: stretch; margin: 6px 0; border-radius: 2px; background: var(--vurgu); flex: none; }
+  .cubuk { width: 3px; align-self: stretch; margin: 9px 0; border-radius: 2px; background: var(--vurgu); flex: none; }
   .ikon { color: var(--vurgu); flex: none; display: inline-flex; }
-  .govde { flex: 1; min-width: 0; display: grid; }
-  .baslik { font-size: .75em; font-weight: 600; color: var(--vurgu); }
-  .metin { font-size: .875em; color: var(--yazi-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .govde { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); padding-block: .3em; }
+  .baslik { font-size: .75em; line-height: 1.35; font-weight: 600; color: var(--vurgu); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .metin { font-size: .875em; line-height: 1.35; color: var(--yazi-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 </style>

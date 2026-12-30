@@ -1,8 +1,8 @@
 // Oda paleti (Ctrl+Space) · Room palette
 export const enH = {
+  "palet.uzat": "Drag to resize, double-click for the usual height",
   "palet.yer": "Search chats, messages or commands…",
   "palet.komutlar": "Commands",
-  "palet.daha": "{n} more chats",
   "palet.bos": "Nothing found for \"{ara}\"",
   "palet.mesajIpucu": "Type at least 2 characters to search messages.",
   "palet.mesajYukleniyor": "Searching messages…",
@@ -54,7 +54,7 @@ export const enH = {
   "aramaDuzeni.bolum": "Order of results",
   "aramaDuzeni.bolumAlt": "Used while All is selected. A section you turn off is left out there.",
   "aramaDuzeni.ilk": "Chats shown first",
-  "aramaDuzeni.ilkAlt": "The rest is folded into one row.",
+  "aramaDuzeni.ilkAlt": "To see more, pick People or Groups while searching.",
   "aramaDuzeni.sifirla": "Reset to how it was",
   "sohbetler.araKisi": "Search chats or people",
   "sohbetler.araYok": "No chat called \"{ara}\" here.",

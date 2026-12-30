@@ -1,6 +1,11 @@
 /* Base styles and shared layout. Everything uses tokens.css variables. */
 /* Temel stiller ve ortak yerleşim. Hepsi tokens.css değişkenlerini kullanır. */
 *, *::before, *::after { box-sizing: border-box; }
+/* A fill ends inside its own line. Card lines are see-through, and with the fill running on under them its colour leaked out at round corners and
+   broke the line there: the corner flaw that kept coming back, card by card. `!important` because every `background:` would silently undo it.
+   Zemin kendi çizgisinin içinde biter. Kart çizgileri yarı saydamdır; zemin altlarından sürünce rengi yuvarlak köşede dışarı sızıyor, çizgiyi orada
+   kesiyordu: kart kart düzeltilip hep geri gelen köşe kusuru buydu. `!important`, çünkü her `background:` bunu sessizce geri alırdı. */
+*, *::before, *::after { background-clip: padding-box !important; }
 /* Scrollbars: thin, in the text's own grey, no track. The native one was a thick light bar beside every list on the desktop. A strip that
    hides its bar still says so itself (`scrollbar-width: none`).
    Kaydırma çubukları: ince, yazının kendi grisinde, yatağı yok. Yereli masaüstünde her listenin yanında kalın, açık bir çubuktu. Çubuğunu
@@ -387,7 +392,7 @@ button.ay-satir:not(:disabled):active, .ay-satir.dugme:not(:disabled):active { b
    Açılır kart (ek menüsü, emoji seçici, "Yeni"): sayfada hazır durur; açılmak yalnızca opaklık + dönüşümdür ve yarıda geri alınabilir.
    Kalıcı will-change yok: kapalı kartlar boşta GPU katmanı tutmamalı. */
 .acilir { contain: layout style; pointer-events: none; opacity: 0; transform: translate3d(0, 6px, 0) scale(.95); transition: opacity var(--sure-cikis) linear, transform var(--sure-cikis) var(--egri-cikis); background: var(--menu-zemin); border: 1px solid color-mix(in srgb, var(--kenar) 65%, transparent); border-radius: var(--kose-3); box-shadow: var(--kat-2); }
-.acilir.acik { pointer-events: auto; opacity: 1; transform: none; transition: opacity var(--sure-hizli) linear, transform var(--sure-menu) var(--egri-ac); }
+.acilir.acik { -webkit-backdrop-filter: var(--bulanik, none); backdrop-filter: var(--bulanik, none); pointer-events: auto; opacity: 1; transform: none; transition: opacity var(--sure-hizli) linear, transform var(--sure-menu) var(--egri-ac); }
 /* A card with thousands of things in it (emoji): everything inside inherits pointer-events and full transparency, so WebKit restyled all of it at
    each opening, 40 ms. Hidden, it is cut away instead, which concerns the card alone; `use:ortulu` keeps the focus out in place of `inert`.
    İçinde binlerce öğe olan kart (emoji): pointer-events ve tam saydamlık içerideki her şeye geçer, WebKit her açılışta hepsini yeniden
@@ -418,7 +423,7 @@ button.ay-satir:not(:disabled):active, .ay-satir.dugme:not(:disabled):active { b
    Köşeleri izleyen, her yerde eşit tek halka. Zincirlenmiş dört gölge çaprazda toplanıyordu: kalın, köşeli uçlar; filtre yazıyı da yeniden
    çiziyordu. Kuyruk kutunun dışında kaldığı için kenarı ayrıca, aynı kalınlıkta çizilir. */
 .zaman .satir[data-imlec] .balon { box-shadow: 0 0 0 .09375em var(--vurgu); }
-.zaman .satir[data-imlec] .balon:is(.tek, .son):not(.medyali)::before {
+.zaman .satir[data-imlec]:not(.duz) .balon:is(.tek, .son):not(.medyali)::before {
   content: ""; position: absolute; left: -.5em; bottom: -.125em; width: 1.5em; height: 1.5em; background: var(--vurgu); pointer-events: none;
   -webkit-mask: var(--kuyruk-halka) no-repeat center / 100% 100%; mask: var(--kuyruk-halka) no-repeat center / 100% 100%;
 }

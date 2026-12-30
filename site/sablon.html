@@ -1,45 +1,4 @@
-<!doctype html>
-<html lang="{{dil}}" data-taban="koyu" data-vakit="gun">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>{{baslikSekme}}</title>
-  <meta name="description" content="{{tanim}}" />
-  <meta name="theme-color" content="#4A6FA8" />
-  <link rel="canonical" href="{{adres}}" />
-  <link rel="alternate" hreflang="en" href="{{yayin}}" />
-  <link rel="alternate" hreflang="tr" href="{{yayin}}tr/" />
-  <link rel="alternate" hreflang="x-default" href="{{yayin}}" />
-  <meta property="og:type" content="website" />
-  <meta property="og:site_name" content="rubychat" />
-  <meta property="og:title" content="{{h1}}" />
-  <meta property="og:description" content="{{tanim}}" />
-  <meta property="og:url" content="{{adres}}" />
-  <meta property="og:image" content="{{yayin}}kapak-{{dil}}.png" />
-  <meta property="og:image:width" content="1200" />
-  <meta property="og:image:height" content="630" />
-  <meta name="twitter:card" content="summary_large_image" />
-{{yonlendir}}{{ilkTema}}  <link rel="icon" href="{{kok}}marka/logo.svg" type="image/svg+xml" />
-  <link rel="preload" href="{{kok}}fonts/space-grotesk/space-grotesk-latin-400-700.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="{{kok}}site.css" />
-  <script type="module" src="{{kok}}site.js"></script>
-</head>
-<body>
-  <a class="atla" href="#icerik">{{atla}}</a>
-
-  <header class="ust">
-    <a class="marka" href="#" aria-label="{{basaDon}}"><img src="{{kok}}marka/logo.svg" alt="" width="34" height="34" />rubychat</a>
-    <nav aria-label="{{sayfa}}">
-      <a href="#temalar">{{nTema}}</a>
-      <a href="#matrix">{{nMatrix}}</a>
-      <a href="#sifreleme">{{nSifre}}</a>
-      <a href="https://github.com/Shuraimr/rubychat">GitHub</a>
-    </nav>
-    <a class="dil" id="dil" href="{{otekiYol}}" hreflang="{{oteki}}" lang="{{oteki}}" title="{{otekiSoz}}">{{otekiAd}}</a>
-    <a class="dugme kucuk" href="#indir">{{nIndir}}</a>
-  </header>
-
-  <main id="icerik">
+{{>bas}}  <main id="icerik">
     <!-- 1 · The sky, the mountain and the app itself · Gökyüzü, dağ ve uygulamanın kendisi -->
     <section class="acilis" aria-labelledby="baslik">
       <div class="manzara" aria-hidden="true">
@@ -50,6 +9,8 @@
         <svg class="sirt" data-kayma="4" viewBox="0 0 1200 130" preserveAspectRatio="xMidYMax slice"><path class="uzak" d="M0 66C40 56 74 60 112 70S196 76 236 64S318 58 352 70S430 78 476 68S536 66 568 74S650 74 682 60S730 66 760 60S836 76 878 70S960 56 1004 66S1130 72 1200 60V140H0z" /></svg>
         <svg class="dag sol" data-kayma="9" viewBox="40 28 188 102"><use href="#dag" /></svg>
         <svg class="dag sag" data-kayma="7" viewBox="40 28 188 102"><use href="#dag" /></svg>
+        <!-- A theme's own scenery, drawn by site.js from its file · Temanın kendi manzarası; site.js, dosyasından çizer -->
+        <div id="tema-manzara"></div>
         <div class="on" data-kayma="16">
           <svg class="tepe" viewBox="0 0 1200 60" preserveAspectRatio="none"><path class="yakin" d="M-20 18C60 10 130 24 210 20S340 10 420 15S540 24 596 24S700 14 760 15S880 26 950 21S1100 12 1220 18V70H-20z" /></svg>
           <svg class="camlar c1" viewBox="-14 -36 86 46"><use href="#cam" /><use href="#cam" transform="translate(26 1) scale(1.22)" /><use href="#cam" transform="translate(52 2) scale(.7)" /></svg>
@@ -97,39 +58,45 @@
       </div>
     </section>
 
-    <!-- 2 · Theme store: a theme paints this whole page and the app above · Tema mağazası: tema bütün bu sayfayı ve yukarıdaki uygulamayı boyar -->
+    <!-- 2 · A day in four themes: the scroll brings the next sun · Dört temada bir gün: kaydırma sıradaki güneşi getirir -->
+    <section class="gun" id="gun" aria-labelledby="g-baslik">
+      <div class="gun-bas"><h2 id="g-baslik">{{gBaslik}}</h2><p>{{gAlt}}</p></div>
+      <div class="gun-yol" id="gun-yol">
+        <div class="gun-sahne">
+          <article class="sahne" data-tema="sakura">
+            <div class="sahne-soz"><p class="sahne-saat">07:30</p><h3>{{g1ad}}</h3><p>{{g1}}</p><button type="button" class="dugme">{{giydir}}</button></div>
+          </article>
+          <article class="sahne" data-tema="rubyaero">
+            <div class="sahne-soz"><p class="sahne-saat">13:00</p><h3>{{g2ad}}</h3><p>{{g2}}</p><button type="button" class="dugme">{{giydir}}</button></div>
+          </article>
+          <article class="sahne" data-tema="gruvbox">
+            <div class="sahne-soz"><p class="sahne-saat">19:15</p><h3>{{g3ad}}</h3><p>{{g3}}</p><button type="button" class="dugme">{{giydir}}</button></div>
+          </article>
+          <article class="sahne" data-tema="tokyo-night">
+            <div class="sahne-soz"><p class="sahne-saat">23:40</p><h3>{{g4ad}}</h3><p>{{g4}}</p><button type="button" class="dugme">{{giydir}}</button></div>
+          </article>
+          <div class="secim" id="gun-secim" role="group" aria-label="{{gunVakti}}"><button type="button">{{v1}}</button><button type="button">{{v2}}</button><button type="button">{{v3}}</button><button type="button">{{v4}}</button></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- The shelf: a theme paints this whole page and the app above · Raf: tema bütün bu sayfayı ve yukarıdaki uygulamayı boyar -->
     <section class="bolum" id="temalar" aria-labelledby="t-baslik">
       <div class="giris">
         <h2 id="t-baslik">{{tBaslik}}</h2>
         <p>{{tAlt}}</p>
       </div>
       <div class="raf" id="raf" role="group" aria-label="{{temalar}}"></div>
-
-      <div class="tezgah">
-        <div class="boyalar">
-          <h3 id="tezgah-ad">{{kendi}}</h3>
-          <p>{{kendiAlt}}</p>
-          <div class="renkler" id="renkler"></div>
-        </div>
-        <div class="dosya">
-          <div class="dosya-ust"><span id="dosya-ad">everforest.toml</span><button type="button" class="yazi-dugme" id="dosya-kopyala">{{kopyala}}</button></div>
-          <pre id="dosya-icerik" tabindex="0"></pre>
-          <div class="dosya-alt">
-            <div class="dosya-dugmeler"><button type="button" class="dugme" id="dosya-indir">{{temaIndir}}</button>
-            <button type="button" class="dugme ikinci" id="tema-paylas">{{paylas}}</button></div>
-            <p>{{nereye}}</p>
-            <div class="gonder"><p>{{gonderAlt}}</p>
-            <a class="dugme ikinci" id="tema-gonder" href="https://github.com/Shuraimr/rubychat/issues/new?template=tema.yml" target="_blank" rel="noopener">{{gonder}}</a></div>
-          </div>
-        </div>
-      </div>
+      <div class="yap"><div><h3>{{yBaslik}}</h3><p>{{yKisa}}</p></div><a class="dugme" href="{{temaYol}}">{{yAc}}</a></div>
     </section>
 
     <!-- 3 · The sea: every island is a server · Deniz: her ada bir sunucu -->
     <section class="deniz" id="matrix" aria-labelledby="m-baslik">
+      <div class="deniz-ic">
       <div class="giris">
         <h2 id="m-baslik">{{mBaslik}}</h2>
         <p>{{mAlt}}</p>
+        <ol class="adim" id="ada-adim"><li data-su>{{m1}}</li><li>{{m2}}</li><li>{{m3}}</li></ol>
       </div>
       <div class="ada-sahne" aria-hidden="true">
         <svg class="adalar" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMax slice">
@@ -142,20 +109,23 @@
             <path class="ev" d="M283 102h22v18h-22z" /><path class="cati" d="M279 103.500 294 91 309 103.500z" /><path class="isikli" d="M287.500 107h5v5h-5zM296 107h5v5h-5z" />
             <path class="ev" d="M306 111h13v14h-13z" /><path class="cati" d="M303.500 112 312.500 104 321.500 112z" /><path class="isikli" d="M310.500 115h4v4h-4z" />
           </g>
+          <clipPath id="su-ustu"><path d="M0-600H1440V343H0z" /></clipPath>
+          <g clip-path="url(#su-ustu)"><g class="ada-orta">
           <g transform="translate(262 70) scale(1.75)">
             <path class="ada" d="M252 156C258 138 272 126 290 122S316 126 326 134 344 146 350 156z" /><path class="ada-isik" d="M290 122C305 119 316 126 326 134S344 146 350 156H312C318 142 306 130 290 122z" />
             <use href="#cam" transform="translate(322 136) scale(.6)" />
             <path class="ev" d="M285 106h20v18h-20z" /><path class="cati" d="M281 107.500 295 95 309 107.500z" /><path class="isikli" d="M292 111h6v6h-6z" />
           </g>
+          </g></g>
           <g transform="translate(376 0) scale(2.2)">
             <path class="ada" d="M252 156C258 138 272 122 290 118S316 126 326 134 344 146 350 156z" /><path class="ada-isik" d="M290 118C305 115 316 126 326 134S344 146 350 156H312C318 142 306 128 290 118z" />
             <use href="#cam" transform="translate(272 131) scale(.7)" />
             <path class="ev" d="M288 98h14v22h-14z" /><path class="cati" d="M284.500 99.500 295 88 305.500 99.500z" /><path class="isikli" d="M292.500 103h5v5h-5z" />
             <path class="ev" d="M304 110h16v15h-16z" /><path class="cati" d="M301 111.500 312 102 323 111.500z" /><path class="isikli" d="M309.500 115h5v5h-5z" />
           </g>
-          <path class="yol" d="M512 172C570 96 700 96 772 226M772 226C830 100 960 90 1024 166" />
-          <g class="posta"><path class="posta-zemin" d="M-22-16H22a8 8 0 0 1 8 8V6a8 8 0 0 1-8 8H-4l-10 10V14h-8a8 8 0 0 1-8-8V-8a8 8 0 0 1 8-8z" /><path class="posta-satir" d="M-18-6H16M-18 4H4" /></g>
-          <text x="512" y="384">matrix.org</text><text x="775" y="384">{{ada2}}</text><text x="1036" y="384">{{ada3}}</text>
+          <path class="yol yol-orta" d="M512 172C570 96 700 96 772 226" /><path class="yol" d="M512 172C600 16 940 16 1024 166" />
+          <g class="posta orta"><path class="posta-zemin" d="M-22-16H22a8 8 0 0 1 8 8V6a8 8 0 0 1-8 8H-4l-10 10V14h-8a8 8 0 0 1-8-8V-8a8 8 0 0 1 8-8z" /><path class="posta-satir" d="M-18-6H16M-18 4H4" /></g><g class="posta uzun"><path class="posta-zemin" d="M-22-16H22a8 8 0 0 1 8 8V6a8 8 0 0 1-8 8H-4l-10 10V14h-8a8 8 0 0 1-8-8V-8a8 8 0 0 1 8-8z" /><path class="posta-satir" d="M-18-6H16M-18 4H4" /></g>
+          <text x="512" y="384">{{ada2}}</text><text class="orta-ad" x="775" y="384">matrix.org</text><text x="1036" y="384">{{ada3}}</text>
         </svg>
         <svg class="dalga d1" viewBox="0 0 1600 60" preserveAspectRatio="none"><path d="M0 20C50 6 100 6 150 20S250 34 300 20 400 6 450 20 550 34 600 20 700 6 750 20 850 34 900 20 1000 6 1050 20 1150 34 1200 20 1300 6 1350 20 1450 34 1500 20 1570 10 1600 16V60H0z" /></svg>
         <div class="gemi-yolu">
@@ -182,10 +152,13 @@
         </div>
         <svg class="dalga d2" viewBox="0 0 1600 60" preserveAspectRatio="none"><path d="M0 14C40 26 90 30 140 20S240 6 290 20 390 34 440 20 540 6 590 20 690 34 740 20 840 6 890 20 990 34 1040 20 1140 6 1190 20 1290 34 1340 20 1440 6 1490 20 1570 28 1600 22V60H0z" /></svg>
       </div>
+      </div>
     </section>
 
     <!-- 4 · Under the surface: what the server sees · Yüzeyin altı: sunucunun gördüğü -->
     <section class="derin" id="sifreleme" aria-labelledby="s-baslik">
+      <div class="derin-ic">
+      <svg class="kabarcik" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><circle cx="90" cy="820" r="14" /><circle cx="128" cy="760" r="6" /><circle cx="1330" cy="700" r="18" /><circle cx="1290" cy="620" r="8" /><circle cx="1372" cy="560" r="5" /><circle cx="700" cy="860" r="9" /><circle cx="60" cy="430" r="7" /></svg>
       <div class="giris">
         <h2 id="s-baslik">{{sBaslik}}</h2>
         <p>{{sAlt}}</p>
@@ -197,14 +170,15 @@
         </div>
         <div class="kutu sunucu">
           <span class="etiket" id="sunucu-et">{{sunucu}}</span>
-          <output id="sifre-kapali" for="sifre-yazi" aria-labelledby="sunucu-et"></output>
+          <output aria-live="off" id="sifre-kapali" for="sifre-yazi" aria-labelledby="sunucu-et"></output>
         </div>
         <div class="kutu">
           <span class="etiket" id="ark-et">{{arkadas}}</span>
-          <output id="sifre-acik" for="sifre-yazi" aria-labelledby="ark-et"></output>
+          <output aria-live="off" id="sifre-acik" for="sifre-yazi" aria-labelledby="ark-et"></output>
         </div>
       </div>
       <p class="durust">{{durust}}</p>
+      </div>
     </section>
 
     <!-- 5 · What it does, what it does not do yet · Neler yapar, neyi henüz yapmaz -->
@@ -256,41 +230,4 @@
     </section>
   </main>
 
-  <footer class="son" data-gece>
-    <div class="son-ic">
-      <p class="son-soz">{{gece}}</p>
-      <ul>
-        <li><a href="https://github.com/Shuraimr/rubychat">{{kaynak}}</a></li>
-        <li><a href="https://github.com/Shuraimr/rubychat/releases">{{surumler}}</a></li>
-        <li><a href="https://github.com/Shuraimr/rubychat/issues">{{sorun}}</a></li>
-        <li><a href="https://github.com/Shuraimr/rubyyard">rubyyard</a></li>
-      </ul>
-      <p class="kisa">{{lisans}}</p>
-    </div>
-    <svg class="yildizlar" viewBox="0 0 1200 500" preserveAspectRatio="xMidYMin slice" aria-hidden="true"></svg>
-    <span class="ay" aria-hidden="true"></span>
-    <svg class="son-dag" viewBox="0 0 1200 200" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-      <path class="uzak" d="M0 116C40 106 74 110 112 120S196 126 236 114S318 108 352 120S430 128 476 118S536 116 568 124S650 124 682 110S730 116 760 110S836 126 878 120S960 106 1004 116S1130 122 1200 110V200H0z" />
-      <g transform="translate(560 -20) scale(1.5)"><use href="#dag" /></g>
-      <path class="yakin" d="M-20 158C60 150 130 164 210 160S340 150 420 155S540 164 596 164S700 154 760 155S880 166 950 161S1100 152 1220 158V210H-20z" />
-      <use href="#cam" transform="translate(880 158) scale(1.3)" /><use href="#cam" transform="translate(912 159) scale(1.7)" />
-      <image class="uyuyan" href="{{kok}}rakun/uyuyan.svg" x="430" y="103" width="150" height="62" />
-    </svg>
-  </footer>
-
-  <!-- Shared pieces; colours come from the page's variables · Ortak parçalar; renkler sayfanın değişkenlerinden gelir -->
-  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-    <defs>
-      <g id="dag">
-        <path class="kaya-golge" d="M128 28 108 52 98 60 78 84 40 130H128L132 82 125 66 131 52 124 41z" /><path class="kaya" d="M128 28 124 41 131 52 125 66 132 82 128 130H228L182 86 172 80 152 54 144 48z" />
-        <path class="kar-golge" d="M128 28 108 52 98 60 94 64.600 103 63 108 68 114 60 120 69 125 66 131 52 124 41z" /><path class="kar" d="M128 28 124 41 131 52 125 66 134 60 140 69 147 60 155 66 163 68.300 152 54 144 48z" />
-      </g>
-      <g id="cam">
-        <path class="cam-golge" d="M0-34 7-22H4L10-11H6L12.500 1H1.600V8H-1.600V1H-12.500L-6-11H-10L-4-22H-7z" /><path class="cam" d="M0-34 7-22H4L10-11H6L12.500 1H2.500L1-11 1.800-22z" />
-      </g>
-    </defs>
-  </svg>
-  <p class="duyuru" role="status" aria-live="polite" id="duyuru"></p>
-  <script type="application/json" id="metin">{{js}}</script>
-</body>
-</html>
+{{>son}}

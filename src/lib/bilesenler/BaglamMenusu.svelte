@@ -171,19 +171,21 @@
   }
   .govde::-webkit-scrollbar { display: none; }
   .menu.genis { width: min(20rem, calc(100vw - 2rem)); }
-  .kart { background: var(--menu-zemin); border-radius: var(--kose-3); box-shadow: var(--kat-2); }
+  /* The seven reactions need the width, the actions do not · Genişlik yedi tepkiye gerekir, eylemlere değil */
+  .menu.genis .govde { width: min(16.5rem, 100%); }
+  .kart { background: var(--menu-zemin); -webkit-backdrop-filter: var(--bulanik, none); backdrop-filter: var(--bulanik, none); border-radius: var(--kose-3); box-shadow: var(--kat-2); }
   .ust { flex: none; padding: .25rem .5rem; }
-  .govde { min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 8px; display: grid; grid-template-columns: minmax(0, 1fr); }
+  .govde { min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 6px; display: grid; grid-template-columns: minmax(0, 1fr); }
   .baslik { padding: 6px 10px 10px; border-bottom: 1px solid var(--kenar-ince); margin-bottom: 4px; min-width: 0; }
-  .onizleme { padding: 6px 10px 10px; display: grid; gap: 2px; min-width: 0; }
-  .kim { display: flex; align-items: baseline; gap: 8px; font-size: .8125rem; color: var(--vurgu); }
+  .onizleme { padding: 4px 8px 8px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; min-width: 0; }
+  .kim { min-width: 0; display: flex; align-items: baseline; gap: 8px; font-size: .8125rem; color: var(--vurgu); }
   .kim b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .kim small { flex: none; margin-left: auto; color: var(--yazi-2); font-variant-numeric: tabular-nums; }
   .ne { font-size: .875rem; line-height: 1.4; color: var(--yazi-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .karolar { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 4px; padding-bottom: 6px; }
-  .karolar button { position: relative; overflow: hidden; min-height: 4.25rem; padding: 8px 2px; display: grid; align-content: center; justify-items: center; gap: 4px; border-radius: var(--kose-2); background: var(--ton); color: var(--ton-ustu); }
+  .karolar button { position: relative; overflow: hidden; min-height: 3.5rem; padding: 6px 2px; display: grid; align-content: center; justify-items: center; gap: 4px; border-radius: var(--kose-2); background: var(--ton); color: var(--ton-ustu); }
   .karolar span { max-width: 100%; font-size: min(.75rem, 13px); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .satir { position: relative; overflow: hidden; width: 100%; min-height: 3rem; display: flex; align-items: center; gap: .875rem; padding: .25rem .75rem; border-radius: var(--kose-2); text-align: left; font-size: .9375rem; line-height: 1.3; color: var(--yazi); }
+  .satir { position: relative; overflow: hidden; width: 100%; min-height: 2.75rem; display: flex; align-items: center; gap: .75rem; padding: .25rem .625rem; border-radius: var(--kose-2); text-align: left; font-size: .9375rem; line-height: 1.3; color: var(--yazi); }
   .satir :global(svg) { color: var(--yazi-2); flex: none; }
   .et { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .tehlike, .tehlike :global(svg) { color: var(--hata); }
@@ -195,7 +197,7 @@
   :global(:is([data-boy="sik"], [data-boy="iki"])) .satir { min-height: 2.75rem; }
   @media (pointer: fine) { :global(:is([data-boy="sik"], [data-boy="iki"])) .satir { min-height: 2.375rem; } }
   .menu:global([data-boy="iki"]) { width: min(32rem, calc(100vw - 2rem - var(--pay-sol) - var(--pay-sag))); max-width: none; }
-  :global([data-boy="iki"]) .govde { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .menu:global([data-boy="iki"]) .govde { width: auto; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   :global([data-boy="iki"]) .govde > :not(.satir) { grid-column: 1 / -1; }
   :global([data-boy="iki"]) .karolar button { min-height: 2.75rem; grid-auto-flow: column; justify-content: center; align-items: center; gap: 8px; }
   :global([data-boy="iki"]) .ust { align-self: flex-start; width: min(22rem, 100%); }

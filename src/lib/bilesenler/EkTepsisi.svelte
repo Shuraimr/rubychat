@@ -121,7 +121,7 @@
   .kalite b, .menu b { font-weight: 600; color: var(--yazi); }
   .kalite[aria-expanded="true"] { background: var(--basili); }
   .menu-disi { position: fixed; inset: 0; z-index: 3; }
-  .menu { position: absolute; left: 6px; bottom: calc(100% + 2px); z-index: 4; min-width: 14rem; padding: 6px; border: 1px solid color-mix(in srgb, var(--kenar) 65%, transparent); border-radius: var(--kose-3); background: var(--menu-zemin); box-shadow: var(--kat-2); }
+  .menu { position: absolute; left: 6px; bottom: calc(100% + 2px); z-index: 4; min-width: 14rem; padding: 6px; border: 1px solid color-mix(in srgb, var(--kenar) 65%, transparent); border-radius: var(--kose-3); background: var(--menu-zemin); -webkit-backdrop-filter: var(--bulanik, none); backdrop-filter: var(--bulanik, none); box-shadow: var(--kat-2); }
   .menu button { width: 100%; min-height: 44px; padding: 0 12px; display: flex; align-items: center; justify-content: space-between; gap: 24px; border-radius: var(--kose-2); font-size: .875rem; color: var(--yazi-2); font-variant-numeric: tabular-nums; }
   .menu button[aria-checked="true"], .menu button[aria-checked="true"] b { background: var(--ton); color: var(--ton-ustu); }
   @media (hover: hover) { .kalite[aria-expanded="false"]:hover, .menu button[aria-checked="false"]:hover { background: var(--uzerine); } }

@@ -1,11 +1,12 @@
 // Puts together what is published of the introduction site: the pages, the files they use and the app as a demo under dene/. The page sources
-// (sablon.html, metin/, kapak.html) stay out. Stops if a page or the style asks for a file that is not there.
+// (sablon*.html, parca/, metin/, kapak.html) stay out. Stops if a page or the style asks for a file that is not there.
 // Tanıtım sitesinin yayınlanan kısmını toplar: sayfalar, kullandıkları dosyalar ve dene/ altında deneme olarak uygulama. Sayfaların kaynakları
-// (sablon.html, metin/, kapak.html) girmez. Bir sayfa ya da stil olmayan bir dosya isterse durur.
+// (sablon*.html, parca/, metin/, kapak.html) girmez. Bir sayfa ya da stil olmayan bir dosya isterse durur.
 //
 //   node araclar/site-topla.mjs <hedef klasör> <sürüm> [<vitrin derlemesi, ör. dist>]
 import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
+import { sayfalar as yazilan } from "./site.mjs";
 
 const [hedef, surum, vitrin] = process.argv.slice(2);
 if (!hedef || !/^\d+\.\d+\.\d+$/.test(surum ?? "")) throw new Error("kullanım: node araclar/site-topla.mjs <hedef> <sürüm> [<vitrin>]");
@@ -13,8 +14,8 @@ const site = new URL("../site/", import.meta.url).pathname;
 mkdirSync(hedef, { recursive: true });
 const al = (ad) => cpSync(join(site, ad), join(hedef, ad), { recursive: true, dereference: true });
 
-const sayfalar = ["index.html", "tr/index.html"];
-["site.css", "tema.js", "temalar", "rakun", "kapak-tr.png", "kapak-en.png", ...sayfalar].forEach(al);
+const sayfalar = yazilan().map((s) => s.yol);
+["site.css", "tema.js", "cizim.js", "palet.js", "atolye.js", "temalar", "rakun", "kapak-tr.png", "kapak-en.png", ...sayfalar].forEach(al);
 // The download links point at the release that is out, whatever the source says. · İndirme bağlantıları, kaynakta ne yazarsa yazsın yayındaki sürümü gösterir.
 const betik = readFileSync(join(site, "site.js"), "utf8");
 if (!/^const SURUM = ".*";$/m.test(betik)) throw new Error("site.js içinde SURUM yok");

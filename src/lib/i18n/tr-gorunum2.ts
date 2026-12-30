@@ -1,6 +1,8 @@
 // Turkish strings: panel translucency setting (Settings › Appearance).
 // Türkçe metinler: panel saydamlığı ayarı (Ayarlar › Görünüm).
 export const trGorunum2 = {
+  "gorunum.temanin": "Tema",
+  "gorunum.temaSecti": "Temanın seçimi",
   "gorunum.kose": "Köşe yarıçapı",
   "gorunum.koseli": "Köşeli",
   "gorunum.yumusak": "Yumuşak",
@@ -17,6 +19,17 @@ export const trGorunum2 = {
   "gorunum.panelBirlesimAlt": "Bitişik panelleri ince bir çizgi ayırır. Ayrık paneller renkli zeminde, aralıklı ve köşeleri yuvarlak durur.",
   "gorunum.panelBitisik": "Bitişik",
   "gorunum.panelAyrik": "Ayrık",
+  "gorunum.mesajBicimi": "Mesaj biçimi",
+  "gorunum.mesajBalon": "Balon",
+  "gorunum.mesajDuz": "Düz",
+  "gorunum.mesajBicimiAlt": "Düz biçimde bütün mesajlar soldan, gönderenin adıyla alt alta dizilir.",
+  "gorunum.cam": "Cam yüzeyler",
+  "gorunum.bulanik": "Bulanıklık",
+  "gorunum.bulanikAlt": "Açılan kartların arkası bulanıklaşır, kart yerine otururken netleşir.",
+  "gorunum.manzaraTema": "Temanın manzarası",
+  "gorunum.manzaraTemaAlt": "Kapalıyken sürümün kendi manzarası görünür.",
+  "gorunum.manzaraSor": "“{ad}” temasının kendi manzarası var.",
+  "gorunum.manzaraGec": "Manzaraya geç",
   "gorunum.panelSaydam": "Panel saydamlığı",
   "gorunum.panelSaydamAlt": "Yüzen çubuk, klasör şeridi, yan ray ve açılır kartların arka plan saydamlığı.",
   "gorunum.panelKapali": "Kapalı",

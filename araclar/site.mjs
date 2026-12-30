@@ -1,7 +1,9 @@
-// Writes the site's two pages from one template: site/index.html (English) and site/tr/index.html. Two real pages, because the services that
-// draw a link's preview run no script. After changing sablon.html or metin/*.json: `node araclar/site.mjs`; `npm test` notices when it was forgotten.
-// Sitenin iki sayfasını tek şablondan yazar: site/index.html (İngilizce) ve site/tr/index.html. İki gerçek sayfa, çünkü bağlantı önizlemesini
-// çizen hizmetler betik çalıştırmaz. sablon.html ya da metin/*.json değişince: `node araclar/site.mjs`; unutulursa `npm test` fark eder.
+// Writes the site's pages from two templates: the first page (sablon.html) and the one for making a theme (sablon-tema.html), each in English and
+// Turkish. Real pages, because the services that draw a link's preview run no script. After changing a template, parca/ or metin/*.json:
+// `node araclar/site.mjs`; `npm test` notices when it was forgotten.
+// Sitenin sayfalarını iki şablondan yazar: ilk sayfa (sablon.html) ve tema yapma sayfası (sablon-tema.html), ikisi de İngilizce ve Türkçe.
+// Gerçek sayfalar, çünkü bağlantı önizlemesini çizen hizmetler betik çalıştırmaz. Şablon, parca/ ya da metin/*.json değişince:
+// `node araclar/site.mjs`; unutulursa `npm test` fark eder.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
@@ -10,28 +12,35 @@ const YAYIN = "https://shuraimr.github.io/rubychat/";
 const oku = (yol) => readFileSync(new URL(yol, SITE), "utf8");
 // Only the English address chooses for the reader, and only until they choose themselves; the theme in the address travels along.
 // Okur yerine yalnızca İngilizce adres seçer, o da okur kendisi seçene dek; adresteki tema birlikte gider.
-const YONLENDIR = `  <script>try{var d=localStorage.getItem("site.dil")}catch(e){}if((d||navigator.language||"").slice(0,2)==="tr")location.replace("tr/"+location.search+location.hash)</script>\n`;
-// Before the first paint: a light browser starts on Rosé Pine Dawn, whose colours site.css holds; otherwise the page would flash dark first.
-// İlk çizimden önce: aydınlık tarayıcı, renkleri site.css'te duran Rosé Pine Dawn ile başlar; yoksa sayfa önce karanlık görünüp değişirdi.
-const ILK_TEMA = `  <script>try{var t=localStorage.getItem("site.tema")}catch(e){}if(location.hash.indexOf("#tema=")===0)t=location.hash.slice(6);if(t?t==="rose-pine-dawn":matchMedia("(prefers-color-scheme: light)").matches)document.documentElement.dataset.taban="acik"</script>\n`;
+const yonlendir = (yol) => `  <script>try{var d=localStorage.getItem("site.dil")}catch(e){}if((d||navigator.language||"").slice(0,2)==="tr")location.replace("${yol}"+location.search+location.hash)</script>\n`;
+// Before the first paint: a light browser starts on Sakura, a dark one on Sakura Night, at the right hour; site.css holds their first colours.
+// İlk çizimden önce: aydınlık tarayıcı Sakura, karanlık olan Sakura Night ile, doğru saatte başlar; ilk renkleri site.css'te durur.
+const ILK_TEMA = `  <script>(function(k,s){if(matchMedia("(prefers-color-scheme: light)").matches)k.taban="acik";k.vakit=s>4&&s<11?"sabah":s>10&&s<17?"gun":s>16&&s<20?"aksam":"gece"})(document.documentElement.dataset,new Date().getHours())</script>\n`;
 
 export const metinler = () => ({ en: JSON.parse(oku("metin/en.json")), tr: JSON.parse(oku("metin/tr.json")) });
 export function sayfalar() {
-  const sablon = oku("sablon.html");
-  return Object.entries(metinler()).map(([dil, m]) => {
+  const m = metinler();
+  const kokYol = { en: "", tr: "tr/" };
+  return ["en", "tr"].flatMap((dil) => ["ana", "tema"].map((sayfa) => {
+    const tema = sayfa === "tema", oteki = dil === "en" ? "tr" : "en", yol = (d) => kokYol[d] + (tema ? m[d].yYol : "");
+    const kok = "../".repeat(yol(dil).split("/").length - 1);
     const deger = {
-      ...m, dil, yayin: YAYIN, kok: dil === "en" ? "" : "../", adres: YAYIN + (dil === "en" ? "" : "tr/"),
-      otekiYol: dil === "en" ? "tr/" : "../", yonlendir: dil === "en" ? YONLENDIR : "", ilkTema: ILK_TEMA, js: JSON.stringify(m.js).replaceAll("<", "\\u003c"),
+      ...m[dil], dil, kok, yayin: YAYIN, adres: YAYIN + yol(dil), adresEn: YAYIN + yol("en"), adresTr: YAYIN + yol("tr"), otekiYol: kok + yol(oteki) || "./",
+      ev: tema ? "../" : "", temaYol: tema ? "#" : m[dil].yYol, temaBurada: tema ? ' aria-current="page"' : "", betik: tema ? "atolye.js" : "site.js",
+      baslik: tema ? m[dil].yBaslik : m[dil].h1, ...(tema && { baslikSekme: m[dil].yBaslikSekme, tanim: m[dil].yTanim }),
+      yonlendir: dil === "en" ? yonlendir(kok + yol("tr")) : "", ilkTema: ILK_TEMA, js: JSON.stringify(m[dil].js).replaceAll("<", "\\u003c"),
     };
-    const html = sablon.replace(/\{\{(\w+)\}\}/g, (_, ad) => {
+    const html = oku(tema ? "sablon-tema.html" : "sablon.html").replace(/\{\{>(\w+)\}\}/g, (_, ad) => oku(`parca/${ad}.html`)).replace(/\{\{(\w+)\}\}/g, (_, ad) => {
       if (typeof deger[ad] !== "string") throw new Error(`${dil}: "${ad}" yok`);
       return deger[ad];
     });
-    return { yol: dil === "en" ? "index.html" : "tr/index.html", html: html.replace("<!doctype html>", "<!doctype html>\n<!-- Written by araclar/site.mjs from sablon.html; do not edit here · araclar/site.mjs yazar, burada düzenleme -->") };
-  });
+    return { yol: `${yol(dil)}index.html`, html: html.replace("<!doctype html>", "<!doctype html>\n<!-- Written by araclar/site.mjs from site/sablon*.html; do not edit here · araclar/site.mjs yazar, burada düzenleme -->") };
+  }));
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  mkdirSync(new URL("tr/", SITE), { recursive: true });
-  for (const { yol, html } of sayfalar()) writeFileSync(new URL(yol, SITE), html);
-  console.log("site/index.html, site/tr/index.html");
+  for (const { yol, html } of sayfalar()) {
+    mkdirSync(new URL("./", new URL(yol, SITE)), { recursive: true });
+    writeFileSync(new URL(yol, SITE), html);
+    console.log(`site/${yol}`);
+  }
 }

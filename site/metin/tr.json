@@ -24,15 +24,13 @@
  "telefon": "Telefon",
  "tamEkran": "Tam ekranda dene",
  "tBaslik": "Tema seç, bütün site boyansın.",
- "tAlt": "Dağlar ve deniz de boyanır<span class=\"genis-soz\">, yukarıdaki uygulama da</span>. Beğendiğini indir; rubychat'te tema, içinde on iki renk yazan küçük bir dosyadır.",
+ "tAlt": "Gök, dağlar ve deniz de değişir<span class=\"genis-soz\">, yukarıdaki uygulama da</span>. Aynı temalar rubychat'in içinde de var: Görünüm › Temalar. Kurmadan önce orada deneyebilirsin.",
  "temalar": "Temalar",
- "kendi": "Kendi temanı yap",
  "kendiAlt": "Bir renge dokun ve değiştir. Sonuç anında her yerde görünür.",
- "kopyala": "Kopyala",
  "temaIndir": "Temayı indir",
- "nereye": "Dosyayı <code>themes</code> klasörüne koy, <code>config.toml</code> içine <code id=\"dosya-satir\">theme = \"everforest\"</code> yaz.",
+ "nereye": "Dosyayı indir, rubychat'te Görünüm › Temalar › İçeri aktar ile aç.",
  "mBaslik": "Her ada bir sunucu. Arada duvar yok, deniz var.",
- "mAlt": "E-postayı düşün: başka yerde hesabı olan birine de yazabilirsin. Matrix sohbet için aynısını yapar. Hazır bir sunucuya katıl ya da kendininkini kur; biri kapanırsa ağ durmaz.",
+ "mAlt": "E-postayı düşün: başka yerde hesabı olan birine de yazabilirsin. Matrix sohbet için aynısını yapar. Hazır bir sunucuya katıl ya da kendininkini kur.",
  "ada2": "senin sunucun",
  "ada3": "okulun",
  "sBaslik": "Sunucu mesajını taşır ama okuyamaz.",
@@ -52,7 +50,7 @@
  "f4": "Göndermeden önce düzelt",
  "f4a": "Fotoğrafı kırp ve döndür, videonun başını sonunu kes, kalitesini seç.",
  "f5": "Elini klavyeden kaldırma",
- "f5a": "<kbd>Ctrl</kbd> <kbd>Space</kbd> ile odadan odaya geç. Kısayolları ayar dosyasında değiştir.",
+ "f5a": "<kbd>Ctrl</kbd> <kbd>Space</kbd> ile sohbetten sohbete geç, <kbd>Tab</kbd> ile süzgeç değiştir. Kısayolları ayar dosyasında değiştir.",
  "f6": "Güncelleme ayağına gelir",
  "f6a": "Yeni sürüm çıkınca sorar, dosyayı doğrular ve kurar.",
  "yok": "Henüz yok: iPhone ve Mac sürümü, Windows'ta uygulama içi aramalar. Grup aramaları deneysel.",
@@ -69,7 +67,45 @@
  "otekiSoz": "Read this page in English",
  "paylas": "Bağlantısını kopyala",
  "gonder": "Mağazaya gönder",
- "gonderAlt": "Kendi temanı yaptıysan mağazaya gönderebilirsin. GitHub hesabı gerekir; eklemeden önce bakıyorum.",
+ "gonderAlt": "Temanı mağazaya gönder. GitHub hesabı gerekir; eklemeden önce bakıyorum. Şimdilik yalnızca renkler gider.",
+ "nYap": "Tema yap",
+ "yYol": "tema-yap/",
+ "gBaslik": "Sabahtan geceye dört tema",
+ "gAlt": "Aşağı kaydır, güneş sıradakini getirsin.",
+ "gunVakti": "Günün vakti",
+ "v1": "Sabah",
+ "v2": "Öğle",
+ "v3": "Akşam",
+ "v4": "Gece",
+ "giydir": "Siteye giydir",
+ "g1ad": "Sakura",
+ "g1": "Kiraz ağacı çiçek döker, sen ilk mesajlarına bakarsın.",
+ "g2ad": "rubyaero",
+ "g2": "Cam paneller, baloncuklar ve bol gün ışığı.",
+ "g3ad": "Gruvbox",
+ "g3": "Güneş inerken sıcak, toprak renkler.",
+ "g4ad": "Tokyo Night",
+ "g4": "Şehrin ışıkları yanar, ekran gözünü almaz.",
+ "yBaslik": "Kendi temanı yap",
+ "yKisa": "Hazır bir temadan başla, renklerini değiştir, istersen mağazaya gönder.",
+ "yAc": "Tema yapmaya başla",
+ "yBaslikSekme": "Kendi temanı yap · rubychat",
+ "yTanim": "rubychat için kendi temanı yap: hazır birinden başla, renklerini değiştir, indir ya da mağazaya gönder.",
+ "yAlt": "Hazır bir temadan başla, renklerini değiştir. Hesap gerekmez, her şey tarayıcında kalır.",
+ "yBasla": "Birinden başla",
+ "yBaslaAlt": "Seçtiğin temanın manzarası ve deseni de seninle gelir.",
+ "yDosya": "Elinde bir tema mı var?",
+ "yDosyaAlt": "Dosyasını buraya bırak ya da seç. Hiçbir yere gönderilmez.",
+ "yDosyaSec": "Dosya seç",
+ "yRenk": "Renklere dokun",
+ "yAl": "Al ya da gönder",
+ "alKullan": "Kendin kullan",
+ "alPaylas": "Birine göster",
+ "alGonder": "Herkese aç",
+ "paylasAlt": "Bağlantıyı açan, siteyi senin renklerinle görür. Manzara ve desen bağlantıya sığmaz, dosyada kalır.",
+ "m1": "Mesajın, odadaki herkesin sunucusuna gider.",
+ "m2": "Diyelim matrix.org kapandı.",
+ "m3": "Geri kalanlar konuşmaya devam eder.",
  "js": {
   "kopyalandi": "Kopyalandı",
   "kopyalanmadi": "Kopyalanamadı, elle seçip kopyala",
@@ -146,6 +182,52 @@
    }
   },
   "onceDegistir": "Önce bir rengi değiştir, kendi teman olsun",
-  "zorOkunur": "{ne} rengi {zemin} üstünde zor okunuyor, önce onu düzelt"
+  "zorOkunur": "{ne} rengi {zemin} üstünde zor okunuyor, önce onu düzelt",
+  "kopyala": "Kopyala",
+  "ornek": {
+   "sohbetler": [
+    [
+     "Kitap kulübü",
+     "Cumartesi 14:00, kütüphane"
+    ],
+    [
+     "Elif",
+     "Fotoğrafları attım"
+    ],
+    [
+     "Halı saha",
+     "Kaleci eksik"
+    ],
+    [
+     "Teyzem",
+     "Yemeğe gel"
+    ],
+    [
+     "Bisikletçiler",
+     "Yarın yağmur var"
+    ]
+   ],
+   "mesajlar": [
+    [
+     "Elif",
+     "Bu ayın kitabını seçtik mi?"
+    ],
+    [
+     "Mert",
+     "İki aday var, oylayalım."
+    ],
+    [
+     "",
+     "Ben ikisini de okurum."
+    ],
+    [
+     "Elif",
+     "O zaman cumartesi görüşürüz."
+    ]
+   ]
+  },
+  "enBas": "../../",
+  "dosyaAcildi": "Tema açıldı",
+  "dosyaBozuk": "Bu dosyada tema bulamadım"
  }
 }

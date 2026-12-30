@@ -25,7 +25,7 @@ export const VARSAYILAN_GORUNUM: OdaGorunumu = { yazi: 1, zemin: "varsayilan", r
 const karisim = (renk: string) => `color-mix(in srgb, ${renk} 18%, var(--zemin))`;
 /** Swatch colours (also used by the sheet) · Örnek renkleri (sayfa da kullanır) */
 export const ZEMIN_RENKLERI: Record<SohbetZemini, string> = {
-  varsayilan: "var(--zemin)",
+  varsayilan: "var(--sohbet-tema, var(--zemin))",
   amoled: "#000000",
   mavi: karisim("#3F6FD1"),
   yesil: karisim("#3FA56B"),
@@ -116,5 +116,5 @@ export const sohbetGorunumu = new SohbetGorunumu();
 /** CSS variables for a look; spread on the room container. Bubble geometry comes from density tokens in tokens.css so density and chat zoom compose cleanly. */
 /** Bir görünüm için CSS değişkenleri; oda kapsayıcısına verilir. Balon ölçüleri tokens.css yoğunluk değişkenlerinden gelir; yoğunluk ve sohbet ölçeği birlikte çalışır. */
 export function gorunumStili(g: OdaGorunumu): string {
-  return `--sohbet-yazi: ${g.yazi}; --sohbet-zemin: ${ZEMIN_RENKLERI[g.zemin]};`;
+  return `--sohbet-yazi: ${g.yazi}; --sohbet-zemin: ${ZEMIN_RENKLERI[g.zemin]}; --sohbet-desen: ${g.zemin === "varsayilan" && !g.resim ? "var(--desen, none)" : "none"};`;
 }

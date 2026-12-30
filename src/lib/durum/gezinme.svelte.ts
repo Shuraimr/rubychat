@@ -2,6 +2,7 @@
 // that makes the Android back button (and Escape) close the top-most thing instead of leaving the app.
 // Gezinme durumu: hangi sekme ve hangi oda açık, ekranın ŞEKLİ (telefon / yatay telefon / tablet) ve Android geri tuşunun
 // (ile Escape'in) uygulamadan çıkmak yerine en üstteki şeyi kapatmasını sağlayan KATMAN YIĞINI.
+import { masaustuUygulama } from "../pano";
 
 export type Sekme = "sohbetler" | "alanlar" | "kesfet" | "ben";
 /** Sub-pages under "Ben" · "Ben" altındaki alt sayfalar */
@@ -40,6 +41,9 @@ export type Sekil = "telefon" | "yatay" | "tablet";
 // tutar (onlar yan yana kalır).
 const YATAY_SORGU = "(max-height: 500px) and (min-width: 480px) and (max-width: 1023px)";
 const TABLET_SORGU = "(min-width: 768px)";
+// The desktop app never turns into the phone: a narrow window gets the compact layout (durum/duzen.svelte.ts; user, 2026-12-30). The web demo still
+// does, it shows both. · Masaüstü uygulaması hiç telefona dönmez: dar pencere kompakt düzeni alır (durum/duzen.svelte.ts; kullanıcı, 2026-12-30). Web denemesi döner, ikisini de gösterir.
+const HEP_GENIS = masaustuUygulama && import.meta.env.MODE !== "vitrin";
 const GECMIS_SINIR = 50;
 
 interface AnlikGoruntu {
@@ -100,7 +104,7 @@ class Gezinme {
     const tablet = window.matchMedia(TABLET_SORGU);
     let genislik = 0;
     const guncelle = () => {
-      const yeni: Sekil = yatay.matches ? "yatay" : tablet.matches ? "tablet" : "telefon";
+      const yeni: Sekil = HEP_GENIS ? "tablet" : yatay.matches ? "yatay" : tablet.matches ? "tablet" : "telefon";
       // The keyboard makes the page lower without turning the device: the shape waits until it closes.
       // Klavye, aygıt dönmeden sayfayı alçaltır: şekil klavye kapanana dek bekler.
       const odak = document.activeElement;
@@ -381,6 +385,9 @@ class Gezinme {
   }
 
   benAltAc(ad: BenAlt) {
+    // The page that is already open, chosen in the list beside it: whatever lies over it closes · Zaten açık olan sayfa yanındaki listeden seçildi: üstünde ne varsa kapanır
+    const i = this.sekme === "ben" && this.benAlt === ad ? this.#katmanlar.findIndex((k) => k.id === this.#benAltKatmani) : -1;
+    if (i >= 0) return this.#katmanlar.slice(i + 1).reverse().forEach((k) => this.#geriGit(k));
     this.#gecmisle(() => {
       this.odaAyarKapat();
       this.#sekmeyeGec("ben");

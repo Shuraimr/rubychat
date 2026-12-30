@@ -359,6 +359,13 @@
   /* Beside a room: level with the composer · Odanın yanında: yazma alanıyla aynı hizada */
   .alt-cubuk:not(.dockta) { padding-block: var(--alt-satir-pay) max(var(--alt-satir-pay), env(safe-area-inset-bottom)); }
   .alt-cubuk:not(.dockta) :is(.arama-hapi, .ara-simge, input) { min-height: var(--alt-satir); }
+  /* The same card as the folder tray above the list, and the rows fade out under it: a thin outline on the background colour looked unfinished and
+     showed half a row below (user, 2026-12-30).
+     Listenin üstündeki klasör tepsisiyle aynı kart; satırlar altında solar: zemin rengindeki ince çerçeve yarım kalmış duruyor, altından yarım satır
+     çıkıyordu (kullanıcı, 2026-12-30). */
+  .alt-cubuk:not(.dockta) .arama-hapi { background: var(--yuzey-2); box-shadow: var(--kat-2); border-radius: var(--kose-3); }
+  .alt-cubuk:not(.dockta) .arama-hapi:is(.odakta, :focus-within) { box-shadow: inset 0 0 0 2px var(--vurgu), var(--kat-2); }
+  .alt-cubuk:not(.dockta)::before { content: ""; position: absolute; z-index: -1; inset: -16px 0 0; background: linear-gradient(transparent, var(--zemin) 1.5rem); pointer-events: none; }
   .alt-cubuk:not(.dockta) .fab { width: var(--alt-satir); height: var(--alt-satir); }
   .fab-yer { pointer-events: auto; flex: none; display: inline-flex; }
   /* Phone: the field grows out of the dock (same floating translucent capsule style, no blur) · Telefon: alan dock'un içinden büyür (aynı yüzen yarı saydam kapsül, bulanıklık yok) */

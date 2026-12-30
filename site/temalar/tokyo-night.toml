@@ -1,18 +1,80 @@
 # Tokyo Night. Colours by enkia, MIT: https://github.com/tokyo-night/tokyo-night-vscode-theme
 # config.toml:  theme = "tokyo-night"
 
-base = "dark" # dark, light
+base = "dark"
+required = [] # nothing in it is a must
 
 [colors]
-background  = "#1A1B26"
-sidebar     = "#1F2335"
-card        = "#24283B"
-raised      = "#363B54"
-border      = "#414868"
-border_soft = "#363B54"
-text        = "#C0CAF5"
-text_soft   = "#A9B1D6"
-accent      = "#7AA2F7"
-error       = "#F7768E"
-success     = "#9ECE6A"
-warning     = "#E0AF68"
+background   = "#1A1B26"
+sidebar      = "#1F2335"
+card         = "#24283B"
+raised       = "#363B54"
+border       = "#414868"
+border_soft  = "#363B54"
+text         = "#C0CAF5"
+text_soft    = "#A9B1D6"
+accent       = "#7AA2F7"
+error        = "#F7768E"
+success      = "#9ECE6A"
+warning      = "#E0AF68"
+my_bubble    = "#34467E"
+other_bubble = "#24283B"
+rail         = "#16161E" # the bar at the edge
+header       = "#1F2335" # title bars
+selected     = "#33406B" # the chosen row
+list         = "#1F2335" # the list of chats
+
+# How the app looks with it; the same line in config.toml goes first
+[look]
+blur = true
+
+# Behind the messages: one tile, drawn 240 x 240 and repeated at this size
+[pattern]
+color = "#21232F"
+size = 88
+path = "M25-59.4a112 112 0 0 1 190 0l-11.9 7.5a98 98 0 0 0-166.2 0zm30.3 12.4a80 80 0 0 1 129.4 0l-11.3 8.2a66 66 0 0 0-106.8 0zm24.9 20.2a48 48 0 0 1 79.6 0l-11.6 7.8a34 34 0 0 0-56.4 0zm-175.2 27.4a112 112 0 0 1 190 0l-11.9 7.5a98 98 0 0 0-166.2 0zm30.3 12.4a80 80 0 0 1 129.4 0l-11.3 8.2a66 66 0 0 0-106.8 0zm24.9 20.2a48 48 0 0 1 79.6 0l-11.6 7.8a34 34 0 0 0-56.4 0zm184.8-32.6a112 112 0 0 1 190 0l-11.9 7.5a98 98 0 0 0-166.2 0zm30.3 12.4a80 80 0 0 1 129.4 0l-11.3 8.2a66 66 0 0 0-106.8 0zm24.9 20.2a48 48 0 0 1 79.6 0l-11.6 7.8a34 34 0 0 0-56.4 0zm-175.2 27.4a112 112 0 0 1 190 0l-11.9 7.5a98 98 0 0 0-166.2 0zm30.3 12.4a80 80 0 0 1 129.4 0l-11.3 8.2a66 66 0 0 0-106.8 0zm24.9 20.2a48 48 0 0 1 79.6 0l-11.6 7.8a34 34 0 0 0-56.4 0zm-175.2 27.4a112 112 0 0 1 190 0l-11.9 7.5a98 98 0 0 0-166.2 0zm30.3 12.4a80 80 0 0 1 129.4 0l-11.3 8.2a66 66 0 0 0-106.8 0zm24.9 20.2a48 48 0 0 1 79.6 0l-11.6 7.8a34 34 0 0 0-56.4 0zm184.8-32.6a112 112 0 0 1 190 0l-11.9 7.5a98 98 0 0 0-166.2 0zm30.3 12.4a80 80 0 0 1 129.4 0l-11.3 8.2a66 66 0 0 0-106.8 0zm24.9 20.2a48 48 0 0 1 79.6 0l-11.6 7.8a34 34 0 0 0-56.4 0zm-175.2 27.4a112 112 0 0 1 190 0l-11.9 7.5a98 98 0 0 0-166.2 0zm30.3 12.4a80 80 0 0 1 129.4 0l-11.3 8.2a66 66 0 0 0-106.8 0zm24.9 20.2a48 48 0 0 1 79.6 0l-11.6 7.8a34 34 0 0 0-56.4 0zm-175.2 27.4a112 112 0 0 1 190 0l-11.9 7.5a98 98 0 0 0-166.2 0zm30.3 12.4a80 80 0 0 1 129.4 0l-11.3 8.2a66 66 0 0 0-106.8 0zm24.9 20.2a48 48 0 0 1 79.6 0l-11.6 7.8a34 34 0 0 0-56.4 0zm184.8-32.6a112 112 0 0 1 190 0l-11.9 7.5a98 98 0 0 0-166.2 0zm30.3 12.4a80 80 0 0 1 129.4 0l-11.3 8.2a66 66 0 0 0-106.8 0zm24.9 20.2a48 48 0 0 1 79.6 0l-11.6 7.8a34 34 0 0 0-56.4 0z"
+
+# Drifts behind the messages and on the empty page, drawn in 24 x 24
+[particles]
+motion = "twinkle"
+tumble = false
+count = 16
+size = 13
+seconds = 30
+color = "#C0CAF5"
+color2 = "#BB9AF7"
+path = "M12 1C13 9 15 11 23 12 15 13 13 15 12 23 11 15 9 13 1 12 9 11 11 9 12 1z"
+
+# Behind the empty pages: the sky at four times of the day and layers from back to front, 1200 x 130
+[scenery]
+sky_morning = "#8C6A9A"
+sky_day     = "#4F6BB8"
+sky_evening = "#9A4F7C"
+sky_night   = "#16172A"
+sun         = "#FF9E64"
+moon        = "#C0CAF5"
+
+[scenery.skyline]
+color = "#414E86"
+depth = 0.5
+path = "M-20 41h34v59h-34zm0 0l34 0 0-17zm38 17h38v42h-38zm44-18h36v60h-36zm36 11h34v49h-34zm34 17h37v32h-37zm0 0l37 0 0-18.5zm40-8h40v40h-40zm46 6h36v34h-36zm36-11h26v45h-26zm32-5h34v50h-34zm0 0l34 0 0-17zm38 6h26v44h-26zm7.8-5h10.4v5h-10.4zm4.7-8h.9v8h-.9zm16.5 22h20v35h-20zm0 0l20 0 0-10zm25-21h28v56h-28zm33 6h28v50h-28zm32 19h29v31h-29zm33-24h23v55h-23zm29 1h29v54h-29zm29 11h20v43h-20zm20-11h35v54h-35zm0 0l35 0 0-17.5zm38 12h22v42h-22zm6.6-5h8.8v5h-8.8zm4-8h.9v8h-.9zm13.4 6h22v49h-22zm6.6-5h8.8v5h-8.8zm4-8h.9v8h-.9zm11.4 25h33v37h-33zm34 7h23v30h-23zm26-11h35v41h-35zm38-1h36v42h-36zm39-12h40v54h-40zm43 11h33v43h-33zm35-6h38v49h-38zm39-6h25v55h-25zm25 12h24v43h-24zm0 0l24 0 0-12zm26-8h20v51h-20zm6-5h8v5h-8zm3.6-8h.9v8h-.9zm13.4 30h22v34h-22zm23-11h38v45h-38zm42-8h31v53h-31zm0 0l31 0 0-15.5zm32-7h38v60h-38zm44 19h32v41h-32zm34-4h27v45h-27zm28 3h40v42h-40zm0 0l40 0 0-20zm43 7h39v35h-39zm0 0l39 0 0-19.5z"
+
+[scenery.tower]
+color = "#F7768E"
+depth = 1.5
+path = "M675 104l12-52 6 0 12 52-6 0-9-26-9 26zm8-44h14v4h-14zm-3.5 20h21v3.4h-21zm8.1-28l1.9-30 1 0 1.9 30z"
+
+[scenery.city]
+color = "#2A3158"
+depth = 2
+path = "M-16 83h24v21h-24zm32-10h36v31h-36zm10.8-5h14.4v5h-14.4zm6.5-8h.9v8h-.9zm21.7 13h36v31h-36zm47 13h24v18h-24zm26-15h24v33h-24zm38 4h36v29h-36zm44-7h28v36h-28zm37-8h28v44h-28zm8.4-5h11.2v5h-11.2zm5-8h.9v8h-.9zm20.6 18h30v39h-30zm9-5h12v5h-12zm5.4-8h.9v8h-.9zm31.6 22h30v30h-30zm34-2h24v32h-24zm27 6h24v26h-24zm7.2-5h9.6v5h-9.6zm4.3-8h.9v8h-.9zm16.5 7h28v32h-28zm42 12h36v20h-36zm10.8-5h14.4v5h-14.4zm6.5-8h.9v8h-.9zm32.7-2h28v35h-28zm8.4-5h11.2v5h-11.2zm5-8h.9v8h-.9zm27.6 28h30v20h-30zm39-18h30v38h-30zm35-8h30v46h-30zm33 3h28v43h-28zm31 11h30v32h-30zm9-5h12v5h-12zm5.4-8h.9v8h-.9zm30.6 18h30v27h-30zm41 9h28v18h-28zm8.4-5h11.2v5h-11.2zm5-8h.9v8h-.9zm28.6-2h24v33h-24zm32-1h28v34h-28zm34-7h36v41h-36zm41-4h30v45h-30zm9-5h12v5h-12zm5.4-8h.9v8h-.9zm19.6 36h30v22h-30zm9-5h12v5h-12zm5.4-8h.9v8h-.9zm20.6-3h28v38h-28zm8.4-5h11.2v5h-11.2zm5-8h.9v8h-.9zm23.6 33h24v18h-24zm33-6h30v24h-30zm34 4h28v20h-28zm36-17h30v37h-30zm40 9h24v28h-24zm34-15h36v43h-36z"
+
+[scenery.windows]
+color = "#E0AF68"
+depth = 2
+path = "M20 86h3v3.6h-3zm0 8h3v3.6h-3zm7 0h3v3.6h-3zm39-16h3v3.6h-3zm0 8h3v3.6h-3zm7 0h3v3.6h-3zm59-2h3v3.6h-3zm89-11h3v3.6h-3zm30-8h3v3.6h-3zm14 0h3v3.6h-3zm0 8h3v3.6h-3zm0 16h3v3.6h-3zm20-19h3v3.6h-3zm7 0h3v3.6h-3zm7 16h3v3.6h-3zm46-7h3v3.6h-3zm27-2h3v3.6h-3zm20 6h3v3.6h-3zm14 8h3v3.6h-3zm14-14h3v3.6h-3zm14 0h3v3.6h-3zm-14 8h3v3.6h-3zm7 0h3v3.6h-3zm35 4h3v3.6h-3zm50-15h3v3.6h-3zm7 0h3v3.6h-3zm0 16h3v3.6h-3zm48-1h3v3.6h-3zm32-2h3v3.6h-3zm42-8h3v3.6h-3zm-7 16h3v3.6h-3zm26-29h3v3.6h-3zm0 8h3v3.6h-3zm7 0h3v3.6h-3zm24 11h3v3.6h-3zm45 5h3v3.6h-3zm90-14h3v3.6h-3zm7 16h3v3.6h-3zm18-17h3v3.6h-3zm14 0h3v3.6h-3zm-14 16h3v3.6h-3zm7 0h3v3.6h-3zm7 0h3v3.6h-3zm27-7h3v3.6h-3zm48-20h3v3.6h-3zm-14 24h3v3.6h-3zm34-1h3v3.6h-3zm42-16h3v3.6h-3zm63 14h3v3.6h-3zm7 0h3v3.6h-3zm7 0h3v3.6h-3zm56-13h3v3.6h-3zm0 8h3v3.6h-3zm7 8h3v3.6h-3zm7 0h3v3.6h-3zm67-22h3v3.6h-3zm14 0h3v3.6h-3zm-14 8h3v3.6h-3zm7 8h3v3.6h-3zm7 0h3v3.6h-3zm-21 8h3v3.6h-3zm21 0h3v3.6h-3z"
+
+[scenery.hill]
+color = "#1F2747"
+depth = 5
+path = "M-20 99c28.3-.8 111.7-5.3 170-5 58.3 .3 121.7 6.5 180 7 58.3 .5 115-4.3 170-4 55 .3 105 6.3 160 6 55-.3 111.7-7.8 170-8 58.3-.2 115 6.8 180 7 65 .2 175-5 210-6v44h-1240zm66.7-.3l-1.7-6 3.5 6zm2.4 0l.9-7.5 .9 7.5zm2.4 0l3.5-6-1.7 6zm75.2-3l-1.7-6 3.5 6zm2.4 0l.9-7.5 .9 7.5zm2.4 0l3.5-6-1.7 6zm95.2 2.7l-1.7-6 3.5 6zm2.4 0l.9-7.5 .9 7.5zm2.4 0l3.5-6-1.7 6zm75.2 3.9l-1.7-6 3.5 6zm2.4 0l.9-7.5 .9 7.5zm2.4 0l3.5-6-1.7 6zm255.2-1.4l-1.7-6 3.5 6zm2.4 0l.9-7.5 .9 7.5zm2.4 0l3.5-6-1.7 6zm155.2 .6l-1.7-6 3.5 6zm2.4 0l.9-7.5 .9 7.5zm2.4 0l3.5-6-1.7 6zm115.2-4.8l-1.7-6 3.5 6zm2.4 0l.9-7.5 .9 7.5zm2.4 0l3.5-6-1.7 6zm105.2 5.5l-1.7-6 3.5 6zm2.4 0l.9-7.5 .9 7.5zm2.4 0l3.5-6-1.7 6zm115.2-.3l-1.7-6 3.5 6zm2.4 0l.9-7.5 .9 7.5zm2.4 0l3.5-6-1.7 6zm95.2-3.8l-1.7-6 3.5 6zm2.4 0l.9-7.5 .9 7.5zm2.4 0l3.5-6-1.7 6z"

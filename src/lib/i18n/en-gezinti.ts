@@ -3,6 +3,6 @@
 import type { trGezinti } from "./tr-gezinti";
 
 export const enGezinti: Record<keyof typeof trGezinti, string> = {
-  "gezinti.klasorKaydirAlt": "When on, swiping the list switches folders and swiping the bottom bar switches main pages",
+  "gezinti.klasorKaydirAlt": "When on, swiping the list goes through folders first, then on to the main pages; swiping the bottom bar always switches main pages",
   "gezinti.yaziTemizle": "Clear text",
 };

@@ -5,6 +5,8 @@
 #[cfg_attr(windows, allow(dead_code))]
 mod android_jni;
 mod bildirim;
+#[cfg(target_os = "linux")]
+mod cozucu_listesi;
 mod dil;
 mod durum;
 #[cfg(target_os = "linux")]
@@ -195,6 +197,8 @@ pub fn run() {
     if !masaustu::ilk_kopya_mi() {
         return;
     }
+    #[cfg(target_os = "linux")]
+    cozucu_listesi::tazele();
     #[cfg(target_os = "android")]
     match android_tls_baslat() {
         Ok(()) => tracing::info!("TLS doğrulayıcı hazır"),
