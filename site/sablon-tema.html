@@ -1,0 +1,41 @@
+{{>bas}}  <main id="icerik" class="atolye">
+    <!-- The chosen theme's own sky and scenery · Seçili temanın kendi göğü ve manzarası -->
+    <section class="acilis" aria-labelledby="baslik">
+      <div class="manzara" aria-hidden="true">
+        <svg class="yildizlar" viewBox="0 0 1200 500" preserveAspectRatio="xMidYMin slice"></svg>
+        <svg class="sirt" viewBox="0 0 1200 130" preserveAspectRatio="xMidYMax slice"><path class="uzak" d="M0 66C40 56 74 60 112 70S196 76 236 64S318 58 352 70S430 78 476 68S536 66 568 74S650 74 682 60S730 66 760 60S836 76 878 70S960 56 1004 66S1130 72 1200 60V140H0z" /></svg>
+        <svg class="dag sag" viewBox="40 28 188 102"><use href="#dag" /></svg>
+        <div id="tema-manzara"></div>
+        <div class="on"><svg class="tepe" viewBox="0 0 1200 60" preserveAspectRatio="none"><path class="yakin" d="M-20 18C60 10 130 24 210 20S340 10 420 15S540 24 596 24S700 14 760 15S880 26 950 21S1100 12 1220 18V70H-20z" /></svg></div>
+      </div>
+      <button class="gok" type="button" aria-label="{{vakit}}" title="{{vakit}}"></button>
+      <div class="soz"><h1 id="baslik">{{yBaslik}}</h1><p>{{yAlt}}</p></div>
+    </section>
+
+    <section class="bolum" aria-labelledby="r-baslik">
+      <div class="giris"><h2 id="r-baslik">{{yBasla}}</h2><p>{{yBaslaAlt}}</p></div>
+      <div class="raf" id="raf" role="group" aria-label="{{temalar}}"></div>
+      <div class="yap birak" id="birak"><div><h3>{{yDosya}}</h3><p>{{yDosyaAlt}}</p></div><button type="button" class="dugme ikinci" id="dosya-sec">{{yDosyaSec}}</button><input type="file" id="dosya-gir" accept=".toml,application/toml,text/plain" hidden /></div>
+    </section>
+
+    <section class="bolum tezgah" aria-labelledby="k-baslik">
+      <div class="boyalar">
+        <h2 id="k-baslik">{{yRenk}}</h2>
+        <p>{{kendiAlt}}</p>
+        <div class="renkler" id="renkler"></div>
+      </div>
+      <!-- The sample stays beside the colours while they change · Renkler değişirken örnek yanlarında durur -->
+      <div class="ayna" id="ayna"></div>
+    </section>
+
+    <section class="bolum" aria-labelledby="a-baslik">
+      <div class="giris"><h2 id="a-baslik">{{yAl}}</h2></div>
+      <div class="al">
+        <div><h3>{{alKullan}}</h3><p>{{nereye}}</p><button type="button" class="dugme" id="dosya-indir">{{temaIndir}}</button></div>
+        <div><h3>{{alPaylas}}</h3><p>{{paylasAlt}}</p><button type="button" class="dugme ikinci" id="tema-paylas">{{paylas}}</button></div>
+        <div><h3>{{alGonder}}</h3><p>{{gonderAlt}}</p><a class="dugme ikinci" id="tema-gonder" href="https://github.com/Shuraimr/rubychat/issues/new?template=tema.yml" target="_blank" rel="noopener">{{gonder}}</a></div>
+      </div>
+    </section>
+  </main>
+
+{{>son}}

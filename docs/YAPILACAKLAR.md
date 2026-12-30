@@ -106,6 +106,7 @@ Ayrıntı: `docs/MIMARI.md` "Aramalar: Element Call". Kullanıcının yapması g
 - [ ] ZIP'in içindeki tek dosya için "Birlikte aç" yok.
 
 ## 4.0.0 için (3.4.2 olarak başladı, 2026-12-28)
+- [ ] Yeni site (2026-12-30): kaydırınca geçen dört temalı gün, batan ada, harf harf kilitlenen mesaj; "Tema yap" ayrı sayfa. Tarayıcıda 375, 1075, 1440 denendi; gerçek telefonda denenecek
 - [ ] OAuth sunucusunda (matrix.org) başka bir oturumu kapatma: Ben › Güvenlik › Oturumu kapat, hesap sayfasını o oturumla açar; dönünce liste yenilenir (kodlandı, gerçek hesapta denenecek).
 - [ ] Sonradan kurulan video çözücüsü: kütüphane GStreamer'ın listesinden sonra kurulmuşsa liste açılışta silinir, GStreamer yeniden yazar (`cozucu_listesi.rs`; kodlandı, CI'da derlenecek)
 - [ ] Yanıt şeridinin kendi zemini var, balonların üstüne binmiyor; uzun ad "…" ile kesiliyor (kodlandı, telefonda denenecek)

@@ -24,15 +24,13 @@
  "telefon": "Phone",
  "tamEkran": "Try it full screen",
  "tBaslik": "Pick a theme and the whole site changes.",
- "tAlt": "The mountains and the sea change too<span class=\"genis-soz\">, and so does the app above</span>. Download the one you like; a rubychat theme is a small file with twelve colours in it.",
+ "tAlt": "The sky, the mountains and the sea change too<span class=\"genis-soz\">, and so does the app above</span>. The same themes are inside rubychat, under Appearance › Themes, where you can try one before installing it.",
  "temalar": "Themes",
- "kendi": "Make your own theme",
  "kendiAlt": "Press a colour and change it. You see the result everywhere at once.",
- "kopyala": "Copy",
  "temaIndir": "Download theme",
- "nereye": "Put the file in the <code>themes</code> folder and write <code id=\"dosya-satir\">theme = \"everforest\"</code> in <code>config.toml</code>.",
+ "nereye": "Download the file and open it in rubychat with Appearance › Themes › Import.",
  "mBaslik": "Every island is a server. Between them is sea, not a wall.",
- "mAlt": "Think of email: you can write to someone whose account is somewhere else. Matrix does the same for chat. Join a server or run your own; if one closes, the network goes on.",
+ "mAlt": "Think of email: you can write to someone whose account is somewhere else. Matrix does the same for chat. Join a server or run your own.",
  "ada2": "your server",
  "ada3": "your school",
  "sBaslik": "The server carries your message but can't read it.",
@@ -52,7 +50,7 @@
  "f4": "Fix it before you send",
  "f4a": "Crop and rotate photos, trim videos and choose the quality.",
  "f5": "Keep your hands on the keys",
- "f5a": "Jump between rooms with <kbd>Ctrl</kbd> <kbd>Space</kbd>. Change the shortcuts in the settings file.",
+ "f5a": "Jump between chats with <kbd>Ctrl</kbd> <kbd>Space</kbd> and switch filters with <kbd>Tab</kbd>. Change the shortcuts in the settings file.",
  "f6": "Updates come to you",
  "f6a": "When a new version is out it asks you, checks the file and installs it.",
  "yok": "Not there yet: iPhone and Mac versions, and in-app calls on Windows. Group calls are experimental.",
@@ -69,7 +67,45 @@
  "otekiSoz": "Bu sayfayı Türkçe oku",
  "paylas": "Copy link",
  "gonder": "Send to the store",
- "gonderAlt": "Made your own? Send it to the store. You need a GitHub account, and I look at each theme before adding it.",
+ "gonderAlt": "Send your theme to the store. You need a GitHub account, and I look at each one before adding it. For now only the colours are sent.",
+ "nYap": "Make a theme",
+ "yYol": "make/",
+ "gBaslik": "Four themes, morning to night",
+ "gAlt": "Scroll down and the sun brings the next one.",
+ "gunVakti": "Time of day",
+ "v1": "Morning",
+ "v2": "Noon",
+ "v3": "Evening",
+ "v4": "Night",
+ "giydir": "Use it on this site",
+ "g1ad": "Sakura",
+ "g1": "The cherry tree drops its petals while you read your first messages.",
+ "g2ad": "rubyaero",
+ "g2": "Glass panels, bubbles and plenty of daylight.",
+ "g3ad": "Gruvbox",
+ "g3": "Warm, earthy colours as the sun goes down.",
+ "g4ad": "Tokyo Night",
+ "g4": "The city lights come on and the screen stays easy on your eyes.",
+ "yBaslik": "Make your own theme",
+ "yKisa": "Start from a ready theme, change its colours, and send it to the store if you like.",
+ "yAc": "Start making one",
+ "yBaslikSekme": "Make your own theme · rubychat",
+ "yTanim": "Make your own theme for rubychat: start from a ready one, change its colours, download it or send it to the store.",
+ "yAlt": "Start from a ready theme and change its colours. No account needed, and everything stays in your browser.",
+ "yBasla": "Start from one",
+ "yBaslaAlt": "Its scenery and pattern come along.",
+ "yDosya": "Already have a theme?",
+ "yDosyaAlt": "Drop the file here or choose it. It is not sent anywhere.",
+ "yDosyaSec": "Choose a file",
+ "yRenk": "Change the colours",
+ "yAl": "Keep it or share it",
+ "alKullan": "Use it yourself",
+ "alPaylas": "Show someone",
+ "alGonder": "Share it with everyone",
+ "paylasAlt": "Whoever opens the link sees this site in your colours. The scenery and pattern don't fit in a link; they stay in the file.",
+ "m1": "Your message goes to the server of everyone in the room.",
+ "m2": "Say matrix.org shuts down.",
+ "m3": "Everyone else keeps talking.",
  "js": {
   "kopyalandi": "Copied",
   "kopyalanmadi": "Couldn't copy, select it by hand",
@@ -146,6 +182,52 @@
    }
   },
   "onceDegistir": "Change a colour first to make it your own",
-  "zorOkunur": "{ne} is hard to read on {zemin}. Fix that first"
+  "zorOkunur": "{ne} is hard to read on {zemin}. Fix that first",
+  "kopyala": "Copy",
+  "ornek": {
+   "sohbetler": [
+    [
+     "Book club",
+     "Saturday, 2 pm, library"
+    ],
+    [
+     "Elif",
+     "I sent the photos"
+    ],
+    [
+     "Football",
+     "We need a goalkeeper"
+    ],
+    [
+     "Aunt May",
+     "Come over for dinner"
+    ],
+    [
+     "Cyclists",
+     "Rain tomorrow"
+    ]
+   ],
+   "mesajlar": [
+    [
+     "Elif",
+     "Did we pick this month's book?"
+    ],
+    [
+     "Mert",
+     "There are two. Let's vote."
+    ],
+    [
+     "",
+     "I'd read either one."
+    ],
+    [
+     "Elif",
+     "See you on Saturday then."
+    ]
+   ]
+  },
+  "enBas": "../",
+  "dosyaAcildi": "Theme opened",
+  "dosyaBozuk": "I couldn't find a theme in that file"
  }
 }

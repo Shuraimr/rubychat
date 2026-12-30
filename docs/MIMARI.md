@@ -446,7 +446,8 @@ Element Call webview'u yerine Android'de de aynı motor çalışır (`yerel-aram
   gösterilir (`rubychat.flatpakrepo` + `install --reinstall`, veriler kalır; kurulu uygulamada `.flatpakref` reddedilir). Yeni sürüm yeni bir izin isterse portal yine kabul etmez: `build-finish` izinlerini değiştirirken hatırla.
 - **dnf, zypper, apt depoları:** `paket/depo.sh`, `.rpm` ve `.deb`'den `rpm/` + `rubychat.repo` ile `apt/` + `rubychat.sources` üretir; Flatpak'la aynı anahtar
   imzalar (`paket/anahtar.sh`), depodaki `.rpm` ayrıca imzalıdır (sürüm sayfasındaki değil). Depoda yalnızca son kararlı sürüm durur. Uygulama içi güncelleme yanında çalışır.
-- **Tanıtım sitesi:** `site/sablon.html` + `site/metin/*.json` → `node araclar/site.mjs` iki sayfayı yazar (`npm test` unutulanı yakalar). `araclar/site-topla.mjs`
+- **Tanıtım sitesi:** iki sayfa, iki dil. `site/sablon.html` (ilk sayfa) ve `site/sablon-tema.html` (tema yapma) + `site/parca/` + `site/metin/*.json` → `node araclar/site.mjs` dördünü yazar (`npm test` unutulanı yakalar).
+  Betikler: `palet.js` sayfayı boyayan tema, `cizim.js` manzara ve örnek pencere, `tema.js` tema dosyası; `site.js` ve `atolye.js` sayfaların kendisi. `araclar/site-topla.mjs`
   yayınlanacak dosyaları seçer, sürümü yazar, eksik dosyada durur; deneme `npm run vitrin` ile `dene/` altına derlenir. Yerelde: `npm run dev` → `/site/tr/`.
 - **Tema mağazası:** sitedeki "Mağazaya gönder", temayı `#tema=…` bağlantısıyla `.github/ISSUE_TEMPLATE/tema.yml` formuna taşır. Depo sahibi isteğe `mağazaya al`
   etiketini koyunca `tema.yml` iş akışı `araclar/tema-al.mjs` ile ad, renkler ve okunurluğu denetler, dosyayı bunlardan baştan yazar, main'e ekler ve siteyi yayınlar.
