@@ -25,3 +25,5 @@ jobs:
       - run: npm run check
       - run: npm test
       - run: npm run build
+      # What is read before the first picture: how many files, how big · İlk resimden önce okunanlar: kaç dosya, ne kadar
+      - run: node araclar/ilk-resim.mjs

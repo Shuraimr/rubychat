@@ -75,12 +75,30 @@ jobs:
     secrets: inherit
 
   # Before the release itself: the moment the app sees the new version, its address must already have it. Betas stay on the release page.
+  # It was put together and tried while the rest was still being built (paketler.yml), so only going online is left.
   # Sürümün kendisinden önce: uygulama yeni sürümü gördüğü an adresinde de bulunmalı. Betalar yalnızca sürüm sayfasında kalır.
+  # Gerisi derlenirken toplanıp denendi (paketler.yml); burada yalnızca yayına çıkması kalır.
   adres:
-    name: Site ve güncelleme adresi
+    name: Adres
     needs: [denetle, on-yuz, apk, arka-uc, paketler]
     if: github.ref_type == 'tag' && !contains(github.ref_name, '-')
     uses: ./.github/workflows/adres.yml
+    with:
+      adim: yayinla
+    secrets: inherit
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+
+  # The address is already online by then; a failure here is a red run, not a held-back release · Adres o sırada zaten yayındadır; buradaki hata sürümü tutmaz, çalışmayı kırmızı yapar
+  canli:
+    name: Gerçek adres
+    needs: [adres, yayinla]
+    if: ${{ !cancelled() && needs.adres.result == 'success' && needs.yayinla.result == 'success' }}
+    uses: ./.github/workflows/adres.yml
+    with:
+      adim: canli
     secrets: inherit
     permissions:
       contents: read

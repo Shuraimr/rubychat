@@ -152,6 +152,15 @@ jobs:
           anahtar: ${{ steps.onbellek.outputs.anahtar }}
           yol: ${{ env.YOL }}
 
+  # A release's update address: put together and tried here, beside the other tests, and put online by surum.yml once everything has passed.
+  # Sürümün güncelleme adresi: burada, öteki denemelerle birlikte toplanıp denenir; her şey geçince surum.yml yayına çıkarır.
+  adres:
+    name: Adres
+    needs: [linux, flatpak]
+    if: github.ref_type == 'tag' && !contains(github.ref_name, '-')
+    uses: ./.github/workflows/adres-hazirla.yml
+    secrets: inherit
+
   linux-dene:
     name: Dene · ${{ matrix.sistem }} · ${{ matrix.tur }}
     needs: linux
