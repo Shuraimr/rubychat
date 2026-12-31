@@ -20,6 +20,7 @@
   import { onDestroy, onMount, type Snippet } from "svelte";
   import { gezinme } from "../durum/gezinme.svelte";
   import { menuCik, menuGir, perdeCik, perdeGir } from "../gecis";
+  import { menuSiniri } from "../pay";
   import Ikon from "./Ikon.svelte";
   import UstKat from "./UstKat.svelte";
 
@@ -31,7 +32,7 @@
     ust,
     baslik,
     onizleme,
-    tavan = 8,
+    tavan = 0,
   }: {
     x: number;
     y: number;
@@ -91,33 +92,28 @@
     e.calistir();
   }
 
-  const KENAR = 8;
   /** Beside the touch, never over the bar above (`tavan`) or past an edge. Too little room: the menu first takes a smaller shape (tighter
    *  rows, then two columns); only when that is not enough either may it cover the bar, and only then does it scroll. Which shape it takes
    *  depends on the window, not on the message, so it does not change from one message to the next.
    *  Dokunulan yerin yanında; üstteki çubuğu (`tavan`) örtmez, kenardan taşmaz. Yer azsa menü önce küçülür (sık satırlar, sonra iki sütun);
    *  ancak o da yetmezse çubuğun üstüne çıkar, en son çare kayar. Biçimi mesaja değil pencereye bağlıdır; mesajdan mesaja değişmez. */
   function yerlestir(el: HTMLElement) {
-    const vw = window.innerWidth;
-    const vh = window.visualViewport?.height ?? window.innerHeight;
-    const kok = getComputedStyle(document.documentElement);
-    // Clear of the camera cut-out and the phone's own buttons, which stand at the sides in landscape. · Yatayda yanlarda duran kamera deliğinden ve telefonun kendi tuşlarından uzak.
-    const pay = (ad: string) => Math.max(16, KENAR + (parseFloat(kok.getPropertyValue(ad)) || 0));
-    const boylar = vw >= 560 ? ["", "sik", "iki"] : ["", "sik"];
-    let bas = tavan;
+    const sinir = menuSiniri();
+    const boylar = window.innerWidth >= 560 ? ["", "sik", "iki"] : ["", "sik"];
+    let bas = 0;
     let mh = 0;
-    ara: for (bas of [tavan, KENAR]) {
+    ara: for (bas of [Math.max(tavan, sinir.ust), sinir.ust]) {
       for (const boy of boylar) {
         el.dataset.boy = boy;
         mh = el.offsetHeight;
-        if (mh <= vh - KENAR - bas) break ara;
+        if (mh <= sinir.alt - bas) break ara;
       }
     }
     const mw = el.offsetWidth;
-    const sol = Math.max(pay("--pay-sol"), Math.min(x - 24, vw - mw - pay("--pay-sag")));
+    const sol = Math.max(sinir.sol, Math.min(x - 24, sinir.sag - mw));
     const alttan = y + 12;
     const ustten = y - 12 - mh;
-    const ustKonum = alttan + mh <= vh - KENAR ? Math.max(bas, alttan) : ustten >= bas ? ustten : Math.max(bas, vh - KENAR - mh);
+    const ustKonum = alttan + mh <= sinir.alt ? Math.max(bas, alttan) : ustten >= bas ? ustten : Math.max(bas, sinir.alt - mh);
     el.style.left = `${sol}px`;
     el.style.top = `${ustKonum}px`;
     el.style.transformOrigin = `${x - sol}px ${y - ustKonum}px`;
@@ -130,7 +126,8 @@
   /** The window changed: an open menu moves only when it no longer fits · Pencere değişti: açık menü ancak artık sığmıyorsa yer değiştirir */
   function sigdir() {
     const k = menuEl?.getBoundingClientRect();
-    if (k && (k.right > window.innerWidth || k.bottom > (window.visualViewport?.height ?? window.innerHeight))) yerlestir(menuEl!);
+    const sinir = menuSiniri();
+    if (k && (k.right > sinir.sag + 1 || k.bottom > sinir.alt + 1)) yerlestir(menuEl!);
   }
 </script>
 
@@ -166,7 +163,7 @@
      İki yüzey: tepkiler eylemlerin üstünde yüzer (Material). Yalnızca eylemler kayar: ikisini saran bir kaydırma çerçevesi gölgelerini keserdi. */
   .menu {
     position: fixed; z-index: 29; contain: layout style; display: flex; flex-direction: column; gap: 8px;
-    width: max-content; min-width: min(14.5rem, calc(100vw - 2rem)); max-width: min(20rem, calc(100vw - 2rem)); max-height: calc(var(--gorunen-yukseklik, 100vh) - 1rem);
+    width: max-content; min-width: min(14.5rem, calc(100vw - 2rem)); max-width: min(20rem, calc(100vw - 2rem)); max-height: calc(var(--gorunen-yukseklik, 100vh) - 16px - var(--pay-ust) - max(0px, var(--pay-alt) - var(--klavye-simdi, 0px)));
     outline: none;
   }
   .govde::-webkit-scrollbar { display: none; }

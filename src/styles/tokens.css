@@ -95,6 +95,9 @@
      Kamera deliği ile telefonun kendi tuşlarının sayfanın yanlarından aldığı yer. Bu yeri zaten bırakan kutu bunları 0 yapar. */
   --pay-sol: env(safe-area-inset-left);
   --pay-sag: env(safe-area-inset-right);
+  /* The clock above and the buttons below, for what places itself by script (pay.ts) · Üstteki saat ve alttaki tuşlar; yerini betikle bulanlar için (pay.ts) */
+  --pay-ust: env(safe-area-inset-top);
+  --pay-alt: env(safe-area-inset-bottom);
   --liste-satir-boy: 4.5rem;
   --liste-satir-py: .5rem;
   --liste-satir-px: 1rem;

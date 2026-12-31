@@ -6,6 +6,7 @@
   import { onDestroy, onMount } from "svelte";
   import { gezinme } from "../durum/gezinme.svelte";
   import { menuCik, menuGir, perdeCik, perdeGir } from "../gecis";
+  import { menuSiniri } from "../pay";
   import { t } from "../i18n";
   import TepkiCubugu from "./TepkiCubugu.svelte";
   import UstKat from "./UstKat.svelte";
@@ -38,12 +39,11 @@
   /** Position synchronously once right before starting `menuGir` so frame 0 is already visible and placed. · `menuGir` başlamadan hemen önce tek kez konumla; 0. karede görünür ve yerinde olsun. */
   function konumlaVeGir(node: Element) {
     const el = node as HTMLElement;
-    const vw = window.innerWidth;
-    const vh = window.visualViewport?.height ?? window.innerHeight;
+    const sinir = menuSiniri();
     const mw = el.offsetWidth;
     const mh = el.offsetHeight;
-    const sol = Math.max(16, Math.min(x - 24, vw - mw - 16));
-    const ust = y + 12 + mh > vh - 8 ? Math.max(8, y - mh - 12) : y + 12;
+    const sol = Math.max(sinir.sol, Math.min(x - 24, sinir.sag - mw));
+    const ust = y + 12 + mh > sinir.alt ? Math.max(sinir.ust, y - mh - 12) : y + 12;
     el.style.left = `${sol}px`;
     el.style.top = `${ust}px`;
     el.style.transformOrigin = `${x - sol}px ${y - ust}px`;
