@@ -78,7 +78,7 @@ jobs:
           gh release download "$onceki" --dir eski --pattern '*.deb' --pattern '*.rpm'
           ls -la paketler eski; echo "surum=$surum" >> "$GITHUB_OUTPUT"
       - name: Araçlar
-        run: sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends flatpak ostree rpm createrepo-c apt-utils
+        run: printf 'Acquire::Retries "5";\nAcquire::http::Timeout "30";\n' | sudo tee /etc/apt/apt.conf.d/80sabir > /dev/null; sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends flatpak ostree rpm createrepo-c apt-utils
       - name: Adresi kur
         env:
           FLATPAK_ANAHTAR: ${{ github.event_name != 'pull_request' && secrets.FLATPAK_ANAHTAR || '' }}

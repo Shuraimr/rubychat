@@ -15,6 +15,9 @@ hata=0
 kotu() { echo "✗ $*"; hata=1; }
 iyi() { echo "✓ $*"; }
 
+# A mirror that goes silent is given up after half a minute and asked again; one held a test for twelve minutes. · Susan aynadan yarım dakikada vazgeçilip yeniden istenir; biri bir denemeyi on iki dakika bekletmişti.
+[ ! -d /etc/apt/apt.conf.d ] || printf 'Acquire::Retries "5";\nAcquire::http::Timeout "30";\n' > /etc/apt/apt.conf.d/80sabir
+
 # ---- A minimal desktop, then the package · Küçük bir masaüstü, sonra paket ----
 kur_bir() {
   if command -v apt-get >/dev/null; then

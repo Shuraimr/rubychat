@@ -16,6 +16,7 @@ yerel() { [ "$ADRES" = "$YEREL" ] || sed -i "s|$ADRES|$YEREL|g" "$1"; }
 if command -v apt-get > /dev/null; then
   export DEBIAN_FRONTEND=noninteractive
   DOSYA=/etc/apt/sources.list.d/rubychat.sources
+  [ -e /etc/apt/apt.conf.d/80sabir ] || printf 'Acquire::Retries "5";\nAcquire::http::Timeout "30";\n' > /etc/apt/apt.conf.d/80sabir
   tekrar apt-get update -q > $K 2>&1; tekrar apt-get install -yq --no-install-recommends wget ca-certificates > $K 2>&1 || kotu "wget kurulamadı"
   ekle() { wget -qO $DOSYA "$YEREL/rubychat.sources" && yerel $DOSYA; }
   kur() { apt-get update -q && apt-get install -yq rubychat; }

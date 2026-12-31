@@ -53,6 +53,7 @@ jobs:
           path: program
       - name: Flatpak ve GNOME
         run: |
+          printf 'Acquire::Retries "5";\nAcquire::http::Timeout "30";\n' | sudo tee /etc/apt/apt.conf.d/80sabir > /dev/null
           sudo apt-get update
           sudo apt-get install -y flatpak ostree desktop-file-utils xdg-desktop-portal xvfb dbus-daemon imagemagick python3-gi gir1.2-gtk-3.0 xdotool
           flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
@@ -156,6 +157,7 @@ jobs:
     needs: linux
     if: ${{ !inputs.yalniz_onbellek }}
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:

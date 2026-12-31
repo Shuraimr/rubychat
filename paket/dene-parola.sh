@@ -12,6 +12,7 @@ iyi() { echo "✓ $*"; }
 kur() { pkexec --disable-internal-agent /usr/lib/rubychat/kur "$@" > "$IS/kayit" 2>&1; }
 surum() { dpkg-query -W -f '${Version}' rubychat; }
 
+printf 'Acquire::Retries "5";\nAcquire::http::Timeout "30";\n' | sudo tee /etc/apt/apt.conf.d/80sabir > /dev/null
 sudo apt-get update -q > /dev/null
 sudo apt-get install -yq "$PAKET" pkexec polkitd > "$IS/kurulum" 2>&1 || { tail -20 "$IS/kurulum"; exit 1; }
 # A "new version" of the same package · Aynı paketin "yeni sürümü"
