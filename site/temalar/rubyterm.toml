@@ -1,8 +1,13 @@
 # rubyterm. Colours by rubychat, MIT: https://github.com/Shuraimr/rubychat
 # config.toml:  theme = "rubyterm"
 
-base = "dark"
+base = "dark" # the half written out below; the other half is at the end
 required = ["messages", "font"] # what it would break without; the rest is up to the person
+
+# What it promises, in one line
+[about]
+tr = "Uçbirim: köşeli, sıkı, tek aralıklı"
+en = "Terminal: sharp, tight, monospaced"
 
 [colors]
 background  = "#0C0F0C"
@@ -22,12 +27,18 @@ header      = "#1A281A" # title bars
 selected    = "#5BE36B" # the chosen row
 list        = "#0F140F" # the list of chats
 
-# How the app looks with it; the same line in config.toml goes first
+# Its style, from the messages to the pictures; the same line in config.toml goes first
 [look]
 messages = "flat"
 corners = "sharp"
+panels = "joined"
+transparency = "off"
+blur = false
+glass = false
 density = "compact"
 font = "maple"
+avatars = "square"
+room_colors = false
 
 # Behind the messages: one tile, drawn 240 x 240 and repeated at this size
 [pattern]
@@ -79,3 +90,53 @@ path = "M-20 94h1240v.7h-1240zm0 1.9h1240v.8h-1240zm0 5.7h1240v.9h-1240zm0 9.5h1
 color = "#16261A"
 depth = 5
 path = "M-20 106l140-6 120 4 90-6 190 3 120 9 120 3 140 3 320 2v22h-1240z"
+
+# ---- The light half: only what differs, under the same names after "light." ----
+
+[light.colors]
+background  = "#F3F5EA"
+sidebar     = "#EAEDDF"
+card        = "#FAFBF4"
+raised      = "#DCE2CF"
+border      = "#9DAB8F"
+border_soft = "#CDD5BF"
+text        = "#1E3A1E"
+text_soft   = "#48644A"
+accent      = "#1B7A2B"
+error       = "#B3261E"
+success     = "#10705A"
+warning     = "#7A5A00"
+rail        = "#E4E8D8"
+header      = "#DCE6D0"
+selected    = "#1B7A2B"
+list        = "#EAEDDF"
+
+[light.pattern]
+color = "#E9ECDD"
+
+[light.particles]
+color  = "#7FBF86"
+color2 = "#1B7A2B"
+
+[light.scenery]
+sky_morning = "#E6EBD0"
+sky_day     = "#D8E8CF"
+sky_evening = "#EDE2BC"
+sky_night   = "#9DB59A"
+sun         = "#1B7A2B"
+moon        = "#FAFBF4"
+
+[light.scenery.peaks]
+color = "#B9CFAF"
+
+[light.scenery.wires]
+color = "#3F8F49"
+
+[light.scenery.floor]
+color = "#CFE0C4"
+
+[light.scenery.grid]
+color = "#5FA567"
+
+[light.scenery.hill]
+color = "#A9C79F"

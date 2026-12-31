@@ -3,6 +3,7 @@
 // Hızlı geçiş: arama düğmesini basılı tut, açılan listenin üstünde kaydır, bir sohbette bırak. `hizliGecis` o düğmenin eylemidir;
 // HizliGecis.svelte (App'te bir kez) listeyi çizer. Kıpırdatmadan bırakmak listeyi açık bırakır; normal menü gibi de çalışır.
 import { titret } from "../dokunma";
+import { tekMenu } from "../tekMenu";
 import { gezinme, type BenAlt } from "./gezinme.svelte";
 import { kabuk } from "./kabuk.svelte";
 
@@ -19,8 +20,10 @@ class HizliGecis {
   asagi = $state(false);
   secili = $state<string | null>(null);
   #katman = 0;
+  #kapat = () => this.kapat();
 
   ac(r: DOMRect, tur: HizliTur) {
+    tekMenu(this.#kapat);
     this.tur = tur;
     // Beside the upright dock of a landscape phone, otherwise above or below the button · Yatay telefonun dik dock'unda yanında, başka yerde düğmenin üstünde ya da altında
     this.yer = { sag: Math.max(12, innerWidth - r.right - 4), ust: r.top, alt: r.bottom, sol: gezinme.yatay ? r.right + 12 : null };

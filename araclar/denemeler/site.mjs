@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { metinler, sayfalar } from "../site.mjs";
 import { BASLIK, coz } from "../tema-al.mjs";
-import { kodYaz, RENK, SIRA } from "../../site/tema.js";
+import { kodYaz, RENK, SIRA, tekHal, temaOku } from "../../site/tema.js";
 
 const site = new URL("../../site/", import.meta.url);
 const anahtarlar = (n, on = "") => Object.entries(n).flatMap(([a, d]) => (typeof d === "object" ? anahtarlar(d, `${on}${a}.`) : [on + a])).sort();
@@ -20,10 +20,10 @@ export default async (t, yukle) => {
   await t.test("başlangıç renkleri tema dosyalarıyla aynı", () => {
     const css = readFileSync(new URL("site.css", site), "utf8");
     assert.deepEqual(Object.keys(RENK), SIRA);
-    for (const [secici, dosya] of [[":root", "sakura-night"], [':root[data-taban="acik"]', "sakura"]]) {
+    for (const [secici, taban] of [[":root", "dark"], [':root[data-taban="acik"]', "light"]]) {
       const blok = css.split(`${secici} {\n`)[1].split("\n}")[0];
-      const tema = readFileSync(new URL(`temalar/${dosya}.toml`, site), "utf8");
-      for (const [ad, degisken] of Object.entries(RENK)) assert.equal(blok.match(new RegExp(`${degisken}: (#\\w+)`))[1], tema.match(new RegExp(`^${ad}\\s*= "(#\\w+)"`, "m"))[1], `${dosya}: ${ad}`);
+      const tema = temaOku("sakura", readFileSync(new URL("temalar/sakura.toml", site), "utf8"), taban).renk;
+      for (const [ad, degisken] of Object.entries(RENK)) assert.equal(blok.match(new RegExp(`${degisken}: (#\\w+)`))[1], tema[ad], `${taban}: ${ad}`);
     }
   });
   await t.test("çizimlerin yolları tam", () => {
@@ -45,6 +45,13 @@ export default async (t, yukle) => {
       const metin = readFileSync(new URL(`temalar/${ad}.toml`, site), "utf8");
       const c = cozumle(`[appearance]\ntheme = "${ad}"\n`, { [ad]: metin }, {});
       assert.deepEqual(c.hatalar, [], ad);
+      // The page and the app read the same two halves, and a half taken out alone says the same · Sayfa ile uygulama aynı iki hâli okur, tek başına çıkarılan hâl de aynısını söyler
+      for (const taban of ["dark", "light"]) {
+        const o = temaOku(ad, metin, taban), tek = temaOku(ad, tekHal(metin, taban)), u = cozumle(`[appearance]\ntheme = "${ad}"\n`, { [ad]: metin }, {}, taban === "light");
+        assert.equal(o.taban, taban, ad);
+        for (const [r, [d]] of Object.entries(RENKLER)) assert.equal(o.renk[r], (d === "--vurgu" ? u.gorunum.ozelRenk : u.tema.renkler[d]) ?? u.gorunum.ozelRenk, `${ad} ${taban}: ${r}`);
+        assert.deepEqual([tek.renk, tek.bolge, tek.manzara, tek.desen], [o.renk, o.bolge, o.manzara, o.desen], `${ad} ${taban}`);
+      }
       for (const r of Object.keys(RENKLER)) assert.match(metin, new RegExp(`^${r}\\s*= "#[0-9A-F]{6}"`, "m"), `${ad}: ${r}`);
     }
   });

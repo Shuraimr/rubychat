@@ -11,7 +11,7 @@ kendi baş yorumlarından üretildi; yeni dosya eklersen baş yorumunu yaz, kata
   (örnek: `tr-alan.ts`), `tr.ts` / `en.ts` içinde `...trAd` olarak yayılır.
 - Renk/süre/eğri yalnızca CSS değişkeni (`src/styles/tokens.css`): `--zemin --yuzey-1..3 --kenar --kenar-ince --yazi --yazi-2 --vurgu
   --vurgu-ustu --ton --ton-ustu --bekliyor --cozum --hata --kat-1 --kat-2 --sure-hizli/orta/yavas/menu/sayfa --egri-ac/giris/cikis`.
-  Gradyan ve boşta duran animasyon YOK. Arka plan bulanıklığı yalnızca `backdrop-filter: var(--bulanik, none)` ile (Görünüm › Bulanıklık ya da tema açar, kendiliğinden kapalı);
+  Gradyan ve boşta duran animasyon YOK. Arka plan bulanıklığı yalnızca `backdrop-filter: var(--bulanik, none)` ile (Görünüm › Bulanıklık ya da tema açar, kendiliğinden kapalı); yan yana duran paneller bunu almaz, tek ve bir kez bulanıklaştırılmış resmin üstünde ince durur (`buzlu.css`, `PencereZemini.svelte`);
   animasyon yalnızca transform/opacity (açılış bulanıklığı `gecis.ts`'te aynı ayara bağlı), "Animasyonları azalt"ta süreler 0 (`sureMs()` `src/lib/hareket.ts`).
 - Dokunma hedefi ≥44px. Yükleme: 400 ms sonra `.parilti` iskeleti (global sınıf), dönen çember yalnız düğmenin kendi işi için.
 
@@ -68,12 +68,12 @@ kendi baş yorumlarından üretildi; yeni dosya eklersen baş yorumunu yaz, kata
 | `AlanGorunumu.svelte` | 463 | One space: its child rooms and sub-spaces from the server's `/hierarchy` (so rooms I have NOT joined are listed too, with name, topic and | `adim, gomulu = false` |
 | `Alanlar.svelte` | 164 | Spaces tab. Lists the spaces I have joined that are not inside another joined space (sub-spaces are reached through their parent); | `gomulu = false` |
 | `Arama.svelte` | 170 | Call screen (design section 11). Phone: full screen. Tablet: a centred card inside the room column (the parent is `position: relative`). |  |
-| `AramaAyarlari.svelte` | 108 | Ben › Arama: the user's own launcher (on phones: the search page). At first only one switch; turned on, it unfolds the filter buttons, the |  |
-| `Ben.svelte` | 232 | "Me": one card (the account in use and the others), then the grouped settings list (Account & security, App preferences, System, Session). |  |
+| `AramaAyarlari.svelte` | 108 | Ben › Arama: the user's own launcher; shown only with a keyboard or a mouse (durum/donanim.svelte.ts). At first only one switch; turned on, it unfolds |  |
+| `Ben.svelte` | 233 | "Me": one card (the account in use and the others), then the grouped settings list (Account & security, App preferences, System, Session). |  |
 | `BildirimAyarlari.svelte` | 216 | Ben › Bildirimler: the system permission (card + link to Android settings), background mode, and the in-app banner options |  |
 | `Giris.svelte` | 208 | Login screen (design 22/11 and 22/12): the raccoon at sea (GemiSahnesi), its portrait above the form, "rubychat'e hoş geldin", username + password wit |  |
 | `GizlilikAyarlari.svelte` | 159 | Ben › Gizlilik: individual opt-in/opt-out switches for metadata stripping, file name hiding, private read receipts, |  |
-| `Gorunum.svelte` | 469 | Görünüm (appearance) page: themes, live preview, theme, accent (rubyyard gems + a custom colour), corners, text size, language. Everything else (chat |  |
+| `Gorunum.svelte` | 374 | Görünüm (appearance) page: themes, live preview, theme, accent (rubyyard gems + a custom colour), corners, text size, language. Everything else (chat |  |
 | `Guncellemeler.svelte` | 166 | Ben › Güncellemeler: installed version, manual check, automatic-check and beta toggles (beta is a read-only status on a prerelease), |  |
 | `Guvenlik.svelte` | 428 | Ben › Güvenlik (design section 12d): device verification, recovery key, key backup, where secrets are kept, and active sessions. |  |
 | `Hakkinda.svelte` | 230 | Ben › Hakkında: the mascot, version, licenses (AGPL app, OFL fonts, matrix-rust-sdk, Element Call, icons) and the source link. |  |
@@ -82,16 +82,16 @@ kendi baş yorumlarından üretildi; yeni dosya eklersen baş yorumunu yaz, kata
 | `Kayit.svelte` | 499 | Creating an account, led by the raccoon from the first question to the first chat. Two ways, chosen on the first step: |  |
 | `KlavyeAyarlari.svelte` | 81 | Ben › Klavye kısayolları (desktop only): main switch for Vim & modeless Ctrl shortcuts, hint strip switch (when main is on), |  |
 | `MedyaDosyalar.svelte` | 798 | Room Info › Media and files screen (Figma 10 |  |
-| `Oda.svelte` | 1233 | One open room: header (back, avatar, name, encryption chip, call button in 1:1 rooms), timeline and the composer. | `odaId` |
+| `Oda.svelte` | 1224 | One open room: header (back, avatar, name, encryption chip, call button in 1:1 rooms), timeline and the composer. | `odaId` |
 | `OdaAyarlari.svelte` | 938 | Shared settings screen for both rooms and spaces (full-screen sub-screen on phones, room-column overlay on wide screens). | `hedef` |
 | `OdaBilgisi.svelte` | 546 | Room info (Figma 10 |  |
 | `ProfilDuzenle.svelte` | 247 | Ben › Profil: change my display name, change / remove my avatar (pick a photo → square crop → upload → set as avatar, confirmed removal), |  |
 | `SabitMesajlar.svelte` | 226 | Pinned messages screen opened from Room Info (Figma 10 |  |
-| `SohbetAramasi.svelte` | 405 | Bottom bar of the chat list. On phones (`dock`) it is the search itself: the field stays hidden and grows out of the dock when "Ara" is |  |
+| `SohbetAramasi.svelte` | 403 | Bottom bar of the chat list. On phones (`dock`) it is the search itself: the field stays hidden and grows out of the dock when "Ara" is |  |
 | `SohbetAyarlari.svelte` | 193 | Ben › Sohbet: Enter to send and photo quality; the rest (join notices, name colours, links, previews, calls, file view, KLIPY key) waits under |  |
-| `Sohbetler.svelte` | 645 | Chat list: title, folder tabs (Telegram style; hide / reorder with the sliders button) over a swipeable pager with one page per folder. On phones |  |
+| `Sohbetler.svelte` | 665 | Chat list: title, folder tabs (Telegram style; hide / reorder with the sliders button) over a swipeable pager with one page per folder. On phones |  |
 | `TelefonlaGiris.svelte` | 123 | Sign in with the phone: QR to the account page + short code; the app waits until it is approved in a browser (matrix/cihaz_giris.rs). |  |
-| `Temalar.svelte` | 200 | Temalar page (Görünüm › Temalar): every theme as a card, and the chosen one worn by a small rubychat before it is installed. Wide: cards on the |  |
+| `Temalar.svelte` | 154 | Themes: every one of them on one page, as posters in a grid, like the rooms in Explore. rubychat's own look comes first and is the only one with |  |
 | `Uyeler.svelte` | 217 | Members screen (design 22/06): filter chips (Tümü / Yöneticiler / Davetli / Yasaklı), who asks to join, "Kişi davet et" (`DavetEt`), and the |  |
 
 ### `src/lib/bilesenler/`
@@ -104,13 +104,13 @@ kendi baş yorumlarından üretildi; yeni dosya eklersen baş yorumunu yaz, kata
 | `AdresleKatil.svelte` | 80 | "Join by address": an address, a room id or a pasted link. It does not join blindly: the room is shown first (name, members, whether it is |  |
 | `AlanSatiri.svelte` | 111 | One row of the space screens: a joined room / space opens when tapped; a room that is not joined shows its name, topic and member |  |
 | `AlanaOdaEkle.svelte` | 254 | Add existing rooms to a space (bottom sheet on phones, anchored card on wide screens via AltSayfa). |  |
-| `AltDock.svelte` | 285 | Phone dock (Figma 24 |  |
+| `AltDock.svelte` | 289 | Phone dock (Figma 24 |  |
 | `AltSayfa.svelte` | 308 | Modal sheet: a bottom sheet on phones (24px top corners, rises 280ms with a slight spring, drag the handle down >=30% to close) |  |
 | `Anahtar.svelte` | 31 | Switch (design section 3): 52x32 track inside a 52x48 hit area. Used by Ben, Görünüm and room settings. |  |
 | `AnketKarti.svelte` | 112 | A poll inside a message bubble (MSC3381). Rules: | `oge` |
 | `AnketOlustur.svelte` | 103 | "Anket oluştur" sheet (composer "+" menu): a question, 2 to 10 options (each can be removed once there are more than two), and two |  |
 | `AramaCubugu.svelte` | 34 | Pinned green bar at the top of the app while a call runs in the background: "ayse ile görüşme |  |
-| `AramaSonuclari.svelte` | 677 | What the launcher (OdaPaleti) finds: chats, commands and messages together under their own headings, nothing to pick before searching. |  |
+| `AramaSonuclari.svelte` | 686 | What the launcher (OdaPaleti) finds: chats, commands and messages together under their own headings, nothing to pick before searching. |  |
 | `AsagiIn.svelte` | 27 | "To the newest message" button above the bottom bar of a room, with the number of messages that arrived meanwhile. |  |
 | `Avatar.svelte` | 62 | Rounded-square avatar (sized in rem so it grows with the text size / Android font scale; the image request still uses px): | `harf, boyut = 48, mxc = null, yaricap: ozelYaricap, anahtar = null,` |
 | `AyarDosyasiKarti.svelte` | 54 | "Settings file" at the end of Görünüm › Gelişmiş: make config.toml or open its folder, how many settings come from it, and which lines are wrong. |  |
@@ -119,12 +119,12 @@ kendi baş yorumlarından üretildi; yeni dosya eklersen baş yorumunu yaz, kata
 | `BaglamMenusu.svelte` | 204 | Context menu for a message (design section 8): opens at the touch point (scales 0.92 → 1 from there, 180ms), the message stays lit and |  |
 | `BaglantiKarti.svelte` | 99 | Rich link card under a message. YouTube: 16:9 thumbnail with a play button, title + channel (oEmbed), tap plays INLINE (youtube-nocookie). | `b, sifreli = false` |
 | `BaglantiOnay.svelte` | 87 | Link sheet (mounted once in App.svelte): the full address, the ways to open it, "always for this site", copy and share. |  |
-| `Baslangic.svelte` | 89 | Wide start page, while no chat is open: four ways on and one tip at a time. The chats themselves stand in the list on the left, so |  |
+| `Baslangic.svelte` | 90 | Wide start page, while no chat is open: four ways on and one tip at a time. The chats themselves stand in the list on the left, so |  |
 | `Baslik.svelte` | 36 | Screen header: 56px, title on the left (or a back arrow + title on sub-pages), optional actions on the right. |  |
 | `BicimDugum.svelte` | 96 | One node of the sanitized message HTML tree (see bicim/temizle.ts). Every allowed tag is written out here as normal Svelte markup, so | `d, odaId` |
 | `BicimliMetin.svelte` | 20 | A received formatted message body (HTML) drawn safely: the HTML goes through the whitelist sanitizer (bicim/temizle.ts) and the resulting | `html, odaId` |
 | `Bildirim.svelte` | 51 | Toast (design section 8): sits above the fixed bottom bars (--alt-yer), 4 s, Material snackbar: grows up from the bottom, fades out. |  |
-| `BildirimPaneli.svelte` | 548 | Notification center panel (mounted once in App.svelte): |  |
+| `BildirimPaneli.svelte` | 550 | Notification center panel (mounted once in App.svelte): |  |
 | `BildirimSayfasi.svelte` | 410 | Per-room notification mode sheet (Figma 10 |  |
 | `BirakmaAlani.svelte` | 130 | Everything that comes into the window from outside: files and folders dragged over it, and Ctrl+V. They go to the chat whose message box is on the |  |
 | `BosDurum.svelte` | 148 | Empty / error state (design section 13): the raccoon mascot (pose per situation), a title, one sentence and at most one primary action. |  |
@@ -133,11 +133,11 @@ kendi baş yorumlarından üretildi; yeni dosya eklersen baş yorumunu yaz, kata
 | `DurumIkonu.svelte` | 37 | Per-message delivery status, 14px, next to the time (design section 9). The normal state is NOT worded: only an icon. | `durum, okundu = false` |
 | `EkTepsisi.svelte` | 130 | The files waiting in the message box: small pictures over the text, the chat stays in sight. A tap opens one in the editor |  |
 | `EmojiIzgara.svelte` | 26 | The seven SAS emojis (design section 12b): 4 + 3 in 72px boxes, each with its Turkish name. Fits a 375px screen without sideways scrolling. | `emojiler` |
-| `EmojiPaneli.svelte` | 659 | Emoji / sticker / GIF picker body, used in two places: |  |
+| `EmojiPaneli.svelte` | 665 | Emoji / sticker / GIF picker body, used in two places: |  |
 | `EmojiSayfasi.svelte` | 107 | Reaction picker: full emoji panel (search + categories + recently used) inside AltSayfa. |  |
 | `EngellenenListesi.svelte` | 103 | Ben › Gizlilik › "Engellenenler": everybody this account blocked, with a way back. Names come from the server, so the list says when it |  |
 | `Ertele.svelte` | 63 | Defers mounting heavy child content until after the layer's opening transition finishes (or immediately under reduced motion), | `etkin = true, sure = "--sure-orta", enFazlaMs, minYukseklik, iskelet, children,` |
-| `EsitlemeSeridi.svelte` | 37 | Sync strip under a header, ONLY when there is a problem (design section 8): offline (yellow), connecting (grey), stopped (red + "Tekrar dene"), |  |
+| `EsitlemeSeridi.svelte` | 80 | The ONE place that says the connection is gone: over the whole window on wide screens (App.svelte), under the header on phones, where only | `genis = false` |
 | `Gelismis.svelte` | 39 | "Gelişmiş" at the end of a settings page: one row that says what is inside. Its sections unfold right there, in the page's own grid; | `alt, children` |
 | `GemiSahnesi.svelte` | 125 | The welcome drawing: the raccoon sails out with a spyglass, and what it finds is Matrix. Every island is a server with its own houses, |  |
 | `Gezdirme.svelte` | 229 | The raccoon shows the menus on the real app, right after the first sign-in (and again from Ben › About). The app dims, one real button |  |
@@ -163,7 +163,7 @@ kendi baş yorumlarından üretildi; yeni dosya eklersen baş yorumunu yaz, kata
 | `KlavyeYardim.svelte` | 11 | Keyboard shortcut help (? or Ctrl+/) |  |
 | `KullaniciKarti.svelte` | 345 | The user card (design 22/07), mounted ONCE in App.svelte and opened from anywhere with `kullaniciKartiAc(kullaniciId, odaId?)`: |  |
 | `KurulumRaporu.svelte` | 451 | Setup report modal (mounted in App.svelte outside session gating so it works right after the first-run tour too). |  |
-| `Maskot.svelte` | 26 | The raccoon mascot (design 22/13). `poz` picks the pose: selam (welcome, empty chat list), yukleniyor (cold start / first sync), | `poz, boyut = 120, hale = false` |
+| `Maskot.svelte` | 17 | The raccoon of empty, waiting and failed screens: the portrait of the scenery's own raccoon (RakunYuzu). The sticker-like pictures that stood here | `poz, boyut = 120` |
 | `MesajBalonu.svelte` | 449 | One message bubble (design section 6): others on the left (surface-2), own on the right (tone). Same sender within 5 min = a group: |  |
 | `MesajBilgisi.svelte` | 515 | Message info sheet / anchored card (opened from the message context menu's "Bilgi" action): |  |
 | `OdaKesfet.svelte` | 1267 | "Odaları keşfet" showcase: single-scroll sectioned directory when search is empty (Featured rubychat space, Popular rooms, |  |
@@ -172,17 +172,18 @@ kendi baş yorumlarından üretildi; yeni dosya eklersen baş yorumunu yaz, kata
 | `OdaOnizlemeSayfasi.svelte` | 419 | Room / space preview: modal sheet (AltSayfa) on phones & Matrix links, or embedded in the desktop room column (`gomulu`) |  |
 | `OdaPaleti.svelte` | 524 | Ctrl+Space, the launcher: one field for everything (chats, commands, messages) from anywhere in the app. The search under the chat list |  |
 | `OdaRengi.svelte` | 55 | The room's colours on its own button in the chat header, nowhere else (switch: Ayarlar › Sohbet › "Oda renkleri"). | `renkler` |
-| `OdaSeridi.svelte` | 356 | Compact window strip (~76px): Search (OdaPaleti beside the button), "+" New menu (to its right), Chats (toggles the drawer) with the |  |
+| `OdaSeridi.svelte` | 358 | Compact window strip (~76px): Search (OdaPaleti beside the button), "+" New menu (to its right), Chats (toggles the drawer) with the |  |
 | `OkunmamisRozeti.svelte` | 28 | The unread badge of a room, the same everywhere a room is listed: "@" when I was mentioned, the message count (grey when the room is | `oda, sayiYaninda = false,` |
 | `OkuyanAvatarlar.svelte` | 58 | Read-receipt avatars of the people whose latest read receipt is on this message (both group rooms and DMs; never the sender or me). |  |
 | `OkuyanListesi.svelte` | 89 | Sheet / popover listing who has read up to a message, with each person's read time carried directly on the timeline item. |  |
 | `OzellestirSayfasi.svelte` | 184 | Chat look sheet, like WhatsApp: scope, a tall live preview, wallpaper tiles (solid colours + own photo), dimming and message text size. |  |
-| `Parcaciklar.svelte` | 73 | What a theme lets drift behind the messages and on the empty page: petals, snow, bubbles (Tema.parcacik). Pure decoration, nothing can be pressed. | `p, oran = 1, arkada = false, soluk = false` |
+| `Parcaciklar.svelte` | 80 | What a theme lets drift behind the messages and on the empty page: petals, snow, bubbles (Tema.parcacik). Pure decoration, nothing can be pressed. | `p, oran = 1, arkada = false, soluk = false` |
+| `PencereZemini.svelte` | 36 | What the panels of the window are glass IN FRONT OF: the chat's own photo if there is one, else the scenery (the theme's, or the release's). |  |
 | `ProfilAvatar.svelte` | 33 | A profile or room picture that can be looked at: tap / click opens it in the full-screen photo viewer, like any photo in a chat. | `harf, mxc, anahtar, ad = "", boyut = 72` |
 | `RadyoListe.svelte` | 55 | Settings card with one choice out of a few, each with its own explanation (who can join, who sees the history). Arrow keys move the choice. |  |
 | `RakunCizimi.svelte` | 35 | The seated raccoon of the scenery (maskot/tepede.svg) with one arm raised: waving, or holding a spyglass to its eye. A piece of a drawing, | `durbun = false, kol = true` |
-| `RakunYuzu.svelte` | 39 | Portrait of the scenery's raccoon, for the places where it speaks: setup, sign-up, the menu tour. `poz` changes what it does: it waves | `poz = "selam", boyut = 96` |
-| `Ray.svelte` | 94 | Side rail of the wide layout: desktop and tablet (Figma 18:555). Phones have the dock (AltDock). |  |
+| `RakunYuzu.svelte` | 42 | Portrait of the scenery's raccoon, for the places where it speaks: setup, sign-up, the menu tour. `poz` changes what it does: it waves | `poz = "selam", boyut = 96` |
+| `Ray.svelte` | 102 | Side rail of the wide layout: desktop and tablet (Figma 18:555). Phones have the dock (AltDock). |  |
 | `Rehber.svelte` | 28 | The raccoon says one thing at a time: mascot on the left, its words in a speech bubble. The words are the heading of the step, so a | `poz = "selam", soz, boyut = 96` |
 | `SabitCubugu.svelte` | 108 | Pinned-messages bar at the top of a room (only when something is pinned). Shows the current pinned message (name + one line); tapping it jumps | `odaId, idler` |
 | `Sayfalayici.svelte` | 450 | Horizontal pager on native scroll-snap: the page follows the finger 1:1, flicks, and never drops frames because the browser scrolls it. |  |
@@ -194,11 +195,12 @@ kendi baş yorumlarından üretildi; yeni dosya eklersen baş yorumunu yaz, kata
 | `SohbetListesi.svelte` | 52 | The rows of one folder. Only what fits the screen is drawn at first; the rest is added while scrolling, well before it comes into view, and |  |
 | `SohbetSatiri.svelte` | 137 | One 72px row in the chat list (design section 5). States: unread (bold name + preview, accent time, count badge), mention ("@" badge), |  |
 | `SohbetZemini.svelte` | 53 | The chat wallpaper: an own photo (this device only), blurred and dimmed as asked. Solid colours come from --sohbet-zemin, so this renders nothing then | `g, resimAnahtari, fotolu = $bindable(false),` |
+| `TemaAfis.svelte` | 79 | A theme as a poster: its own scenery, a small window in its colours before it, and its name in its own lettering on its own ground, so one is told |  |
+| `TemaAyrinti.svelte` | 112 | A theme's card in the gallery: rubychat wearing it on one side; on the other what it changes and what it costs the screen, always both, and the |  |
 | `TemaDemo.svelte` | 118 | A small rubychat wearing a theme that is not installed: the chat list, a conversation, or the empty page with the theme's scenery. Nothing in | `tema, bos` |
-| `TemaKarti.svelte` | 49 | A theme in the list: a small drawing of rubychat in its colours, and its name. |  |
-| `TemaSecimi.svelte` | 122 | What a theme is about to change, asked on the Temalar page itself, under the preview that wears every choice at once; no window opens over it. |  |
-| `TemaVitrini.svelte` | 56 | The themes at the top of Görünüm: a small rubychat wearing the installed theme (or one worth trying), a few others beside it, and the way to |  |
-| `Tembel.svelte` | 67 | Draws a lazily loaded screen (src/lib/tembel.ts). Already loaded: drawn at once, in the same frame. Not yet: the skeleton that mimics | `ad, iskelet, ...props` |
+| `TemaSecimi.svelte` | 81 | What a theme changes, one line each, and under it what it costs the screen; both always stand on the theme's card (TemaAyrinti), so they are seen |  |
+| `TemaVitrini.svelte` | 55 | The themes at the top of Görünüm: what the app wears now, a few others, and the way to all of them (ekranlar/Temalar.svelte). A poster opens the |  |
+| `Tembel.svelte` | 70 | Draws a lazily loaded screen (src/lib/tembel.ts). Already loaded: drawn at once, in the same frame. Not yet: the skeleton that mimics | `ad, iskelet, ...props` |
 | `TembelKatman.svelte` | 31 | A lazily loaded layer (src/lib/tembel.ts) that opens on top of the page: sheet, card, panel, viewer. Unlike Tembel.svelte it adds nothing of | `ad, gerek = true, ...ozellikler` |
 | `TepkiCubugu.svelte` | 41 | Quick reaction bar shown above the message context menu (❤️ 😂 👍 😮 😢 🙏 and "+" for the full emoji picker). The reactions I already |  |
 | `TepkiKimler.svelte` | 61 | "Who reacted" sheet (opened by a long press on a reaction chip): the chips of the message as tabs-in-a-list, each group with the people |  |
@@ -209,11 +211,12 @@ kendi baş yorumlarından üretildi; yeni dosya eklersen baş yorumunu yaz, kata
 | `UstKat.svelte` | 34 | Draws cards, menus and their curtains at the top of the window instead of inside the column that opened them. A column that is still sliding in, or | `children` |
 | `UyeSatiri.svelte` | 125 | One member row (design 22/06): avatar, name, mxid, role pill. Swipe LEFT reveals "Çıkar" / "Yasakla" (only the ones my power allows: the |  |
 | `VarlikRozeti.svelte` | 43 | Presence line for the other person of a DM ("çevrimiçi" / "son görülme ..."): asked from the server once when the room opens. Many servers | `kullaniciId` |
+| `VurguSecici.svelte` | 65 | The accents of rubychat's own look: five gems and a colour of one's own. Only that look has them; every other theme brings its colours itself |  |
 | `YanitAlintisi.svelte` | 34 | The quote at the top of a reply bubble: the replied-to person's name (accent), one line of their text and a thin accent bar on the left. |  |
 | `YanitOnizleme.svelte` | 34 | The strip above the composer while replying ("<ad> kişisine yanıt") or editing ("Mesajı düzenle"): a short preview of the message and a ✕ |  |
 | `YasaklaPenceresi.svelte` | 75 | Ban dialog (design 22/08): avatar, "<ad> yasaklansın mı?", optional reason, a toggle "Son 24 saatteki mesajlarını sil", Vazgeç (left) / |  |
 | `YaziyorSatiri.svelte` | 36 | "X yazıyor…" line above the composer: one name, two names or "N kişi yazıyor…". It takes no room while nobody types (the row is not rendered), | `kisiler` |
-| `YazmaAlani.svelte` | 730 | Composer bar: one floating pill (emoji / keyboard |  |
+| `YazmaAlani.svelte` | 726 | Composer bar: one floating pill (emoji / keyboard |  |
 | `YazmaKapali.svelte` | 55 | Stands where the composer would when nothing can be written: only some people may write in this room, or the room was replaced by a new |  |
 | `YeniMenusu.svelte` | 508 | Shared "+" New menu used by the phone dock, the list bottom bar and the compact strip (Figma 18:1820). |  |
 | `YeniSayfalar.svelte` | 23 | The sheet behind each entry of the "New" menu. The menu lives in three places (dock, list bar, compact strip); the sheets are listed only here. |  |
@@ -226,20 +229,21 @@ kendi baş yorumlarından üretildi; yeni dosya eklersen baş yorumunu yaz, kata
 |---|---|---|---|
 | `alanlar.svelte.ts` | 109 | Navigation inside the "Alanlar" tab: a stack of the spaces the user opened (a space can hold sub-spaces). Every level is a back-button |  |
 | `arama.svelte.ts` | 385 | 1:1 voice call state machine: bos → ariyor/caliyor → baglaniyor → bagli → bitti (→ bos). |  |
-| `aramaDuzeni.svelte.ts` | 60 | The user's own search (Ben › Sohbet › Gelişmiş). Off by default: then the search is one plain list, nothing to pick. |  |
-| `ayarDosyasi.svelte.ts` | 209 | config.toml while the app runs: read at start, read again whenever it is saved, laid over the person's own choices. The app never writes into it |  |
-| `ayarlar.svelte.ts` | 286 | Local settings (per device), persisted in localStorage. Storage can be blocked, so every access is wrapped. |  |
+| `aramaDuzeni.svelte.ts` | 62 | The user's own search (Ben › Sohbet › Gelişmiş). Off by default: then the search is one plain list, nothing to pick. |  |
+| `ayarDosyasi.svelte.ts` | 234 | config.toml while the app runs: read at start, read again whenever it is saved, laid over the person's own choices. The app never writes into it |  |
+| `ayarlar.svelte.ts` | 314 | Local settings (per device), persisted in localStorage. Storage can be blocked, so every access is wrapped. |  |
 | `baglantiOnay.svelte.ts` | 57 | Links in messages. A tap opens at once, the way the site's rule / the general choice says; the sheet (BaglantiOnay) appears when the choice |  |
 | `baglantiTercihi.svelte.ts` | 53 | How web links open (device only): one general choice + a rule per site ("sekme" = tab inside the app, "tarayici" = the browser app, else a package nam |  |
 | `bildirim.svelte.ts` | 33 | Tiny toast store. A toast has an optional kind (icon) and an optional action button ("Yeniden dene"). |  |
 | `bildirimMerkezi.svelte.ts` | 270 | Notification center store (bell): keeps up to 50 newest-first items across messages, mentions, invites, updates and setup checks. |  |
-| `cizelge.svelte.ts` | 672 | Which of the open room's messages are drawn, where the view stays, and when more is asked for. |  |
-| `duzen.svelte.ts` | 130 | Desktop layout: is the window compact, is the list hidden, is the compact list drawer open, and right People panel state. |  |
-| `gezinme.svelte.ts` | 551 | Navigation state: which tab and which room are open, the screen SHAPE (phone / landscape phone / tablet), and the LAYER STACK |  |
+| `cizelge.svelte.ts` | 674 | Which of the open room's messages are drawn, where the view stays, and when more is asked for. |  |
+| `donanim.svelte.ts` | 28 | Is there a keyboard or a mouse? A phone has neither, a tablet once one is attached. What only makes sense with them (the launcher's own settings, |  |
+| `duzen.svelte.ts` | 132 | Desktop layout: is the window compact, is the list hidden, is the compact list drawer open, and right People panel state. |  |
+| `gezinme.svelte.ts` | 574 | Navigation state: which tab and which room are open, the screen SHAPE (phone / landscape phone / tablet), and the LAYER STACK |  |
 | `gonderEkrani.svelte.ts` | 286 | Files waiting in a chat's message box: what has been chosen and how it will go out. Every room has a tray of its own, so files never end up in another |  |
 | `guncelleme.svelte.ts` | 362 | In-app update store: checks GitHub Releases, handles Android unknown-sources permission and return resume, |  |
 | `gunler.ts` | 79 | Turns the drawn messages into what the room shows: days, sender groups (5 min), the "new messages" line and the row for missing messages. |  |
-| `hizliGecis.svelte.ts` | 155 | Quick switcher: hold a search button, slide over the popup, release on a chat. `hizliGecis` is the action for such a button; HizliGecis.svelte |  |
+| `hizliGecis.svelte.ts` | 158 | Quick switcher: hold a search button, slide over the popup, release on a chat. `hizliGecis` is the action for such a button; HizliGecis.svelte |  |
 | `istekler.svelte.ts` | 82 | Invitations and join requests (the "İstekler" screen). The numbers follow the room list, so a new invitation shows up by itself. |  |
 | `kabuk.svelte.ts` | 51 | Shell state shared by the floating bottom dock and the chat-list search pill: they hide when the user scrolls down and come back when |  |
 | `kisiArama.svelte.ts` | 96 | Finding a person by name, username or full Matrix id: "New chat" and "Invite" share it. The server's directory is asked while one types. |  |
@@ -258,6 +262,7 @@ kendi baş yorumlarından üretildi; yeni dosya eklersen baş yorumunu yaz, kata
 | `sohbetChipleri.svelte.ts` | 101 | The filter chips above the chat list: the user can hide and reorder them (the "+" chip opens the editor). "Tümü" always stays, first. |  |
 | `sohbetGorunum.svelte.ts` | 120 | Chat look, like WhatsApp: a wallpaper (solid colour or an own photo + dimming) and the message text size. |  |
 | `sonAramalar.ts` | 47 | Last searches of the chat-list search (device only, newest first, at most 8). |  |
+| `temaGalerisi.svelte.ts` | 31 | The gallery of themes (ekranlar/Temalar.svelte): whether it stands, and which theme's card it opened with. It lies over the page it was opened from, |  |
 | `tercihler.svelte.ts` | 166 | Device preferences that are not "appearance" (those live in ayarlar.svelte.ts): chat, notifications, haptics, link previews, photo quality. |  |
 | `ustBildirim.svelte.ts` | 64 | The in-app banner (UstBildirim.svelte): one at a time, for incoming messages, requests to join one of my rooms, and update alerts. |  |
 | `uyeler.svelte.ts` | 112 | Member lists and my permissions, cached per room (members screen, user card and ban dialog share it). The backend does the real checks; |  |
@@ -348,7 +353,7 @@ kendi baş yorumlarından üretildi; yeni dosya eklersen baş yorumunu yaz, kata
 | `ertele.svelte.ts` | 149 | Deferred-mount and progressive-list helpers so heavy content never blocks the opening animation's first frames. |  |
 | `fareGezinme.ts` | 110 | Desktop mouse navigation and native context-menu suppression: |  |
 | `fareOynadi.ts` | 26 | Did the hand move the mouse, or did the list move under a mouse that lies still? Browsers send a pointermove for both. Lists that |  |
-| `gecis.ts` | 231 | Screen transition for the room (and Ben sub-pages): the whole page slides in from the right edge, going back is the reverse (the page |  |
+| `gecis.ts` | 259 | Screen transition for the room (and Ben sub-pages): the whole page slides in from the right edge, going back is the reverse (the page |  |
 | `geriKaydir.ts` | 136 | Swipe right anywhere to go back: the page follows the finger 1:1, the page under it (`altta`) comes along from -25%, and on release it |  |
 | `gruplama.ts` | 17 | One grouping rule for every message list (room timeline, palette preview), so the same conversation never looks different |  |
 | `hareket.ts` | 25 | Motion tokens read from JS. The CSS minifier of the release build rewrites `280ms` as `.28s`, so a bare parseFloat() gave 0.28 ms and |  |
@@ -371,7 +376,9 @@ kendi baş yorumlarından üretildi; yeni dosya eklersen baş yorumunu yaz, kata
 | `qr.ts` | 187 | Small QR code maker (byte mode, error level M, versions 1-10 = up to 213 bytes): enough for a web address, without a package. |  |
 | `renk.ts` | 17 | Readable text on any colour (WCAG relative luminance). |  |
 | `selam.ts` | 15 | Which greeting the clock asks for |  |
+| `seyrekYuru.ts` | 53 | Drifting pieces on a touch device. A CSS animation is drawn anew at every refresh, 120 times a second, for petals that need twenty seconds to fall: |  |
 | `surum.ts` | 30 | Versions such as "0.1.0-beta.17" and their order, by the same rules as `Surum` in guncelleme.rs. |  |
+| `tekMenu.ts` | 12 | One menu at a time. The dock's buttons stay in reach while a menu stands open, so holding "Ara" used to lay the recent chats over the "+" menu (user,  |  |
 | `tembel.ts` | 105 | Lazily loaded screens. The app was ONE 1.3 MB script, so every start parsed all settings pages, the call screen, the tour... even |  |
 | `yaziyorBildirim.ts` | 53 | My own "typing…" notice: when to announce it, renew it and take it back. The only place that keeps this time; Rust just passes |  |
 | `zaman-bicim.ts` | 58 | Small date/time formatting helpers (locale follows the app language). |  |

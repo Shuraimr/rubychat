@@ -10,6 +10,8 @@ function sahteTarayici() {
   const eski = { window: globalThis.window, history: globalThis.history, document: globalThis.document };
   globalThis.window = { innerWidth: 400, matchMedia: globalThis.matchMedia, addEventListener: (ad, f) => dinleyen[ad]?.push(f) };
   globalThis.document = { activeElement: null, documentElement: { dataset: {} } };
+  const eskiKare = globalThis.requestAnimationFrame;
+  globalThis.requestAnimationFrame = (f) => setTimeout(() => f(performance.now()), 1);
   globalThis.HTMLTextAreaElement ??= class {};
   globalThis.HTMLInputElement ??= class {};
   globalThis.history = {
@@ -22,7 +24,7 @@ function sahteTarayici() {
     derinlik: () => yer,
     esc: () => dinleyen.keydown.forEach((f) => f({ key: "Escape", preventDefault() {} })),
     bekle: () => new Promise((r) => setTimeout(r, 30)),
-    birak: () => Object.assign(globalThis, eski),
+    birak: () => Object.assign(globalThis, eski, { requestAnimationFrame: eskiKare }),
   };
 }
 
@@ -39,12 +41,32 @@ export default async function (t, yukle) {
       let id = gezinme.katmanTazele(0, kapat, olay); // onintrostart
       assert.equal(id, 0);
       id = gezinme.katmanAc(kapat); // onMount
+      // The entry waits for the first picture · Girdi ilk görüntüyü bekler
+      assert.equal(w.derinlik(), 0);
+      await w.bekle();
       assert.equal(w.derinlik(), 1);
       w.esc();
       await w.bekle();
       assert.equal(acik, false);
       assert.equal(w.derinlik(), 0, "geçmişte girdi kalmamalı");
       assert.equal(gezinme.katmanUstteMi(id), false, "kapanan katman yığında kalmamalı");
+    });
+
+    await t.test("girdisi eklenmeden kapanan katman geçmişte iz bırakmaz", async () => {
+      const alt = gezinme.katmanAc(() => {});
+      await w.bekle();
+      const id = gezinme.katmanAc(() => {});
+      gezinme.katmanKapat(id);
+      await w.bekle();
+      assert.deepEqual([w.derinlik(), gezinme.katmanUstteMi(alt)], [1, true]);
+      // One closes and another opens in the same breath · Biri kapanırken aynı anda öteki açılır
+      gezinme.katmanKapat(alt);
+      const yeni = gezinme.katmanAc(() => {});
+      await w.bekle();
+      assert.deepEqual([w.derinlik(), gezinme.katmanUstteMi(yeni)], [1, true]);
+      w.esc();
+      await w.bekle();
+      assert.equal(w.derinlik(), 0);
     });
 
     await t.test("kapanırken yeniden açılan kart katmanını geri alır", async () => {

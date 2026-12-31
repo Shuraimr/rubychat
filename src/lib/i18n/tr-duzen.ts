@@ -8,4 +8,6 @@ export const trDuzen = {
   "serit.klasor": "Son sohbetler",
   "serit.klasorAc": "Son sohbetleri göster",
   "serit.klasorKapat": "Son sohbetleri gizle",
+  "paneller.listeGizle": "Sohbet listesini gizle",
+  "paneller.listeGoster": "Sohbet listesini göster",
 } as const;

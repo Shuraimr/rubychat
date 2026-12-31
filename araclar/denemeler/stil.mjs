@@ -104,4 +104,20 @@ export default async function (t) {
     }
     assert.deepEqual([...new Set(hatalar)], []);
   });
+
+  // A browser forgets the page's `touch-action: pan-y` at the edge of the box that scrolls inside it, and takes the sideways finger for itself
+  // Tarayıcı, sayfanın `touch-action: pan-y` kuralını içinde kaydırılan kutunun sınırında unutur ve yana giden parmağı kendine alır
+  await t.test("kaydırarak kapanan sayfanın içinde kayan kutu da yalnızca dikey kaydırır", () => {
+    const hatalar = [];
+    const bak = (ad, stil) => {
+      for (const [, secici, govde] of stil.matchAll(/([^{}]*)\{([^{}]*)\}/g))
+        if (/overflow(?:-y)?:\s*(?:hidden )?auto\s*;/.test(govde) && !/overflow:\s*auto hidden/.test(govde) && !/touch-action:\s*pan-y/.test(govde)) hatalar.push(`${ad}: ${secici.trim().split("\n").at(-1).trim()}`);
+    };
+    for (const ad of readdirSync(KOK, { recursive: true }).filter((a) => a.endsWith(".svelte"))) {
+      const kaynak = oku(ad);
+      if (kaynak.includes("use:geriKaydir") && ad !== "App.svelte") bak(ad, kaynak.split("<style>")[1] ?? "");
+    }
+    bak("temel.css", oku("styles/temel.css").match(/\n\.ay-icerik \{[^}]*\}/)[0]);
+    assert.deepEqual(hatalar, []);
+  });
 }

@@ -188,7 +188,6 @@
     yaziyorBildirimi();
   }
 
-  const cevrimdisi = $derived(odalar.esitleme.durum === "cevrimdisi");
   const yazili = $derived(deger.trim().length > 0);
 
   // ---- Files waiting to go out with this message · Bu mesajla gitmeyi bekleyen dosyalar ----
@@ -423,13 +422,14 @@
     };
   });
 
-  // Neither the bar nor the keyboard moves: the card only appears above them. · Ne çubuk ne klavye oynar: kart yalnızca üstlerinde belirir.
+  // The bar stays, and so does the keyboard where there is room for both · Çubuk yerinde kalır, ikisine de yer varsa klavye de
   function panelAc() {
     if (emojiAcik) return panelKapat();
     ekKapat();
     bahisKapat();
-    // Little room above the keyboard: let it go, or the card would be a slit. · Klavyenin üstünde yer az: klavye kapansın, yoksa kart ince bir şerit olurdu.
-    if ((window.visualViewport?.height ?? innerHeight) < 460) kutu?.blur();
+    // Little room above the keyboard: let it go, or the card would be a slit. A usual phone has about 500 px left there: one row of stickers (user, 2026-12-31).
+    // Klavyenin üstünde yer az: klavye kapansın, yoksa kart ince bir şerit olurdu. Sıradan telefonda orada 500 px kadar kalır: tek sıra çıkartma (kullanıcı, 2026-12-31).
+    if ((window.visualViewport?.height ?? innerHeight) < 640) kutu?.blur();
     panelKuruldu = true;
     emojiAcik = true;
     panelKatmani = gezinme.katmanAc(() => {
@@ -551,9 +551,6 @@
   {:else if yazma.yanit}
     <YanitOnizleme tur="yanit" ad={yazma.yanit.gonderenAd} metin={yazma.yanit.metin ?? (yazma.yanit.tur === "cikartma" ? t("yanit.cikartma") : t("yanit.mesaj"))} iptal={() => yazma.iptal()} />
   {/if}
-  {#if cevrimdisi}
-    <div class="cevrimdisi" role="status"><Ikon ad="saat" boyut={14} />{t("yazma.cevrimdisi")}</div>
-  {/if}
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
   {#if emojiAcik || ekAcik || bahisAcik}<div class="disari" onmousedown={(e) => e.preventDefault()} onclick={() => { panelKapat(); ekKapat(); bahisKapat(); }}></div>{/if}
   {#if !altta && !emojiAcik && !ekAcik && !bahisAcik}
@@ -673,7 +670,6 @@
   .yazma > .satir, .yazma > :global(.inis), .yazma > :global(.ipucu) { pointer-events: none; }
   /* Messages fade out under the pill instead of being cut by a line · Mesajlar çizgiyle kesilmek yerine hapın altında solar */
   .yazma::before { content: ""; position: absolute; z-index: -1; inset: -16px 0 0; background: linear-gradient(transparent, var(--sohbet-zemin, var(--zemin)) 60%); pointer-events: none; }
-  .cevrimdisi { display: flex; align-items: center; gap: 6px; min-height: 1.75em; padding: .25em 1rem 0; font-size: .75em; font-weight: 500; color: var(--bekliyor); }
   .satir { display: flex; align-items: flex-end; gap: .5em; padding: var(--alt-satir-pay) .75rem; }
   :global([data-yogunluk="kompakt"]) .satir { padding-inline: .5rem; }
   :global([data-yogunluk="kompakt"]) .yazma { --serit-yan: .5rem; }

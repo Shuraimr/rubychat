@@ -188,6 +188,8 @@ class Gezinme {
     const k: Katman = { id: ++this.#sayac, kapat, eklendi: false };
     this.#katmanlar.push(k);
     const ekle = () => {
+      // Closed by the system's own back before its entry was in · Girdisi eklenmeden sistemin geri tuşuyla kapandı
+      if (!this.#katmanlar.includes(k)) return;
       try {
         history.pushState({ kat: k.id }, "");
       } catch {
@@ -197,9 +199,30 @@ class Gezinme {
     };
     // A back() still in flight would pop the entry we are about to push: wait for its popstate.
     // Süren bir back() az sonra ekleyeceğimiz girdiyi silerdi: onun popstate'ini bekle.
-    if (this.#geriBekleyen > 0) this.#bekleyenEklemeler.push({ id: k.id, ekle });
-    else ekle();
+    this.#bekleyenEklemeler.push({ id: k.id, ekle });
+    if (this.#geriBekleyen === 0) this.#cizimdenSonra();
     return k.id;
+  }
+
+  #cizimBekler = false;
+  /** The entry goes in once the layer is on the screen: writing history stops the page, and in the middle of opening a chat it took a quarter of the
+   *  time between the tap and the first picture (measured 2026-12-31).
+   *  Girdi, katman ekrana gelince eklenir: geçmişe yazmak sayfayı durdurur; sohbet açılırken dokunuşla ilk görüntü arasındaki sürenin dörtte birini
+   *  alıyordu (ölçüldü, 2026-12-31). */
+  #cizimdenSonra() {
+    if (this.#cizimBekler) return;
+    this.#cizimBekler = true;
+    let bitti = false;
+    const bosalt = () => {
+      if (bitti) return;
+      bitti = true;
+      this.#cizimBekler = false;
+      // A back() is on its way: its popstate empties the list · Yolda bir back() var: listeyi onun popstate'i boşaltır
+      if (this.#geriBekleyen === 0) this.#ekleBosalt();
+    };
+    requestAnimationFrame(() => setTimeout(bosalt));
+    // A page that is not being drawn has no frames · Çizilmeyen sayfanın karesi olmaz
+    setTimeout(bosalt, 250);
   }
 
   /** The layer closed by itself: drop it and, if it is the top one, remove its history entry. · Katman kendiliğinden kapandı: bırak ve en üstteyse history girdisini sil. */

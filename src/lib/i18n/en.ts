@@ -112,7 +112,9 @@ export const en: Record<Anahtar, string> = {
   "sohbetler.davetli": "Invite pending",
   "sohbetler.sifreli": "End-to-end encrypted",
   "sohbetler.esitleniyor": "Syncing chats…",
-  "esitleme.seridi": "No connection · messages are queued",
+  "esitleme.kopuk": "No connection",
+  "esitleme.kopukAlt": "What you write waits and goes out once you are back.",
+  "esitleme.dondu": "Back online",
   "esitleme.durdu": "Sync stopped",
   "esitleme.baglaniyor": "Connecting to server…",
   "sohbetler.simdi": "now",
@@ -233,7 +235,6 @@ export const en: Record<Anahtar, string> = {
   "ek.kamera": "Camera",
   "ek.dosya": "File",
   "emoji.baslik": "Emoji",
-  "yazma.cevrimdisi": "No connection · messages are queued",
 
   // Calls · Aramalar
   "arama.ariyor": "Calling…",
@@ -295,7 +296,7 @@ export const en: Record<Anahtar, string> = {
   "gorunum.onizleme": "Preview",
   "gorunum.onizlemeGelen": "Hi, are you free tonight?",
   "gorunum.onizlemeGiden": "I am, I'll text you in a bit.",
-  "gorunum.tema": "Theme",
+  "gorunum.tema": "Dark or light",
   "gorunum.sistem": "System",
   "gorunum.koyu": "Dark",
   "gorunum.acik": "Light",

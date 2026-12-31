@@ -13,6 +13,7 @@
   import HesapListesi from "../bilesenler/HesapListesi.svelte";
   import Ikon from "../bilesenler/Ikon.svelte";
   import { ayarlar } from "../durum/ayarlar.svelte";
+  import { donanim } from "../durum/donanim.svelte";
   import { gezinme } from "../durum/gezinme.svelte";
   import { guncelleme } from "../durum/guncelleme.svelte";
   import { altKaydirma } from "../durum/kabuk.svelte";
@@ -65,8 +66,6 @@
   /** Side by side this is only the list of pages; the page itself is on the right (App.svelte) · Yan yana düzende burası yalnızca sayfaların listesidir; sayfa sağdadır (App.svelte) */
   const yan = $derived(gezinme.genis);
   const secili = $derived(yan ? (gezinme.benAlt ?? "profil") : null);
-  // Desktop only: phones have no hardware shortcut keys. · Yalnızca masaüstü: telefonda donanım kısayol tuşları yok.
-  const masaustu = window.matchMedia("(any-hover: hover) and (any-pointer: fine)").matches;
   const temaAdi = $derived(ayarlar.tema === "koyu" ? t("gorunum.koyu") : ayarlar.tema === "acik" ? t("gorunum.acik") : t("gorunum.sistem"));
 
   // One line tells the whole security story at a glance (design section 5). · Tek satır güvenlik durumunu bir bakışta söyler (tasarım bölüm 5).
@@ -133,17 +132,19 @@
             <span class="ay-metin"><strong>{t("ayar.sohbet")}</strong><span>{t("ben.sohbetAlt")}</span></span>
             <Ikon ad="sagOk" boyut={20} />
           </button>
-          <button type="button" class="ay-satir dugme" data-dalga data-alt="aramaAyar" aria-current={secili === "aramaAyar" ? "page" : undefined} onclick={() => altAc("aramaAyar")}>
-            <span class="ay-simge"><Ikon ad="ara" boyut={20} /></span>
-            <span class="ay-metin"><strong>{t("aramaDuzeni.baslik")}</strong><span>{t("aramaDuzeni.benAlt")}</span></span>
-            <Ikon ad="sagOk" boyut={20} />
-          </button>
+          {#if donanim.var}
+            <button type="button" class="ay-satir dugme" data-dalga data-alt="aramaAyar" aria-current={secili === "aramaAyar" ? "page" : undefined} onclick={() => altAc("aramaAyar")}>
+              <span class="ay-simge"><Ikon ad="ara" boyut={20} /></span>
+              <span class="ay-metin"><strong>{t("aramaDuzeni.baslik")}</strong><span>{t("aramaDuzeni.benAlt")}</span></span>
+              <Ikon ad="sagOk" boyut={20} />
+            </button>
+          {/if}
           <button type="button" class="ay-satir dugme" data-dalga data-alt="bildirimler" aria-current={secili === "bildirimler" ? "page" : undefined} onclick={() => altAc("bildirimler")}>
             <span class="ay-simge"><Ikon ad="zil" boyut={20} /></span>
             <span class="ay-metin"><strong>{t("ayar.bildirimler")}</strong><span>{t("ben.bildirimAlt")}</span></span>
             <Ikon ad="sagOk" boyut={20} />
           </button>
-          {#if masaustu}
+          {#if donanim.var}
             <button type="button" class="ay-satir dugme" data-dalga data-alt="klavye" aria-current={secili === "klavye" ? "page" : undefined} onclick={() => altAc("klavye")}>
               <span class="ay-simge"><Ikon ad="klavye" boyut={20} /></span>
               <span class="ay-metin"><strong>{t("klavye.kisayollar")}</strong><span>{tercihler.d.ctrlKisayol ? t("klavye.acik") : t("klavye.kapali")}</span></span>

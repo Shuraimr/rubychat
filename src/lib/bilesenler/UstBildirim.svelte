@@ -274,7 +274,7 @@
   >
     <button
       bind:this={kartEl}
-      class="kart"
+      class="kart ust-bildirim"
       class:basili
       class:ucuyor
       type="button"

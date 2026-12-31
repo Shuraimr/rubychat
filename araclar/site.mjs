@@ -13,8 +13,8 @@ const oku = (yol) => readFileSync(new URL(yol, SITE), "utf8");
 // Only the English address chooses for the reader, and only until they choose themselves; the theme in the address travels along.
 // Okur yerine yalnızca İngilizce adres seçer, o da okur kendisi seçene dek; adresteki tema birlikte gider.
 const yonlendir = (yol) => `  <script>try{var d=localStorage.getItem("site.dil")}catch(e){}if((d||navigator.language||"").slice(0,2)==="tr")location.replace("${yol}"+location.search+location.hash)</script>\n`;
-// Before the first paint: a light browser starts on Sakura, a dark one on Sakura Night, at the right hour; site.css holds their first colours.
-// İlk çizimden önce: aydınlık tarayıcı Sakura, karanlık olan Sakura Night ile, doğru saatte başlar; ilk renkleri site.css'te durur.
+// Before the first paint: the page starts on Sakura, light or dark as the browser is, at the right hour; site.css holds the first colours of both.
+// İlk çizimden önce: sayfa Sakura ile, tarayıcı nasılsa öyle açık ya da koyu, doğru saatte başlar; ikisinin ilk renkleri site.css'te durur.
 const ILK_TEMA = `  <script>(function(k,s){if(matchMedia("(prefers-color-scheme: light)").matches)k.taban="acik";k.vakit=s>4&&s<11?"sabah":s>10&&s<17?"gun":s>16&&s<20?"aksam":"gece"})(document.documentElement.dataset,new Date().getHours())</script>\n`;
 
 export const metinler = () => ({ en: JSON.parse(oku("metin/en.json")), tr: JSON.parse(oku("metin/tr.json")) });

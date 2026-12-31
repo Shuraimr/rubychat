@@ -241,15 +241,25 @@ input[type="range"] { border-radius: var(--kose-2); }
    faint fade. Nothing moves, the name does not animate, and going quickly from chat to chat plays nothing: repeated, it tired the eye (user, 2026-12-23).
    Geniş pencerede sohbet değişimi: üst butonun renkleri akar (OdaRengi); mesajlar yalnızca kısa ve hafif bir solmayla gelir. Hiçbir şey kaymaz, ad
    oynamaz, sohbetten sohbete hızlı geçişte hiçbiri oynamaz: üst üste tekrar edince gözü yoruyordu (kullanıcı, 2026-12-23). */
-.kabuk .oda:not([data-hizli]) .zaman-sarmal { animation: oda-gel var(--sure-hizli) linear; }
+/* Longer and from further back than it was: the cut was too rough (user, 2026-12-31) · Eskisinden uzun ve daha geriden: kesme fazla kabaydı (kullanıcı, 2026-12-31) */
+.kabuk .oda:not([data-hizli]) .zaman-sarmal { animation: oda-gel var(--sure-ekran) var(--egri-cikis); }
+/* The first chat of an empty page: messages rise a little, header and write box glide in from their edges. No fade on these two, it would cut their blur off.
+   Boş sayfanın ilk sohbeti: mesajlar hafifçe yükselir, başlık ve yazma kutusu kenarlarından süzülür. Bu ikisi solmaz, solma bulanıklıklarını keserdi. */
+.kabuk .oda[data-ilk]:not([data-hizli]) .zaman-sarmal { animation: oda-ilk var(--sure-yavas) var(--egri-cikis); }
+.kabuk .oda[data-ilk]:not([data-hizli]) > .oda-govde > .tepe { animation: oda-ust var(--sure-yavas) var(--egri-cikis); }
+.kabuk .oda[data-ilk]:not([data-hizli]) .yazma { animation: oda-alt var(--sure-yavas) var(--egri-cikis); }
+@keyframes oda-ilk { from { opacity: 0; transform: translate3d(0, 16px, 0); } }
+@keyframes oda-ust { from { transform: translate3d(0, -100%, 0); } }
+@keyframes oda-alt { from { transform: translate3d(0, 100%, 0); } }
 .kabuk .oda[data-hizli] .oda-rengi path { animation: none; }
-@keyframes oda-gel { from { opacity: .6; } }
+@keyframes oda-gel { from { opacity: .2; } }
 /* Separate panels (Settings › Appearance › Panels): instead of meeting at a hairline, the panels are rounded cards on a tinted ground.
    Ayrık paneller (Ayarlar › Görünüm › Paneller): ince çizgide birleşmek yerine paneller, tonlu zeminde köşesi yuvarlak kartlardır. */
 :root[data-panel-birlesim="ayrik"] .kabuk { --panel-ara: 8px; --panel-kose: var(--kose-3); gap: var(--panel-ara); padding: var(--panel-ara); background: color-mix(in srgb, var(--vurgu) 16%, var(--zemin)); }
 :root[data-panel-birlesim="ayrik"] .kabuk > :is(.ray, .serit, .liste-sutunu) { --liste-cizgi: 0px; border: 0; border-radius: var(--panel-kose); }
 :root[data-panel-birlesim="ayrik"] .kabuk > .liste-sutunu.cekmece { top: var(--panel-ara); bottom: var(--panel-ara); left: calc(var(--serit-en, 76px) + var(--panel-ara) * 2); }
 :root[data-panel-birlesim="ayrik"] .kabuk > .istek-yer > div { border-radius: var(--panel-kose); }
+:root[data-panel-birlesim="ayrik"] .kabuk > .galeri-yer { inset: var(--panel-ara) var(--panel-ara) var(--panel-ara) calc(var(--serit-en) + 2 * var(--panel-ara)); border-radius: var(--panel-kose); }
 :root[data-panel-birlesim="ayrik"] .kabuk > .oda-sutunu { border-radius: var(--panel-kose); }
 :root[data-panel-birlesim="ayrik"] .kabuk > .oda-sutunu:has(> .oda-yuva) { background: none; }
 :root[data-panel-birlesim="ayrik"] .kabuk .oda { gap: var(--panel-ara); background: none; }
@@ -267,7 +277,7 @@ code, kbd, pre, .mono { font-family: var(--mono-tipi); }
 /* The phone's three buttons lie over the page: rows fade out behind them instead of mixing with them. No inset (desktop), no height. · Telefonun üç tuşu sayfanın üstünde durur: satırlar onlara karışmak yerine arkalarında söner. Güvenli alan yoksa (masaüstü) yüksekliği sıfırdır. */
 :is(.ay-sayfa, .tus-ortu)::after { content: ""; position: absolute; z-index: 1; inset: auto 0 0; height: calc(1.3 * max(0px, env(safe-area-inset-bottom) - var(--klavye-simdi, 0px))); background: linear-gradient(transparent, var(--zemin) 45%); pointer-events: none; }
 .ay-icerik {
-  flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain;
+  flex: 1; min-height: 0; overflow-y: auto; touch-action: pan-y; overflow-x: hidden; overscroll-behavior: contain;
   padding: .5rem 1rem calc(1.5rem + env(safe-area-inset-bottom));
   display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: max-content; gap: 1.25rem; align-content: start;
 }
@@ -393,6 +403,14 @@ button.ay-satir:not(:disabled):active, .ay-satir.dugme:not(:disabled):active { b
    Kalıcı will-change yok: kapalı kartlar boşta GPU katmanı tutmamalı. */
 .acilir { contain: layout style; pointer-events: none; opacity: 0; transform: translate3d(0, 6px, 0) scale(.95); transition: opacity var(--sure-cikis) linear, transform var(--sure-cikis) var(--egri-cikis); background: var(--menu-zemin); border: 1px solid color-mix(in srgb, var(--kenar) 65%, transparent); border-radius: var(--kose-3); box-shadow: var(--kat-2); }
 .acilir.acik { -webkit-backdrop-filter: var(--bulanik, none); backdrop-filter: var(--bulanik, none); pointer-events: auto; opacity: 1; transform: none; transition: opacity var(--sure-hizli) linear, transform var(--sure-menu) var(--egri-ac); }
+/* With blur on the card is there from its first frame and keeps its blur to the last one: a card that fades in shows the page behind it sharp before
+   the blur arrives, and one that has dropped it shows it again on the way out (user, 2026-12-31).
+   Bulanıklık açıkken kart ilk karesinden itibaren ordadır ve bulanıklığını son karesine dek tutar: solarak gelen kart, bulanıklık yetişmeden arkasını
+   net gösteriyor; onu bırakmış kart da giderken yeniden gösteriyordu (kullanıcı, 2026-12-31). */
+:root[data-bulanik] .acilir { transition: opacity var(--sure-cikis) linear, transform var(--sure-cikis) var(--egri-cikis), -webkit-backdrop-filter 0s var(--sure-cikis), backdrop-filter 0s var(--sure-cikis); }
+:root[data-bulanik] .acilir.acik { transition: opacity 0s, transform var(--sure-menu) var(--egri-ac), -webkit-backdrop-filter 0s, backdrop-filter 0s; }
+:root[data-bulanik] .acilir.agir { transition: opacity var(--sure-cikis) linear, transform var(--sure-cikis) var(--egri-cikis), clip-path 0s linear var(--sure-cikis), -webkit-backdrop-filter 0s var(--sure-cikis), backdrop-filter 0s var(--sure-cikis); }
+:root[data-bulanik] .acilir.agir.acik { transition: opacity 0s, transform var(--sure-menu) var(--egri-ac), clip-path 0s, -webkit-backdrop-filter 0s, backdrop-filter 0s; }
 /* A card with thousands of things in it (emoji): everything inside inherits pointer-events and full transparency, so WebKit restyled all of it at
    each opening, 40 ms. Hidden, it is cut away instead, which concerns the card alone; `use:ortulu` keeps the focus out in place of `inert`.
    İçinde binlerce öğe olan kart (emoji): pointer-events ve tam saydamlık içerideki her şeye geçer, WebKit her açılışta hepsini yeniden
@@ -430,3 +448,11 @@ button.ay-satir:not(:disabled):active, .ay-satir.dugme:not(:disabled):active { b
 .zaman .satir[data-imlec] .balon.kendi:is(.tek, .son):not(.medyali)::before { left: auto; right: -.5em; transform: scaleX(-1); }
 .zaman .satir:is([data-imlec], [data-vardi="geldi"]) .cikartma-kap { outline: 2px solid var(--vurgu); outline-offset: 4px; border-radius: var(--kose-3); }
 .zaman .satir[data-vardi="gidiyor"] :is(.balon, .balon::after) { transition: background-color var(--sure-ekran) var(--egri-cikis); }
+
+/* The shape of pictures belongs to a theme's style (Tema.tarz) · Resimlerin biçimi temanın tarzındandır (Tema.tarz) */
+:is(:root, .tema-demo)[data-avatar="daire"] { --avatar-kose: 50%; }
+:is(:root, .tema-demo)[data-avatar="kare"] { --avatar-kose: 3px; }
+.tema-demo:not([data-avatar]), .tema-demo[data-avatar="yumusak"] { --avatar-kose: var(--kose-1); }
+
+/* No keyboard, no words about keys (durum/donanim.svelte.ts) · Klavye yoksa tuş sözü de yok (durum/donanim.svelte.ts) */
+:root[data-klavyesiz] :is(kbd, [data-tus-ipucu]) { display: none !important; }

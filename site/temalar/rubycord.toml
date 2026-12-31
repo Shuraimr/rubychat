@@ -1,8 +1,13 @@
 # rubycord. Colours by rubychat, MIT: https://github.com/Shuraimr/rubychat
 # config.toml:  theme = "rubycord"
 
-base = "dark"
+base = "dark" # the half written out below; the other half is at the end
 required = ["messages"] # what it would break without; the rest is up to the person
+
+# What it promises, in one line
+[about]
+tr = "Düz mesaj, dolu zemin, yuvarlak resimler"
+en = "Flat messages, solid ground, round pictures"
 
 [colors]
 background  = "#313338"
@@ -21,10 +26,18 @@ rail        = "#1E1F22" # the bar at the edge
 selected    = "#404249" # the chosen row
 list        = "#2B2D31" # the list of chats
 
-# How the app looks with it; the same line in config.toml goes first
+# Its style, from the messages to the pictures; the same line in config.toml goes first
 [look]
 messages = "flat"
 corners = "soft"
+panels = "joined"
+transparency = "off"
+blur = false
+glass = false
+density = "default"
+font = "inter"
+avatars = "circle"
+room_colors = false
 
 # Behind the empty pages: the sky at four times of the day and layers from back to front, 1200 x 130
 [scenery]
@@ -59,3 +72,44 @@ path = "M68.2 62l8.1 10.4 2.7 29.6-7.9 0zm22.4 14l6.3 6.8 2.1 19.2-6.2 0zm147.8-
 color = "#3C4180"
 depth = 5
 path = "M-20 99c28.3-.8 111.7-5.3 170-5 58.3 .3 121.7 6.5 180 7 58.3 .5 115-4.3 170-4 55 .3 105 6.3 160 6 55-.3 111.7-7.8 170-8 58.3-.2 115 6.8 180 7 65 .2 175-5 210-6v44h-1240zm46.7 .5l-1.7-5 3.5 5zm2.4 0l.9-6.3 .9 6.3zm2.4 0l3.5-5-1.7 5zm85.2-3.6l-1.7-5 3.5 5zm2.4 0l.9-6.2 .9 6.2zm2.4 0l3.5-5-1.7 5zm90.2 1.7l-1.7-5 3.5 5zm2.4 0l.9-6.3 .9 6.3zm2.4 0l3.5-5-1.7 5zm80.2 4.4l-1.7-5 3.5 5zm2.4 0l.9-6.3 .9 6.3zm2.4 0l3.5-5-1.7 5zm255.2-1.6l-1.7-5 3.5 5zm2.4 0l.9-6.3 .9 6.3zm2.4 0l3.5-5-1.7 5zm155.2 1.8l-1.7-5 3.5 5zm2.4 0l.9-6.2 .9 6.2zm2.4 0l3.5-5-1.7 5zm65.2-4.6l-1.7-5 3.5 5zm2.4 0l.9-6.2 .9 6.2zm2.4 0l3.5-5-1.7 5zm135.2 3l-1.7-5 3.5 5zm2.4 0l.9-6.3 .9 6.3zm2.4 0l3.5-5-1.7 5zm75.2 2.9l-1.7-5 3.5 5zm2.4 0l.9-6.3 .9 6.3zm2.4 0l3.5-5-1.7 5zm125.2-4.1l-1.7-5 3.5 5zm2.4 0l.9-6.2 .9 6.2zm2.4 0l3.5-5-1.7 5z"
+
+# ---- The light half: only what differs, under the same names after "light." ----
+
+[light.colors]
+background  = "#FFFFFF"
+sidebar     = "#F2F3F5"
+card        = "#EBEDEF"
+raised      = "#E0E1E5"
+border      = "#B5B9C1"
+border_soft = "#DCDEE2"
+text        = "#2E3035"
+text_soft   = "#5A5D66"
+accent      = "#4450D6"
+error       = "#C0262D"
+success     = "#1F7A42"
+warning     = "#8A5A00"
+rail        = "#E3E5E8"
+selected    = "#D7D9DC"
+list        = "#F2F3F5"
+
+[light.scenery]
+sky_morning = "#F5CFE0"
+sky_day     = "#B6C0FA"
+sky_evening = "#E9B3DC"
+sky_night   = "#6A70B8"
+moon        = "#FFFFFF"
+
+[light.scenery.far]
+color = "#A9B1F0"
+
+[light.scenery.clouds]
+color = "#FFFFFF"
+
+[light.scenery.crystals]
+color = "#7C86F2"
+
+[light.scenery.facets]
+color = "#A7ADFF"
+
+[light.scenery.hill]
+color = "#8E97E0"

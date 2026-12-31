@@ -5,6 +5,7 @@
   durur, burada ikinci kez gösterilmez. Alçak pencerede önce ipucu çekilir.
 -->
 <script lang="ts">
+  import { donanim } from "../durum/donanim.svelte";
   import { duzen } from "../durum/duzen.svelte";
   import { ayarDosyasi } from "../durum/ayarDosyasi.svelte";
   import { gezinme } from "../durum/gezinme.svelte";
@@ -49,7 +50,7 @@
     <div class="selam"><h2>{selam}</h2><p>{cumle}</p></div>
   {/if}
   <div class="yollar">
-    {#each YOLLAR as y (y.ad)}
+    {#each YOLLAR.filter((y) => donanim.var || y.ad !== "basla.kisayol") as y (y.ad)}
       <button type="button" onclick={y.ac}>
         <Ikon ad={y.ikon} boyut={20} />
         <span>{t(y.ad)}</span>

@@ -413,6 +413,13 @@ Element Call webview'u yerine Android'de de aynı motor çalışır (`yerel-aram
 - Sayfanın üstüne açılan katmanlar (emoji paneli, oda bilgisi, üyeler, Keşfet, görüntüleyici, arama ekranı…) aynı tablodan `TembelKatman.svelte`
   ile çizilir: iskelet ve solma eklemez, tek hareket katmanın kendi açılışıdır. Hep takılı duranlar (`sifreleme`, `guncelleme`,
   `kurulumRaporu`) `gerek` alır. Açılışta gerekmeyen yeni bir katman bu tabloya girer; `import` ile doğrudan alınırsa açılış yüküne geri döner.
+- **Telefonda sohbet açılışı:** `Oda.svelte` ilk karede yalnızca zemin ve başlıkla girer (`govdeKurulur`), mesajlar ile yazma kutusu ilk görüntüden sonra kurulur;
+  kayma bu sırada kendi kendine sürer. `gezinme.katmanAc` geçmiş girdisini de o görüntüden sonra yazar (`#cizimdenSonra`): `pushState` sayfayı durdurur.
+  Girdisi yazılmadan kapanan katman geçmişte iz bırakmaz (test: `gezinme.mjs`).
+- **Süzülen parçacıklar telefonda** saniyede 24 kez hep birlikte ilerletilir (`seyrekYuru.ts`), dokununca ve kaydırınca durur, 30 sn dokunulmayınca dinlenir.
+  Hareket `<svg>`'de değil `<i>` kabındadır: Chromium yalnızca HTML kutusunu ana iş parçacığı olmadan yürütür.
+- **Aynı anda tek menü:** `tekMenu(kapat)` önce açık olanı kapatır. Yeni bir yüzen menü de buradan geçer.
+- **Fare ya da klavye var mı:** `durum/donanim.svelte.ts`. Kısayol, tuş ipucu ve gelişmiş arama ayarı yalnızca `donanim.var` iken görünür.
 - Sürüm: `git tag vX.Y.Z && git push --tags` → `surum.yml` etiketin `guncelleme.rs` `SURUM`'una eşitliğini denetler, Flatpak'ı, APK'yi ve öteki paketleri ("Paketler ve platformlar")
   (Nix kabuğuyla, önceki APK'lerle aynı anahtarla: depo sırları `ANDROID_KEYSTORE_B64` / `ANDROID_KEYSTORE_PASS`) derler, GitHub
   sürümünü açar. "Run workflow" hepsini yayınlamadan derler (deneme) (sürümde "-" varsa ön sürüm: güncelleyici onu yalnızca "Beta sürümleri al" açıksa ya da çalışan
@@ -554,6 +561,8 @@ ne olduğunu yalnızca arayüz bilir.
 - **Okuyucu bizim** (`toml.ts`, yeni paket yok): bozuk satır yalnızca kendini kaybettirir, satır numarası söylenir. Tarih, satır içi tablo ve üç tırnaklı metin yok; bunlar da hata olarak söylenir.
 - **Tema:** `themes/<ad>.toml`; `base`, `required`, `[colors]`, `[look]`, `[pattern]`, `[particles]`, `[scenery]`, `[edge]`. Renkler `RENKLER` (on iki) ve `EK_RENKLER` (balonlar, yazılmayabilir); yalnızca `#RRGGBB`. Serbest CSS, kod, adres yok.
   - `[look]` (`BICIM`): messages, corners, panels, density, transparency, blur, glass, font. config.toml'daki aynı satırın değerlerini alır, o satır yazılmışsa o geçerlidir.
+  - **İki hâl:** `base` dosyada baştan sona yazılan hâli söyler; öteki hâl `[light.colors]`, `[dark.scenery.hill]`… altında, yalnızca değiştiği yerde yazılır. Mağazadaki her tema ikisini de taşır (denemeyle zorunlu). Site de aynı bölümleri okur (`site/tema.js`).
+  - **Tarz:** mağaza teması `[look]`'un tamamını yazar (denemeyle zorunlu), yoksa kişinin genel bulanıklığı ve saydamlığı üstüne biner, bütün temalar birbirine benzer. Yalnızca temada olanlar: `avatars` (circle / soft / square), `room_colors`. `[about] tr / en`: temanın tek satırlık vaadi, en çok 60 harf.
   - `[scenery]`: `sky_morning/day/evening/night`, `sun`, `moon`; `[scenery.<ad>]` arkadan öne en çok 24 katman: `path` (yalnızca çizim komutları, ≤6000 harf), `color`, `depth` 0–5, `at` ("x y boy açı, …": küçük bir yolu çok yere koyar, ≤240; `Katman.svelte`).
     Tuval 1200×130, rakun y≈98–104'teki tepeye oturur. Uzak katman göğün renginden daha çok alır, tek çizim günün dört vaktine yeter (`KartManzarasi.svelte`).
   - `[edge.<ad>]`: boş sayfanın sağ kenarında, yakın tepenin üstünde duran 620×800'lük ayrı çizim (Sakura'nın ağacı). Düğmelere varmadan biter; sohbetin arkasına hiçbir ayrıntılı çizim konmaz, yazı okunmuyordu (kullanıcı, 2026-12-30).
@@ -562,13 +571,20 @@ ne olduğunu yalnızca arayüz bilir.
   - Manzarası olan tema bir kez sorar ("Manzaraya geç"); sonrası Görünüm › Temanın manzarası (`appearance.theme_scenery`).
   - 3.4.1 ve öncesi yeni bölümleri "bilinmeyen satır" diye söyler, renkleri yine uygular: yeni biçimli mağaza temaları 4.0.0 ile birlikte yayınlanır.
   Parola, belirteç, anahtar bu dosyada olmaz.
-- **Temalar sayfası** (Görünüm › Temalar, telefonda da; `Temalar.svelte`, `TemaDemo.svelte`, `TemaKarti.svelte`, `magaza.ts`): sitedeki temalar derlemeye girer, sayfa açılınca
-  siteye yalnızca yenisi sorulur (kimlik bilgisi ve adres gönderilmeden). Kurulan tema dosyaya değil `localStorage`'a (`rubychat.tema`) yazılır; sıra: kişinin seçimi < kurulu tema < `config.toml`.
-  - Elle "koyu / açık / sistem" seçmek temayı kaldırır; temanın verdiği başka bir ayarı değiştirmek yalnızca onu temadan alır (`birakilan`). Kaldırınca kişinin eski seçimleri aynen döner.
-  - İçeri aktarılan dosya (`eldenTema`) aynı okuyucudan geçer, renk atlayabilir, "mağazadan değil" uyarısıyla gösterilir. Hiçbir şey kurulmadan önce demoda görünür.
-  - Kurmadan önce sorular sayfanın kendi içindedir (`TemaSecimi.svelte`, ortada pencere açılmaz): Değişecekler, sonra Performans (parçacıklar; bulanıklık ve cam). Performans'ta kapatılan bulanıklık kişinin kendi bulanıklığını da kapatır.
-  - Görünüm'ün başındaki Temalar bölümü (`TemaVitrini.svelte`): takılı temanın ya da önerilen birinin demosu, altı kart, "Bütün temalar". Mağazayı da getirdiği için ayrı yüklenir (`tembel.ts`).
-  - Demo, `.tema-demo` kapsamıyla `tokens.css`'in aynı değerlerinden başlar; yalnızca bazı temaların verdiği değişkenler (`kristal.css`) orada sıfırlanır, yoksa kurulu temanınki sızar.
+- **Temalar** (`Temalar.svelte`, durumu `temaGalerisi.svelte.ts`): bütün temalar tek sayfada, afiş ızgarası (`TemaAfis.svelte`). Görünüm'ün başından (`TemaVitrini.svelte`) ya da launcher'dan açılır; geniş düzende rayın yanında listeyi ve odayı örter, telefonda kendi sayfasıdır. Raydan başka bir şey açılınca kapanır.
+  - En başta rubychat'in kendi görünümü; vurgu rengi seçilen tek görünüm odur (`VurguSecici.svelte`). Başka tema takılıyken Görünüm'de vurgu bölümü yoktur.
+  - Koyu / Açık / Sistem temayı değiştirmez, aynı temanın hâlini değiştirir (`temaHali`). Öteki hâli olmayan tema (yalnızca içeri aktarılan dosyada olur) elle hâl değiştirilince kalkar.
+  - Afiş, temanın kartını açar (`TemaAyrinti.svelte`): önizleme (`TemaDemo.svelte`), "Neler değişsin" ve "Performans" (`TemaSecimi.svelte`) hep birlikte durur. "Kullan"dan önce hiçbir şey saklanmaz. `required` parçalar kilitli. Kapatılan bulanıklık kişinin kendi bulanıklığını da kapatır.
+  - Temalar derlemeye girer, siteye yalnızca yenisi var mı diye bir kez sorulur (`magaza.ts`), kimlik bilgisi ve adres gönderilmez. Kurulan tema dosyaya değil `localStorage`'a (`rubychat.tema`) yazılır; sıra: kişinin seçimi < kurulu tema < `config.toml`.
+  - Mağazadaki dosya kurulduğundan beri değiştiyse `ayarDosyasi.tazele` yenisini koyar, kişinin bıraktıkları kalır. 4.0'da iki ayrı tema olanlar (`ESKI_ADLAR`) bugünkü tek temaya geçer.
+  - Temanın verdiği bir ayarı değiştirmek yalnızca onu temadan alır (`birakilan`). İçeri aktarılan dosya (`eldenTema`) aynı okuyucudan geçer, renk atlayabilir, "mağazadan değil" uyarısıyla gösterilir.
+  - Afiş ve önizleme `.tema-demo` kapsamıyla `tokens.css`'in aynı değerlerinden başlar; yalnızca bazı temaların verdiği değişkenler `kristal.css`'te sıfırlanır, yoksa takılı temanınki sızar. Yeni bir tema değişkeni eklenirse oraya da yazılır.
+- **Buzlu görünüm** (`buzlu.css`, `<html data-buzlu>`): saydamlık "Belirgin" ya da bulanıklık açıkken (cam temada değil). Yan yana paneller `PencereZemini.svelte`'nin bir kez bulanıklaştırdığı tek resmin üstünde ince durur; gerçek `backdrop-filter` yalnızca arkasından mesaj geçen çubuklarda ve açılan kartlardadır.
+  - Bulanık yüzeyi olan kart solarak gelmez, yalnızca hareketle gelir (`gecis.ts` `camlar`, `temel.css` `.acilir`): solan üst öğe bulanıklığı bitene dek söndürür, arkası net görünür.
+  - Tuzak: sonunu tutan (`both`, `forwards`) opaklık animasyonu, içindeki öğelerin bulanıklığını arkadakinden koparır; `backwards` yaz (`Tembel.svelte`).
+- **Paneller:** odanın başlığında iki simge; soldaki sohbet listesini, sağdaki Kişiler'i tek basışla açar kapatır, açık olanın tarafı doludur (`Oda.svelte`, `duzen.listeAcik`). Ctrl+B yalnızca listeyi gizler, ray kalır; açık bölümün ray düğmesine yeniden basmak da öyle. Oda kapanınca liste kendiliğinden geri gelir. Oda bilgisi ada basınca açılır.
+- **Listenin kartları:** geniş düzende klasör tepsisi ve arama alanı dolu zeminli, `--golge-yuzen` gölgeli kartlardır; satırlar biraz altlarına kayıp biter.
+- **Bağlantı iletisi** tektir (`EsitlemeSeridi.svelte`): geniş düzende pencerenin üstünde, telefonda kapsül.
 - **Koruma gevşetilemez:** `koruma` alanı olan ayarlarda (gizlilik, önizlemeler, bildirimde metin, güncelleme denetimi) dosya kişinin kendi seçiminden gevşek olamaz; öyleyse satır
   uygulanmaz ve söylenir. Neden: başkasından kopyalanan bir dosya fotoğraf konumunu silmeyi ya da güncellemeleri sessizce kapatmamalı. Yeni bir gizlilik ayarına `koruma` yazılması denemeyle zorunlu.
 - **Sınırlar:** dosya 128 KB, tema 64 KB, en çok 64 tema, ad en çok 4 parça ve parça başına 64 harf, en çok 50 hata gösterilir. Günlüğe dosyanın yolu ya da içeriği yazılmaz.

@@ -63,7 +63,9 @@ export const tr = {
   "sohbetler.davetli": "Davet bekliyor",
   "sohbetler.sifreli": "Uçtan uca şifreli",
   "sohbetler.esitleniyor": "Sohbetler eşitleniyor…",
-  "esitleme.seridi": "Bağlantı yok · mesajlar sıraya alınıyor",
+  "esitleme.kopuk": "Bağlantı yok",
+  "esitleme.kopukAlt": "Yazdıkların sırada bekliyor, bağlanınca gider.",
+  "esitleme.dondu": "Yeniden bağlandı",
   "esitleme.durdu": "Eşitleme durdu",
   "esitleme.baglaniyor": "Sunucuya bağlanılıyor…",
   "sohbetler.simdi": "şimdi",
@@ -184,7 +186,6 @@ export const tr = {
   "ek.kamera": "Kamera",
   "ek.dosya": "Dosya",
   "emoji.baslik": "Emoji",
-  "yazma.cevrimdisi": "Bağlantı yok · mesajlar sıraya alınır",
 
   // Calls · Aramalar
   "arama.ariyor": "Aranıyor…",
@@ -246,7 +247,7 @@ export const tr = {
   "gorunum.onizleme": "Önizleme",
   "gorunum.onizlemeGelen": "Merhaba, akşam müsait misin?",
   "gorunum.onizlemeGiden": "Müsaitim, birazdan yazarım.",
-  "gorunum.tema": "Tema",
+  "gorunum.tema": "Koyu ya da açık",
   "gorunum.sistem": "Sistem",
   "gorunum.koyu": "Koyu",
   "gorunum.acik": "Açık",

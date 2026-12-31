@@ -174,7 +174,7 @@
   .oda :global(.avatar) {
     width: 36px !important;
     height: 36px !important;
-    border-radius: var(--kose-1) !important;
+    border-radius: var(--avatar-kose, var(--kose-1)) !important;
     font-size: 15px !important;
   }
   @media (hover: hover) { .oda:hover { background: var(--uzerine); } }

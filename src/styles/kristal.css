@@ -21,7 +21,11 @@
   --egri-yay-sakin: cubic-bezier(.2, .9, .3, 1);
 }
 /* Not inherited from what the app itself wears: only some themes set these · Uygulamanın giydiğinden miras alınmaz: bunları yalnızca bazı temalar verir */
-.tema-demo { --giden-oran: initial; --giden-taban: initial; --giden-yazi: initial; }
+.tema-demo {
+  --giden-oran: initial; --giden-taban: initial; --giden-yazi: initial;
+  --desen: initial; --desen-boy: initial; --sohbet-tema: initial; --cubuk: initial; --cubuk-yazi: initial; --liste-zemin: initial;
+  --baslik-zemin: initial; --baslik-zemin-yazi: initial; --secili: initial; --secili-yazi: initial;
+}
 :root, .tema-demo {
   /* Own bubble: the accent mixed into the page background, so it is lively but never glaring; works in light and dark. */
   /* Giden balon: vurgu sayfa zeminine karıştırılır; canlı ama gözü almaz; açıkta da koyuda da çalışır. */

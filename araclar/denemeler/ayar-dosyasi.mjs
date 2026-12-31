@@ -56,7 +56,7 @@ export default async (t, yukle) => {
   await t.test("tema dosyası: yalnızca bilinen adlar ve renkler", () => {
     const temalar = { orman: 'base = "light"\n[colors]\nbackground = "#112233"\nraised = "#445566"\naccent = "#A7C080"\ntext = "red; } body { display: none"\nfont = "#000000"\n' };
     const c = cozumle('appearance.theme = "orman"', temalar);
-    assert.deepEqual(c.tema, { ad: "orman", manzara: null, desen: null, parcacik: null, renkler: { "--zemin": "#112233", "--yuzey-3": "#445566", "--yuzey-ust": "#445566" } });
+    assert.deepEqual(c.tema, { ad: "orman", tarz: { avatar: null, odaRengi: true }, manzara: null, desen: null, parcacik: null, renkler: { "--zemin": "#112233", "--yuzey-3": "#445566", "--yuzey-ust": "#445566" } });
     assert.deepEqual(c.gorunum, { tema: "acik", vurgu: "ozel", ozelRenk: "#A7C080" });
     assert.deepEqual(c.hatalar.map((h) => `${h.dosya} ${h.satir}:${h.tur}`), ["themes/orman.toml 6:renk", "themes/orman.toml 7:bilinmeyen"]);
     // An accent in the file goes before the theme's · Dosyadaki vurgu temanınkinin önüne geçer
@@ -135,9 +135,16 @@ export default async (t, yukle) => {
     const { eldenTema, temaParcalari } = await yukle("/src/lib/ayarDosyasi/sema.ts");
     const { karsitlik } = await yukle("/src/lib/renk.ts");
     for (const x of hazirTemalar) {
-      const hatalar = [], r = x.tema.renkler;
+      const hatalar = [];
       eldenTema(x.dosya, x.metin, hatalar);
       assert.deepEqual(hatalar, [], x.dosya);
+      // Every theme of the store is dark and light, says its whole style and what it promises · Mağazanın her teması hem koyu hem açıktır; tarzının tamamını ve vaadini söyler
+      assert.ok(x.es && x.es.acik !== x.acik && x.es.es === x, x.dosya);
+      assert.ok(x.soz?.tr && x.soz.en && x.tema.tarz.avatar, x.dosya);
+      for (const a of ["mesajBicimi", "kose", "panelBirlesim", "panelSaydamlik", "bulanik", "cam", "yogunluk", "yaziTipi"]) assert.ok(Object.hasOwn(x.gorunum, a), `${x.dosya}: ${a}`);
+    }
+    for (const x of hazirTemalar.flatMap((y) => [y, y.es])) {
+      const r = x.tema.renkler;
       for (const [yazi, zemin] of [["--yazi", "--zemin"], ["--yazi-2", "--zemin"], ["--yazi", "--liste-zemin"], ["--yazi-2", "--liste-zemin"], ["--yazi", "--sohbet-tema"], ["--yazi-2", "--sohbet-tema"], ["--cubuk-yazi", "--cubuk"], ["--baslik-zemin-yazi", "--baslik-zemin"], ["--secili-yazi", "--secili"]])
         if (r[zemin]) assert.ok(karsitlik(r[yazi], r[zemin]) >= 4.5, `${x.dosya}: ${zemin} üstünde ${yazi} ${karsitlik(r[yazi], r[zemin]).toFixed(2)}`);
       for (const p of x.zorunlu) assert.ok(temaParcalari(x).includes(p), `${x.dosya}: ${p}`);
@@ -195,11 +202,41 @@ export default async (t, yukle) => {
     ayarDosyasi.kur(tema);
     ayarlar.gorunumYaz("kose", "koseli");
     assert.deepEqual([ayarlar.kose, ayarlar.vurgu, ayarDosyasi.kurulu?.dosya], ["koseli", "ozel", tema.dosya]);
+    // Dark and light are two halves of one theme · Koyu ve açık, aynı temanın iki hâlidir
+    for (const [hal, acik] of [["acik", true], ["koyu", false]]) {
+      ayarlar.gorunumYaz("tema", hal);
+      const y = tema.acik === acik ? tema : tema.es;
+      assert.deepEqual([ayarlar.tema, ayarDosyasi.kurulu, ayarDosyasi.acikRenk, ayarlar.ozelRenk, ayarDosyasi.tema.renkler["--zemin"]], [hal, tema, acik, y.gorunum.ozelRenk, y.tema.renkler["--zemin"]]);
+    }
+    // One that has no other half gives way · Öteki hâli olmayan yol verir
+    const { eldenTema } = await yukle("/src/lib/ayarDosyasi/sema.ts");
+    ayarDosyasi.kur(eldenTema("tek.toml", 'base = "dark"\n[colors]\nbackground = "#112233"\n'));
+    assert.equal(ayarlar.tema, "koyu");
     ayarlar.gorunumYaz("tema", "acik");
     assert.deepEqual([ayarlar.tema, ayarlar.vurgu, ayarDosyasi.kurulu, ayarDosyasi.tema], ["acik", once[1], null, null]);
     ayarlar.gorunumYaz("tema", once[0]);
     ayarlar.gorunumYaz("kose", once[2]);
     Object.assign(globalThis, onceki);
+  });
+  await t.test("tema dosyası: iki hâl; öteki yalnızca değişeni yazar, yanlışı bir kez söylenir, sistem hangisini istiyorsa o gelir", async () => {
+    const { eldenTema, temaHali } = await yukle("/src/lib/ayarDosyasi/sema.ts");
+    const hatalar = [];
+    const metin = 'base = "dark"\n[about]\ntr = "Vaat"\n[colors]\nbackground = "#111111"\ntext = "#EEEEEE"\nyok = "#111111"\n[look]\navatars = "circle"\n[scenery.hill]\ncolor = "#222222"\npath = "M0 0H9V9z"\n[light.colors]\nbackground = "#FFFFFF"\ntext = "red"\n[light.scenery.hill]\ncolor = "#DDDDDD"\n';
+    const x = eldenTema("a.toml", metin, hatalar);
+    assert.deepEqual(hatalar.map((h) => `${h.satir}:${h.ad}`), ["7:colors.yok", "15:light.colors.text"]);
+    assert.deepEqual([x.acik, x.es.acik, x.gorunum.tema, x.soz, x.tema.tarz.avatar], [false, true, undefined, { tr: "Vaat", en: "Vaat" }, "daire"]);
+    assert.deepEqual([x.es.tema.renkler, x.es.tema.manzara.katmanlar], [{ "--zemin": "#FFFFFF", "--yazi": "#EEEEEE" }, [{ derinlik: 0, renk: "#DDDDDD", yol: "M0 0H9V9z" }]]);
+    assert.deepEqual([temaHali(x, true), temaHali(x.es, false), temaHali(x, false)], [x.es, x, x]);
+    const { cozumle: tam } = await yukle("/src/lib/ayarDosyasi/sema.ts");
+    const oku = (acik) => tam('appearance.theme = "a"', { a: metin }, {}, acik);
+    assert.deepEqual([oku(false).tema.renkler["--zemin"], oku(true).tema.renkler["--zemin"], oku(true).gorunum.tema], ["#111111", "#FFFFFF", "acik"]);
+  });
+  await t.test("mağaza: 4.0'da kurulmuş tek hâlli tema bugünküne geçer, görüntüsü ve seçimleri kalır", async () => {
+    const { buguneGetir, hazirTemalar } = await yukle("/src/lib/ayarDosyasi/magaza.ts");
+    const { eldenTema } = await yukle("/src/lib/ayarDosyasi/sema.ts");
+    for (const [eski, yeni] of [["sakura-night", "sakura"], ["catppuccin-latte", "catppuccin"], ["nord", "nord"]]) assert.equal(buguneGetir({ dosya: eski })?.dosya, yeni);
+    assert.equal(buguneGetir({ dosya: "baska" }), null);
+    assert.ok(eldenTema("a", hazirTemalar[0].metin).es);
   });
   await t.test("mağaza: içeri aktarılan dosya renk atlayabilir; hiç rengi olmayan ya da dev dosya reddedilir", async () => {
     const { eldenTema } = await yukle("/src/lib/ayarDosyasi/sema.ts");

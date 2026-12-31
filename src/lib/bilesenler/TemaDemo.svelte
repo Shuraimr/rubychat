@@ -24,14 +24,14 @@
   const duz = $derived(g.mesajBicimi === "duz");
 </script>
 
-{#snippet harf(ad: string, i: number)}<span class="harf" style:background="var(--kisi-{(i % 6) + 1}-zemin)" style:color="var(--kisi-{(i % 6) + 1}-yazi)">{ad.charAt(0).toUpperCase()}</span>{/snippet}
+{#snippet harf(ad: string, i: number)}<span class="harf avatar" style:background="var(--kisi-{(i % 6) + 1}-zemin)" style:color="var(--kisi-{(i % 6) + 1}-yazi)">{ad.charAt(0).toUpperCase()}</span>{/snippet}
 
-<div class="tema-demo" class:acik={tema.acik} data-kose={g.kose} data-font={g.yaziTipi} data-cam={g.cam ? "" : undefined} data-bolge={temaBolgeleri(tema.tema)} style={temaStili(tema)} role="img" aria-label={t("temalar.onizleme", { ad: tema.ad })}>
+<div class="tema-demo" class:acik={tema.acik} data-kose={g.kose} data-font={g.yaziTipi} data-avatar={tema.tema.tarz.avatar} data-cam={g.cam ? "" : undefined} data-bolge={temaBolgeleri(tema.tema)} style={temaStili(tema)} role="img" aria-label={t("temalar.onizleme", { ad: tema.ad })}>
   {#if tema.tema.renkler["--cubuk"]}<div class="cubuk"><Ikon ad="ara" boyut={16} /><i><Ikon ad="sohbet" boyut={16} /></i><Ikon ad="pusula" boyut={16} /><Ikon ad="zil" boyut={16} /></div>{/if}
   <div class="liste">
     <b class="baslik">{t("gezinme.sohbetler")}</b>
     {#each odalar as [oda, son, n], i (oda)}
-      <div class="oda" class:acik-oda={!bos && i === 1}>
+      <div class="satir" class:acik-oda={!bos && i === 1}>
         {@render harf(oda, i)}
         <span class="metin"><b>{oda}</b><span class:vurgulu={son.endsWith("…")}>{son}</span></span>
         {#if n}<span class="sayi">{n}</span>{/if}
@@ -74,9 +74,9 @@
   .cubuk { flex: none; width: 2.5rem; padding: .75rem 0; display: flex; flex-direction: column; align-items: center; gap: .875rem; background: var(--cubuk); color: var(--cubuk-yazi); }
   .cubuk i { padding: .375rem; margin: -.375rem; display: grid; border-radius: var(--kose-1); background: color-mix(in srgb, var(--cubuk-yazi) 20%, var(--cubuk)); }
   .baslik { display: block; padding: 0 .5rem .5rem; font-family: var(--baslik-tipi); font-size: 1.0625rem; }
-  .oda { display: flex; align-items: center; gap: .5rem; padding: .5rem; border-radius: var(--kose-1); }
+  .satir { display: flex; align-items: center; gap: .5rem; padding: .5rem; border-radius: var(--kose-1); }
   .acik-oda { background: var(--yuzey-ust); }
-  .harf { flex: none; width: 2rem; height: 2rem; display: grid; place-items: center; border-radius: var(--kose-1); font-weight: 600; }
+  .harf { flex: none; width: 2rem; height: 2rem; display: grid; place-items: center; border-radius: var(--avatar-kose, var(--kose-1)); font-weight: 600; }
   .metin { flex: 1; min-width: 0; display: grid; }
   .metin > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   b { font-weight: 600; }

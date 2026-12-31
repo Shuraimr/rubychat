@@ -74,6 +74,10 @@ const VARSAYILAN: Gorunum = {
   sohbetOlcek: 1,
 };
 
+/** What makes up rubychat's look. Dark or light, text size, motion and scale are about the person and their screen, not the look, and stay.
+ *  rubychat'in görünümünü oluşturanlar. Koyu/açık, yazı boyutu, hareket ve ölçek görünümle değil kişi ve ekranıyla ilgilidir; onlara dokunulmaz. */
+const GORUNUS = ["amoled", "panelSaydamlik", "panelBirlesim", "kose", "yaziTipi", "yogunluk", "mesajBicimi", "bulanik", "cam"] as const;
+
 /** Clamp and snap the desktop chat scale to 5% steps between 80% and 150%. · Masaüstü sohbet ölçeğini %80–%150 arasında %5 adımlara yuvarlar. */
 function olcekSinirla(v: number): number {
   const sinirli = Math.min(SOHBET_OLCEK_MAKS, Math.max(SOHBET_OLCEK_MIN, v));
@@ -198,6 +202,8 @@ class Ayarlar {
     const bolge = temaBolgeleri(tema);
     if (bolge) kok.dataset.bolge = bolge;
     else delete kok.dataset.bolge;
+    if (tema?.tarz.avatar) kok.dataset.avatar = tema.tarz.avatar;
+    else delete kok.dataset.avatar;
     const sonuc = { ...this.#kendi, ...kararlar };
     if (kararlar.sohbetOlcek !== undefined) sonuc.sohbetOlcek = olcekSinirla(kararlar.sohbetOlcek);
     Object.assign(this, sonuc);
@@ -207,6 +213,22 @@ class Ayarlar {
   /** What the person has chosen themselves, whatever lies over it now · Üstünde şu an ne durursa dursun, kişinin kendi seçtiği */
   kendisi<K extends keyof Gorunum>(anahtar: K): Gorunum[K] {
     return this.#kendi[anahtar];
+  }
+
+  /** Is the person's own look the one rubychat came with? The accent is theirs to choose and does not count
+   *  Kişinin kendi görünümü rubychat'in geldiği hâl mi? Vurgu rengi zaten kişinindir, sayılmaz */
+  get ilkHalinde(): boolean {
+    return GORUNUS.every((a) => this[a] === VARSAYILAN[a] || kilitli(`gorunum.${a}`));
+  }
+
+  /** Back to the look rubychat came with; gives what was there, to undo · rubychat'in geldiği görünüme dön; geri almak için öncekini verir */
+  ilkHaline(): Partial<Gorunum> {
+    const once = Object.fromEntries(GORUNUS.map((a) => [a, this.#kendi[a]])) as Partial<Gorunum>;
+    this.gorunusYaz(VARSAYILAN);
+    return once;
+  }
+  gorunusYaz(g: Partial<Gorunum>) {
+    for (const a of GORUNUS) if (g[a] !== undefined && g[a] !== this.#kendi[a]) this.gorunumYaz(a, g[a] as never);
   }
 
   gurultuYaz(deger: boolean) {
@@ -249,6 +271,11 @@ class Ayarlar {
     this.gorunumYaz("sohbetOlcek", 1);
   }
 
+  /** The panels are frosted (styles/buzlu.css); a glass theme paints its own · Paneller buzludur (styles/buzlu.css); cam tema kendininkini boyar */
+  get buzlu(): boolean {
+    return this.panelSaydamlik !== "kapali" && (this.bulanik || this.panelSaydamlik === "belirgin") && !this.cam;
+  }
+
   /** Write the options as attributes / variables on <html>; CSS does the rest. · Seçenekleri <html> üzerine öznitelik / değişken olarak yaz; gerisini CSS yapar. */
   uygula() {
     const kok = document.documentElement;
@@ -271,6 +298,7 @@ class Ayarlar {
     ayarla("data-mesaj", this.mesajBicimi === "balon" ? null : this.mesajBicimi);
     ayarla("data-bulanik", this.bulanik ? "" : null);
     ayarla("data-cam", this.cam ? "" : null);
+    ayarla("data-buzlu", this.buzlu ? "" : null);
     // Desktop-only chat zoom: phones always stay at 1 so a phone layout is never scaled unexpectedly.
     // Yalnızca masaüstü sohbet ölçeği: telefonlarda hep 1 kalır, böylece mobil yerleşim beklenmedik şekilde büyümez.
     const masaustu = window.matchMedia("(any-hover: hover) and (any-pointer: fine)").matches;

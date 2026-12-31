@@ -3,11 +3,9 @@ import type { trBaslik } from "./tr-baslik";
 
 export const enBaslik: Record<keyof typeof trBaslik, string> = {
   // Chat header · Sohbet başlığı
-  "baslik.kisiler": "People",
   "baslik.kisilerAc": "Open people panel",
   "baslik.kisilerKapat": "Close people panel",
   "baslik.cevrimici": "{n} online",
-  "baslik.bilgi": "Room info",
 
   // People panel · Kişiler paneli
   "kisiler.baslik": "People",

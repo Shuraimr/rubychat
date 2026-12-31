@@ -15,11 +15,7 @@
   import OzellestirSayfasi from "../bilesenler/OzellestirSayfasi.svelte";
   import Secici from "../bilesenler/Secici.svelte";
   import Tembel from "../bilesenler/Tembel.svelte";
-  import { untrack } from "svelte";
-  import { MediaQuery } from "svelte/reactivity";
-  import { kayCik, kayGir, sekmeGir } from "../gecis";
-  import { geriKaydir } from "../geriKaydir";
-  import { tembelYukle } from "../tembel";
+  import VurguSecici from "../bilesenler/VurguSecici.svelte";
   import { ayarDosyasi } from "../durum/ayarDosyasi.svelte";
   import { tercihler, type Kompakt } from "../durum/tercihler.svelte";
   import {
@@ -30,7 +26,6 @@
     type AzAnimasyon,
     type Kose, type MesajBicimi, type PanelBirlesim, type PanelSaydamlik,
     type Tema,
-    type VurguAdi,
     type YaziBoyutu,
     type YaziTipi,
     type Yogunluk,
@@ -66,13 +61,6 @@
     { id: "sistem", ad: t("gorunum.sistem") },
     { id: "koyu", ad: t("gorunum.koyu") },
     { id: "acik", ad: t("gorunum.acik") },
-  ]);
-  const taslar = $derived<{ id: Exclude<VurguAdi, "ozel">; ad: string }[]>([
-    { id: "safir", ad: t("ayarlar.tasSafir") },
-    { id: "zumrut", ad: t("ayarlar.tasZumrut") },
-    { id: "kehribar", ad: t("ayarlar.tasKehribar") },
-    { id: "ametist", ad: t("ayarlar.tasAmetist") },
-    { id: "yakut", ad: t("ayarlar.tasYakut") },
   ]);
   const fontlar = $derived<{ id: YaziTipi; ad: string; not: string }[]>([
     { id: "inter", ad: "Inter", not: t("gorunum.fontVarsayilan") },
@@ -123,47 +111,16 @@
       sec: (id: string) => (id === TEMANIN ? ayarDosyasi.temayaDon(alan) : ayarlar.gorunumYaz(alan, id as never)),
     };
   }
-  const vurguTemadan = $derived(ayarDosyasi.temadan.has("vurgu"));
-  const temaVurgusu = $derived(ayarDosyasi.kurulu?.gorunum.vurgu === "ozel" ? ayarDosyasi.kurulu.gorunum.ozelRenk : `var(--tas-${ayarDosyasi.kurulu?.gorunum.vurgu})`);
-
-  function ozelRenkSec(e: Event) {
-    ayarlar.gorunumYaz("ozelRenk", (e.currentTarget as HTMLInputElement).value);
-    ayarlar.gorunumYaz("vurgu", "ozel");
-  }
-
-  // Temalar lies over this page, so back leads here again, to the same place · Temalar bu sayfanın üstünde durur; geri, yine buraya ve aynı yere döner
-  let temalarAcik = $state(false);
-  let govde = $state<HTMLElement>();
-  let temalarIlk = $state<string | null>(null);
-  let acan: HTMLElement | null = null;
-  function temalariAc(tema: string | null) {
-    acan = document.activeElement as HTMLElement | null;
-    temalarIlk = tema;
-    temalarAcik = true;
-  }
-  $effect(() => {
-    if (!temalarAcik) return;
-    const k = untrack(() => gezinme.katmanAc(() => void (temalarAcik = false)));
-    return () => {
-      gezinme.katmanBirak(k);
-      acan?.focus({ preventScroll: true });
-    };
-  });
-  const gir = (el: Element) => (gezinme.genis ? sekmeGir(el) : kayGir(el));
-  const cik = (el: Element) => (gezinme.genis ? { duration: 0 } : kayCik(el));
-
   // Pure black does nothing in the light theme and under a theme's own ground, so it is not offered there · Saf siyah açık temada ve kendi zemini olan temada hiçbir şey yapmaz; orada sunulmaz
-  const sistemKoyu = new MediaQuery("(prefers-color-scheme: dark)");
-  const koyu = $derived(!ayarDosyasi.tema && (ayarlar.tema === "koyu" || (ayarlar.tema !== "acik" && sistemKoyu.current)));
+  const koyu = $derived(!ayarDosyasi.tema && !ayarDosyasi.acikRenk);
 </script>
 
-<div class="kat">
-<div class="ay-sayfa" inert={temalarAcik} bind:this={govde}>
+<div class="ay-sayfa">
   <Baslik baslik={t("gorunum.baslik")} geri={() => gezinme.benAltKapat()} {kenar} />
   <div class="ay-icerik ay-iki" onscroll={(e) => (kenar = e.currentTarget.scrollTop > 0)}>
     <section class="ay-bolum ay-tam">
       <h2>{t("temalar.baslik")}</h2>
-      <Tembel ad="temaVitrini" acikTema={!koyu} ac={temalariAc}>{#snippet iskelet()}<div class="vitrin-yeri"></div>{/snippet}</Tembel>
+      <Tembel ad="temaVitrini">{#snippet iskelet()}<div class="vitrin-yeri"></div>{/snippet}</Tembel>
     </section>
 
     <!-- Live preview: an incoming and an outgoing bubble in the chosen theme, accent, font and size -->
@@ -176,35 +133,18 @@
     <section class="ay-bolum">
       <h2>{t("gorunum.tema")}</h2>
       <div class="ay-kart">
-        <div class="ay-secici"><!-- Dark, light or system takes the whole theme off · Koyu, açık ya da sistem temanın tamamını kaldırır -->
+        <div class="ay-secici">
           <Secici {...temali("tema", temalar)} etiket={t("gorunum.tema")} /></div>
       </div>
     </section>
 
-    <section class="ay-bolum">
-      <h2>{t("gorunum.vurgu")}<span class="tas-ad">{vurguTemadan ? t("gorunum.temanin") : taslar.find((x) => x.id === ayarlar.vurgu)?.ad ?? t("gorunum.ozelRenk")}</span></h2>
-      <div class="ay-kart govde tas-kart">
-        <div class="taslar" class:yedi={ayarDosyasi.temada.has("vurgu")} role="radiogroup" aria-label={t("gorunum.vurgu")}>
-          {#if ayarDosyasi.temada.has("vurgu")}
-            <button type="button" class="tas" role="radio" aria-checked={vurguTemadan} aria-label={t("gorunum.temanin")} title={t("gorunum.temanin")} style:background={temaVurgusu} onclick={() => ayarDosyasi.temayaDon("vurgu", "ozelRenk")}>
-              <span class="isaret"><Ikon ad={vurguTemadan ? "onay" : "palet"} boyut={22} /></span>
-            </button>
-          {/if}
-          {#each taslar as tas (tas.id)}
-            <button type="button" class="tas" role="radio" aria-checked={!vurguTemadan && ayarlar.vurgu === tas.id} aria-label={tas.ad} style:background="var(--tas-{tas.id})" onclick={() => ayarlar.gorunumYaz("vurgu", tas.id)}>
-              {#if !vurguTemadan && ayarlar.vurgu === tas.id}<span class="isaret"><Ikon ad="onay" boyut={22} /></span>{/if}
-            </button>
-          {/each}
-          <!-- Custom colour: a native colour picker; --vurgu is the chosen colour, the tones are derived from it -->
-          <!-- Özel renk: yerel renk seçici; --vurgu seçilen renktir, tonlar ondan türetilir -->
-          <label class="tas ozel" class:secili={!vurguTemadan && ayarlar.vurgu === "ozel"} style:background={!vurguTemadan && ayarlar.vurgu === "ozel" ? ayarlar.ozelRenk : undefined}>
-            <input type="color" value={ayarlar.ozelRenk} oninput={ozelRenkSec} aria-label={t("gorunum.ozelRenk")} />
-            {#if !vurguTemadan && ayarlar.vurgu === "ozel"}<span class="isaret"><Ikon ad="onay" boyut={22} /></span>{:else}<span class="isaret"><Ikon ad="palet" boyut={22} /></span>{/if}
-          </label>
-        </div>
-      </div>
-      {#if ayarDosyasi.kurulu && !ayarDosyasi.dosyaBelirler}<p class="ay-not">{t("temalar.renkNotu")}</p>{/if}
-    </section>
+    <!-- Accents belong to rubychat's own look; every other theme brings its colours itself · Vurgular rubychat'in kendi görünümünündür; başka her tema rengini kendi getirir -->
+    {#if !ayarDosyasi.kurulu || ayarDosyasi.dosyaBelirler}
+      <section class="ay-bolum">
+        <h2>{t("gorunum.vurgu")}</h2>
+        <div class="ay-kart govde tas-kart"><VurguSecici /></div>
+      </section>
+    {/if}
 
     <section class="ay-bolum">
       <h2>{t("gorunum.kose")}</h2>
@@ -405,18 +345,10 @@
     </Gelismis>
   </div>
 </div>
-{#if temalarAcik}
-  <div class="ustte" in:gir out:cik use:geriKaydir={{ etkin: () => !gezinme.genis, geri: () => (temalarAcik = false), altta: () => govde }}>
-    <Tembel ad="temalar" ilk={temalarIlk} geri={() => (temalarAcik = false)} />
-  </div>
-{/if}
-</div>
 
 <style>
-  .kat { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
-  .ustte { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; background: var(--zemin); touch-action: pan-y; box-shadow: var(--kat-sayfa); }
-  .vitrin-yeri { height: 19.5rem; border-radius: var(--kose-3); background: var(--yuzey-1); }
-  @container (max-width: 619.9px) { .vitrin-yeri { height: 26.5rem; } }
+  .vitrin-yeri { height: 26.25rem; border-radius: var(--kose-3); background: var(--yuzey-1); }
+  @container (max-width: 619.9px) { .vitrin-yeri { height: 37.25rem; } }
   .onizleme { display: grid; gap: var(--grup-aralik, .5rem); padding: 1rem; border-radius: var(--kose-3); background: var(--yuzey-1); border: 1px solid var(--kenar-ince); }
   .gelen, .giden { max-width: 78%; padding: var(--balon-dolgu, .5em .75em); border-radius: var(--balon-r, calc(1.25em * var(--kose-oran))); font-size: .9375em; line-height: var(--sohbet-satir-yukseklik, 1.45); }
   .gelen { background: var(--gelen-dolgu); border-bottom-left-radius: calc(.375em * var(--kose-oran)); justify-self: start; }
@@ -438,32 +370,5 @@
   .secili-ikon { color: var(--vurgu); display: inline-flex; }
   /* Six in a row, or three and three where six do not fit (narrow phone, large text): never five and one.
      Altısı bir sırada; sığmadığı yerde (dar telefon, büyük yazı) üç ve üç: hiçbir zaman beş ve bir değil. */
-  .taslar { display: grid; grid-template-columns: repeat(6, 2.75rem); gap: .5rem; }
-  /* The theme's own colour makes seven: one row, or four and three, never a lone one · Temanın rengiyle yedi olur: tek sıra ya da dört ve üç, asla tek başına kalan yok */
-  .taslar.yedi { grid-template-columns: repeat(7, 2.75rem); }
-  @container taslar (max-width: 22.4rem) { .taslar.yedi { grid-template-columns: repeat(4, 2.75rem); } }
-  .tas-kart { container: taslar / inline-size; }
-  /* As tall as the choosers beside it, so the rows of the page line up · Yanındaki seçicilerle aynı boyda; sayfanın satırları hizalı kalır */
   .ay-kart.tas-kart { padding: .875rem .75rem; }
-  .tas-ad { margin-left: .5rem; font-weight: 400; color: var(--yazi-2); }
-  @container taslar (max-width: 18.9rem) { .taslar { grid-template-columns: repeat(3, 2.75rem); } }
-  /* 44px touch-safe swatches with the corners of the buttons around them · 44px dokunma güvenli örnekler, köşeleri çevredeki düğmelerle aynı */
-  .tas { position: relative; width: 2.75rem; height: 2.75rem; border-radius: var(--kose-2); display: inline-flex; align-items: center; justify-content: center; color: var(--zemin); outline: 2px solid transparent; outline-offset: 2px; transition: transform var(--sure-hizli) var(--egri-cikis); }
-  .tas[aria-checked="true"], .tas.secili { outline-color: var(--vurgu); }
-  .isaret { display: inline-flex; }
-  /* Neutral until chosen: a pale sample colour looked like a sixth gem · Seçilene kadar nötr: soluk örnek renk altıncı taş gibi duruyordu */
-  .ozel { cursor: pointer; background: var(--yuzey-3); }
-  .ozel input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; padding: 0; border: 0; }
-  /* Chosen = the ring outside, keyboard = the ring inside · Seçili = dıştaki halka, klavye = içteki halka */
-  .tas:focus-visible { outline-color: currentColor; outline-offset: -5px; }
-  .ozel:has(input:focus-visible) { outline-color: var(--yazi); outline-offset: -5px; }
-  .ozel.secili:has(input:focus-visible) { outline-color: var(--vurgu-ustu); }
-  .ozel .isaret { pointer-events: none; color: var(--yazi); }
-  .ozel.secili .isaret { color: var(--vurgu-ustu); }
-
-  /* Each row is drawn in its own family so the choice previews itself. · Her satır kendi ailesiyle çizilir; seçenek kendini önizler. */
-  [data-f="inter"] { font-family: "Inter", system-ui, sans-serif; }
-  [data-f="sistem"] { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  [data-f="atkinson"] { font-family: "Atkinson Hyperlegible", system-ui, sans-serif; }
-  [data-f="maple"] { font-family: "Maple Mono", ui-monospace, monospace; }
 </style>

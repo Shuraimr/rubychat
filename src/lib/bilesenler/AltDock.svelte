@@ -29,6 +29,7 @@
   import AramaCubugu from "./AramaCubugu.svelte";
   import Avatar from "./Avatar.svelte";
   import Ikon from "./Ikon.svelte";
+  import { tekMenu } from "../tekMenu";
   import YeniMenusu, { type YeniSayfa } from "./YeniMenusu.svelte";
   import YeniSayfalar from "./YeniSayfalar.svelte";
 
@@ -76,6 +77,7 @@
     if (yeniAcik) return yeniKapat();
     titret(8);
     kabuk.altGizli = false;
+    tekMenu(yeniKapat);
     yeniAcik = true;
     katman = gezinme.katmanAc(() => {
       katman = 0;
@@ -206,10 +208,12 @@
 <style>
   .perde { position: absolute; inset: 0; z-index: 5; background: var(--perde-renk); opacity: 0; visibility: hidden; transition: opacity var(--sure-cikis) linear, visibility 0s var(--sure-cikis); }
   .perde.acik { opacity: 1; visibility: visible; transition: opacity var(--sure-orta) linear; }
-  .kap { position: absolute; z-index: 6; left: 0; right: 0; bottom: 0; padding: 0 14px calc(14px + env(safe-area-inset-bottom)); pointer-events: none; transition: transform var(--sure-orta) var(--egri-cikis), opacity var(--sure-orta) var(--egri-cikis); }
-  .kap > * { pointer-events: auto; }
-  .kap.gizli { opacity: 0; transform: translate3d(0, 8px, 0) scale(.96); }
-  .kap.gizli > * { pointer-events: none; }
+  .kap { position: absolute; z-index: 6; left: 0; right: 0; bottom: 0; padding: 0 14px calc(14px + env(safe-area-inset-bottom)); pointer-events: none; transition: transform var(--sure-orta) var(--egri-cikis); }
+  /* The dock fades itself, not the box around it: the blur of a thing inside something that fades goes out until the fade is over (user, 2026-12-31)
+     Çevresindeki kutu değil dock'un kendisi solar: solan bir şeyin içindekinin bulanıklığı, solma bitene dek söner (kullanıcı, 2026-12-31) */
+  .kap > * { pointer-events: auto; transition: opacity var(--sure-orta) var(--egri-cikis); }
+  .kap.gizli { transform: translate3d(0, 8px, 0) scale(.96); }
+  .kap.gizli > * { opacity: 0; pointer-events: none; }
   /* Floating translucent dock: detached, rounded, 1px bright inner rim and layered shadows (no blur). */
   /* Yüzen yarı saydam dock: kenarlardan ayrık, köşeli, 1px iç parlak çizgi ve katmanlı gölge (bulanıklık yok). */
   .govde {

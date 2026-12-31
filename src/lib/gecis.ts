@@ -107,7 +107,8 @@ export function bildirimCik(node: Element) {
  *  başlıyordu); bu yüzden yalnızca birkaç piksel inerek yerinde belirir. */
 export function ustGirOdada(node: Element) {
   const sure = sureMs("--sure-orta");
-  if (sure > 0) waapiOynat(node, [{ transform: "translate3d(0, -10px, 0)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: sure, easing: egriOku("--egri-ac"), fill: "backwards" }, "transform, opacity");
+  const solsun = camlar(node).length ? {} : { opacity: 0 };
+  if (sure > 0) waapiOynat(node, [{ transform: "translate3d(0, -10px, 0)", ...solsun }, { transform: "none", ...(solsun.opacity === 0 && { opacity: 1 }) }], { duration: sure, easing: egriOku("--egri-ac"), fill: "backwards" }, "transform, opacity");
   return { duration: sure };
 }
 
@@ -166,14 +167,33 @@ function menu(giris: boolean) {
     const sure = sureMs(giris ? "--sure-menu" : "--sure-cikis");
     if (sure > 0) {
       const yer = giris ? gelis(node) : null;
-      // A card in quick motion is slightly out of focus, as to a camera; only with Görünüm › Bulanıklık. · Hızla gelen kart, kamerada olduğu gibi hafif netsizdir; yalnızca Görünüm › Bulanıklık açıkken.
-      const net = giris && "bulanik" in document.documentElement.dataset;
-      const kapali = { opacity: 0, scale: giris ? "0.95" : "0.98", ...(yer ? { translate: yer } : {}), ...(net ? { filter: "blur(4px)" } : {}) };
-      const acik = { opacity: 1, scale: "1", ...(yer ? { translate: "0px 0px" } : {}), ...(net ? { filter: "blur(0px)" } : {}) };
-      waapiOynat(node, giris ? [kapali, { opacity: 1, offset: 0.6 }, acik] : [acik, kapali], { duration: sure, easing: giris ? egriOku("--egri-ac") : "linear", fill: giris ? "backwards" : "forwards" }, "transform, scale, translate, opacity");
+      const cam = camlar(node);
+      const uzak = { scale: giris ? "0.94" : "0.98", ...(yer ? { translate: yer } : {}) };
+      const yakin = { scale: "1", ...(yer ? { translate: "0px 0px" } : {}) };
+      const easing = giris ? egriOku("--egri-ac") : "linear";
+      const fill = giris ? "backwards" : "forwards";
+      if (!cam.length) waapiOynat(node, giris ? [{ opacity: 0, ...uzak }, { opacity: 1, offset: 0.6 }, { opacity: 1, ...yakin }] : [{ opacity: 1, ...yakin }, { opacity: 0, ...uzak }], { duration: sure, easing, fill }, "transform, scale, translate, opacity");
+      else {
+        waapiOynat(node, giris ? [uzak, yakin] : [yakin, uzak], { duration: sure, easing, fill }, "transform, scale, translate");
+        if (!giris) for (const c of cam) c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: sure, easing: "linear", fill: "forwards" });
+      }
     }
     return { duration: sure };
   };
+}
+/**
+ * The blurred surfaces of a card: itself or what stands right inside it. A blur sees nothing through a parent that is fading (or has a filter), so the page
+ * behind showed sharp until the fade was over (user, 2026-12-31). Such a card therefore comes in solid, by movement alone, and on the way out each
+ * surface fades itself.
+ * Kartın bulanık yüzeyleri: kendisi ya da hemen içindekiler. Bulanıklık, solan (ya da süzgeci olan) bir üst öğenin ardını göremez; solma bitene dek arkası
+ * net görünüyordu (kullanıcı, 2026-12-31). Bu yüzden böyle bir kart yalnızca hareketle, dolu gelir; giderken her yüzey kendisi solar.
+ */
+function camlar(node: Element): Element[] {
+  if (!("bulanik" in document.documentElement.dataset)) return [];
+  return [node, ...node.children, ...Array.from(node.children).flatMap((c) => [...c.children])].filter((e) => {
+    const b = getComputedStyle(e).getPropertyValue("backdrop-filter") || getComputedStyle(e).getPropertyValue("-webkit-backdrop-filter");
+    return !!b && b !== "none";
+  });
 }
 /**
  * The launcher drops in from above like a drawer and springs into its place; it is solid almost at once, the motion is the movement and not a fade
@@ -183,15 +203,11 @@ function menu(giris: boolean) {
  */
 export function paletGir(node: Element) {
   const sure = sureMs("--sure-sayfa");
-  const net = "bulanik" in document.documentElement.dataset;
+  const cam = camlar(node).length > 0;
   if (sure > 0)
     waapiOynat(
       node,
-      [
-        { opacity: 0, transform: "translate3d(0, -28px, 0)", ...(net ? { filter: "blur(4px)" } : {}) },
-        { opacity: 1, offset: 0.12 },
-        { opacity: 1, transform: "none", ...(net ? { filter: "blur(0px)" } : {}) },
-      ],
+      cam ? [{ transform: "translate3d(0, -28px, 0)" }, { transform: "none" }] : [{ opacity: 0, transform: "translate3d(0, -28px, 0)" }, { opacity: 1, offset: 0.12 }, { opacity: 1, transform: "none" }],
       { duration: sure, easing: egriOku("--egri-yay-sakin"), fill: "backwards" },
       "transform, opacity",
     );
@@ -214,7 +230,9 @@ export const menuCik = menu(false);
  */
 export function cekmeceGir(node: Element) {
   const sure = sureMs("--sure-orta");
-  if (sure > 0) waapiOynat(node, [{ transform: "translate3d(-28px, 0, 0)", opacity: 0 }, { opacity: 1, offset: 0.5 }, { transform: "none", opacity: 1 }], { duration: sure, easing: egriOku("--egri-ac"), fill: "backwards" }, "transform, opacity");
+  // With blur it only moves, see `camlar` · Bulanıklık varken yalnızca kayar, bkz. `camlar`
+  const kareler = camlar(node).length ? [{ transform: "translate3d(-28px, 0, 0)" }, { transform: "none" }] : [{ transform: "translate3d(-28px, 0, 0)", opacity: 0 }, { opacity: 1, offset: 0.5 }, { transform: "none", opacity: 1 }];
+  if (sure > 0) waapiOynat(node, kareler, { duration: sure, easing: egriOku("--egri-ac"), fill: "backwards" }, "transform, opacity");
   return { duration: sure };
 }
 export function cekmeceCik(node: Element) {
@@ -228,4 +246,14 @@ export function acilisCik(node: Element) {
   const sure = sureMs("--sure-sayfa");
   if (sure > 0) waapiOynat(node, [{ opacity: 1, scale: "1" }, { opacity: 0, scale: "1.04" }], { duration: sure, easing: egriOku("--egri-cikis"), fill: "forwards" }, "transform, scale, opacity");
   return { duration: sure };
+}
+
+/**
+ * The chat list folds away or comes back: the room is already as wide as it will be and glides from where it stood, so nothing jumps and nothing is
+ * laid out twice.
+ * Sohbet listesi kapanır ya da geri gelir: oda zaten son genişliğindedir, durduğu yerden süzülür; hiçbir şey sıçramaz, hiçbir şey iki kez yerleşmez.
+ */
+export function odaKaydir(node: Element, uzak: number) {
+  const sure = sureMs("--sure-yavas");
+  if (sure > 0) waapiOynat(node, [{ transform: `translate3d(${uzak}px, 0, 0)` }, { transform: "none" }], { duration: sure, easing: egriOku("--egri-vurgulu"), fill: "backwards" }, "transform");
 }

@@ -1,8 +1,13 @@
 # Gruvbox. Colours by Pavel Pertsev, MIT: https://github.com/morhetz/gruvbox
 # config.toml:  theme = "gruvbox"
 
-base = "dark"
+base = "dark" # the half written out below; the other half is at the end
 required = [] # nothing in it is a must
+
+# What it promises, in one line
+[about]
+tr = "Eski terminal havası: köşeli ve sıkı"
+en = "Old terminal air: sharp and tight"
 
 [colors]
 background   = "#282828"
@@ -24,9 +29,18 @@ header       = "#32302F" # title bars
 selected     = "#504945" # the chosen row
 list         = "#32302F" # the list of chats
 
-# How the app looks with it; the same line in config.toml goes first
+# Its style, from the messages to the pictures; the same line in config.toml goes first
 [look]
-blur = true
+messages = "flat"
+corners = "sharp"
+panels = "joined"
+transparency = "off"
+blur = false
+glass = false
+density = "compact"
+font = "maple"
+avatars = "square"
+room_colors = false
 
 # Behind the messages: one tile, drawn 240 x 240 and repeated at this size
 [pattern]
@@ -88,3 +102,57 @@ path = "M57.1 98.7v-31.1a2.9 2.9 0 0 1 5.8 0v16.8h3.4v-9.5a2.9 2.9 0 0 1 5.8 0v1
 color = "#5C4632"
 depth = 5
 path = "M-20 99c28.3-.8 111.7-5.3 170-5 58.3 .3 121.7 6.5 180 7 58.3 .5 115-4.3 170-4 55 .3 105 6.3 160 6 55-.3 111.7-7.8 170-8 58.3-.2 115 6.8 180 7 65 .2 175-5 210-6v44h-1240z"
+
+# ---- The light half: only what differs, under the same names after "light." ----
+
+[light.colors]
+background   = "#FBF1C7"
+sidebar      = "#F2E5BC"
+card         = "#F9F5D7"
+raised       = "#EBDBB2"
+border       = "#BDAE93"
+border_soft  = "#D5C4A1"
+text         = "#3C3836"
+text_soft    = "#665C54"
+accent       = "#8B5A0B"
+error        = "#9D0006"
+success      = "#66610A"
+warning      = "#A03503"
+my_bubble    = "#EBD9A0"
+other_bubble = "#FDF9E3"
+rail         = "#EBDBB2"
+header       = "#F2E5BC"
+selected     = "#D5C4A1"
+list         = "#F2E5BC"
+
+[light.pattern]
+color = "#F1E5B8"
+
+[light.particles]
+color  = "#D65D0E"
+color2 = "#D79921"
+
+[light.scenery]
+sky_morning = "#F8CFA0"
+sky_day     = "#A9CDB8"
+sky_evening = "#F0A178"
+sky_night   = "#7C7A88"
+moon        = "#FFF9DE"
+
+[light.scenery.far]
+color = "#D79A78"
+
+[light.scenery.mesas]
+color = "#C4704F"
+
+[light.scenery.fields]
+color = "#E0B050"
+
+[light.scenery.mill]
+color = "#FFF9DE"
+
+[light.scenery.cacti]
+color = "#98971A"
+
+[light.scenery.hill]
+color = "#C9AE78"

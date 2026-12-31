@@ -321,7 +321,7 @@
     height: auto !important;
     aspect-ratio: 1;
     /* The same curve as the bubble beside it: three quarters of its corner · Yanındaki balonla aynı kavis: onun köşesinin dörtte üçü */
-    border-radius: calc(31.25% * var(--kose-oran)) !important;
+    border-radius: var(--avatar-kose, calc(31.25% * var(--kose-oran))) !important;
     font-size: calc(var(--sohbet-avatar, 2em) * 0.42) !important;
   }
   .avatar-dugme { display: block; width: 100%; border-radius: calc(31.25% * var(--kose-oran)); }

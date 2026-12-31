@@ -151,7 +151,7 @@
   .icerik {
     flex: 1;
     min-height: 0;
-    overflow-y: auto;
+    overflow-y: auto; touch-action: pan-y;
     overflow-x: hidden;
     overscroll-behavior: contain;
     padding: 8px calc(16px + var(--pay-sag)) calc(24px + env(safe-area-inset-bottom)) calc(16px + var(--pay-sol));

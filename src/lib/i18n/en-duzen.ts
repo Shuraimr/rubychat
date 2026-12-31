@@ -10,4 +10,6 @@ export const enDuzen: Record<keyof typeof trDuzen, string> = {
   "serit.klasor": "Recent chats",
   "serit.klasorAc": "Show recent chats",
   "serit.klasorKapat": "Hide recent chats",
+  "paneller.listeGizle": "Hide the chat list",
+  "paneller.listeGoster": "Show the chat list",
 };

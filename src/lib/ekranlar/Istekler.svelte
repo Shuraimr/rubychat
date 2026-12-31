@@ -205,7 +205,7 @@
   .ekran { position: fixed; inset: 0; z-index: 27; display: flex; flex-direction: column; background: var(--zemin); touch-action: pan-y; }
   .ekran.cekmece { position: absolute; inset: 0; border-right: 1px solid var(--kenar-ince); }
   .ekran.listede { border-right: 0; }
-  .icerik { container-type: inline-size; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px calc(16px + var(--pay-sag)) calc(24px + env(safe-area-inset-bottom)) calc(16px + var(--pay-sol)); display: grid; grid-template-columns: minmax(0, 40rem); justify-content: center; grid-auto-rows: max-content; align-content: start; gap: 20px; }
+  .icerik { container-type: inline-size; flex: 1; min-height: 0; overflow-y: auto; touch-action: pan-y; overscroll-behavior: contain; padding: 4px calc(16px + var(--pay-sag)) calc(24px + env(safe-area-inset-bottom)) calc(16px + var(--pay-sol)); display: grid; grid-template-columns: minmax(0, 40rem); justify-content: center; grid-auto-rows: max-content; align-content: start; gap: 20px; }
   section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
   h3 { min-width: 0; padding: 0 4px; font-family: var(--yazi-tipi); font-size: .875rem; font-weight: 600; color: var(--vurgu); overflow-wrap: anywhere; }
   /* The raccoon looks over the panel's lower edge, so the panel cuts the picture; the words keep clear of it · Rakun panonun alt kenarından bakar, resmi pano keser; yazı ona değmez */

@@ -26,8 +26,10 @@ export const BOLGE = { rail: "sidebar", list: "sidebar", header: "background", c
 const HEX = /^#[0-9A-Fa-f]{6}$/;
 const YOL = /^[MmLlHhVvCcSsQqTtAaZz\d\s.,-]+$/;
 /** Reads a theme for this site: colours, sky, drawings. The app's own reader is sema.ts, which also says what is wrong; this one leaves out whatever it does not know.
-    Temayı bu site için okur: renkler, gök, çizimler. Uygulamanın kendi okuyucusu sema.ts'tir ve neyin yanlış olduğunu da söyler; bu, tanımadığını atlar. */
-export function temaOku(dosya, metin) {
+    A theme is dark and light at once: `taban` asks for one half, `[light.colors]` and the like are what that half changes.
+    Temayı bu site için okur: renkler, gök, çizimler. Uygulamanın kendi okuyucusu sema.ts'tir ve neyin yanlış olduğunu da söyler; bu, tanımadığını atlar.
+    Bir tema hem koyu hem açıktır: `taban` hâllerden birini ister, `[light.colors]` gibi bölümler o hâlin değiştirdikleridir. */
+export function temaOku(dosya, metin, istenen) {
   const bolum = {};
   let ad = "";
   for (const satir of metin.split(/\r?\n/)) {
@@ -36,18 +38,35 @@ export function temaOku(dosya, metin) {
     const [, k, yazi, oteki] = satir.match(/^\s*(\w+)\s*=\s*(?:"([^"]*)"|([-\w.]+))/) ?? [];
     if (k) (bolum[ad] ??= {})[k] = yazi ?? oteki;
   }
+  const kendi = bolum[""]?.base === "light" ? "light" : "dark";
+  const taban = istenen && Object.keys(bolum).some((b) => b.startsWith(`${istenen}.`)) ? istenen : kendi;
+  if (taban !== kendi) for (const [b, k] of Object.entries(bolum)) if (b.startsWith(`${taban}.`)) Object.assign((bolum[b.slice(taban.length + 1)] ??= {}), k);
   const renkleri = (adlar) => Object.fromEntries(adlar.map((a) => [a, bolum.colors?.[a]]).filter(([, d]) => HEX.test(d ?? "")).map(([a, d]) => [a, d.toUpperCase()]));
   const al = (on) => Object.entries(bolum).filter(([b, k]) => b.startsWith(on) && YOL.test(k.path ?? "") && HEX.test(k.color ?? "")).map(([, k]) => ({ renk: k.color, yol: k.path, derinlik: Math.min(5, Math.max(0, Number(k.depth ?? 5) || 0)), yerler: k.at?.split(",").map((y) => y.trim().split(/\s+/).map(Number)).filter((y) => y.length > 1 && y.every(Number.isFinite)) }));
   const s = bolum.scenery ?? {}, p = bolum.particles ?? {}, d = bolum.pattern ?? {};
   const gok = [s.sky_morning, s.sky_day, s.sky_evening, s.sky_night];
   const kunye = metin.match(/^# (.+?)\. Colours by (.+?), /) ?? [];
   return {
-    dosya, metin, ad: (kunye[1] ?? dosya).replace(" (dark, medium)", ""), kim: kunye[2] ?? "", taban: bolum[""]?.base === "light" ? "light" : "dark",
+    dosya, metin, ad: (kunye[1] ?? dosya).replace(" (dark, medium)", ""), kim: kunye[2] ?? "", taban, hal: taban,
     renk: renkleri(SIRA), bolge: renkleri(Object.keys(BOLGE)), cam: bolum.look?.glass === "true",
     manzara: gok.every((r) => HEX.test(r ?? "")) ? { gok, gunes: HEX.test(s.sun ?? "") ? s.sun : "#FFF0BF", ay: HEX.test(s.moon ?? "") ? s.moon : "#F3ECD2", katmanlar: al("scenery."), kenar: al("edge.") } : null,
     parcacik: YOL.test(p.path ?? "") && HEX.test(p.color ?? "") ? { yol: p.path, renk: [p.color, HEX.test(p.color2 ?? "") ? p.color2 : p.color], hareket: p.motion, boy: Number(p.size) || 12, sure: Number(p.seconds) || 24, sayi: Math.min(24, Number(p.count) || 12) } : null,
     desen: YOL.test(d.path ?? "") && HEX.test(d.color ?? "") ? { yol: d.path, renk: d.color, boy: Number(d.size) || 240 } : null,
   };
+}
+/** The file of one half only: what a hand-edited theme starts from, since the colours under the hand are that half's · Yalnızca bir hâlin dosyası: elle değiştirilen tema bundan başlar, eldeki renkler o hâlindir */
+export function tekHal(metin, taban) {
+  const kendi = metin.match(/^base\s*=\s*"light"/m) ? "light" : "dark", fark = {}, satirlar = [];
+  let ad = "";
+  for (const s of metin.split("\n")) {
+    const b = s.match(/^\[([\w.-]+)\]/)?.[1];
+    if (b !== undefined) ad = b;
+    const oteki = /^(?:dark|light)\./.test(ad), [, k] = s.match(/^(\w+)\s*=/) ?? [];
+    if (!oteki) satirlar.push([ad, k, s]);
+    else if (k && ad.startsWith(`${taban}.`)) fark[`${ad.slice(taban.length + 1)} ${k}`] = s;
+  }
+  const govde = satirlar.filter(([, , s]) => !s.startsWith("# ----")).map(([b, k, s]) => (k === "base" && !b ? `base = "${taban}"` : (taban !== kendi && k && fark[`${b} ${k}`]) || s));
+  return `${govde.join("\n").trimEnd()}\n`;
 }
 /** The same theme with some colours changed: its drawings stay. A place it had coloured on its own follows the changed colour again.
     Aynı tema, birkaç rengi değişmiş: çizimleri kalır. Ayrıca boyadığı yer, değişen renge yeniden uyar. */

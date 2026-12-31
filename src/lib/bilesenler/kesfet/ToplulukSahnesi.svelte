@@ -5,7 +5,7 @@
   Ne konuşulduğunu balonlar anlatır, yanındaki yazı tek cümlede kalır. Hiçbir şey kımıldamaz.
 -->
 <script lang="ts">
-  const rakun = `${import.meta.env.BASE_URL}maskot/selam.webp`;
+  import RakunCizimi from "../RakunCizimi.svelte";
 </script>
 
 <svg viewBox="0 0 320 148" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
@@ -25,7 +25,7 @@
   <!-- Someone is typing · Biri yazıyor -->
   <path class="balon acik" d="M56 100h26a10 10 0 0 1 10 10v4a10 10 0 0 1-10 10H56a10 10 0 0 1-10-10v-4a10 10 0 0 1 10-10z" />
   <circle class="sekil" cx="60" cy="112" r="2.600" /><circle class="sekil" cx="69" cy="112" r="2.600" /><circle class="sekil" cx="78" cy="112" r="2.600" />
-  <image href={rakun} x="104" y="26" width="116" height="116" />
+  <svg x="100" y="34" width="124" height="106" viewBox="1 44 88 75"><RakunCizimi /></svg>
 </svg>
 
 <style>

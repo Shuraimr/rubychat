@@ -22,6 +22,8 @@ class Duzen {
   kompakt = $derived(gezinme.genis && (this.cokDar || tercihler.d.kompakt === "acik" || (tercihler.d.kompakt === "otomatik" && this.#dar)));
   /** Wide window, list hidden; without an open room the list always shows. · Geniş pencere, liste gizli; açık oda yoksa liste hep görünür. */
   listeGizli = $derived(gezinme.genis && !this.kompakt && tercihler.d.listeGizli && !!gezinme.acikOdaId);
+  /** The chat list is on screen beside the room, as a column or as the drawer · Sohbet listesi, sütun ya da çekmece olarak odanın yanında ekranda */
+  listeAcik = $derived(gezinme.genis && (this.kompakt ? this.cekmece : !this.listeGizli));
   /** Wide desktop (>1180px): People panel shrinks the room instead of overlaying it. · Geniş masaüstü (>1180px): Kişiler paneli odayı kaplamak yerine daraltır. */
   kisilerYanyana = $derived(gezinme.genis && this.#genisMasaustu);
   /** Right-side People panel is visible on wide screens with an open room. · Sağdaki Kişiler paneli geniş ekranda açık oda varken görünür. */

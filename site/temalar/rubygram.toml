@@ -1,8 +1,13 @@
 # rubygram. Colours by rubychat, MIT: https://github.com/Shuraimr/rubychat
 # config.toml:  theme = "rubygram"
 
-base = "light"
+base = "light" # the half written out below; the other half is at the end
 required = ["messages", "pattern"] # what it would break without; the rest is up to the person
+
+# What it promises, in one line
+[about]
+tr = "Hızlı ve mavi: yuvarlak balon, desenli zemin"
+en = "Quick and blue: round bubbles, patterned ground"
 
 [colors]
 background   = "#DFE9F0"
@@ -25,10 +30,18 @@ chat         = "#DAE9D3" # the chat's ground
 selected     = "#1F6CA6" # the chosen row
 list         = "#FFFFFF" # the list of chats
 
-# How the app looks with it; the same line in config.toml goes first
+# Its style, from the messages to the pictures; the same line in config.toml goes first
 [look]
 messages = "bubbles"
 corners = "round"
+panels = "joined"
+transparency = "off"
+blur = false
+glass = false
+density = "default"
+font = "inter"
+avatars = "circle"
+room_colors = false
 
 # Behind the messages: one tile, drawn 240 x 240 and repeated at this size
 [pattern]
@@ -69,3 +82,48 @@ path = "M250 38l-15 3.2 1 7.8 2.5-5.2zm220-18l-9.3 2 .6 4.8 1.6-3.2zm230 24l-18.
 color = "#7DB36B"
 depth = 5
 path = "M-20 99c28.3-.8 111.7-5.3 170-5 58.3 .3 121.7 6.5 180 7 58.3 .5 115-4.3 170-4 55 .3 105 6.3 160 6 55-.3 111.7-7.8 170-8 58.3-.2 115 6.8 180 7 65 .2 175-5 210-6v44h-1240zm56.7 .1l-1.7-5 3.5 5zm2.4 0l.9-6.3 .9 6.3zm2.4 0l3.5-5-1.7 5zm125.2-3.4l-1.7-5 3.5 5zm2.4 0l.9-6.2 .9 6.2zm2.4 0l3.5-5-1.7 5zm85.2 4.4l-1.7-5 3.5 5zm2.4 0l.9-6.2 .9 6.2zm2.4 0l3.5-5-1.7 5zm65.2 2.4l-1.7-5 3.5 5zm2.4 0l.9-6.3 .9 6.3zm2.4 0l3.5-5-1.7 5zm265.2 .1l-1.7-5 3.5 5zm2.4 0l.9-6.2 .9 6.2zm2.4 0l3.5-5-1.7 5zm75.2 1.6l-1.7-5 3.5 5zm2.4 0l.9-6.3 .9 6.3zm2.4 0l3.5-5-1.7 5zm75.2-4.7l-1.7-5 3.5 5zm2.4 0l.9-6.3 .9 6.3zm2.4 0l3.5-5-1.7 5zm155.2 .5l-1.7-5 3.5 5zm2.4 0l.9-6.2 .9 6.2zm2.4 0l3.5-5-1.7 5zm165.2 1.6l-1.7-5 3.5 5zm2.4 0l.9-6.3 .9 6.3zm2.4 0l3.5-5-1.7 5zm75.2-3.2l-1.7-5 3.5 5zm2.4 0l.9-6.3 .9 6.3zm2.4 0l3.5-5-1.7 5z"
+
+# ---- The dark half: only what differs, under the same names after "dark." ----
+
+[dark.colors]
+background   = "#0E1621"
+sidebar      = "#17212B"
+card         = "#1F2C39"
+raised       = "#2B3B4B"
+border       = "#4A6076"
+border_soft  = "#22303F"
+text         = "#F0F4F7"
+text_soft    = "#9DB0C0"
+accent       = "#6AB7F0"
+error        = "#F5858C"
+success      = "#6CCB8A"
+warning      = "#F0C062"
+my_bubble    = "#2B5278"
+other_bubble = "#182533"
+rail         = "#0A1119"
+header       = "#17212B"
+chat         = "#0E1621"
+selected     = "#2B5278"
+list         = "#17212B"
+
+[dark.pattern]
+color = "#16212D"
+
+[dark.scenery]
+sky_morning = "#8A7A78"
+sky_day     = "#3F6F96"
+sky_evening = "#93604F"
+sky_night   = "#101B28"
+moon        = "#E8F1F7"
+
+[dark.scenery.far]
+color = "#35597A"
+
+[dark.scenery.bank]
+color = "#2C4A66"
+
+[dark.scenery.wings]
+color = "#DCE8F0"
+
+[dark.scenery.hill]
+color = "#2F5540"

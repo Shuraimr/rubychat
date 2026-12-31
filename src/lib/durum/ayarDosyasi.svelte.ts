@@ -9,7 +9,7 @@ import { ayarDosyasiDegisti } from "../api/olaylar";
 import type { AyarDosyasi } from "../api/tipler";
 import { kilit } from "../ayarDosyasi/kilit";
 import { kisayollar } from "../ayarDosyasi/kisayol.svelte";
-import { cozumle, DOSYA, eldenTema, magazaTemasi, ornekYaz, temaKirp, type DosyaHatasi, type MagazaTemasi, type Tema } from "../ayarDosyasi/sema";
+import { cozumle, DOSYA, eldenTema, magazaTemasi, ornekYaz, temaHali, temaKirp, type DosyaHatasi, type MagazaTemasi, type Tema } from "../ayarDosyasi/sema";
 import EVERFOREST from "../ayarDosyasi/everforest.toml?raw";
 import { klasorAc } from "../disAc";
 import { t } from "../i18n";
@@ -18,9 +18,10 @@ import { bildirim } from "./bildirim.svelte";
 import { sohbetGorunumu } from "./sohbetGorunum.svelte";
 import { tercihler } from "./tercihler.svelte";
 
+const sistem = globalThis.matchMedia?.("(prefers-color-scheme: light)");
 const ANAHTAR = "rubychat.ayarDosyasi";
-/** The theme installed on the Temalar page. It is kept here and not in config.toml: phones have no such file, and nothing is written into the person's own.
- *  Temalar sayfasında kurulan tema. config.toml'da değil burada durur: telefonda öyle bir dosya yok, kişinin kendi dosyasına da hiçbir şey yazılmaz. */
+/** The theme chosen in the gallery (TemaGalerisi). It is kept here and not in config.toml: phones have no such file, and nothing is written into the person's own.
+ *  Galeride (TemaGalerisi) seçilen tema. config.toml'da değil burada durur: telefonda öyle bir dosya yok, kişinin kendi dosyasına da hiçbir şey yazılmaz. */
 const KURULU = "rubychat.tema";
 type Metin = Pick<AyarDosyasi, "icerik" | "temalar">;
 
@@ -48,6 +49,12 @@ class AyarDosyasiDurumu {
   temada = $state.raw<ReadonlySet<string>>(new Set());
   temadan = $state.raw<ReadonlySet<string>>(new Set());
   #metin: Metin = { icerik: null, temalar: [] };
+  /** The app is light right now, whoever decided it · Uygulama şu an açık renkli; kim karar vermiş olursa olsun */
+  acikRenk = $state(false);
+  get #kendiAcik() {
+    const t = ayarlar.kendisi("tema");
+    return t === "acik" || (t === "sistem" && !!sistem?.matches);
+  }
   /** The scenery that stands instead of the release's · Sürümünkinin yerinde duran manzara */
   manzara = $derived(tercihler.d.temaManzarasi ? (this.tema?.manzara ?? null) : null);
   /** It is there but cannot be read · Orada ama okunamıyor */
@@ -64,18 +71,20 @@ class AyarDosyasiDurumu {
       bildirim.goster(t("ayarDosyasi.kilitli", { satir }), 5000, { eylem: { etiket: t("ayarDosyasi.goster"), calistir: () => void this.goster() } });
     };
     ayarlar.kisiSecti = (a) => this.#kisiSecti(a);
+    sistem?.addEventListener("change", () => this.#uygula(this.#metin));
     try {
       const k = JSON.parse(localStorage.getItem(KURULU) ?? "null") as { dosya: string; elden?: boolean; metin: string; birakilan?: string[] } | null;
       if (k) {
         this.kurulu = (k.elden ? eldenTema : magazaTemasi)(String(k.dosya), String(k.metin));
-        this.#birakilan = Array.isArray(k.birakilan) ? k.birakilan : [];
+        // The colours are the theme itself now (user, 2026-12-31); an accent taken from an older one comes back · Renkler artık temanın kendisi (kullanıcı, 2026-12-31); eskiden bırakılmış vurgu geri gelir
+        this.#birakilan = Array.isArray(k.birakilan) ? k.birakilan.filter((p) => p !== "vurgu" && p !== "ozelRenk") : [];
       }
     } catch {
       /* the app's own look · uygulamanın kendi görünümü */
     }
     try {
       const ham = localStorage.getItem(ANAHTAR);
-      if (ham || this.kurulu) this.#uygula(ham ? (JSON.parse(ham) as Metin) : this.#metin);
+      this.#uygula(ham ? (JSON.parse(ham) as Metin) : this.#metin);
     } catch {
       /* blocked or corrupt storage: the file is read in a moment anyway · depolama engelli ya da bozuk: dosya zaten birazdan okunur */
     }
@@ -83,18 +92,20 @@ class AyarDosyasiDurumu {
 
   #uygula(m: Metin): Metin {
     this.#metin = m;
-    const c = cozumle(m.icerik ?? "", Object.fromEntries(m.temalar.map((x) => [x.ad, x.icerik])), tercihler.kendi);
+    const c = cozumle(m.icerik ?? "", Object.fromEntries(m.temalar.map((x) => [x.ad, x.icerik])), tercihler.kendi, !!sistem?.matches);
     // The decisions go straight into the stores, past the lock · Kararlar kilide takılmadan doğrudan depolara girer
     kilit.satirlar = c.satirlar;
     // Three layers: the person's own, the installed theme over it, the file over both · Üç kat: kişinin kendisi, üstünde kurulu tema, ikisinin üstünde dosya
     this.dosyaBelirler = c.satirlar.has("gorunum.tema");
-    const k = this.dosyaBelirler ? null : this.kurulu;
+    // The half that goes with the person's own dark or light · Kişinin kendi koyu ya da açık seçimine uyan hâl
+    const k = this.dosyaBelirler || !this.kurulu ? null : temaHali(this.kurulu, this.#kendiAcik);
     const bicim = Object.fromEntries(Object.entries(k?.gorunum ?? {}).filter(([a]) => !this.#birakilan.includes(a)));
     // A line in the file goes before the theme, so there is nothing to choose there · Dosyadaki satır temadan önce gelir; orada seçilecek bir şey yoktur
     this.temada = new Set(Object.keys(k?.gorunum ?? {}).filter((a) => !c.satirlar.has(`gorunum.${a}`)));
     this.temadan = new Set([...this.temada].filter((a) => a in bicim));
     this.tema = k ? temaKirp(k.tema, this.#birakilan) : c.tema;
     ayarlar.dosyaUygula({ ...bicim, ...c.gorunum }, this.tema);
+    this.acikRenk = c.gorunum.tema ? c.gorunum.tema === "acik" || (c.gorunum.tema === "sistem" && !!sistem?.matches) : (k?.acik ?? this.#kendiAcik);
     tercihler.dosyaUygula(c.tercih);
     sohbetGorunumu.dosyaUygula(c.sohbet);
     kisayollar.tuslar = c.tuslar;
@@ -124,15 +135,17 @@ class AyarDosyasiDurumu {
     this.#birakilan = birakilan.filter((p) => p !== "manzara" && !tema?.zorunlu.includes(p));
     this.#sakla();
     this.#uygula(this.#metin);
-    // Not asked here: the page has shown the scenery and said it comes along · Burada sorulmaz: sayfa manzarayı göstermiş, birlikte geleceğini söylemiştir
+    // Not asked here: the gallery has shown the scenery and its switch · Burada sorulmaz: galeri manzarayı da anahtarını da göstermiştir
     if (tema?.tema.manzara && !kilit.satirlar.has("tercih.temaManzarasi")) tercihler.yaz("temaManzarasi", !birakilan.includes("manzara"));
+    // Switched off there is off: the person's own blur would take its place otherwise · Orada kapatılan kapalıdır: yoksa yerini kişinin kendi bulanıklığı alırdı
+    if (tema && birakilan.includes("bulanik") && ayarlar.kendisi("bulanik")) ayarlar.gorunumYaz("bulanik", false);
   }
 
-  /** Dark, light or system chosen by hand means the app's own look; anything else only takes that one thing from the theme.
-   *  Elle seçilen koyu, açık ya da sistem uygulamanın kendi görünümü demektir; başka her seçim temadan yalnızca o şeyi alır. */
+  /** Anything else than dark and light only takes that one thing from the theme · Koyu ve açık dışındaki her seçim temadan yalnızca o şeyi alır */
   #kisiSecti(anahtar: string) {
+    // Dark or light is the same theme's other half; only one that has no such half gives way · Koyu ya da açık, aynı temanın öteki hâlidir; yalnızca öyle bir hâli olmayan tema yol verir
+    if (anahtar === "tema") return this.kurulu && !this.kurulu.es && !this.dosyaBelirler ? this.kur(null) : void this.#uygula(this.#metin);
     if (!this.kurulu || this.dosyaBelirler) return;
-    if (anahtar === "tema") return this.kur(null);
     const temaninki = this.kurulu.gorunum[anahtar as keyof typeof this.kurulu.gorunum];
     if (temaninki === undefined) return;
     // A switch has no third place for "Theme": put back to what the theme says, it is the theme's again · Anahtarda "Tema" için üçüncü yer yok: temanın dediğine geri çevrilince yine temanındır
@@ -191,6 +204,18 @@ class AyarDosyasiDurumu {
   async baslat() {
     await ayarDosyasiDegisti(() => void this.oku()).catch(() => {});
     await this.oku();
+    // Installed before themes had two halves: once, the store's own of today takes its place · Temaların iki hâli olmadan kurulmuş: bir kez, mağazanın bugünkü hâli yerini alır
+    if (this.kurulu && !this.kurulu.elden && !this.kurulu.es) this.tazele((await import("../ayarDosyasi/magaza")).buguneGetir);
+  }
+
+  /** The store's theme has changed since it was installed: the new one, with the person's own choices about it kept. Called where the store is loaded anyway.
+   *  Mağazadaki tema kurulduğundan beri değişmiş: yenisi, kişinin onunla ilgili seçimleri korunarak. Mağazanın zaten yüklendiği yerde çağrılır. */
+  tazele(bugun: (x: MagazaTemasi) => MagazaTemasi | null) {
+    const eski = this.kurulu;
+    const yeni = eski && !eski.elden ? bugun(eski) : null;
+    if (!eski || !yeni || yeni.metin === eski.metin) return;
+    this.kur(yeni, this.birakilan);
+    if (!eski.es) ayarlar.gorunumYaz("tema", eski.acik ? "acik" : "koyu");
   }
 
   /** Writes the first file, every line switched off, and a theme to start from · İlk dosyayı her satırı kapalı yazar, yanına başlangıç için bir tema koyar */

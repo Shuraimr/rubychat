@@ -97,7 +97,7 @@
   .satir :global(.avatar) {
     width: var(--liste-avatar, 3.25rem) !important;
     height: var(--liste-avatar, 3.25rem) !important;
-    border-radius: calc(var(--liste-avatar, 3.25rem) * 0.25 * var(--kose-oran)) !important;
+    border-radius: var(--avatar-kose, calc(var(--liste-avatar, 3.25rem) * 0.25 * var(--kose-oran))) !important;
     font-size: calc(var(--liste-avatar, 3.25rem) * 0.42) !important;
   }
   @media (hover: hover) { .satir:hover { background: var(--uzerine-zemin); } }

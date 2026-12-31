@@ -540,14 +540,10 @@
   {:else if sekme === "gif" && gifGonder}
     <div class="kap gif"><GifSecici sec={gifGonder} {acik} odak={(a) => { gifArar = a; aramada?.(a); }} /></div>
   {:else}
-    <div class="cik-ust"><label class="yap"><Ikon ad="makas" boyut={18} />{t("cikartmaYap.dugme")}<input type="file" accept="image/*" onchange={yapSec} /></label></div>
-    <!-- Stickers: tabs are the packs that have sticker images · Çıkartmalar: sekmeler çıkartma görseli olan paketlerdir -->
-    {#if paketler.yukleniyor && cikartmaPaketleri.length === 0}
-      <p class="bos">{t("emoji.cikartmaYukleniyor")}</p>
-    {:else if cikartmaPaketleri.length === 0}
-      <p class="bos">{t(paketler.hata ? "emoji.cikartmaHata" : "emoji.cikartmaYok")}</p>
-    {:else}
-      {#if cikartmaPaketleri.length > 1}
+    <!-- One row: the packs, and making a sticker at its end. With no pack yet the button says what it does · Tek satır: paketler, sonunda çıkartma yapmak. Henüz paket yoksa düğme ne yaptığını söyler -->
+    {@const paketli = cikartmaPaketleri.length > 0}
+    <div class="cik-ust">
+      {#if paketli}
         <div class="kategoriler" role="tablist">
           {#each cikartmaPaketleri as { p }, n (n)}
             {@const url = paketSimgesi(p)}
@@ -557,6 +553,14 @@
           {/each}
         </div>
       {/if}
+      <label class="yap" class:yalin={paketli} title={t("cikartmaYap.dugme")}><Ikon ad="makas" boyut={paketli ? 20 : 18} />{#if !paketli}{t("cikartmaYap.dugme")}{/if}<input type="file" accept="image/*" aria-label={t("cikartmaYap.dugme")} onchange={yapSec} /></label>
+    </div>
+    <!-- Stickers: tabs are the packs that have sticker images · Çıkartmalar: sekmeler çıkartma görseli olan paketlerdir -->
+    {#if paketler.yukleniyor && cikartmaPaketleri.length === 0}
+      <p class="bos">{t("emoji.cikartmaYukleniyor")}</p>
+    {:else if cikartmaPaketleri.length === 0}
+      <p class="bos">{t(paketler.hata ? "emoji.cikartmaHata" : "emoji.cikartmaYok")}</p>
+    {:else}
       {@const gecerli = cikartmaPaketleri[Math.min(cikartmaGrubu, cikartmaPaketleri.length - 1)]?.p}
       {@const cikartmaListesi = gecerli ? gecerli.gorseller.filter((g) => g.cikartma) : []}
       <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -619,7 +623,7 @@
   .serit::-webkit-scrollbar, .kategoriler::-webkit-scrollbar { display: none; }
   .serit button, .kategoriler button { flex: none; width: 44px; height: 44px; border-radius: var(--kose-2); display: inline-flex; align-items: center; justify-content: center; font-size: 1.25rem; line-height: 1; color: var(--yazi-2); opacity: .62; transition: opacity var(--sure-hizli) var(--egri-cikis); }
   .serit button.secili, .kategoriler button.secili { background: var(--ton); color: var(--ton-ustu); opacity: 1; }
-  .kategoriler { display: flex; overflow-x: auto; scrollbar-width: none; padding: 0 8px; }
+  .kategoriler { flex: 1; min-width: 0; display: flex; overflow-x: auto; scrollbar-width: none; }
   .kap { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 8px 8px; touch-action: pan-y; }
   .kap.gif { padding-top: 8px; }
   /* The first two are painted at once, or the panel would open empty for a frame. · İlk ikisi hemen boyanır; yoksa panel bir kare boş açılırdı. */
@@ -638,12 +642,14 @@
   .tonlar button:active { background: var(--yuzey-2); }
   @keyframes ton-gel { from { transform: scale(.9); opacity: 0; } }
   .izgara img { object-fit: contain; }
-  .izgara.cikartmalar { grid-template-columns: repeat(auto-fill, minmax(max(88px, 5.5rem), 1fr)); gap: 4px; }
+  .izgara.cikartmalar { grid-template-columns: repeat(auto-fill, minmax(max(76px, 4.75rem), 1fr)); gap: 4px; }
   .izgara .cikartma { height: auto; aspect-ratio: 1; }
-  .cikartma img { width: 84%; height: 84%; }
+  .cikartma img { width: 78%; height: 78%; }
   .disarida { display: contents; }
-  .cik-ust { flex: none; padding: 8px 12px 4px; }
+  .cik-ust { flex: none; padding: 6px 8px 2px; display: flex; align-items: center; gap: 4px; }
   .yap { position: relative; min-height: 44px; padding: 0 16px; border-radius: var(--kose-2); display: inline-flex; align-items: center; gap: 8px; background: var(--ton); color: var(--ton-ustu); font-size: .875rem; font-weight: 600; cursor: pointer; }
+  .yap.yalin { flex: none; width: 44px; padding: 0; justify-content: center; background: none; color: var(--yazi-2); }
+  .yap.yalin:active { background: var(--basili); }
   .yap input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }
   .alt { flex: none; margin-top: auto; display: flex; align-items: center; gap: .25rem; padding: .25rem .5rem .375rem; }
   .sekmeler { flex: 1; min-width: 0; display: flex; justify-content: center; gap: 2px; }
@@ -654,6 +660,6 @@
   /* A tab's content fades in instead of popping · Sekme içeriği birden çıkmak yerine belirir */
   .tepe, .kap, .cik-ust, .kategoriler { animation: sekme-gel var(--sure-gecis) linear; }
   @keyframes sekme-gel { from { opacity: 0; } }
-  .paket-ad { font-size: .75rem; font-weight: 600; color: var(--yazi-2); padding: 4px 8px; }
+  .paket-ad { font-size: .75rem; font-weight: 600; color: var(--yazi-2); padding: 0 8px 2px; }
   .bos { text-align: center; font-size: .875rem; color: var(--yazi-2); padding: 24px 8px; }
 </style>

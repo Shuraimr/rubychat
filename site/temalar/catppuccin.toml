@@ -1,8 +1,13 @@
-# Catppuccin Mocha. Colours by Catppuccin, MIT: https://github.com/catppuccin/catppuccin
-# config.toml:  theme = "catppuccin-mocha"
+# Catppuccin. Colours by Catppuccin, MIT: https://github.com/catppuccin/catppuccin
+# config.toml:  theme = "catppuccin"
 
-base = "dark" # dark, light
+base = "dark" # the half written out below; the other half is at the end
 required = [] # nothing in it is a must
+
+# What it promises, in one line
+[about]
+tr = "Yuvarlak, pastel ve rahat"
+en = "Round, pastel and roomy"
 
 [colors]
 background   = "#1E1E2E"
@@ -23,10 +28,18 @@ rail         = "#11111B" # the bar at the edge
 list         = "#181825" # the list of chats
 selected     = "#45375F" # the chosen row
 
-# How the app looks with it; the same line in config.toml goes first
+# Its style, from the messages to the pictures; the same line in config.toml goes first
 [look]
-blur = true
+messages = "bubbles"
 corners = "round"
+panels = "separate"
+transparency = "off"
+blur = false
+glass = false
+density = "comfortable"
+font = "inter"
+avatars = "circle"
+room_colors = true
 
 # Behind the messages: one tile, drawn 240 x 240 and repeated at this size
 [pattern]
@@ -67,3 +80,50 @@ path  = "M-20 99C65 99 65 94 150 94C240 94 240 101 330 101C415 101 415 97 500 97
 color = "#181825"
 depth = 5
 path  = "M716 103.4m-8.1 0c-1.9-8.7 1.9-16.1 5-18c-3.1-2.5-3.7-6.2-2.5-13l4 3.4c1.9-0.6 3.7-0.6 5.6 0l4-3.4c1.2 6.8 0.6 10.5-2.5 13c3.1 1.9 5.6 8.1 5.3 14.9c3.7 0.6 6.8-0.6 6.8-4.3c0-2.5 3.4-2.5 3.4 0.6c0 5.6-5 8.1-10.5 7.4z"
+
+# ---- The light half: only what differs, under the same names after "light." ----
+
+[light.colors]
+background   = "#E6E9EF"
+sidebar      = "#EFF1F5"
+card         = "#FFFFFF"
+raised       = "#DCE0E8"
+border       = "#ACB0BE"
+border_soft  = "#CCD0DA"
+text         = "#3F4259"
+text_soft    = "#5C5F77"
+accent       = "#8839EF"
+error        = "#C20E35"
+success      = "#2C7A1E"
+warning      = "#8F5A0C"
+my_bubble    = "#E4D5FB"
+other_bubble = "#FFFFFF"
+rail         = "#CCD0DA"
+list         = "#EFF1F5"
+selected     = "#8839EF"
+
+[light.pattern]
+color = "#DCDFE6"
+
+[light.scenery]
+sky_morning = "#FBD3C1"
+sky_day     = "#A9CBF7"
+sky_evening = "#F2B5C4"
+sky_night   = "#7F88C4"
+sun         = "#F7C873"
+moon        = "#FFFFFF"
+
+[light.scenery.far]
+color = "#B7BDF8"
+
+[light.scenery.town]
+color = "#A59BD9"
+
+[light.scenery.windows]
+color = "#FFF3D0"
+
+[light.scenery.hill]
+color = "#CBB8F2"
+
+[light.scenery.cat]
+color = "#4C4F69"

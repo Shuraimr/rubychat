@@ -1,8 +1,13 @@
 # Nord. Colours by Sven Greb, MIT: https://github.com/nordtheme/nord
 # config.toml:  theme = "nord"
 
-base = "dark"
+base = "dark" # the half written out below; the other half is at the end
 required = [] # nothing in it is a must
+
+# What it promises, in one line
+[about]
+tr = "Kutup sadeliği: düz mesaj, dolu zemin"
+en = "Arctic plainness: flat messages, solid ground"
 
 [colors]
 background   = "#2E3440"
@@ -24,9 +29,18 @@ header       = "#3B4252" # title bars
 selected     = "#4C566A" # the chosen row
 list         = "#343B49" # the list of chats
 
-# How the app looks with it; the same line in config.toml goes first
+# Its style, from the messages to the pictures; the same line in config.toml goes first
 [look]
-blur = true
+messages = "flat"
+corners = "soft"
+panels = "joined"
+transparency = "off"
+blur = false
+glass = false
+density = "comfortable"
+font = "inter"
+avatars = "soft"
+room_colors = false
 
 # Behind the messages: one tile, drawn 240 x 240 and repeated at this size
 [pattern]
@@ -99,3 +113,62 @@ path = "M36 55.7l5.5 18.5-11 0zm0 11.5l7.2 20.2-14.4 0zm0 11.4l8.8 18.5-17.6 0zm
 color = "#D8DEE9"
 depth = 5
 path = "M-20 99c28.3-.8 111.7-5.3 170-5 58.3 .3 121.7 6.5 180 7 58.3 .5 115-4.3 170-4 55 .3 105 6.3 160 6 55-.3 111.7-7.8 170-8 58.3-.2 115 6.8 180 7 65 .2 175-5 210-6v44h-1240z"
+
+# ---- The light half: only what differs, under the same names after "light." ----
+
+[light.colors]
+background   = "#E5E9F0"
+sidebar      = "#ECEFF4"
+card         = "#F8F9FB"
+raised       = "#D8DEE9"
+border       = "#A3AFC2"
+border_soft  = "#CBD3E0"
+text         = "#2E3440"
+text_soft    = "#4C566A"
+accent       = "#365C87"
+error        = "#A23A45"
+success      = "#46662F"
+warning      = "#7A5416"
+my_bubble    = "#C5DCE8"
+other_bubble = "#F8F9FB"
+rail         = "#D8DEE9"
+header       = "#ECEFF4"
+selected     = "#BFD3E3"
+list         = "#ECEFF4"
+
+[light.pattern]
+color = "#DBE0E9"
+
+[light.particles]
+color = "#FFFFFF"
+
+[light.scenery]
+sky_morning = "#F2D3CF"
+sky_day     = "#A9D0E8"
+sky_evening = "#E5B5BB"
+sky_night   = "#6B82A8"
+moon        = "#FFFFFF"
+
+[light.scenery.aurora]
+color = "#B6DDD9"
+
+[light.scenery.aurora_low]
+color = "#CFE3BE"
+
+[light.scenery.peaks]
+color = "#8FA9C8"
+
+[light.scenery.snow]
+color = "#FFFFFF"
+
+[light.scenery.water]
+color = "#81A8CC"
+
+[light.scenery.roofs]
+color = "#FFFFFF"
+
+[light.scenery.pines]
+color = "#55708C"
+
+[light.scenery.hill]
+color = "#EEF2F7"

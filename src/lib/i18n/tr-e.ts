@@ -61,7 +61,6 @@ export const trE = {
   "klavye.kapali": "Kapalı",
   "klavye.kisayollar": "Klavye kısayolları",
   "klavye.ipucu": "Kısayol ipucu çubuğu",
-  "klavye.listeAc": "Listeyi göster",
   "klavye.kPalet": "Odaya atla",
   "klavye.kListe": "Listeyi göster / gizle",
   "klavye.kMesajSonraki": "Sonraki mesajı seç",

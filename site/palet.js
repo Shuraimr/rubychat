@@ -1,7 +1,7 @@
 // The theme that paints the page: chosen in the shelf, in an address or by hand. Both pages share it, so a theme goes along from one to the other.
 // Sayfayı boyayan tema: raftan, adresten ya da elle seçilir. İki sayfa da bunu kullanır; tema birinden ötekine birlikte gider.
 import { afis, manzara, oge } from "./cizim.js";
-import { dosyaYaz, kodCoz, kodYaz, murekkep, parlaklik, RENK, renkDegistir, SIRA, temaOku, ustRenk } from "./tema.js";
+import { dosyaYaz, kodCoz, kodYaz, murekkep, parlaklik, RENK, renkDegistir, SIRA, tekHal, temaOku, ustRenk } from "./tema.js";
 
 export const $ = (s) => document.querySelector(s);
 export const kok = document.documentElement;
@@ -55,13 +55,17 @@ const KENDI = {
   renk: { background: "#1A1A1D", sidebar: "#212124", card: "#28282C", raised: "#333338", border: "#4A4A51", border_soft: "#36363B", text: "#EDEDED", text_soft: "#B2B2B8", accent: "#9DB4FF", error: "#F7A0B0", success: "#4FD08A", warning: "#F5C46B" },
 };
 export let temalar = [KENDI];
-// Until someone chooses, the page follows the browser: Sakura in light, Sakura Night in dark. The page is already painted in them (site.css),
+// Until someone chooses, the page wears Sakura, light or dark as the browser is. The page is already painted in them (site.css),
 // so the first colours are read back and nothing flashes while the themes load.
-// Biri seçene dek sayfa tarayıcıya uyar: aydınlıkta Sakura, karanlıkta Sakura Night. Sayfa zaten onlarla boyalıdır (site.css);
+// Biri seçene dek sayfa Sakura giyer, tarayıcı nasılsa öyle açık ya da koyu. Sayfa zaten onlarla boyalıdır (site.css);
 // ilk renkler oradan okunur, temalar yüklenirken görüntü zıplamaz.
 const aydinlik = matchMedia("(prefers-color-scheme: light)");
-const varsayilanAd = () => (aydinlik.matches ? "sakura" : "sakura-night");
-const varsayilan = () => temalar.find((t) => t.dosya === varsayilanAd()) ?? KENDI;
+const VARSAYILAN = "sakura";
+const varsayilan = () => temalar.find((t) => t.dosya === VARSAYILAN) ?? KENDI;
+/** Every theme is shown in the half that goes with the browser · Her tema, tarayıcıya uyan hâliyle gösterilir */
+const hal = () => (aydinlik.matches ? "light" : "dark");
+/** Themes that were two until 4.0; old links still find them · 4.0'a dek iki ayrı olan temalar; eski bağlantılar onları yine bulur */
+const ESKI = { "sakura-night": "sakura", "everforest-light": "everforest", "rose-pine-dawn": "rose-pine", "catppuccin-mocha": "catppuccin", "catppuccin-latte": "catppuccin" };
 const ilkRenkler = () => {
   const s = getComputedStyle(kok);
   return Object.fromEntries(Object.entries(RENK).map(([ad, degisken]) => [ad, s.getPropertyValue(degisken).trim().toUpperCase()]));
@@ -73,7 +77,7 @@ export const dosyaAdi = () => (ozgun && secili.dosya ? secili.dosya : M.dosyaAdi
 /** The file the reader downloads and the app above wears · Okurun indirdiği ve yukarıdaki uygulamanın giydiği dosya */
 export function dosyaMetni() {
   if (!secili.metin) return dosyaYaz(ozgun && secili.dosya ? `# ${secili.ad}. Colours by ${secili.kim}, MIT\n` : "", secili.taban, secili.renk);
-  return ozgun ? secili.metin : renkDegistir(secili.metin, M.dosyaAdi, secili.taban, secili.renk, degisen);
+  return ozgun ? secili.metin : renkDegistir(tekHal(secili.metin, secili.hal), M.dosyaAdi, secili.taban, secili.renk, degisen);
 }
 
 // A theme in an address: a store theme by its name, any other as "dark-" and its twelve colours (tema.js). It stands behind the #, so
@@ -81,7 +85,8 @@ export function dosyaMetni() {
 // Adresteki tema: mağazadaki adıyla, ötekiler "dark-" ve on iki renk olarak (tema.js). # işaretinin ardındadır, sunucu onu hiç görmez.
 // Tam bu biçimde olmayan reddedilir.
 export const kod = () => (ozgun ? secili.dosya || "rubychat" : kodYaz(secili.taban, secili.renk));
-function kodOku(metin) {
+function kodOku(kod) {
+  const metin = ESKI[kod] ?? kod;
   const hazir = temalar.find((t) => (t.dosya || "rubychat") === metin);
   if (hazir) return { tema: hazir, ozgun: true };
   const tema = kodCoz(metin);
@@ -152,7 +157,7 @@ const kayitli = () => {
     return tam && SIRA.every((r) => tam.renk[r]) ? { tema: { ...tam, dosya: "" }, ozgun: false } : o;
   } catch { return null; /* private window · gizli pencere */ }
 };
-const getir = (ad) => fetch(`${KOK}temalar/${ad}.toml`).then((y) => (y.ok ? y.text() : Promise.reject())).then((m) => temaOku(ad, m)).catch(() => null);
+const getir = (ad) => fetch(`${KOK}temalar/${ad}.toml`).then((y) => (y.ok ? y.text() : Promise.reject())).then((m) => temaOku(ad, m, hal())).catch(() => null);
 
 /** Loads the store, fills the shelf and puts on the theme of the address, of the last visit or of the browser · Mağazayı yükler, rafı doldurur; adresteki, son ziyaretteki ya da tarayıcıya uyan temayı giydirir */
 export async function baslat(boyaninca) {
@@ -161,7 +166,8 @@ export async function baslat(boyaninca) {
   // The one to wear comes first, the rest of the shelf after it · Giyilecek olan önce gelir, rafın kalanı ardından
   let istenen = "";
   try { istenen = location.hash.startsWith("#tema=") ? location.hash.slice(6) : localStorage.getItem("site.tema") ?? ""; } catch { /* private window · gizli pencere */ }
-  const ilk = await getir(adlar.includes(istenen) ? istenen : varsayilanAd());
+  istenen = ESKI[istenen] ?? istenen;
+  const ilk = await getir(adlar.includes(istenen) ? istenen : VARSAYILAN);
   if (ilk) temalar = [KENDI, ilk];
   addEventListener("hashchange", adrestenAc);
   if (!adrestenAc()) {
@@ -169,15 +175,18 @@ export async function baslat(boyaninca) {
     temaSec(o?.tema ?? varsayilan(), null, o?.ozgun ?? true);
   }
   temalar = [KENDI, ...(await Promise.all(adlar.map((a) => (a === ilk?.dosya ? ilk : getir(a))))).filter(Boolean)];
-  $("#raf").append(...temalar.map((t) => {
+  const rafiDoldur = () => $("#raf").replaceChildren(...temalar.map((t) => {
     const kart = oge("button", { type: "button", className: "tema" }, afis(t), oge("span", {}, t.ad), oge("small", {}, t.kim));
     kart.dataset.dosya = t.dosya;
     kart.setAttribute("aria-pressed", String(ozgun && t.dosya === secili.dosya));
     kart.onclick = () => (temaSec(t, kart), sakla());
     return kart;
   }));
+  rafiDoldur();
   aydinlik.addEventListener("change", () => {
-    if (!kayitli() && !location.hash.startsWith("#tema=")) temaSec(varsayilan());
+    temalar = temalar.map((t) => (t.metin ? temaOku(t.dosya, t.metin, hal()) : t));
+    rafiDoldur();
+    if (ozgun) temaSec(temalar.find((t) => t.dosya === secili.dosya) ?? varsayilan());
   });
 }
 $("#dil").onclick = (e) => {

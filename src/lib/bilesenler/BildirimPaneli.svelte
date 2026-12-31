@@ -7,6 +7,7 @@
    - Geniş ekran (gezinme.genis): capaKonumla ile zil düğmesinin yanına hizalanan 380px açılır panel; dışarı tıklama, Esc ve odak tuzağı ile.
 -->
 <script lang="ts">
+  import { tekMenu } from "../tekMenu";
   import { untrack } from "svelte";
   import { capaKonumla, sonCapaAyrinti, type AcilirKonum } from "../capa";
   import { bildirimMerkezi, type BildirimOgesi } from "../durum/bildirimMerkezi.svelte";
@@ -114,6 +115,7 @@
   // Geniş ekran açılır panel yaşam döngüsü: katman yığını (Esc/geri), konum ölçümü, odak yönetimi ve odağı geri verme.
   $effect(() => {
     if (!bildirimMerkezi.acik || !gezinme.genis) return;
+    untrack(() => tekMenu(() => bildirimMerkezi.kapat()));
     yenidenOlc = false;
     if (ekranW !== window.innerWidth) ekranW = window.innerWidth;
     if (ekranH !== window.innerHeight) ekranH = window.innerHeight;

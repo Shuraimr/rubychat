@@ -177,6 +177,8 @@ export class Cizelge {
     $effect(() => {
       void this.#cizilen;
       void zaman.ogeler;
+      // On phones the box comes a moment after the rows were chosen · Telefonda kutu, satırlar seçildikten az sonra gelir
+      void this.kutu;
       this.#degisenler();
       untrack(() => this.#yerlestir());
     });

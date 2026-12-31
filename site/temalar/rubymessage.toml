@@ -1,8 +1,13 @@
 # rubymessage. Colours by rubychat, MIT: https://github.com/Shuraimr/rubychat
 # config.toml:  theme = "rubymessage"
 
-base = "light"
+base = "light" # the half written out below; the other half is at the end
 required = ["messages"] # what it would break without; the rest is up to the person
+
+# What it promises, in one line
+[about]
+tr = "Mavi balon, sistem yazısı, ince buz"
+en = "Blue bubbles, system font, a thin frost"
 
 [colors]
 background     = "#FFFFFF"
@@ -25,11 +30,18 @@ header         = "#F5F5F7" # title bars
 selected       = "#0A6ADB" # the chosen row
 list           = "#F5F5F7" # the list of chats
 
-# How the app looks with it; the same line in config.toml goes first
+# Its style, from the messages to the pictures; the same line in config.toml goes first
 [look]
 messages = "bubbles"
 corners = "round"
+panels = "joined"
+transparency = "light"
+blur = true
+glass = false
+density = "default"
 font = "system"
+avatars = "circle"
+room_colors = false
 
 # Behind the empty pages: the sky at four times of the day and layers from back to front, 1200 x 130
 [scenery]
@@ -69,3 +81,45 @@ path = "M-20 100c140-8 280-16 440-8-60 8-220 20-360 48h-80zm580 40c40-30 180-52 
 color = "#3F86DB"
 depth = 5
 path = "M-20 99c28.3-.8 111.7-5.3 170-5 58.3 .3 121.7 6.5 180 7 58.3 .5 115-4.3 170-4 55 .3 105 6.3 160 6 55-.3 111.7-7.8 170-8 58.3-.2 115 6.8 180 7 65 .2 175-5 210-6v44h-1240z"
+
+# ---- The dark half: only what differs, under the same names after "dark." ----
+
+[dark.colors]
+background   = "#0B0B0D"
+sidebar      = "#151517"
+card         = "#232326"
+raised       = "#333337"
+border       = "#5A5A61"
+border_soft  = "#2A2A2E"
+text         = "#F5F5F7"
+text_soft    = "#A8A8B0"
+accent       = "#4FA3FF"
+error        = "#FF8A85"
+success      = "#5BD17A"
+warning      = "#F5C04E"
+other_bubble = "#26262A"
+rail         = "#111113"
+header       = "#151517"
+list         = "#151517"
+
+[dark.scenery]
+sky_morning = "#8C6F78"
+sky_day     = "#3E6FA6"
+sky_evening = "#96604F"
+sky_night   = "#0D1424"
+moon        = "#F5F5F7"
+
+[dark.scenery.far]
+color = "#2F5686"
+
+[dark.scenery.balloons]
+color = "#E4E9F2"
+
+[dark.scenery.dunes]
+color = "#2B5A92"
+
+[dark.scenery.shade]
+color = "#214A7C"
+
+[dark.scenery.hill]
+color = "#1B3F6C"

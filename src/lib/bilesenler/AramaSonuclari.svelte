@@ -47,6 +47,7 @@
   import { ayarlar, type Tema } from "../durum/ayarlar.svelte";
   import { bildirim } from "../durum/bildirim.svelte";
   import { duzen } from "../durum/duzen.svelte";
+  import { temaGalerisi } from "../durum/temaGalerisi.svelte";
   import { gezinme } from "../durum/gezinme.svelte";
   import { istekler } from "../durum/istekler.svelte";
   import { baglantiAc as matrisBaglantiAc } from "../durum/matrisBaglanti.svelte";
@@ -252,6 +253,14 @@
         },
       },
     ];
+    ogeler.push({
+      id: "temalar",
+      etiket: t("temalar.goz"),
+      alt: t("gorunum.baslik"),
+      ikon: "palet",
+      anahtarlar: "tema temalar renk gorunum themes theme colours look",
+      calistir: () => temaGalerisi.ac(),
+    });
     if (gezinme.genis) {
       ogeler.push({
         id: "liste-gizle",

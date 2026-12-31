@@ -1,11 +1,9 @@
 // Chat header redesign and right-side People panel strings · Sohbet başlığı yenileme ve sağ Kişiler paneli metinleri
 export const trBaslik = {
   // Chat header · Sohbet başlığı
-  "baslik.kisiler": "Kişiler",
   "baslik.kisilerAc": "Kişiler panelini aç",
   "baslik.kisilerKapat": "Kişiler panelini kapat",
   "baslik.cevrimici": "{n} çevrimiçi",
-  "baslik.bilgi": "Oda bilgisi",
 
   // People panel · Kişiler paneli
   "kisiler.baslik": "Kişiler",

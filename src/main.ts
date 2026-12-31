@@ -19,6 +19,7 @@ import "./styles/temel.css";
 import "./styles/kristal.css";
 import "./styles/bolge.css";
 import "./styles/cam.css";
+import "./styles/buzlu.css";
 import { dil, dilSecimi } from "./lib/i18n";
 import { dilAyarla, gizlilikAyarla } from "./lib/api/komutlar";
 import { tercihler } from "./lib/durum/tercihler.svelte";

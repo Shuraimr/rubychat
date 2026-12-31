@@ -26,7 +26,7 @@
   import { saatYaz } from "../zaman-bicim";
   import { egri, hareketVar, sureMs } from "../hareket";
   import { dikkatSayisi, odalar } from "../durum/odalar.svelte";
-  import { onDestroy, untrack } from "svelte";
+  import { onDestroy, onMount, untrack } from "svelte";
   import type { OkuyanKisi, ZamanOgesi } from "../api/tipler";
   import Avatar from "../bilesenler/Avatar.svelte";
   import { kisiRenk } from "../kisiRenk";
@@ -235,7 +235,7 @@
     return () => (gecerli = false);
   });
   const odaRenkleri = $derived.by<RenkCifti | null>(() => {
-    if (!bilgi || !tercihler.d.odaRenkleri) return null;
+    if (!bilgi || !tercihler.d.odaRenkleri || ayarDosyasi.tema?.tarz.odaRengi === false) return null;
     if (!renkMxc) return harfRenkleri(bilgi.karsiKullanici ?? bilgi.id);
     // Until the picture is read nothing is shown, so the colour never jumps. · Resim okunana dek bir şey gösterilmez; renk hiç zıplamaz.
     return resimdenRenk?.mxc === renkMxc ? resimdenRenk.renk : null;
@@ -569,12 +569,35 @@
   // Opened soon after the last chat: the person is flicking through, so no entrance plays · Önceki sohbetin hemen ardından açıldı: kişi hızla geziyor, giriş oynamaz
   const simdi = performance.now();
   const hizliGecildi = simdi - sonAcilis < 900;
+  /** No chat stood here before: the bars come in from their edges instead of popping up · Öncesinde burada sohbet yoktu: çubuklar birden belirmez, kenarlarından gelir */
+  const ilkSohbet = !document.querySelector(".kabuk .oda");
   sonAcilis = simdi;
+
+  /** On a phone the page starts to slide with its header alone; the messages and the write box are built right after that first picture, while the slide
+   *  goes on by itself. All at once, the finger waited for the whole of it (user, 2026-12-31).
+   *  Telefonda sayfa yalnızca başlığıyla kaymaya başlar; mesajlarla yazma kutusu o ilk görüntünün hemen ardından, kayma kendi kendine sürerken kurulur.
+   *  Hepsi birdenken parmak tamamını bekliyordu (kullanıcı, 2026-12-31). */
+  let govdeKurulur = $state(gezinme.genis || !hareketVar());
+  onMount(() => {
+    if (govdeKurulur) return;
+    const kur = () => (govdeKurulur = true);
+    const k = requestAnimationFrame(() => setTimeout(kur));
+    const z = setTimeout(kur, 200);
+    return () => {
+      cancelAnimationFrame(k);
+      clearTimeout(z);
+    };
+  });
 </script>
 
-<div class="oda" data-hizli={hizliGecildi ? "" : undefined} data-oda-zemin={gorunum.zemin} class:fotolu class:hapli={fotolu || gorunum.zemin === "amoled"} class:itildi={bilgiAcik || uyelerAcik} style="{gorunumStili(gorunum)}--tepe-yer:{cizelge.tepe}px;--yazma-yer:{cizelge.alt}px">
+<div class="oda" data-hizli={hizliGecildi ? "" : undefined} data-ilk={ilkSohbet ? "" : undefined} data-oda-zemin={gorunum.zemin} class:fotolu class:hapli={fotolu || gorunum.zemin === "amoled"} class:itildi={bilgiAcik || uyelerAcik} style="{gorunumStili(gorunum)}--tepe-yer:{cizelge.tepe}px;--yazma-yer:{cizelge.alt}px">
 <svelte:boundary onerror={(e) => console.error("oda çizimi başarısız", e)}>
   <div class="oda-govde">
+  {#snippet panelDugmesi(sag: boolean, acik: boolean, ad: string, tus: string, degis: () => void)}
+    <button class="simge-dugme" aria-label={ad} aria-pressed={acik} title="{ad} ({tus})" onclick={degis}>
+      <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><g transform={sag ? "matrix(-1 0 0 1 24 0)" : undefined}><rect class="taraf" x="4" y="5" width="6" height="14" rx="1.500" /><rect x="3" y="4" width="18" height="16" rx="3" /><path d="M10 4v16" /></g></svg>
+    </button>
+  {/snippet}
   <!-- Floating header: wide screens = single two-storey polished card (C); phone = three separated capsules over messages (B). -->
   {#snippet katilDugmesi(n: number, boyut: number, sayi = true)}
     <!-- 44px tap area, 36px green pill inside. · 44px dokunma alanı, içinde 36px yeşil hap. -->
@@ -588,9 +611,6 @@
       <div class="kart">
         <header class="ust">
           <button class="simge-dugme geri kapa" aria-label={t("basla.don")} title={t("basla.don")} onclick={() => gezinme.odaKapat()}><Ikon ad="geri" boyut={20} /></button>
-          {#if duzen.listeGizli}
-            <button class="simge-dugme geri" data-zil-hedef="yanPanel" use:zilNabiz aria-label={t("klavye.listeAc")} title="{t("klavye.listeAc")} ({kisayollar.yazi("liste", "Ctrl+B")})" onclick={() => duzen.degistir()}><Ikon ad="yanPanel" /></button>
-          {/if}
           <!-- Tap = room info, long press = customize sheet (both tactile) · Dokun = oda bilgisi, uzun bas = özelleştir sayfası (ikisi de dokunsal) -->
           {#if bilgi}
             <button class="kimlik" aria-label={t("oda.bilgiAc")} onclick={() => (bilgiAcik = true)} use:uzunBasma={{ ac: () => (ozellestirAcik = true) }}>
@@ -606,33 +626,21 @@
             <div class="kimlik bekle" aria-hidden="true"><span class="b-yuz parilti"></span><span class="b-ad parilti"></span></div>
           {/if}
           <OdaAramasi {odaId} />
-          {#if bilgi}
-            <button
-              class="kisiler-dugme"
-              class:tonlu={duzen.kisilerAcik}
-              aria-label={duzen.kisilerAcik ? t("baslik.kisilerKapat") : t("baslik.kisilerAc")}
-              aria-pressed={duzen.kisilerAcik}
-              title="{t("baslik.kisiler")} ({kisayollar.yazi("kisilerPaneli", "Ctrl+Shift+L")})"
-              onclick={() => duzen.kisilerDegistir()}
-            >
-              {@render yuzler(24)}
-              {#if !aranabilir}<span class="kisiler-sayi">{bilgi.uyeSayisi}</span>{/if}
-            </button>
-            <span class="ayrac" aria-hidden="true"></span>
-          {/if}
           <button class="simge-dugme" class:tonlu={aramaAcik} aria-label={t("mesajAra.odadaAra")} aria-pressed={aramaAcik} use:hizliGecis onclick={() => (aramaAcik = true)}><Ikon ad="ara" /></button>
           {#if katilinabilir && surenArama}
             {@render katilDugmesi(surenArama.katilimcilar.length, 18)}
           {:else if bilgi}
             <button class="simge-dugme" aria-label={t("oda.sesliAra")} onclick={odayiAra}><Ikon ad="telefon" /></button>
           {/if}
-          {#if bilgi}
-            <button class="simge-dugme" aria-label={t("baslik.bilgi")} onclick={() => (bilgiAcik = true)}><Ikon ad="bilgi" /></button>
-          {/if}
+          <!-- What stands beside the chat, shown and hidden with one press each, as in an editor: the filled side is the one that is open (user, 2026-12-31).
+               Sohbetin yanında duranlar, düzenleyicilerdeki gibi tek basışla gösterilir, gizlenir: dolu taraf açık olandır (kullanıcı, 2026-12-31). -->
+          <span class="paneller">
+            {@render panelDugmesi(false, duzen.listeAcik, t(duzen.listeAcik ? "paneller.listeGizle" : "paneller.listeGoster"), kisayollar.yazi("liste", "Ctrl+B"), () => duzen.degistir())}
+            {#if bilgi}{@render panelDugmesi(true, duzen.kisilerAcik, t(duzen.kisilerAcik ? "baslik.kisilerKapat" : "baslik.kisilerAc"), kisayollar.yazi("kisilerPaneli", "Ctrl+Shift+L"), () => duzen.kisilerDegistir())}{/if}
+          </span>
         </header>
         <KapiCubugu {odaId} />
         <SabitCubugu {odaId} idler={zaman.sabitler} />
-        <EsitlemeSeridi />
       </div>
     {:else}
       <header class="kapsuller">
@@ -712,11 +720,11 @@
 
   <SohbetZemini g={gorunum} resimAnahtari={odaId} bind:fotolu />
   <!-- Like the pattern, only on the theme's own ground · Desen gibi, yalnızca temanın kendi zemininde -->
-  {#if gorunum.zemin === "varsayilan" && !gorunum.resim}
+  {#if govdeKurulur && gorunum.zemin === "varsayilan" && !gorunum.resim}
     <Parcaciklar p={ayarDosyasi.tema?.parcacik} oran={gezinme.genis ? 1 : 0.6} soluk={ayarlar.mesajBicimi === "duz"} />
   {/if}
   <div class="zaman-sarmal">
-    <div class="zaman" class:tarihli={cizelge.tarihGorunur} bind:this={cizelge.kutu} onscroll={cizelge.kaydirildi}>
+    {#if govdeKurulur}<div class="zaman" class:tarihli={cizelge.tarihGorunur} bind:this={cizelge.kutu} onscroll={cizelge.kaydirildi}>
       <div class="sutun">
         {#if zaman.hata}
           <!-- A room that cannot be opened as a chat (a space) says so; everything else is a normal load error. · Sohbet olarak açılamayan oda (alan) bunu söyler; gerisi normal yükleme hatası. -->
@@ -766,10 +774,12 @@
           {#if cizelge.sonda}<MedyaBekleyenler {odaId} />{/if}
         {/if}
       </div>
-    </div>
+    </div>{/if}
   </div>
 
-  {#if aramaAcik}
+  {#if !govdeKurulur}
+    <!-- comes with the messages · mesajlarla birlikte gelir -->
+  {:else if aramaAcik}
     <OdaIciArama
       {odaId}
       onkapat={() => { aramaAcik = false; aramaVim = false; }}
@@ -985,7 +995,6 @@
     border-bottom: 1px solid var(--kenar-ince);
   }
   .kart :global(.cubuk) { width: 100%; }
-  .kart :global(.serit) { border-bottom: 0; border-top: 1px solid var(--kenar-ince); }
   .ust { min-height: 60px; display: flex; align-items: center; gap: 4px; padding: 6px 12px 6px 10px; }
   .geri { position: relative; }
   /* A quiet arrow: the corners of the room card beside it, no filled disc
@@ -1015,28 +1024,13 @@
   .cevrimici-nokta { width: 6px; height: 6px; border-radius: 50%; background: var(--cozum); flex: none; }
 
   /* Header People button (face stack + count) and thin divider · Başlıktaki Kişiler düğmesi (yüz yığını + sayı) ve ince ayraç */
-  .kisiler-dugme {
-    flex: none;
-    min-height: 44px;
-    padding: 0 10px;
-    border-radius: var(--kose-2);
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    color: var(--yazi);
-    --yuz-kenar: var(--yuzey-2);
-    transition: background-color var(--sure-hizli) var(--egri-cikis), color var(--sure-hizli) var(--egri-cikis);
-  }
-  @media (hover: hover) {
-    .kisiler-dugme:not(.tonlu):hover { background: var(--uzerine); }
-  }
-  .kisiler-dugme:not(.tonlu):active { background: color-mix(in srgb, var(--yazi) 12%, transparent); }
-  .kisiler-dugme.tonlu { background: var(--ton); color: var(--ton-ustu); --yuz-kenar: var(--ton); }
   .yuz-yigini { display: inline-flex; align-items: center; }
   .yuz-oge { display: inline-flex; border-radius: var(--kose-1); border: 2px solid var(--yuz-kenar); }
   .yuz-oge + .yuz-oge { margin-left: -7px; }
-  .kisiler-sayi { font-size: .8125rem; font-weight: 600; font-variant-numeric: tabular-nums; }
-  .ayrac { flex: none; width: 1px; height: 20px; background: var(--kenar-ince); margin: 0 2px; }
+  .paneller { flex: none; display: flex; margin-left: .25rem; padding-left: .25rem; border-left: 1px solid var(--kenar-ince); }
+  .paneller svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .paneller .taraf { fill: currentColor; stroke: none; opacity: 0; transition: opacity var(--sure-orta) linear; }
+  .paneller [aria-pressed="true"] .taraf { opacity: 1; }
 
   /* Phone B separated capsules over messages (no background gradient) · Telefon B mesajların üstünde üç ayrık kapsül (zemin geçişi yok) */
   .katil-dugme { flex: none; min-height: 44px; padding: 0 4px; display: inline-flex; align-items: center; }
@@ -1127,7 +1121,7 @@
   .kapsul-uyeler :global(.avatar) {
     width: 24px !important;
     height: 24px !important;
-    border-radius: var(--kose-0) !important;
+    border-radius: var(--avatar-kose, var(--kose-0)) !important;
     font-size: 11px !important;
   }
   @media (max-width: 360px) {
@@ -1148,9 +1142,7 @@
     overflow: hidden;
   }
   .telefon-sabit > :global(.cubuk:first-child) { border-top: 0; }
-  .telefon-esitle { pointer-events: auto; margin-top: 6px; }
-  .telefon-esitle:empty { margin-top: 0; }
-  .telefon-esitle :global(.serit) { border-radius: var(--kose-3); border: 1px solid var(--kenar-ince); }
+  .telefon-esitle { pointer-events: auto; }
   .zaman-sarmal { contain: layout style; position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
   /* Desktop chat zoom (--sohbet-olcek) applies here via font-size so every em inside the timeline scales without zoom/transform.
      overflow-anchor is turned off on purpose: WebKitGTK does not implement it, so we run one explicit offsetTop anchor across all platforms. */
@@ -1176,7 +1168,7 @@
   }
   :global([data-sekil="yatay"]) .kapsuller { flex: 1 1 18rem; width: auto; }
   :global([data-sekil="yatay"]) .telefon-sabit { flex: 1 1 14rem; min-width: 0; margin-top: 0; border-radius: var(--kose-3); }
-  :global([data-sekil="yatay"]) .telefon-esitle { flex: 0 0 100%; margin-top: 0; }
+  :global([data-sekil="yatay"]) .telefon-esitle { flex: 0 0 100%; }
   :global([data-sekil="yatay"]) .telefon-esitle:empty { display: none; }
   .orta { text-align: center; font-size: .8125em; color: var(--yazi-2); padding: .75em; }
   .basi { display: grid; justify-items: center; gap: .375em; padding: 1.5em 1.5em .5em; text-align: center; font-size: .875em; color: var(--yazi-2); }
@@ -1216,7 +1208,6 @@
   .hapli :global(.sistem) { padding: .375em .875em; color: var(--yazi); }
   .hapli :global(.olay > .baslik) { min-height: 0; margin-block: .5em .25em; padding: .375em .875em; color: var(--yazi); }
   .fotolu :global(:is(.yazma, .kapali, .arama)::before) { display: none; }
-  .hapli :global(.yazma > .cevrimdisi) { width: fit-content; min-height: 0; margin: 0 .75rem; padding: .25em .75em; border-radius: calc(1em * var(--kose-oran)); background: var(--hap); }
 
   .gecmis-iskelet { display: flex; flex-direction: column; gap: .5em; padding: .25em 0 .75em; }
   .iskelet { display: flex; align-items: flex-end; gap: .5em; margin-top: 10px; }

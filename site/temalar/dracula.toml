@@ -1,8 +1,13 @@
 # Dracula. Colours by Dracula Theme, MIT: https://github.com/dracula/dracula-theme
 # config.toml:  theme = "dracula"
 
-base = "dark"
+base = "dark" # the half written out below; the other half is at the end
 required = [] # nothing in it is a must
+
+# What it promises, in one line
+[about]
+tr = "Cam, ayrık paneller ve yarasalar"
+en = "Glass, separate panels and bats"
 
 [colors]
 background   = "#282A36"
@@ -24,9 +29,18 @@ header       = "#343746" # title bars
 selected     = "#44475A" # the chosen row
 list         = "#2F313F" # the list of chats
 
-# How the app looks with it; the same line in config.toml goes first
+# Its style, from the messages to the pictures; the same line in config.toml goes first
 [look]
+messages = "bubbles"
+corners = "round"
+panels = "separate"
+transparency = "strong"
 blur = true
+glass = false
+density = "default"
+font = "inter"
+avatars = "soft"
+room_colors = true
 
 # Behind the messages: one tile, drawn 240 x 240 and repeated at this size
 [pattern]
@@ -88,3 +102,60 @@ path = "M53.5 98.9l1.6-30 1.8 0 1.6 30zm3.1-28l-12-15.5-1.2 1 12 15.5zm.1 .8l10-
 color = "#3E3763"
 depth = 5
 path = "M-20 99c28.3-.8 111.7-5.3 170-5 58.3 .3 121.7 6.5 180 7 58.3 .5 115-4.3 170-4 55 .3 105 6.3 160 6 55-.3 111.7-7.8 170-8 58.3-.2 115 6.8 180 7 65 .2 175-5 210-6v44h-1240z"
+
+# ---- The light half: only what differs, under the same names after "light." ----
+
+[light.colors]
+background   = "#FFFBEB"
+sidebar      = "#F7F2E0"
+card         = "#FFFFFF"
+raised       = "#ECE7D6"
+border       = "#BDB79F"
+border_soft  = "#DDD8C6"
+text         = "#1F1F1F"
+text_soft    = "#5E593F"
+accent       = "#A3144D"
+error        = "#B92E1F"
+success      = "#14710A"
+warning      = "#7A640F"
+my_bubble    = "#E2DAF8"
+other_bubble = "#FFFFFF"
+rail         = "#CFCFDE"
+header       = "#F7F2E0"
+selected     = "#CFCFDE"
+list         = "#F7F2E0"
+
+[light.pattern]
+color = "#F3EEDD"
+
+[light.particles]
+color  = "#B9ACEB"
+color2 = "#D77FA6"
+
+[light.scenery]
+sky_morning = "#F6CDB8"
+sky_day     = "#C3CDF2"
+sky_evening = "#EFA6B6"
+sky_night   = "#6E659E"
+moon        = "#FFFBEB"
+
+[light.scenery.far]
+color = "#C0B3E3"
+
+[light.scenery.castle]
+color = "#9585C9"
+
+[light.scenery.windows]
+color = "#FFF3A8"
+
+[light.scenery.mist]
+color = "#D5CCF0"
+
+[light.scenery.bats]
+color = "#4A3F73"
+
+[light.scenery.trees]
+color = "#7464AE"
+
+[light.scenery.hill]
+color = "#8C7DC4"

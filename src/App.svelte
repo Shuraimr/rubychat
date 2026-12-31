@@ -34,6 +34,9 @@
   import { paketler } from "./lib/emoji/paketler.svelte";
   import { tercihler } from "./lib/durum/tercihler.svelte";
   import AramaCubugu from "./lib/bilesenler/AramaCubugu.svelte";
+  import EsitlemeSeridi from "./lib/bilesenler/EsitlemeSeridi.svelte";
+  import { temaGalerisi } from "./lib/durum/temaGalerisi.svelte";
+  import PencereZemini from "./lib/bilesenler/PencereZemini.svelte";
   import EcCubuk from "./lib/arama-ec/EcCubuk.svelte";
   import EcKatilSeridi from "./lib/arama-ec/EcKatilSeridi.svelte";
   import EcKatman from "./lib/arama-ec/EcKatman.svelte";
@@ -51,7 +54,7 @@
   import Ikon from "./lib/bilesenler/Ikon.svelte";
   import { duzen } from "./lib/durum/duzen.svelte";
   import { klavye, klavyeBaslat } from "./lib/klavyeKisayol.svelte";
-  import { cekmeceCik, cekmeceGir, perdeCik, perdeGir, sekmeGir, menuCik, menuGir } from "./lib/gecis";
+  import { cekmeceCik, cekmeceGir, odaKaydir, perdeCik, perdeGir, sekmeGir, menuCik, menuGir } from "./lib/gecis";
   import { ortulu } from "./lib/ortulu";
   import Ray from "./lib/bilesenler/Ray.svelte";
   import Alanlar from "./lib/ekranlar/Alanlar.svelte";
@@ -152,6 +155,14 @@
     if (var_ !== listeVardi) untrack(() => istekler.acik && istekler.kapat());
     listeVardi = var_;
   });
+  // Whatever else is opened from the rail or the launcher takes the gallery's place · Raydan ya da launcher'dan açılan başka her şey galerinin yerini alır
+  let galeriYeri = "";
+  $effect(() => {
+    const yer = `${gezinme.sekme} ${gezinme.acikOdaId} ${gezinme.benAlt} ${gezinme.odaAyar?.odaId}`;
+    const acik = temaGalerisi.acik;
+    if (acik && galeriYeri && galeriYeri !== yer) untrack(() => temaGalerisi.kapat());
+    galeriYeri = acik ? yer : "";
+  });
   // Skip the scrim outro when leaving compact mode so it never dims the restored rail and list column.
   // Kompakt kipten çıkarken perde çıkış animasyonunu atla; geri gelen ray ve liste sütununu karartmasın.
   const cekmecePerdeCik = (n: Element) => (duzen.kompakt ? perdeCik(n) : { duration: 0 });
@@ -163,9 +174,15 @@
   });
   // The hidden list comes back with the same small move · Gizlenen liste aynı küçük hareketle geri gelir
   let listeGizliydi = untrack(() => duzen.listeGizli);
+  let listeEn = 0;
+  let odaSutunu: HTMLElement | undefined = $state();
   $effect(() => {
     const gizli = duzen.listeGizli;
-    if (listeGizliydi && !gizli && gezinme.genis && !duzen.kompakt && listeSutunu) cekmeceGir(listeSutunu);
+    if (listeGizliydi !== gizli && gezinme.genis && !duzen.kompakt && gezinme.acikOdaId && odaSutunu) {
+      if (listeSutunu) cekmeceGir(listeSutunu);
+      odaKaydir(odaSutunu, (gizli ? 1 : -1) * (listeSutunu?.offsetWidth || listeEn));
+    }
+    if (listeSutunu) listeEn = listeSutunu.offsetWidth;
     listeGizliydi = gizli;
   });
 
@@ -442,14 +459,16 @@
     {#if !dockGorunur || gezinme.yatay}<AramaCubugu /><EcCubuk />{/if}
     <EcKatilSeridi />
     {#if gezinme.genis}
+      <EsitlemeSeridi genis />
       <div class="kabuk">
+        <PencereZemini />
         {#if duzen.kompakt}
           <OdaSeridi />
           {#if cekmeceAcik}
             <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
             <div class="cekmece-perde" onclick={() => duzen.cekmeceKapat()} in:perdeGir out:cekmecePerdeCik></div>
           {/if}
-        {:else if !duzen.listeGizli || sabitSutun}
+        {:else}
           <Ray />
         {/if}
         <!-- Only while there is no list to show them in · Yalnızca içinde gösterilecekleri liste yokken -->
@@ -497,7 +516,7 @@
             {#if istekListede}<div class="istek-icinde"><Istekler listede onkapat={() => (istekler.acik = false)} /></div>{/if}
           </section>
         {/if}
-        <section class="oda-sutunu" class:yok={kesfetTam || yalnizListe}>
+        <section class="oda-sutunu" bind:this={odaSutunu} class:yok={kesfetTam || yalnizListe}>
           {#if gezinme.acikOdaId}
             <!-- Under the settings and Explore's preview the room keeps its place and a half-written message, but takes no focus; built again on every return it
                  cost 46 ms. · Ayarların ve Keşfet önizlemesinin altında oda yerini ve yarım mesajı korur ama odak almaz; her dönüşte yeniden kurulması 46 ms'ydi. -->
@@ -523,6 +542,8 @@
           {/if}
           {#if arama.gorunur && arama.ekranAcik}<Tembel ad="arama" />{/if}
         </section>
+        <!-- Beside the rail, over the list and the room, which keep their place underneath · Rayın yanında, listenin ve odanın üstünde; ikisi altta yerini korur -->
+        {#if temaGalerisi.acik}<section class="galeri-yer" in:sekmeGir><Tembel ad="temalar" /></section>{/if}
         {#if kesfetTam && kesfetSecili}
           <!-- Full-screen Explore: the room is a card over the dimmed gallery, which keeps its columns and its place · Tam ekran Keşfet: oda, kararan galerinin üstünde bir karttır; galeri sütunlarını ve yerini korur -->
           <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
@@ -555,6 +576,7 @@
         {#if gezinme.odaAyar}
           {#key gezinme.odaAyar.odaId}<Tembel ad="odaAyarlari" hedef={gezinme.odaAyar}>{#snippet iskelet()}<AyarIskeleti />{/snippet}</Tembel>{/key}
         {/if}
+        {#if temaGalerisi.acik}<section class="galeri-yer" in:kayGir out:kayCik use:geriKaydir={{ etkin: () => !temaGalerisi.ilk, geri: () => temaGalerisi.kapat(), altta: () => ekran }}><Tembel ad="temalar" /></section>{/if}
       </div>
       {#if arama.gorunur && arama.ekranAcik}<Tembel ad="arama" />{/if}
     {/if}
@@ -652,13 +674,15 @@
   /* Settings: the names of the pages need no more than this · Ayarlar: sayfa adlarına bu kadarı yeter */
   .liste-sutunu.ayar-sutunu { width: clamp(15rem, 28vw, 19rem); }
   .oda-yuva { display: contents; }
+  .galeri-yer { position: absolute; z-index: 28; inset: 0 0 0 var(--serit-en); display: flex; flex-direction: column; overflow: hidden; background: var(--zemin); }
+  .telefon > .galeri-yer { left: 0; box-shadow: var(--kat-sayfa); touch-action: pan-y; }
   .ayar-paneli { position: absolute; inset: 0; z-index: 22; display: flex; flex-direction: column; background: var(--zemin); }
   /* The list beside it is the way back · Geri dönüş yolu yanındaki listedir */
   .ayar-paneli :global(.baslik > .geri) { display: none; }
   .cekmece-perde { position: absolute; z-index: 23; inset: 0; background: var(--perde-renk); }
   .oda-sutunu.yok { display: none; }
   .oda-sutunu { position: relative; flex: 1; min-width: 0; min-height: 0; overflow: hidden; display: flex; flex-direction: column; background: var(--zemin); }
-  .kesfet-perde { position: absolute; z-index: 1; inset: 0 0 0 var(--serit-en); background: rgb(0 0 0 / .45); }
+  .kesfet-perde { position: absolute; z-index: 1; inset: 0 0 0 var(--serit-en); background: rgb(0 0 0 / var(--perde-koyu, .28)); -webkit-backdrop-filter: var(--perde-bulanik, none); backdrop-filter: var(--perde-bulanik, none); }
   /* As tall as what it holds; anchored by its top, so late messages only lengthen it downwards · İçindeki kadar uzun; üstünden sabit, geç gelen mesajlar onu yalnızca aşağı uzatır */
   .kesfet-kart {
     position: absolute; z-index: 2; top: min(12%, 7rem); left: var(--serit-en); right: 0; margin-inline: auto; width: min(32rem, calc(100% - var(--serit-en) - 2rem)); max-height: calc(100% - 2 * min(12%, 7rem));

@@ -5,7 +5,7 @@ import { $, ADRES, azHareket, baslat, dosyaMetni, KOK, kok, kopyala, M, sakla, t
 import { murekkep } from "./tema.js";
 
 const DIL = kok.lang;
-const SURUM = "4.0.0";
+const SURUM = "4.1.0";
 const DEPO = "https://github.com/Shuraimr/rubychat/releases/";
 // While developing, the app comes from the same Vite server; once published it lies in dene/ · Geliştirirken uygulama aynı Vite sunucusundan gelir; yayında dene/ klasöründedir
 const DENE = KOK.endsWith("/site/") ? `/?vitrin&dil=${DIL}` : `${KOK}dene/?dil=${DIL}`;

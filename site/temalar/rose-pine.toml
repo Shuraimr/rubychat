@@ -1,8 +1,13 @@
 # Rosé Pine. Colours by Rosé Pine, MIT: https://github.com/rose-pine/rose-pine-theme
 # config.toml:  theme = "rose-pine"
 
-base = "dark" # dark, light
+base = "dark" # the half written out below; the other half is at the end
 required = [] # nothing in it is a must
+
+# What it promises, in one line
+[about]
+tr = "Ayrık kartlar, yumuşak cam"
+en = "Separate cards, soft glass"
 
 [colors]
 background   = "#191724"
@@ -23,9 +28,18 @@ rail         = "#12101A" # the bar at the edge
 list         = "#1F1D2E" # the list of chats
 selected     = "#403D52" # the chosen row
 
-# How the app looks with it; the same line in config.toml goes first
+# Its style, from the messages to the pictures; the same line in config.toml goes first
 [look]
+messages = "bubbles"
+corners = "soft"
+panels = "separate"
+transparency = "strong"
 blur = true
+glass = false
+density = "default"
+font = "inter"
+avatars = "soft"
+room_colors = true
 
 # Behind the messages: one tile, drawn 240 x 240 and repeated at this size
 [pattern]
@@ -84,3 +98,56 @@ path  = "M35.7 54.4c0-3.5 6.9-6.4 15.4-6.4s15.4 2.9 15.4 6.4s-6.9 6.4-15.4 6.4s-
 color = "#3A3552"
 depth = 5
 path  = "M-20 99C65 99 65 94 150 94C240 94 240 101 330 101C415 101 415 97 500 97C580 97 580 103 660 103C745 103 745 95 830 95C920 95 920 102 1010 102C1115 102 1115 96 1220 96V140H-20z"
+
+# ---- The light half: only what differs, under the same names after "light." ----
+
+[light.colors]
+background   = "#FAF4ED"
+sidebar      = "#FFFAF3"
+card         = "#FFFFFF"
+raised       = "#F2E9E1"
+border       = "#CECACD"
+border_soft  = "#DFDAD9"
+text         = "#464261"
+text_soft    = "#66627F"
+accent       = "#7A5F92"
+error        = "#A8486A"
+success      = "#286983"
+warning      = "#8F5A0A"
+my_bubble    = "#EADCEF"
+other_bubble = "#FFFFFF"
+rail         = "#EADFD9"
+list         = "#FFFAF3"
+selected     = "#286983"
+
+[light.pattern]
+color = "#EDE8E3"
+
+[light.particles]
+color  = "#D7827E"
+color2 = "#EBB4B0"
+
+[light.scenery]
+sky_morning = "#FAD4C0"
+sky_day     = "#B5D8E2"
+sky_evening = "#F1B3A9"
+sky_night   = "#8E88B5"
+moon        = "#FFFAF3"
+
+[light.scenery.headland]
+color = "#C9BFD6"
+
+[light.scenery.sea]
+color = "#7FB3BF"
+
+[light.scenery.sail]
+color = "#FFFAF3"
+
+[light.scenery.trunks]
+color = "#907AA9"
+
+[light.scenery.crowns]
+color = "#56949F"
+
+[light.scenery.hill]
+color = "#D9C3D6"

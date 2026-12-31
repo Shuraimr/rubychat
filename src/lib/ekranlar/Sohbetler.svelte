@@ -259,9 +259,21 @@
     if (!araniyor) return;
     if (kesin) return araKapat();
     setTimeout(() => {
+      // A sheet opened from the tray or a row takes the focus only for a while: closing the search under it sent the tray up first (user, 2026-12-31)
+      // Tepsiden ya da bir satırdan açılan sayfa odağı yalnızca bir süreliğine alır: aramayı altında kapatmak önce tepsiyi yukarı gönderiyordu (kullanıcı, 2026-12-31)
+      if (ustteAcik) return;
       if (!ara.trim() && document.hasFocus() && !document.activeElement?.closest(".tepsi, .alt-cubuk")) araKapat();
     }, 0);
   }
+  /** Something of this list's own lies over it · Bu listenin kendi açtığı bir şey üstünde duruyor */
+  const ustteAcik = $derived(cipDuzenle || !!yeniSayfa || !!menu);
+  // Back from it, the search goes on where it was · Ondan dönünce arama kaldığı yerden sürer
+  let ustteydi = false;
+  $effect(() => {
+    const acik = ustteAcik;
+    if (ustteydi && !acik && untrack(() => araniyor)) kok?.querySelector<HTMLElement>(".arama-hapi input")?.focus({ preventScroll: true });
+    ustteydi = acik;
+  });
   // The launcher takes over with the same text; two searches never stay open. The text is laid ready beforehand, as the launcher may
   // read it before anything here runs; once it is open, closing this search must not wipe it.
   // Launcher aynı metinle devralır; iki arama birden açık kalmaz. Metin önceden hazır durur, çünkü launcher onu buradaki hiçbir şey
@@ -335,7 +347,7 @@
   );
 </script>
 
-<div class="sohbetler" bind:this={kok} bind:clientHeight={kolonYuk}>
+<div class="sohbetler" class:telefonda={telefon} class:araniyor style:--tepsi-yuk="{tepeYuk - ustYuk}px" bind:this={kok} bind:clientHeight={kolonYuk}>
   <!-- The phone's home page is this list: they drift behind the rows, and stop under an open chat · Telefonun ana sayfası bu listedir: satırların arkasından süzülür, açık sohbetin altında dururlar -->
   {#if !gezinme.genis && !gezinme.acikOdaId && gezinme.sekme === "sohbetler"}<Parcaciklar p={ayarDosyasi.tema?.parcacik} oran={0.5} arkada soluk />{/if}
   <!-- Two storeys: the title row slides away while reading down (with the dock), the folder tray stays. Lists scroll under both. -->
@@ -367,12 +379,10 @@
           <KlasorSekmeleri {sekmeler} {secili} {ilerleme} kayiyor={klasorKaydiriliyor} sec={sekmeSec} duzenle={() => (cipDuzenle = true)} />
           <button class="klasor-duzenle" aria-label={t("sohbetler.cipEkle")} title={t("sohbetler.cipEkle")} onclick={() => (cipDuzenle = true)}><Ikon ad="kalem" boyut={18} /></button>
         </div>
-        {#if !telefon}<EsitlemeSeridi />{/if}
       </div>
     </div>
     {#if telefon}<div class="esitleme-sar"><EsitlemeSeridi /></div>{/if}
   </div>
-  {#if !telefon}<div class="perde" aria-hidden="true"></div>{/if}
 
   <!-- Folders. On phones a swipe over the list changes folders by default (main pages use the dock); toggling the setting off restores main-page swiping. -->
   <!-- Klasörler. Telefonda liste üstünde kaydırma varsayılan olarak klasör değiştirir (ana sayfalar dock'tan); ayar kapatılırsa ana sayfa kaydırması geri gelir. -->
@@ -389,7 +399,7 @@
       {@const alan = id.startsWith("alan:") ? alanlar.ust.find((a) => `alan:${a.id}` === id) : undefined}
       {@const satirlar = odalar.suz(id as Suzgec)}
         {@const aranan = !!araS && id === secili}
-      <div class="sayfa" class:alan={!!alan} style="--tepe-yer:{tepeYuk}px;--ust-yer:{ustYuk}px">
+      <div class="sayfa" class:alan={!!alan} style="--tepe-yer:{telefon ? tepeYuk : 0}px;--ust-yer:{telefon ? ustYuk : 0}px">
         {#if alan}
           <AlanGorunumu adim={{ id: alan.id, ad: alan.ad }} gomulu />
         {:else}
@@ -459,7 +469,6 @@
   </Sayfalayici>
 
   {#if !telefon}
-    <div class="alt-perde" class:gorunur={araniyor} aria-hidden="true"></div>
     <SohbetAramasi tek={duzen.kompakt} bind:ham={ara} {araniyor} onara={araAc} onbirak={araBirak} ontus={araTus} onsec={(s) => (yeniSayfa = s)} />
   {/if}
 </div>
@@ -507,7 +516,23 @@
   .tepe { position: absolute; z-index: 3; top: 0; left: 0; right: 0; padding-top: env(safe-area-inset-top); transition: transform var(--sure-yavas) var(--egri-cikis); }
   .tepe.kompakt { transform: translate3d(0, -4rem, 0); }
   .kompakt .ust { opacity: 0; pointer-events: none; }
-  .perde { position: absolute; z-index: 2; top: 0; left: 0; right: 0; height: calc(env(safe-area-inset-top) + 5rem); background: linear-gradient(var(--zemin) 70%, color-mix(in srgb, var(--zemin) 70%, transparent) 86%, transparent); pointer-events: none; }
+  /* Wide: the folder tray and the search field are cards of their own, with the launcher's edge and soft shadow; the rows slide a little way under them and
+     are gone. They used to run on behind the title and the field, and neither card had an end to be seen (user, 2026-12-31).
+     Geniş: klasör tepsisi ve arama alanı, launcher'ın kenarı ve yumuşak gölgesiyle kendi kartlarıdır; satırlar biraz altlarına kayıp biter. Eskiden başlığın
+     ve alanın arkasında sürüyorlardı, iki kartın da nerede bittiği görünmüyordu (kullanıcı, 2026-12-31). */
+  .sohbetler:not(.telefonda) { --alta: 14px; }
+  /* Solid: a name shining through its edge is what blurred the end · Dolu: kenarından görünen ad, bitişi belirsizleştiren şeydi */
+  .sohbetler:not(.telefonda) .tepsi { background: var(--yuzey-2); }
+  .sohbetler:not(.telefonda) > .tepe { position: relative; flex: none; }
+  .sohbetler:not(.telefonda) > :global(.sayfalayici) {
+    margin-top: calc(-8px - var(--alta)); margin-bottom: calc(var(--alt-satir) + var(--alt-satir-pay) - var(--alta));
+    -webkit-mask-image: linear-gradient(transparent 2px, #000 var(--alta), #000 calc(100% - var(--alta)), transparent calc(100% - 2px)); mask-image: linear-gradient(transparent 2px, #000 var(--alta), #000 calc(100% - var(--alta)), transparent calc(100% - 2px));
+  }
+  .sohbetler:not(.telefonda) :is(.liste, .sayfa.alan) { padding-top: calc(var(--alta) + 14px); scroll-padding-top: calc(var(--alta) + 14px); }
+  .sohbetler:not(.telefonda) .alt-bosluk { height: calc(var(--alta) + .5rem); }
+  /* Searching: the folder tray leaves its place and rests on the field, the rows take it · Aranırken: klasör tepsisi yerini bırakıp alanın üstünde durur, satırlar onun yerini alır */
+  .sohbetler.araniyor:not(.telefonda) > .tepe { margin-bottom: calc(-1 * var(--tepsi-yuk)); }
+  .sohbetler.araniyor:not(.telefonda) > :global(.sayfalayici) { margin-top: calc(-1 * var(--alta)); margin-bottom: calc(var(--alt-satir) + 2 * var(--alt-satir-pay) + var(--tepsi-yuk) - 8px - var(--alta)); }
   .ust { height: 4.25rem; display: flex; align-items: center; gap: 12px; padding: 0 .75rem 0 1rem; transition: opacity var(--sure-orta) var(--egri-cikis); }
   .basliklar { flex: 1; min-width: 0; display: grid; gap: 2px; }
   h1 { min-width: 0; font-family: var(--baslik-tipi); font-size: 1.625rem; line-height: 1.2; font-weight: 700; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -524,22 +549,18 @@
   @media (hover: hover) { .klasor-duzenle:hover { color: var(--yazi); background: var(--uzerine); } }
   .ust-eylemler { flex: none; display: inline-flex; align-items: center; gap: 8px; }
   .klasor-bolgesi { position: relative; }
-  .tepsi { margin: 0 12px 8px; overflow: hidden; border-radius: var(--kose-3); background: var(--panel-zemin); box-shadow: var(--kat-2); transition: opacity var(--sure-orta) var(--egri-cikis), transform var(--sure-orta) var(--egri-ac); }
+  .tepsi { margin: 0 12px 8px; overflow: hidden; border-radius: var(--kose-3); background: var(--panel-zemin); box-shadow: var(--golge-yuzen); transition: opacity var(--sure-orta) var(--egri-cikis), transform var(--sure-orta) var(--egri-ac); }
   /* Searching: the tray travels down and rests on the field · Aranırken: tepsi aşağı iner, arama alanının üstünde durur */
   .tepe:not(.yuzen) .tepsi { transition: transform var(--sure-yavas) var(--egri-ac); }
   .tepe.inik .tepsi { transform: translate3d(0, calc(var(--inis) - var(--alt-satir) - 2 * var(--alt-satir-pay) + 8px), 0); }
   .satirlar { display: contents; }
   .satirlar.yok { display: none; }
-  .alt-perde { position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; height: calc(var(--alt-satir) + 2 * var(--alt-satir-pay) + 5rem); background: linear-gradient(transparent, var(--zemin) 1.75rem); opacity: 0; pointer-events: none; transition: opacity var(--sure-orta) var(--egri-cikis); }
-  .alt-perde.gorunur { opacity: 1; }
   .ara-yok { margin: 0; padding: 1.25rem 1rem .75rem; font-size: .875rem; color: var(--yazi-2); overflow-wrap: anywhere; }
   .ara-devam { margin: .25rem .75rem 0; padding-top: .25rem; border-top: 1px solid var(--kenar-ince); display: grid; }
   .ara-satir { min-height: 2.75rem; padding: .375rem .75rem; border-radius: var(--kose-2); display: flex; align-items: center; gap: .75rem; text-align: left; font-size: .875rem; color: var(--yazi-2); }
   .ara-satir > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
   .ara-satir.secili { background: var(--ton); color: var(--ton-ustu); }
   @media (hover: hover) { .ara-satir:not(.secili):hover { background: var(--uzerine); color: var(--yazi); } }
-  /* The sync strip is the tray's lower storey. · Eşitleme şeridi tepsinin alt katıdır. */
-  .tepsi :global(.serit) { border-bottom: 0; border-top: 1px solid var(--kenar-ince); }
 
   /* Phone floating translucent header + folder panels: detached from edges, one thin line, layered shadows, no blur. */
   /* Telefon yüzen yarı saydam başlık + klasör panelleri: kenarlardan ayrık, tek ince çizgi, katmanlı gölge, bulanıklık yok. */
@@ -580,7 +601,6 @@
     box-shadow: var(--kat-1), var(--kat-2);
   }
   .esitleme-sar { pointer-events: auto; }
-  .esitleme-sar :global(.serit) { margin-top: 6px; border-radius: var(--kose-3); border: 1px solid color-mix(in srgb, var(--kenar) 55%, transparent); box-shadow: var(--kat-1); }
 
   /* Landscape phone: folders | bell on one row, and the sync strip under them. · Yatay telefon: klasörler | zil tek satırda, eşitleme şeridi altlarında. */
   .tepe.yuzen.tek-kat { display: flex; flex-wrap: wrap; align-items: center; padding: calc(env(safe-area-inset-top) + 6px) 12px 4px 0; column-gap: 4px; }

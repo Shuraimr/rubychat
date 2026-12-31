@@ -222,11 +222,20 @@ export interface Parcacik {
 /** So that no theme turns the page into a storm, or keeps a phone busy · Hiçbir tema sayfayı fırtınaya çeviremesin, telefonu yormasın diye */
 const PARCACIK_SINIRI = { count: ["adet", 1, 30], size: ["boy", 4, 40], seconds: ["sure", 6, 90], wind: ["ruzgar", -1, 1] } as const;
 
+export interface Tarz {
+  /** Shape of people's and rooms' pictures; null = the app's own · Kişi ve oda resimlerinin biçimi; null = uygulamanınki */
+  avatar: "daire" | "yumusak" | "kare" | null;
+  /** The room's own colours flow behind its name · Odanın kendi renkleri adının arkasında akar */
+  odaRengi: boolean;
+}
+const AVATARLAR: Readonly<Record<string, Tarz["avatar"]>> = { circle: "daire", soft: "yumusak", square: "kare" };
 export interface Tema {
   ad: string;
   manzara: TemaManzarasi | null;
   desen: Desen | null;
   parcacik: Parcacik | null;
+  /** Style only a theme has; config.toml and Görünüm know nothing of it · Yalnızca temanın sahip olduğu tarz; config.toml ve Görünüm bunu bilmez */
+  tarz: Tarz;
   /** CSS variables on <html>; names from RENKLER, values #RRGGBB, nothing else · <html> üzerindeki CSS değişkenleri; adlar RENKLER'den, değerler #RRGGBB */
   renkler: Record<string, string>;
 }
@@ -258,42 +267,82 @@ export const DOSYA = "config.toml";
 const RENK = /^#[0-9a-f]{6}$/i;
 const sozler = (o: object) => Object.keys(o).join(", ");
 
-function temaOku(ad: string, metin: string, hatalar: DosyaHatasi[]): { tema: Tema; taban: "koyu" | "acik"; vurgu: string | null; bicim: [Ayar, string | boolean][]; zorunlu: string[] } {
+type Hal = "koyu" | "acik";
+interface OkunanHal { tema: Tema; taban: Hal; vurgu: string | null; bicim: [Ayar, string | boolean][] }
+/** What a theme promises, in one line · Temanın vaadi, tek satırda */
+export interface Soz { tr: string; en: string }
+interface Girdi { tam: string; yol: string; hal: Hal | null; deger: TomlDeger; satir: number }
+const HALLER: Readonly<Record<string, Hal>> = { dark: "koyu", light: "acik" };
+
+/** A theme is dark AND light: the file writes one half out (`base` says which) and the other as `[light.colors]`, `[dark.scenery.hill]`…, only where it
+ *  differs. A file with no such section has one half.
+ *  Bir tema hem koyu HEM açıktır: dosya bir hâli baştan sona yazar (hangisi olduğunu `base` söyler), ötekini `[light.colors]`, `[dark.scenery.hill]`…
+ *  altında, yalnızca değiştiği yerde. Böyle bir bölümü olmayan dosyanın tek hâli vardır. */
+function temaOku(ad: string, metin: string, hatalar: DosyaHatasi[]): { hal: OkunanHal; es: OkunanHal | null; zorunlu: string[]; soz: Soz | null } {
   const dosya = `themes/${ad}.toml`;
   const o = tomlOku(metin);
   for (const h of o.hatalar) hatalar.push({ dosya, ...h, olur: "" });
+  let taban: Hal = "koyu";
+  const zorunlu: string[] = [];
+  const soz: Partial<Soz> = {};
+  const girdiler: Girdi[] = [];
+  for (const [tam, { deger, satir }] of o.degerler) {
+    const hata = (olur: string) => hatalar.push({ dosya, satir, tur: "deger", ad: tam, olur });
+    if (tam === "base") {
+      if (deger === "dark" || deger === "light") taban = HALLER[deger];
+      else hata("dark, light");
+    } else if (tam === "required") {
+      const olur = [...Object.keys(PARCA), ...Object.keys(BICIM)];
+      for (const d of Array.isArray(deger) ? deger : [deger]) {
+        if (typeof d !== "string" || !olur.includes(d)) hata(olur.join(", "));
+        else zorunlu.push(PARCA[d] ?? AYARLAR.find((x) => x.yol === BICIM[d])!.alan);
+      }
+    } else if (tam === "about.tr" || tam === "about.en") {
+      if (typeof deger === "string" && deger.length <= 60) soz[tam === "about.tr" ? "tr" : "en"] = deger;
+      else hata("1 – 60");
+    } else {
+      const on = /^(dark|light)\./.exec(tam)?.[1];
+      girdiler.push({ tam, yol: on ? tam.slice(on.length + 1) : tam, hal: on ? HALLER[on] : null, deger, satir });
+    }
+  }
+  // The half's own lines come last, so they win; a mistake in the shared lines is told once · Hâlin kendi satırları sonda gelir, üstün olurlar; ortak satırdaki yanlış bir kez söylenir
+  const halin = (h: Hal) => [...girdiler.filter((g) => !g.hal), ...girdiler.filter((g) => g.hal === h)];
+  const oteki: Hal = taban === "koyu" ? "acik" : "koyu";
+  const hal = halOku(ad, dosya, halin(taban), taban, hatalar, false);
+  return { hal, es: girdiler.some((g) => g.hal === oteki) ? halOku(ad, dosya, halin(oteki), oteki, hatalar, true) : null, zorunlu, soz: soz.tr || soz.en ? { tr: soz.tr ?? soz.en!, en: soz.en ?? soz.tr! } : null };
+}
+
+function halOku(ad: string, dosya: string, girdiler: readonly Girdi[], taban: Hal, hatalar: DosyaHatasi[], yalnizKendi: boolean): OkunanHal {
   const renkler: Record<string, string> = {};
-  let taban: "koyu" | "acik" = "koyu";
   let vurgu: string | null = null;
-  const bicim: [Ayar, string | boolean][] = [];
+  const bicim = new Map<Ayar, string | boolean>();
+  const tarz: Tarz = { avatar: null, odaRengi: true };
   const gok: Partial<TemaManzarasi> = {};
   // The two drawings are written alike: [scenery.name] and [edge.name] · İki çizim aynı biçimde yazılır: [scenery.ad] ve [edge.ad]
   const cizimler = { scenery: new Map<string, Partial<Katman>>(), edge: new Map<string, Partial<Katman>>() };
   const desen: Partial<Desen> = {};
   const parca: Partial<Parcacik> & { ikinci?: string } = {};
-  const zorunlu: string[] = [];
-  for (const [yol, { deger, satir }] of o.degerler) {
-    const hata = (tur: HataTuru, olur = "") => hatalar.push({ dosya, satir, tur, ad: yol, olur });
-    if (yol === "base") {
-      if (deger === "dark" || deger === "light") taban = deger === "dark" ? "koyu" : "acik";
-      else hata("deger", "dark, light");
-      continue;
-    }
-    if (yol === "required") {
-      const olur = [...Object.keys(PARCA), ...Object.keys(BICIM)];
-      for (const d of Array.isArray(deger) ? deger : [deger]) {
-        if (typeof d !== "string" || !olur.includes(d)) hata("deger", olur.join(", "));
-        else zorunlu.push(PARCA[d] ?? AYARLAR.find((x) => x.yol === BICIM[d])!.alan);
-      }
-      continue;
-    }
+  for (const { tam, yol, hal, deger, satir } of girdiler) {
+    const hata = (tur: HataTuru, olur = "") => {
+      if (hal || !yalnizKendi) hatalar.push({ dosya, satir, tur, ad: tam, olur });
+    };
     const [bolum, alan, ic, fazla] = yol.split(".");
     if (bolum === "look" && ic === undefined && Object.hasOwn(BICIM, alan ?? "")) {
       const a = AYARLAR.find((x) => x.yol === BICIM[alan])!;
       if (a.tur.t === "secim") {
-        if (typeof deger === "string" && Object.hasOwn(a.tur.s, deger)) bicim.push([a, a.tur.s[deger]]);
+        if (typeof deger === "string" && Object.hasOwn(a.tur.s, deger)) bicim.set(a, a.tur.s[deger]);
         else hata("deger", sozler(a.tur.s));
-      } else if (typeof deger === "boolean") bicim.push([a, deger]);
+      } else if (typeof deger === "boolean") bicim.set(a, deger);
+      else hata("evet", "true, false");
+      continue;
+    }
+    if (bolum === "look" && ic === undefined && alan === "avatars") {
+      if (typeof deger === "string" && Object.hasOwn(AVATARLAR, deger)) tarz.avatar = AVATARLAR[deger];
+      else hata("deger", sozler(AVATARLAR));
+      continue;
+    }
+    if (bolum === "look" && ic === undefined && alan === "room_colors") {
+      if (typeof deger === "boolean") tarz.odaRengi = deger;
       else hata("evet", "true, false");
       continue;
     }
@@ -371,10 +420,10 @@ function temaOku(ad: string, metin: string, hatalar: DosyaHatasi[]): { tema: Tem
   for (const d of YAZILI) if (renkler[d]) renkler[`${d}-yazi`] = renkler["--yazi"] && karsitlik(renkler["--yazi"], renkler[d]) >= 7 ? renkler["--yazi"] : okunakliUstRenk(renkler[d]);
   const { ikinci, ...p } = parca;
   const parcacik = p.yol && p.renkler ? { hareket: "dusen" as const, adet: 12, boy: 14, sure: 24, takla: false, ruzgar: 0, ...p, yol: p.yol, renkler: ikinci ? [...p.renkler, ikinci] : p.renkler } : null;
-  return { tema: { ad, renkler, manzara, desen: desen.yol && desen.renk ? ({ boy: 240, ...desen } as Desen) : null, parcacik }, taban, vurgu, bicim, zorunlu };
+  return { tema: { ad, tarz, renkler, manzara, desen: desen.yol && desen.renk ? ({ boy: 240, ...desen } as Desen) : null, parcacik }, taban, vurgu, bicim: [...bicim] };
 }
 
-/** A theme for the Temalar page: from the store, or a file the person has picked · Temalar sayfasının teması: mağazadan ya da kişinin seçtiği dosyadan */
+/** A theme for the gallery: from the store, or a file the person has picked · Galerinin teması: mağazadan ya da kişinin seçtiği dosyadan */
 export interface MagazaTemasi {
   /** Its name in the store and in config.toml; of a picked file, the file's · Mağazadaki ve config.toml'daki adı; seçilen dosyada dosyanın adı */
   dosya: string;
@@ -385,12 +434,17 @@ export interface MagazaTemasi {
   lisans: string;
   acik: boolean;
   metin: string;
+  soz: Soz | null;
   /** Base, accent and [look]: what lies over the person's own choices while it is installed · Taban, vurgu ve [look]: kuruluyken kişinin kendi seçimlerinin üstünde duranlar */
   gorunum: Partial<Gorunum>;
   /** `required`: what it would break without · `required`: onsuz bozulacakları */
   zorunlu: string[];
   tema: Tema;
+  /** The same theme's other half: dark's light, light's dark; null = it has one half only · Aynı temanın öteki hâli: koyunun açığı, açığın koyusu; null = tek hâli var */
+  es: MagazaTemasi | null;
 }
+/** The half that goes with a dark or a light app; a theme of one half has no choice · Koyu ya da açık uygulamaya uyan hâl; tek hâlli temanın seçeneği yoktur */
+export const temaHali = (x: MagazaTemasi, acik: boolean): MagazaTemasi => (x.acik === acik ? x : (x.es ?? x));
 /** The first line of every theme in the store says whose colours these are · Mağazadaki her temanın ilk satırı renklerin kime ait olduğunu söyler */
 const KUNYE = /^# (.{1,60}?)(?: \([^)]*\))?\. Colours by (.{1,60}?), ([\w .-]{2,30})(?::|\s*$)/m;
 /** What the person may take from a theme or leave: the lines of [look] under the app's names, and these four. Its colours are the theme itself.
@@ -414,10 +468,17 @@ export const EN_COK_TEMA = 64 * 1024;
 function temaYap(dosya: string, metin: string, elden: boolean, hatalar: DosyaHatasi[]) {
   const o = temaOku(dosya, metin, hatalar);
   const kunye = KUNYE.exec(metin);
-  const gorunum: Partial<Gorunum> = { tema: o.taban, ...(o.vurgu && { vurgu: "ozel" as const, ozelRenk: o.vurgu }) };
-  for (const [a, deger] of o.bicim) (gorunum as Record<string, unknown>)[a.alan] = deger;
   const ad = kunye?.[1] ?? dosya;
-  return { dosya, elden, ad, kim: kunye?.[2] ?? "", lisans: kunye?.[3].trim() ?? "", acik: o.taban === "acik", metin, gorunum, zorunlu: o.zorunlu, tema: { ...o.tema, ad } } satisfies MagazaTemasi;
+  const yap = (h: OkunanHal): MagazaTemasi => {
+    // With two halves dark or light stays the person's choice · İki hâli varsa koyu mu açık mı, kişinin seçimi olarak kalır
+    const gorunum: Partial<Gorunum> = { ...(!o.es && { tema: h.taban }), ...(h.vurgu && { vurgu: "ozel" as const, ozelRenk: h.vurgu }) };
+    for (const [a, deger] of h.bicim) (gorunum as Record<string, unknown>)[a.alan] = deger;
+    return { dosya, elden, ad, kim: kunye?.[2] ?? "", lisans: kunye?.[3].trim() ?? "", acik: h.taban === "acik", metin, soz: o.soz, gorunum, zorunlu: o.zorunlu, tema: { ...h.tema, ad }, es: null };
+  };
+  const x = yap(o.hal);
+  // Each knows the other, so either can be handed around · Her biri ötekini bilir; hangisi elden ele geçerse geçsin fark etmez
+  if (o.es) (x.es = yap(o.es)).es = x;
+  return x;
 }
 
 /** null = not a theme the app can show whole: too big, unsigned or with a colour missing. Lines a newer app would know are only skipped.
@@ -437,7 +498,7 @@ export function eldenTema(dosya: string, metin: string, hatalar: DosyaHatasi[] =
 }
 
 /** Reads the file into decisions. Whatever is wrong is left out and listed; the rest holds. · Dosyayı kararlara çevirir. Yanlış olan dışarıda kalır ve listelenir; gerisi geçerlidir. */
-export function cozumle(metin: string, temalar: Readonly<Record<string, string>>, kendi: Readonly<Partial<TercihDeger>>): Cozum {
+export function cozumle(metin: string, temalar: Readonly<Record<string, string>>, kendi: Readonly<Partial<TercihDeger>>, /** The system is light; a theme file with two halves goes with it · Sistem açık renkli; iki hâlli tema dosyası ona uyar */ acik = false): Cozum {
   const s: Cozum = { gorunum: {}, tercih: {}, sohbet: {}, tema: null, tuslar: {}, satirlar: new Map(), hatalar: [], ozet: "" };
   const gecerli: string[] = [];
   const o = tomlOku(metin);
@@ -487,7 +548,8 @@ export function cozumle(metin: string, temalar: Readonly<Record<string, string>>
       } else hata("deger", `${sozler(VURGULAR)}, "#9DB4FF"`);
     } else if (typeof deger === "string" && Object.hasOwn(TEMALAR, deger)) koy("gorunum", "tema", TEMALAR[deger as keyof typeof TEMALAR], satir);
     else if (typeof deger === "string" && Object.hasOwn(temalar, deger)) {
-      const tema = temaOku(deger, temalar[deger], s.hatalar);
+      const okunan = temaOku(deger, temalar[deger], s.hatalar);
+      const tema = okunan.es && (okunan.es.taban === "acik") === acik ? okunan.es : okunan.hal;
       s.tema = tema.tema;
       koy("gorunum", "tema", tema.taban, satir);
       if (tema.vurgu) temaVurgusu = { renk: tema.vurgu, satir };

@@ -190,3 +190,26 @@ Denenecek:
 - [ ] Sohbet içi arama: yazma alanının yerinde; Kimden kartı, Medya, ˄ ˅, Liste; Vim'de `/`
 - [ ] Telefon: videoya dokununca düzenleyicide ilk kare görünüyor (3.1.0'da boştu); kalite menüsü hiçbir şeyin altında kalmıyor
 - [ ] Telefon: "Konu" kutusu yazıyla birlikte büyüyor; kaydırılan satırlar sistem tuşlarının arkasında sönüyor
+
+## 4.1 cilası (2026-12-31, kodlandı; gerçek uygulamada denenecek)
+- [ ] İnternet kesilince tek ileti: geniş düzende üstte ince bant, telefonda kapsül; dönünce "Yeniden bağlandı" deyip gidiyor
+- [ ] Saydamlık ve bulanıklık: çubuk, liste, Kişiler, oda başlığı, yazma çubuğu, ayarlar. Uzun sohbette kaydırma akıcı mı, özellikle eski ekran kartında ve telefonda
+- [ ] Menüler ve kartlar açılırken arkası bir an bile net görünmüyor
+- [ ] Başlıktaki iki panel simgesi: sohbet listesi ve Kişiler; Ctrl+B yalnızca listeyi gizliyor; yeniden açılışta aynı kalıyor
+- [ ] Sohbetin ilk açılışı ve listenin kapanışı yumuşak
+- [ ] Temalar: hepsi tek sayfada, kart "Neler değişsin" ve "Performans"ı hep gösteriyor; Koyu / Açık / Sistem aynı temanın hâlini değiştiriyor; kendi `.toml` dosyası; telefonda geri tuşu önce kartı, sonra sayfayı kapatıyor
+- [ ] 4.0'da kurulmuş tema (ör. Sakura Night) güncelleyince aynı görüntüyle yenisine geçiyor
+- [ ] Arama açıkken klasör düzenleme: tepsi yerinde kalıyor, kapanınca arama sürüyor
+- [ ] Boş, bekleyen ve hata veren ekranlarda yeni rakun
+- [ ] Site: temalar tarayıcının koyusuna ya da açığına uyan hâliyle; elle renk değiştirince indirilen dosya doğru
+- [ ] Telefon: İstekler, ayar alt sayfaları, Medya, Sabitlenenler, Alanlar ve Temalar sağa kaydırınca kapanıyor (iç kutularda `touch-action: pan-y` eksikti)
+- [ ] Telefon: Ayarlar'da "Arama" ve tuş ipuçları yok; tablete klavye ya da fare takılınca geliyor
+- [ ] Telefon: sohbete dokununca sayfa hemen kaymaya başlıyor mu (gerçek uygulamada ölçülecek; 4.0.0'da 320-480 ms bekliyordu). Yapılanlar: sayfa önce yalnız
+  başlığıyla girer, mesajlar ilk görüntüden sonra kurulur (dokunuşu bekleten iş, bilgisayarda telefon düzeninde ~23 ms → ~6 ms); geçmiş girdisi ilk
+  görüntüden sonra yazılır; yapraklar dokununca durur, 30 sn dokunulmayınca dinlenir (telefonda boştaki yük yarıdan aza indi)
+  Telefonun tarayıcısında, geliştirme derlemesi ve demo ile eski / yeni (ortanca): dokunuş → kayma ekran kaydında 210 → 81 ms (9'ar açılış), ilk görüntü 176 → 96 ms,
+  görünen kayma 183 → 242 ms; mesajlar ~15 ms geç geliyor (134 → 149 ms). Pil %17, ekran 60 Hz idi
+- [ ] Telefon: emoji / çıkartma kartı açılınca klavye kapanıyor; çıkartmalar dörtlü, "Çıkartma yap" paket satırının sonunda makas
+- [ ] "+" menüsü ile basılı tutulan "Ara" kartı üst üste binmiyor (`tekMenu.ts`)
+- [ ] Alt çubuğun bulanıklığı sohbete girip çıkarken gidip gelmiyor
+- [ ] Temalar › rubychat: görünüm değiştirilmişse "İlk hâline döndür", ardından "Geri al"

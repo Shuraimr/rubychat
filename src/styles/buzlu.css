@@ -1,0 +1,62 @@
+/*
+  Frosted panels: `data-buzlu` on <html>, when Görünüm › Panel saydamlığı is "belirgin" or Bulanıklık is on (and the theme has no glass of its own, cam.css).
+  Two ways, by what lies behind:
+   1. Panels side by side (rail, strip, list, People): behind them stands the window's own picture, blurred once when drawn (PencereZemini). They are only thin.
+   2. Bars and cards that messages or rows pass behind: `backdrop-filter: var(--bulanik)`, on only with the Bulanıklık switch. It is drawn again on
+      every scrolled frame, so there is ONE at the top and ONE at the bottom of a page, never one per row.
+  With blur off, whatever words can pass behind stays nearly solid (--buz-cubuk).
+  Buzlu paneller: Görünüm › Panel saydamlığı "belirgin" ya da Bulanıklık açıkken <html>'de `data-buzlu` (temanın kendi camı yoksa, cam.css).
+  Arkalarında ne olduğuna göre iki yol:
+   1. Yan yana duran paneller (ray, şerit, liste, Kişiler): arkalarında pencerenin, çizilirken bir kez bulanıklaşan kendi resmi vardır (PencereZemini). Onlar yalnızca incedir.
+   2. Arkasından mesaj ya da satır geçen çubuklar ve kartlar: `backdrop-filter: var(--bulanik)`, yalnızca Bulanıklık anahtarıyla. Kaydırmanın her
+      karesinde yeniden çizilir; onun için sayfanın üstünde BİR, altında BİR tanedir, satır başına asla.
+  Bulanıklık kapalıyken arkasından söz geçebilen her şey neredeyse dolu kalır (--buz-cubuk).
+*/
+:root[data-buzlu] { --buz-panel: 74%; --buz-cubuk: 95%; }
+:root[data-buzlu][data-panel-saydam="belirgin"] { --buz-panel: 58%; }
+:root[data-buzlu][data-bulanik] { --buz-cubuk: 66%; }
+:root[data-buzlu][data-bulanik][data-panel-saydam="belirgin"] { --buz-cubuk: 50%; }
+
+/* ---- 1 · Panels in front of the window's picture · Pencerenin resminin önündeki paneller ---- */
+:root[data-buzlu] .kabuk > :is(.ray, .serit) { background: color-mix(in srgb, var(--cubuk, var(--yuzey-1)) var(--buz-panel), transparent); }
+:root[data-buzlu] .kabuk { isolation: isolate; }
+:root[data-buzlu] .kabuk > .liste-sutunu:not(.cekmece) { background: color-mix(in srgb, var(--zemin) var(--buz-panel), transparent); }
+:root[data-buzlu] .kabuk > .oda-sutunu:has(> .oda-yuva), :root[data-buzlu] .kabuk .oda { background: none; }
+:root[data-buzlu] .kabuk .oda > .oda-govde { background-color: var(--sohbet-zemin, var(--zemin)); }
+:root[data-buzlu] .kabuk .oda > [data-kisiler-paneli]:not(.kaplama) { background: color-mix(in srgb, var(--yuzey-1) var(--buz-panel), transparent); }
+/* The waiting chat list steps aside instead of being covered: a cover would have to be solid · Bekleyen sohbet listesi örtülmez, kenara çekilir: örtünün dolu olması gerekirdi */
+:root[data-buzlu] .kabuk > .liste-sutunu.liste-altta::after { content: none; }
+:root[data-buzlu] .kabuk > .liste-sutunu.liste-altta > .kalici { transform: translate3d(-110%, 0, 0); }
+/* Fields and rows on them let the same picture through · Üstlerindeki alanlar ve satırlar da aynı resmi geçirir */
+:root[data-buzlu] .kabuk :is(.sohbetler .tepsi, .arama-hapi) { background: var(--yuzey-ust); }
+:root[data-buzlu] .kabuk [data-kisiler-paneli] .arama-kutu { background: color-mix(in srgb, var(--yuzey-ust) 78%, transparent); }
+
+/* ---- 2 · What rows and messages pass behind · Arkasından satır ve mesaj geçenler ---- */
+/* The room: its header at the top, the write box at the bottom · Oda: üstte başlığı, altta yazma kutusu */
+:root[data-buzlu] .oda .tepe :is(.kart, .kapsul, .telefon-sabit) {
+  background: color-mix(in srgb, var(--baslik-zemin, var(--yuzey-2)) var(--buz-cubuk), transparent); -webkit-backdrop-filter: var(--bulanik, none); backdrop-filter: var(--bulanik, none);
+}
+:root[data-buzlu][data-bulanik] .oda :is(.yazma, .kapali)::before {
+  display: block; inset: -6px 0 0; background: color-mix(in srgb, var(--sohbet-zemin, var(--zemin)) 44%, transparent); -webkit-backdrop-filter: var(--bulanik); backdrop-filter: var(--bulanik);
+  -webkit-mask-image: linear-gradient(transparent, #000 1rem); mask-image: linear-gradient(transparent, #000 1rem);
+}
+:root[data-buzlu][data-bulanik] .oda .yazma .kutu { background: color-mix(in srgb, var(--yuzey-ust) 62%, transparent); }
+:root[data-buzlu][data-bulanik] .oda .yazma .yan { background: color-mix(in srgb, var(--ton) 76%, transparent); }
+:root[data-buzlu][data-bulanik] .oda .tarih span { background: color-mix(in srgb, var(--yuzey-3) 84%, transparent); }
+/* The gallery of themes lies over list and room; both step aside, so it is glass like them · Tema galerisi listenin ve odanın üstünde durur; ikisi kenara çekilir, o da onlar gibi cam olur */
+:root[data-buzlu] .kabuk:has(> .galeri-yer) > :is(.liste-sutunu, .oda-sutunu) { transform: translate3d(-200%, 0, 0); }
+:root[data-buzlu] .kabuk > .galeri-yer { background: color-mix(in srgb, var(--zemin) calc(var(--buz-panel) + 6%), transparent); }
+/* The settings stand where the chat stands; the chat steps aside, so they too are glass before the window's picture · Ayarlar sohbetin yerinde durur; sohbet kenara çekilir, onlar da pencerenin resminin önünde cam olur */
+:root[data-buzlu] .kabuk > .oda-sutunu:has(> .ayar-paneli) { background: none; }
+:root[data-buzlu] .kabuk > .oda-sutunu:has(> .ayar-paneli) .oda { transform: translate3d(-110%, 0, 0); }
+:root[data-buzlu] .kabuk .ayar-paneli { background: color-mix(in srgb, var(--zemin) calc(var(--buz-panel) + 6%), transparent); }
+:root[data-buzlu] .kabuk .ayar-paneli .ay-sayfa { background: none; }
+:root[data-buzlu] .kabuk .ayar-paneli :is(.ay-kart.govde, .ay-kart:not(.govde) > *) { background: color-mix(in srgb, var(--yuzey-2) 66%, transparent); }
+:root[data-buzlu] .kabuk :is(.ay-sayfa, .liste-sutunu .ana, .liste-sutunu .sayfa) > .baslik { background: color-mix(in srgb, var(--baslik-zemin, transparent) 40%, transparent); }
+
+/* ---- Everything that opens or drops in over the page · Sayfanın üstüne açılan ya da inen her şey ---- */
+:root[data-buzlu][data-bulanik] :is(
+  .liste-sutunu.cekmece, .istek-yer > div, .kesfet-kart, [data-kisiler-paneli].kaplama, .ust-bildirim, .inis > .in, .kap > .govde:has(> .dock)
+) { --buz-yuzey: var(--yuzey-1); background: color-mix(in srgb, var(--buz-yuzey) 72%, transparent); -webkit-backdrop-filter: var(--bulanik); backdrop-filter: var(--bulanik); }
+:root[data-buzlu][data-bulanik] .kabuk > .liste-sutunu.cekmece { --zemin: color-mix(in srgb, var(--yuzey-1) 40%, transparent); }
+:root[data-buzlu][data-bulanik] .istek-yer > div > * { background: none; }

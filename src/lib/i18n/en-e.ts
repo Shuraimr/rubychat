@@ -61,7 +61,6 @@ export const enE = {
   "klavye.kapali": "Off",
   "klavye.kisayollar": "Keyboard shortcuts",
   "klavye.ipucu": "Shortcut hint strip",
-  "klavye.listeAc": "Show the list",
   "klavye.kPalet": "Jump to room",
   "klavye.kListe": "Show / hide list",
   "klavye.kMesajSonraki": "Select next message",

@@ -1,8 +1,8 @@
 <!--
-  Ben › Arama: the user's own launcher (on phones: the search page). At first only one switch; turned on, it unfolds the filter buttons, the
+  Ben › Arama: the user's own launcher; shown only with a keyboard or a mouse (durum/donanim.svelte.ts). At first only one switch; turned on, it unfolds the filter buttons, the
   order of the results and how many chats come first, with a small live drawing of the launcher on top that shows what each change does.
   The pencil in the launcher's filter strip and its "Arama ayarları" command come here too: one place, not two.
-  Ben › Arama: kullanıcının kendi launcher'ı (telefonda arama sayfası). Başta tek anahtar; açılınca süzgeç düğmeleri, sonuçların sırası ve başta
+  Ben › Arama: kullanıcının kendi launcher'ı; yalnızca klavye ya da fareyle görünür (durum/donanim.svelte.ts). Başta tek anahtar; açılınca süzgeç düğmeleri, sonuçların sırası ve başta
   kaç sohbet geleceği görünür, üstte de her değişikliğin ne yaptığını gösteren küçük canlı bir launcher çizimi durur.
   Launcher'daki süzgeç şeridinin kalemi ve "Arama ayarları" komutu da buraya gelir: iki değil tek yer.
 -->

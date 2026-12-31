@@ -139,7 +139,7 @@
   .kok, .katman { transition: transform var(--sure-ekran) var(--egri-ac); }
   .itildi { transform: translate3d(-25%, 0, 0); }
   .bos-kap { flex: 1; display: flex; align-items: center; justify-content: center; }
-  .liste { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: calc(var(--dock-yer, 16px) + 8px); }
+  .liste { flex: 1; min-height: 0; overflow-y: auto; touch-action: pan-y; overscroll-behavior: contain; padding-bottom: calc(var(--dock-yer, 16px) + 8px); }
   .liste-ic { width: 100%; }
   @container (min-width: 760px) {
     .liste-ic { max-width: 45rem; margin: 0 auto; padding: 12px 1.5rem 0; }

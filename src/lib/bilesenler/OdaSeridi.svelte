@@ -19,6 +19,7 @@
   import Avatar from "./Avatar.svelte";
   import Ikon from "./Ikon.svelte";
   import SohbetKlasoru from "./SohbetKlasoru.svelte";
+  import { tekMenu } from "../tekMenu";
   import YeniMenusu from "./YeniMenusu.svelte";
   import Zil from "./Zil.svelte";
 
@@ -50,6 +51,7 @@
     }
     titret(8);
     zorlaKapat = false;
+    tekMenu(yeniKapat);
     yeniAcik = true;
     yeniKatman = gezinme.katmanAc(() => {
       // On Escape/back while showing an inline form, return to the menu first instead of dismissing the card.
@@ -225,7 +227,6 @@
     display: flex;
     flex-direction: column;
     background: var(--yuzey-1);
-    border-right: 1px solid var(--kenar-ince);
   }
   .serit-ic {
     flex: 1;
@@ -238,7 +239,7 @@
     flex-direction: column;
     align-items: center;
     gap: 4px;
-    padding: 8px 0 calc(8px + env(safe-area-inset-bottom));
+    padding: 12px 0 calc(8px + env(safe-area-inset-bottom));
   }
   .serit-ic::-webkit-scrollbar { display: none; }
 
@@ -251,6 +252,7 @@
     place-items: center;
     background: var(--yuzey-2);
     color: var(--yazi-2);
+    margin-bottom: 8px; /* with round corners the two buttons read as one lump · yuvarlak köşelerde iki düğme birbirine yapışık duruyordu */
     transition: opacity var(--sure-hizli) var(--egri-cikis);
   }
   .ara-dugme.aktif { background: var(--ton); color: var(--ton-ustu); }

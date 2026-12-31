@@ -60,8 +60,11 @@
 <style>
   /* `display: contents` keeps the screen's own layout (flex children, full height) exactly as without the wrapper. */
   /* `display: contents` ekranın kendi düzenini (flex çocukları, tam yükseklik) sarmalayıcı yokmuş gibi korur. */
+  /* `backwards`, never `both`: an opacity animation that goes on holding its end cuts the blur of everything inside it off from what lies behind. */
+  /* `both` değil `backwards`: sonunu tutmayı sürdüren opaklık animasyonu, içindeki her şeyin bulanıklığını arkadakinden koparır. */
   .tembel-belir { display: contents; }
-  .tembel-belir > :global(*) { animation: tembel-belir var(--sure-hizli) var(--egri-ac) both; }
+  .tembel-belir > :global(*) { animation: tembel-belir var(--sure-hizli) var(--egri-ac) backwards; }
+  :global(:root[data-bulanik]) .tembel-belir > :global(*) { animation: none; }
   @keyframes tembel-belir { from { opacity: 0; } }
   .tembel-hata { display: grid; justify-items: center; gap: 12px; padding: 48px 16px; text-align: center; color: var(--yazi-2); }
 </style>

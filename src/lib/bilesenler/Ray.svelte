@@ -7,6 +7,8 @@
    - Altta: Bildirimler (Zil ile zil + okunmamış rozeti), Görünüm, Profil (hesap avatarı)
 -->
 <script lang="ts">
+  import { kisayollar } from "../ayarDosyasi/kisayol.svelte";
+  import { duzen } from "../durum/duzen.svelte";
   import { gezinme, type Sekme } from "../durum/gezinme.svelte";
   import { odalar } from "../durum/odalar.svelte";
   import { oturum } from "../durum/oturum.svelte";
@@ -20,6 +22,12 @@
     { sekme: "sohbetler", ikon: "sohbet", etiket: "gezinme.sohbetler" },
     { sekme: "alanlar", ikon: "izgara", etiket: "gezinme.alanlar" },
   ];
+  /** The section that is already open folds its list away and brings it back; any other opens with it · Zaten açık olan bölüm listesini kaldırır, geri getirir; başkası listesiyle açılır */
+  function sec(s: Sekme) {
+    if (gezinme.sekme === s && !gezinme.benAlt && !gezinme.odaAyar && gezinme.acikOdaId) return duzen.degistir();
+    gezinme.sekmeSec(s);
+    duzen.listeGoster();
+  }
   const harf = $derived((oturum.ben?.kullaniciId ?? "#").replace(/^@/, "").charAt(0).toUpperCase() || "#");
 </script>
 
@@ -27,7 +35,7 @@
   <div class="ust">
     {#each ogeler as o (o.sekme)}
       {@const aktif = gezinme.sekme === o.sekme && !gezinme.benAlt}
-      <button class="oge" data-tanit={o.sekme} class:aktif aria-current={gezinme.sekme === o.sekme ? "page" : undefined} aria-label={t(o.etiket)} onclick={() => gezinme.sekmeSec(o.sekme)}>
+      <button class="oge" data-tanit={o.sekme} class:aktif aria-current={gezinme.sekme === o.sekme ? "page" : undefined} aria-label={t(o.etiket)} aria-expanded={gezinme.sekme === o.sekme && !!gezinme.acikOdaId ? !duzen.listeGizli : undefined} title={gezinme.sekme === o.sekme && gezinme.acikOdaId ? `${t(duzen.listeGizli ? "palet.komutListeGoster" : "palet.komutListeGizle")} (${kisayollar.yazi("liste", "Ctrl+B")})` : undefined} onclick={() => sec(o.sekme)}>
         <span class="hap">
           <span class="zemin-hap"></span>
           <span class="simge"><Ikon ad={o.ikon} boyut={22} dolu={aktif} /></span>
@@ -72,7 +80,7 @@
 <style>
   .ray {
     width: max(76px, 4.75rem); flex: none; display: flex; flex-direction: column; justify-content: space-between; align-items: center; gap: 8px;
-    padding: 12px 0 calc(12px + env(safe-area-inset-bottom)); background: var(--panel-zemin); border-right: 1px solid var(--kenar-ince);
+    padding: 12px 0 calc(12px + env(safe-area-inset-bottom)); background: var(--panel-zemin); /* its own tone sets it apart; a line between it and the list was one too many (user, 2026-12-31) · onu kendi tonu ayırır; listeyle arasındaki çizgi fazlaydı (kullanıcı, 2026-12-31) */
     overflow-y: auto; overflow-x: hidden; scrollbar-width: none;
   }
   .ray::-webkit-scrollbar { display: none; }

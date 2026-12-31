@@ -363,7 +363,7 @@
   <div class="altlik">
     {#each t(aramaDuzeni.gorunenSuzgec.length > 1 ? "palet.ipucuSuzgec" : "palet.ipucu").split(" · ") as parca (parca)}
       {@const bosluk = parca.indexOf(" ")}
-      <span class="tus"><kbd>{parca.slice(0, bosluk)}</kbd>{parca.slice(bosluk + 1)}</span>
+      <span class="tus" data-tus-ipucu><kbd>{parca.slice(0, bosluk)}</kbd>{parca.slice(bosluk + 1)}</span>
     {/each}
     <!-- Pull it down for a longer list; a double click brings the usual height back · Uzun liste için aşağı çek; çift tık olağan boya döndürür -->
     <div

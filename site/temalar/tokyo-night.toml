@@ -1,8 +1,13 @@
 # Tokyo Night. Colours by enkia, MIT: https://github.com/tokyo-night/tokyo-night-vscode-theme
 # config.toml:  theme = "tokyo-night"
 
-base = "dark"
+base = "dark" # the half written out below; the other half is at the end
 required = [] # nothing in it is a must
+
+# What it promises, in one line
+[about]
+tr = "Gece camı ve şehir ışıkları"
+en = "Night glass and city lights"
 
 [colors]
 background   = "#1A1B26"
@@ -24,9 +29,18 @@ header       = "#1F2335" # title bars
 selected     = "#33406B" # the chosen row
 list         = "#1F2335" # the list of chats
 
-# How the app looks with it; the same line in config.toml goes first
+# Its style, from the messages to the pictures; the same line in config.toml goes first
 [look]
+messages = "bubbles"
+corners = "soft"
+panels = "joined"
+transparency = "strong"
 blur = true
+glass = false
+density = "default"
+font = "inter"
+avatars = "soft"
+room_colors = true
 
 # Behind the messages: one tile, drawn 240 x 240 and repeated at this size
 [pattern]
@@ -78,3 +92,55 @@ path = "M20 86h3v3.6h-3zm0 8h3v3.6h-3zm7 0h3v3.6h-3zm39-16h3v3.6h-3zm0 8h3v3.6h-
 color = "#1F2747"
 depth = 5
 path = "M-20 99c28.3-.8 111.7-5.3 170-5 58.3 .3 121.7 6.5 180 7 58.3 .5 115-4.3 170-4 55 .3 105 6.3 160 6 55-.3 111.7-7.8 170-8 58.3-.2 115 6.8 180 7 65 .2 175-5 210-6v44h-1240zm66.7-.3l-1.7-6 3.5 6zm2.4 0l.9-7.5 .9 7.5zm2.4 0l3.5-6-1.7 6zm75.2-3l-1.7-6 3.5 6zm2.4 0l.9-7.5 .9 7.5zm2.4 0l3.5-6-1.7 6zm95.2 2.7l-1.7-6 3.5 6zm2.4 0l.9-7.5 .9 7.5zm2.4 0l3.5-6-1.7 6zm75.2 3.9l-1.7-6 3.5 6zm2.4 0l.9-7.5 .9 7.5zm2.4 0l3.5-6-1.7 6zm255.2-1.4l-1.7-6 3.5 6zm2.4 0l.9-7.5 .9 7.5zm2.4 0l3.5-6-1.7 6zm155.2 .6l-1.7-6 3.5 6zm2.4 0l.9-7.5 .9 7.5zm2.4 0l3.5-6-1.7 6zm115.2-4.8l-1.7-6 3.5 6zm2.4 0l.9-7.5 .9 7.5zm2.4 0l3.5-6-1.7 6zm105.2 5.5l-1.7-6 3.5 6zm2.4 0l.9-7.5 .9 7.5zm2.4 0l3.5-6-1.7 6zm115.2-.3l-1.7-6 3.5 6zm2.4 0l.9-7.5 .9 7.5zm2.4 0l3.5-6-1.7 6zm95.2-3.8l-1.7-6 3.5 6zm2.4 0l.9-7.5 .9 7.5zm2.4 0l3.5-6-1.7 6z"
+
+# ---- The light half: only what differs, under the same names after "light." ----
+
+[light.colors]
+background   = "#E1E2E7"
+sidebar      = "#E9EAF0"
+card         = "#F5F6FA"
+raised       = "#D0D5E3"
+border       = "#A8AECB"
+border_soft  = "#C4C8DA"
+text         = "#343B59"
+text_soft    = "#545C80"
+accent       = "#2C5ABA"
+error        = "#A8204A"
+success      = "#3F5F20"
+warning      = "#75500F"
+my_bubble    = "#C9D6F7"
+other_bubble = "#F5F6FA"
+rail         = "#D0D5E3"
+header       = "#E9EAF0"
+selected     = "#B7C5EE"
+list         = "#E9EAF0"
+
+[light.pattern]
+color = "#D8DAE2"
+
+[light.particles]
+color  = "#7890DD"
+color2 = "#9854F1"
+
+[light.scenery]
+sky_morning = "#F5C9C4"
+sky_day     = "#9FC3F5"
+sky_evening = "#E9A3BC"
+sky_night   = "#5E6BA8"
+sun         = "#FFB27A"
+moon        = "#FFFFFF"
+
+[light.scenery.skyline]
+color = "#8FA0D8"
+
+[light.scenery.tower]
+color = "#E0607E"
+
+[light.scenery.city]
+color = "#6276BE"
+
+[light.scenery.windows]
+color = "#FFE3A3"
+
+[light.scenery.hill]
+color = "#4F63A8"

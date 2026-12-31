@@ -1,8 +1,13 @@
 # rubysapp. Colours by rubychat, MIT: https://github.com/Shuraimr/rubychat
 # config.toml:  theme = "rubysapp"
 
-base = "dark"
+base = "dark" # the half written out below; the other half is at the end
 required = ["messages"] # what it would break without; the rest is up to the person
+
+# What it promises, in one line
+[about]
+tr = "Tanıdık yeşil: balonlar ve dolu zemin"
+en = "Familiar green: bubbles and solid ground"
 
 [colors]
 background   = "#0B141A"
@@ -24,10 +29,18 @@ header       = "#202C33" # title bars
 selected     = "#2A3942" # the chosen row
 list         = "#111B21" # the list of chats
 
-# How the app looks with it; the same line in config.toml goes first
+# Its style, from the messages to the pictures; the same line in config.toml goes first
 [look]
 messages = "bubbles"
 corners = "soft"
+panels = "joined"
+transparency = "off"
+blur = false
+glass = false
+density = "default"
+font = "system"
+avatars = "circle"
+room_colors = false
 
 # Behind the messages: one tile, drawn 240 x 240 and repeated at this size
 [pattern]
@@ -68,3 +81,50 @@ path = "M40 61.6c6.1 15.2 5.7 34.2 0 38-5.7-3.8-6.1-22.8 0-38zm16-12.7c8 20 7.5 
 color = "#13614F"
 depth = 5
 path = "M-20 99c28.3-.8 111.7-5.3 170-5 58.3 .3 121.7 6.5 180 7 58.3 .5 115-4.3 170-4 55 .3 105 6.3 160 6 55-.3 111.7-7.8 170-8 58.3-.2 115 6.8 180 7 65 .2 175-5 210-6v44h-1240zm126.7-2.8l-1.7-5 3.5 5zm2.4 0l.9-6.2 .9 6.2zm2.4 0l3.5-5-1.7 5zm65.2-.2l-1.7-5 3.5 5zm2.4 0l.9-6.2 .9 6.2zm2.4 0l3.5-5-1.7 5zm135.2 6.4l-1.7-5 3.5 5zm2.4 0l.9-6.2 .9 6.2zm2.4 0l3.5-5-1.7 5zm235.2-2l-1.7-5 3.5 5zm2.4 0l.9-6.3 .9 6.3zm2.4 0l3.5-5-1.7 5zm75.2 3.8l-1.7-5 3.5 5zm2.4 0l.9-6.2 .9 6.2zm2.4 0l3.5-5-1.7 5zm155.2-7l-1.7-5 3.5 5zm2.4 0l.9-6.3 .9 6.3zm2.4 0l3.5-5-1.7 5zm45.2-.5l-1.7-5 3.5 5zm2.4 0l.9-6.2 .9 6.2zm2.4 0l3.5-5-1.7 5zm125.2 6.3l-1.7-5 3.5 5zm2.4 0l.9-6.3 .9 6.3zm2.4 0l3.5-5-1.7 5zm145.2-3.1l-1.7-5 3.5 5zm2.4 0l.9-6.3 .9 6.3zm2.4 0l3.5-5-1.7 5z"
+
+# ---- The light half: only what differs, under the same names after "light." ----
+
+[light.colors]
+background   = "#F5F1EB"
+sidebar      = "#FFFFFF"
+card         = "#FFFFFF"
+raised       = "#E9EDEF"
+border       = "#B3BDC2"
+border_soft  = "#DDE2E4"
+text         = "#111B21"
+text_soft    = "#54656F"
+accent       = "#0B7A5F"
+error        = "#B3263A"
+success      = "#1C7545"
+warning      = "#855600"
+my_bubble    = "#D9FDD3"
+other_bubble = "#FFFFFF"
+rail         = "#E4E9EB"
+header       = "#F0F2F5"
+selected     = "#DCE5E1"
+list         = "#FFFFFF"
+
+[light.pattern]
+color = "#E9E2D8"
+
+[light.scenery]
+sky_morning = "#F8DDC0"
+sky_day     = "#A7DAD2"
+sky_evening = "#F1BC9E"
+sky_night   = "#5F8A90"
+moon        = "#FFFFFF"
+
+[light.scenery.peaks]
+color = "#9CCBBF"
+
+[light.scenery.terraces]
+color = "#6FB89E"
+
+[light.scenery.rows]
+color = "#A5D9BE"
+
+[light.scenery.trees]
+color = "#3F8A73"
+
+[light.scenery.hill]
+color = "#58A588"

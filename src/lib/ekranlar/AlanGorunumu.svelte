@@ -405,7 +405,7 @@
 
 <style>
   .alan-gorunumu { flex: 1; min-height: 0; display: flex; flex-direction: column; container-type: inline-size; }
-  .liste { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: calc(var(--dock-yer, 16px) + 8px); }
+  .liste { flex: 1; min-height: 0; overflow-y: auto; touch-action: pan-y; overscroll-behavior: contain; padding-bottom: calc(var(--dock-yer, 16px) + 8px); }
   .liste-ic { width: 100%; }
   @container (min-width: 760px) {
     .liste-ic { max-width: 45rem; margin: 0 auto; padding: 8px 1.5rem 0; }

@@ -1,8 +1,13 @@
-# Everforest (dark, medium). Colours by Sainnhe Park, MIT: https://github.com/sainnhe/everforest
+# Everforest. Colours by Sainnhe Park, MIT: https://github.com/sainnhe/everforest
 # config.toml:  theme = "everforest"
 
-base = "dark" # dark, light
+base = "dark" # the half written out below; the other half is at the end
 required = [] # nothing in it is a must
+
+# What it promises, in one line
+[about]
+tr = "Sakin orman: dolu zemin, geniş aralık"
+en = "Calm forest: solid ground, room to breathe"
 
 [colors]
 background   = "#2D353B"
@@ -23,9 +28,18 @@ rail         = "#232A2E" # the bar at the edge
 list         = "#323C41" # the list of chats
 selected     = "#475258" # the chosen row
 
-# How the app looks with it; the same line in config.toml goes first
+# Its style, from the messages to the pictures; the same line in config.toml goes first
 [look]
-blur = true
+messages = "bubbles"
+corners = "soft"
+panels = "joined"
+transparency = "off"
+blur = false
+glass = false
+density = "comfortable"
+font = "inter"
+avatars = "soft"
+room_colors = true
 
 # Behind the messages: one tile, drawn 240 x 240 and repeated at this size
 [pattern]
@@ -74,3 +88,51 @@ path  = "M38 48.9l9.7 17.7h-3.7l8.4 17.2h-3.7l9.4 14h-17.4v3.1h-5.2v-3.1h-17.4l9
 color = "#4A6650"
 depth = 5
 path  = "M-20 99C65 99 65 94 150 94C240 94 240 101 330 101C415 101 415 97 500 97C580 97 580 103 660 103C745 103 745 95 830 95C920 95 920 102 1010 102C1115 102 1115 96 1220 96V140H-20z"
+
+# ---- The light half: only what differs, under the same names after "light." ----
+
+[light.colors]
+background   = "#F3EAD3"
+sidebar      = "#F8F0DC"
+card         = "#FFFBEF"
+raised       = "#E6E2CC"
+border       = "#BDC3AF"
+border_soft  = "#D8D3BA"
+text         = "#4B565C"
+text_soft    = "#5F6B66"
+accent       = "#5B6C00"
+error        = "#C0332F"
+success      = "#2A7F5B"
+warning      = "#8A6200"
+my_bubble    = "#E2E8C0"
+other_bubble = "#FFFBEF"
+rail         = "#E6E2CC"
+list         = "#F4F0D9"
+selected     = "#DDE3BD"
+
+[light.pattern]
+color = "#E7E0CB"
+
+[light.particles]
+color  = "#8DA101"
+color2 = "#DFA000"
+
+[light.scenery]
+sky_morning = "#F7D9B8"
+sky_day     = "#B9DBD3"
+sky_evening = "#F2BFA2"
+sky_night   = "#8FA3A0"
+sun         = "#F2C75C"
+moon        = "#FFFBEF"
+
+[light.scenery.ridge]
+color = "#A9C2A4"
+
+[light.scenery.woods]
+color = "#86AA84"
+
+[light.scenery.pines]
+color = "#5F8A66"
+
+[light.scenery.hill]
+color = "#A7C080"

@@ -1,6 +1,6 @@
 /* Design tokens copied from the sister project rubyyard. Colors and durations are ONLY used through these variables. */
 /* Tasarım değişkenleri kardeş proje rubyyard'dan alındı. Renkler ve süreler YALNIZCA bu değişkenlerle kullanılır. */
-/* .tema-demo: the small rubychat on the Temalar page starts from the same values, whatever the app itself wears · Temalar sayfasındaki küçük rubychat, uygulama ne giyerse giysin aynı değerlerden başlar */
+/* .tema-demo: the posters of themes (TemaAfis.svelte) start from the same values, whatever the app itself wears · Tema afişleri (TemaAfis.svelte), uygulama ne giyerse giysin aynı değerlerden başlar */
 :root, .tema-demo {
   --zemin: #1A1A1D;
   --yuzey-1: #212124;
@@ -21,6 +21,8 @@
   --ton-ustu: #D6DFFF;
   --kat-1: 0 1px 2px rgb(0 0 0 / .35);
   --kat-2: 0 1px 2px rgb(0 0 0 / .4), 0 10px 28px -8px rgb(0 0 0 / .28);
+  /* A card that rows slide under (folder tray, search, write box): a hairline and the launcher's soft shadow all round, so its end is seen on any ground · Altına satır kayan kart (klasör tepsisi, arama, yazma kutusu): ince bir kenar ve launcher'ın çepeçevre yumuşak gölgesi; hangi zeminde olursa olsun nerede bittiği görünür */
+  --golge-yuzen: 0 0 0 1px rgb(255 255 255 / .07), 0 1px 3px rgb(0 0 0 / .45), 0 4px 18px rgb(0 0 0 / .38);
 
   /* Durations: one token per motion in the design's motion table (section 14). Reduced motion zeroes all of them. */
   /* Süreler: tasarımın hareket tablosundaki (bölüm 14) her hareket için bir değişken. Azaltılmış hareket hepsini sıfırlar. */
@@ -138,6 +140,7 @@
     --vurgu: #2E4BB8; --vurgu-ustu: #FFFFFF; --ton: #CFDAFF; --ton-ustu: #13235E;
     --kat-1: 0 0 0 1px rgb(11 18 32 / .08), 0 1px 2px rgb(11 18 32 / .1);
     --kat-2: 0 1px 2px rgb(0 0 0 / .1), 0 10px 28px -8px rgb(0 0 0 / .14);
+    --golge-yuzen: 0 0 0 1px rgb(11 18 32 / .07), 0 1px 3px rgb(11 18 32 / .14), 0 4px 18px rgb(11 18 32 / .16);
     --tas-safir: #2E4BB8; --tas-zumrut: #1F6B55; --tas-kehribar: #8A5118; --tas-ametist: #6546B0; --tas-yakut: #A92C4A;
     --kisi-1-zemin: #CBD7FF; --kisi-1-yazi: #13235E; --kisi-1-isim: #2E4BB8;
     --kisi-2-zemin: #BFEBD5; --kisi-2-yazi: #0A3B27; --kisi-2-isim: #1F6B55;
@@ -159,6 +162,7 @@
   --vurgu: #2E4BB8; --vurgu-ustu: #FFFFFF; --ton: #CFDAFF; --ton-ustu: #13235E;
   --kat-1: 0 0 0 1px rgb(11 18 32 / .08), 0 1px 2px rgb(11 18 32 / .1);
   --kat-2: 0 1px 2px rgb(0 0 0 / .1), 0 10px 28px -8px rgb(0 0 0 / .14);
+  --golge-yuzen: 0 0 0 1px rgb(11 18 32 / .07), 0 1px 3px rgb(11 18 32 / .14), 0 4px 18px rgb(11 18 32 / .16);
   --tas-safir: #2E4BB8; --tas-zumrut: #1F6B55; --tas-kehribar: #8A5118; --tas-ametist: #6546B0; --tas-yakut: #A92C4A;
   --kisi-1-zemin: #CBD7FF; --kisi-1-yazi: #13235E; --kisi-1-isim: #2E4BB8;
   --kisi-2-zemin: #BFEBD5; --kisi-2-yazi: #0A3B27; --kisi-2-isim: #1F6B55;
@@ -276,9 +280,9 @@
 }
 
 /* Floating panels (dock, folder strip, room header, sheets): how much of the content behind shows through. Set by Görünüm › Panel
-   saydamlığı through `data-panel-saydam` on <html>: kapali = solid, hafif (default) = 88 %, belirgin = 74 %. No blur here: the content behind these scrolls.
+   saydamlığı through `data-panel-saydam` on <html>: kapali = solid, hafif (default) = 88 %, belirgin = 74 %. With blur on they get thinner still (buzlu.css).
    Yüzen paneller (dock, klasör şeridi, oda başlığı, sayfalar): arkadaki içeriğin ne kadar göründüğü. Görünüm › Panel saydamlığı,
-   <html> üzerindeki `data-panel-saydam` ile ayarlar: kapali = dolu, hafif (varsayılan) = %88, belirgin = %74. Burada bulanıklık yok: arkalarındaki içerik kayar. */
+   <html> üzerindeki `data-panel-saydam` ile ayarlar: kapali = dolu, hafif (varsayılan) = %88, belirgin = %74. Bulanıklık açıkken daha da incelirler (buzlu.css). */
 :root {
   --panel-oran: 88%;
   /* The bar over the messages is more solid: words shining through made the room's name hard to read. · Mesajların üstündeki çubuk daha dolu: alttan görünen sözler oda adını okunmaz yapıyordu. */
@@ -300,8 +304,10 @@
 :root[data-panel-saydam="kapali"] { --panel-oran: 100%; --tepe-oran: 100%; --menu-oran: 100%; --perde-oran: 55%; }
 :root[data-panel-saydam="belirgin"] { --panel-oran: 74%; --tepe-oran: 86%; --menu-oran: 86%; --perde-oran: 22%; }
 /* Görünüm › Bulanıklık: what lies behind an open card is blurred, so the card can be thinner and the words behind it still stay out of its own.
-   Only for cards that open over the page, one at a time; never for bars or anything over a scrolling list, which would be blurred again every frame.
+   Cards take it here, the few bars that messages pass behind in buzlu.css. Panels that stand side by side never do: they are thin over one picture
+   that was blurred once (PencereZemini.svelte), which costs nothing while a list scrolls.
    Görünüm › Bulanıklık: açık kartın arkası bulanıklaşır; kart daha ince olabilir, arkadaki sözler yine de kendi sözlerine karışmaz.
-   Yalnızca sayfanın üstünde açılan kartlar için, aynı anda bir tane; çubuklarda ve kayan listenin üstünde asla, orada her karede yeniden bulanıklaşırdı. */
-:root[data-bulanik]:not([data-panel-saydam="kapali"]) { --bulanik: blur(14px) saturate(1.25); --menu-oran: 76%; --palet-oran: 82%; }
+   Kartlar onu burada, arkasından mesaj geçen birkaç çubuk buzlu.css'te alır. Yan yana duran paneller hiç almaz: bir kez bulanıklaştırılmış tek
+   bir resmin (PencereZemini.svelte) üstünde ince dururlar; liste kayarken bunun bedeli yoktur. */
+:root[data-bulanik]:not([data-panel-saydam="kapali"]) { --bulanik: blur(22px) saturate(1.3); --perde-bulanik: blur(10px); --menu-oran: 76%; --palet-oran: 82%; }
 :root[data-bulanik][data-panel-saydam="belirgin"] { --menu-oran: 62%; --palet-oran: 70%; }
