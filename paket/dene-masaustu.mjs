@@ -205,12 +205,15 @@ await bolum("sürüklenen dosya", async () => {
   bak(o?.content.info?.size === readFileSync(join(ornekler, "not.txt")).length, "dosya karşıya dolu ulaştı", JSON.stringify(o?.content));
 });
 
+// The theme has a dark and a light half and goes with the system. · Temanın koyu ve açık hâli var, sisteme uyar.
+const EVERFOREST = (await calistir(`return matchMedia("(prefers-color-scheme: light)").matches`)) ? "#F3EAD3" : "#2D353B";
 const yaz = async (m) => (writeFileSync(AYAR, m), uyu(1800));
 await bolum("ayar dosyası", async () => {
   await tikla(YAZILI("Görünüm", "nav button"));
   await tikla(YAZILI("Gelişmiş"));
   await tikla(YAZILI("Oluştur"));
-  await uyu(1500);
+  // While there is no file the app looks for one every four seconds only (ayar_dosyasi.rs `izle`). · Dosya yokken uygulama yalnızca dört saniyede bir bakar (ayar_dosyasi.rs `izle`).
+  await uyu(5000);
   bak(existsSync(AYAR) && existsSync(join(AYAR, "../themes/everforest.toml")), "config.toml ve themes/everforest.toml oluştu");
   bak(existsSync(process.env.DENEME_DOSYA_YONETICISI) && readFileSync(process.env.DENEME_DOSYA_YONETICISI, "utf8").includes("config.toml"), "dosya yöneticisi klasörü gösteriyor");
   const ilk = readFileSync(AYAR, "utf8");
@@ -224,7 +227,7 @@ await bolum("ayar dosyası", async () => {
   bak((await calistir(`return getComputedStyle(document.documentElement).fontSize`)) === boy, "satır kapanınca eski boy geri geldi");
 
   await yaz(ac(ilk, "theme", '"everforest"'));
-  bak((await calistir(`return ${css("--zemin")}`)) === "#2D353B", "everforest teması uygulandı", await calistir(`return ${css("--zemin")}`));
+  bak((await calistir(`return ${css("--zemin")}`)) === EVERFOREST, "everforest teması uygulandı", await calistir(`return ${css("--zemin")}`));
   await cek("everforest");
 
   // Two wrong lines among good ones · Doğru satırların arasında iki yanlış satır
@@ -233,7 +236,7 @@ await bolum("ayar dosyası", async () => {
   const tum = await calistir("return document.body.innerText");
   bak(tum.includes("3. satır") && tum.includes("7. satır"), "yanlış satırlar numarasıyla söyleniyor", m);
   bak(tum.includes("bir koruma"), "koruma dosyadan gevşetilemiyor", m);
-  bak((await calistir(`return ${css("--zemin")}`)) === "#2D353B", "öteki satırlar geçerli");
+  bak((await calistir(`return ${css("--zemin")}`)) === EVERFOREST, "öteki satırlar geçerli");
   await cek("hatali-satir");
 
   await tikla(YAZILI("Yazı boyutu", "nope, button")).catch(() => {});
@@ -257,7 +260,7 @@ await bolum("yeniden açılış", async () => {
   // Before the app draws itself there is only the opening picture, in the system's colours (index.html). · Uygulama kendini çizmeden önce yalnızca sistemin renklerindeki açılış resmi vardır (index.html).
   for (let i = 0; i < 40; i++, await uyu(50)) renkler.push(await calistir(`return document.querySelector("#uygulama")?.childElementCount ? ${css("--zemin")} : ""`).catch(() => ""));
   const gorulen = [...new Set(renkler.filter(Boolean))];
-  bak(gorulen.length === 1 && gorulen[0] === "#2D353B", "ilk görüntüden beri everforest", gorulen.join(" → "));
+  bak(gorulen.length === 1 && gorulen[0] === EVERFOREST, "ilk görüntüden beri everforest", gorulen.join(" → "));
   bak(await bekle(`document.body.innerText.includes("Kitap kulübü")`, 40), "oturum yerinde", await ekran());
 });
 
