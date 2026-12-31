@@ -300,20 +300,22 @@
     const liste: MenuEylemi[] = [];
     const gercek = gercekOlay(oge);
     const okuyanListe = okuyanlarIcin(oge);
-    // The four frequent ones are tiles, the rest a list. · Sık kullanılan dördü karo, gerisi liste.
-    if (gercek && yazilir) liste.push({ ikon: "yanitla", etiket: t("menu.yanitla"), karo: true, calistir: () => yazma.yanitla(oge) });
-    if (oge.metin) liste.push({ ikon: "kopya", etiket: t("menu.kopyala"), karo: true, calistir: () => void panoya(oge.metin!) });
-    if (gercek && iletilebilir(oge)) liste.push({ ikon: "ilet", etiket: t("menu.ilet"), karo: true, calistir: () => (iletHedef = oge) });
-    if (oge.duzenlenebilir && yazilir) liste.push({ ikon: "kalem", etiket: t("menu.duzenle"), karo: true, calistir: () => yazma.duzenleBaslat(oge) });
+    // `once`: three at most stand in the menu, the rest wait behind "Daha fazla". My own message is rather edited than forwarded.
+    // `once`: menüde en çok üçü durur, gerisi "Daha fazla"nın ardında bekler. Kendi mesajım iletilmekten çok düzenlenir.
+    const duzenlenir = oge.duzenlenebilir && yazilir;
+    if (gercek && yazilir) liste.push({ ikon: "yanitla", etiket: t("menu.yanitla"), once: true, calistir: () => yazma.yanitla(oge) });
+    if (oge.metin) liste.push({ ikon: "kopya", etiket: t("menu.kopyala"), once: true, calistir: () => void panoya(oge.metin!) });
+    if (duzenlenir) liste.push({ ikon: "kalem", etiket: t("menu.duzenle"), once: true, calistir: () => yazma.duzenleBaslat(oge) });
+    if (gercek && iletilebilir(oge)) liste.push({ ikon: "ilet", etiket: t("menu.ilet"), once: !duzenlenir, calistir: () => (iletHedef = oge) });
     if (gercek && zaman.sabitleyebilir) liste.push({ ikon: "sabitle", etiket: oge.sabit ? t("menu.sabitiKaldir") : t("menu.sabitle"), calistir: () => void mesajiSabitle(oge, !oge.sabit) });
     const adres = /https?:\/\/[^\s<>"]+/.exec(oge.metin ?? "")?.[0];
     if (adres) liste.push({ ikon: "atac", etiket: t("menu.adresKopyala"), calistir: () => void panoya(adres) });
-    if (oge.medya && !oge.medya.ilerleme) liste.push({ ikon: "asagi", etiket: t("menu.kaydet"), calistir: () => void medyayiKaydet(oge) });
+    if (oge.medya && !oge.medya.ilerleme) liste.push({ ikon: "asagi", etiket: t("menu.kaydet"), once: !oge.metin, calistir: () => void medyayiKaydet(oge) });
     if (okuyanListe.length > 0) liste.push({ ikon: "tikCift", etiket: t("menu.gorenler", { n: okuyanListe.length }), calistir: () => (okuyanHedef = { oge, capa: konum }) });
     if (oge.olayId) liste.push({ ikon: "bilgi", etiket: t("mesajBilgi.menu"), calistir: () => (bilgiHedef = { oge, capa: konum }) });
     if (gercek) liste.push({ ikon: "dosya", etiket: t("menu.mesajBaglantisi"), calistir: () => void panoya(`https://matrix.to/#/${encodeURIComponent(odaId)}/${encodeURIComponent(oge.olayId!)}`) });
-    if (oge.kendi && oge.durum === "hata") liste.push({ ikon: "yenile", etiket: t("eylem.yenidenDene"), calistir: () => void yenidenDene(oge.id) });
-    if (oge.kendi && !oge.olayId && oge.durum !== "gonderildi") liste.push({ ikon: "cop", etiket: oge.durum === "hata" ? t("menu.sil") : t("gonderilemedi.iptal"), tehlike: true, calistir: () => void vazgec(oge) });
+    if (oge.kendi && oge.durum === "hata") liste.push({ ikon: "yenile", etiket: t("eylem.yenidenDene"), once: true, calistir: () => void yenidenDene(oge.id) });
+    if (oge.kendi && !oge.olayId && oge.durum !== "gonderildi") liste.push({ ikon: "cop", etiket: oge.durum === "hata" ? t("menu.sil") : t("gonderilemedi.iptal"), tehlike: true, once: true, calistir: () => void vazgec(oge) });
     if (gercek && !oge.kendi) liste.push({ ikon: "bayrak", etiket: t("sikayet.menu"), calistir: () => (sikayetHedef = { oge, capa: konum }) });
     if (oge.silinebilir) liste.push({ ikon: "cop", etiket: t("menu.sil"), tehlike: true, calistir: () => (silHedef = oge) });
     return liste;
@@ -905,7 +907,7 @@
   {/if}
 {/snippet}
 {#if menu && (menuEylemleri.length > 0 || gercekOlay(menu.oge))}
-  <BaglamMenusu x={menu.x} y={menu.y} eylemler={menuEylemleri} ust={gercekOlay(menu.oge) ? tepkiUst : undefined} onizleme={{ ad: menu.oge.kendi ? t("menu.sen") : menu.oge.gonderenAd, renk: menu.oge.kendi ? undefined : `var(--kisi-${kisiRenk(menu.oge.gonderen)}-isim)`, zaman: saatYaz(menu.oge.zaman), metin: ozet(menu.oge) }} tavan={(cizelge.kutu?.getBoundingClientRect().top ?? 0) + cizelge.tepe + 8} onkapat={() => (menu = null)} />
+  <BaglamMenusu x={menu.x} y={menu.y} eylemler={menuEylemleri} ust={gercekOlay(menu.oge) ? tepkiUst : undefined} tavan={(cizelge.kutu?.getBoundingClientRect().top ?? 0) + cizelge.tepe + 8} onkapat={() => (menu = null)} />
 {/if}
 {#if hizliTepki}
   {@const hedef = hizliTepki.oge}

@@ -434,8 +434,13 @@
 </script>
 
 {#if !oturum.hazir}
-  <!-- Splash (fades over the app once it is drawn) only while the saved session is restored; cached rooms never wait behind it. · Açılış ekranı yalnızca kayıtlı oturum geri yüklenirken; önbellekteki odalar onun arkasında beklemez. -->
-  <Acilis />
+  <!-- Splash (fades over the app once it is drawn) only while a session is restored that nothing is remembered of. With a remembered account the list follows
+       within the same moment, before anything is drawn: the splash and its scenery were built only to fade away over it, and the phone had to draw both in one
+       frame (117 GPU programs, 0.9 s; measured 2026-12-31). index.html's own splash stands until then.
+       Açılış ekranı yalnızca hakkında hiçbir şey hatırlanmayan oturum geri yüklenirken. Hatırlanan hesapta liste aynı anda, daha hiçbir şey çizilmeden gelir:
+       açılış ekranı ve manzarası yalnızca onun üstünde solmak için kuruluyor, telefon ikisini tek karede çiziyordu (117 ekran kartı programı, 0,9 sn; ölçüldü,
+       2026-12-31). O ana dek index.html'in kendi açılışı durur. -->
+  {#if !oturum.hatirlanan}<Acilis />{/if}
 {:else if !oturum.ben && oturum.acilmadi}
   <main class="acilmadi">
     <BosDurum

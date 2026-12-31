@@ -3,13 +3,15 @@
   Two ways, by what lies behind:
    1. Panels side by side (rail, strip, list, People): behind them stands the window's own picture, blurred once when drawn (PencereZemini). They are only thin.
    2. Bars and cards that messages or rows pass behind: `backdrop-filter: var(--bulanik)`, on only with the Bulanıklık switch. It is drawn again on
-      every scrolled frame, so there is ONE at the top and ONE at the bottom of a page, never one per row.
+      every scrolled frame, so there is ONE at the top and ONE at the bottom of a page, never one per row. What counts is how MANY there are, not how
+      strong or how large (measured on a phone, 2026-12-31: five of them took 1.1 cores while scrolling, two 0.7, none 0.3; radius and mask changed nothing).
   With blur off, whatever words can pass behind stays nearly solid (--buz-cubuk).
   Buzlu paneller: Görünüm › Panel saydamlığı "belirgin" ya da Bulanıklık açıkken <html>'de `data-buzlu` (temanın kendi camı yoksa, cam.css).
   Arkalarında ne olduğuna göre iki yol:
    1. Yan yana duran paneller (ray, şerit, liste, Kişiler): arkalarında pencerenin, çizilirken bir kez bulanıklaşan kendi resmi vardır (PencereZemini). Onlar yalnızca incedir.
    2. Arkasından mesaj ya da satır geçen çubuklar ve kartlar: `backdrop-filter: var(--bulanik)`, yalnızca Bulanıklık anahtarıyla. Kaydırmanın her
-      karesinde yeniden çizilir; onun için sayfanın üstünde BİR, altında BİR tanedir, satır başına asla.
+      karesinde yeniden çizilir; onun için sayfanın üstünde BİR, altında BİR tanedir, satır başına asla. Önemli olan ne kadar güçlü ya da büyük olduğu
+      değil KAÇ TANE olduğudur (telefonda ölçüldü, 2026-12-31: kaydırırken beşi 1,1 çekirdek, ikisi 0,7, hiçbiri 0,3 aldı; yarıçap ve maske fark etmedi).
   Bulanıklık kapalıyken arkasından söz geçebilen her şey neredeyse dolu kalır (--buz-cubuk).
 */
 :root[data-buzlu] { --buz-panel: 74%; --buz-cubuk: 95%; }
@@ -34,8 +36,16 @@
 /* ---- 2 · What rows and messages pass behind · Arkasından satır ve mesaj geçenler ---- */
 /* The room: its header at the top, the write box at the bottom · Oda: üstte başlığı, altta yazma kutusu */
 :root[data-buzlu] .oda .tepe :is(.kart, .kapsul, .telefon-sabit) {
-  background: color-mix(in srgb, var(--baslik-zemin, var(--yuzey-2)) var(--buz-cubuk), transparent); -webkit-backdrop-filter: var(--bulanik, none); backdrop-filter: var(--bulanik, none);
+  background: color-mix(in srgb, var(--baslik-zemin, var(--yuzey-2)) var(--buz-cubuk), transparent);
 }
+:root[data-buzlu] .oda .tepe .kart { -webkit-backdrop-filter: var(--bulanik, none); backdrop-filter: var(--bulanik, none); }
+/* The phone's capsules float apart, but one strip behind them all does the blurring and fades out below, as at the write box. Each used to be a glass of its own.
+   Telefonun kapsülleri ayrı ayrı yüzer, ama bulanıklığı hepsinin arkasındaki tek şerit yapar ve altta söner, yazma kutusundaki gibi. Eskiden her biri ayrı bir camdı. */
+:root[data-buzlu][data-bulanik] .oda .tepe.telefon::before {
+  content: ""; position: absolute; z-index: -1; inset: 0 0 -14px; pointer-events: none; -webkit-backdrop-filter: var(--bulanik); backdrop-filter: var(--bulanik);
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 1.25rem), transparent); mask-image: linear-gradient(#000 calc(100% - 1.25rem), transparent);
+}
+:root[data-buzlu][data-bulanik] .oda .tepe.telefon .telefon-esitle > * { -webkit-backdrop-filter: none; backdrop-filter: none; }
 :root[data-buzlu][data-bulanik] .oda :is(.yazma, .kapali)::before {
   display: block; inset: -6px 0 0; background: color-mix(in srgb, var(--sohbet-zemin, var(--zemin)) 44%, transparent); -webkit-backdrop-filter: var(--bulanik); backdrop-filter: var(--bulanik);
   -webkit-mask-image: linear-gradient(transparent, #000 1rem); mask-image: linear-gradient(transparent, #000 1rem);

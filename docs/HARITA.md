@@ -82,7 +82,7 @@ kendi baş yorumlarından üretildi; yeni dosya eklersen baş yorumunu yaz, kata
 | `Kayit.svelte` | 499 | Creating an account, led by the raccoon from the first question to the first chat. Two ways, chosen on the first step: |  |
 | `KlavyeAyarlari.svelte` | 81 | Ben › Klavye kısayolları (desktop only): main switch for Vim & modeless Ctrl shortcuts, hint strip switch (when main is on), |  |
 | `MedyaDosyalar.svelte` | 798 | Room Info › Media and files screen (Figma 10 |  |
-| `Oda.svelte` | 1224 | One open room: header (back, avatar, name, encryption chip, call button in 1:1 rooms), timeline and the composer. | `odaId` |
+| `Oda.svelte` | 1226 | One open room: header (back, avatar, name, encryption chip, call button in 1:1 rooms), timeline and the composer. | `odaId` |
 | `OdaAyarlari.svelte` | 938 | Shared settings screen for both rooms and spaces (full-screen sub-screen on phones, room-column overlay on wide screens). | `hedef` |
 | `OdaBilgisi.svelte` | 546 | Room info (Figma 10 |  |
 | `ProfilDuzenle.svelte` | 247 | Ben › Profil: change my display name, change / remove my avatar (pick a photo → square crop → upload → set as avatar, confirmed removal), |  |
@@ -116,7 +116,7 @@ kendi baş yorumlarından üretildi; yeni dosya eklersen baş yorumunu yaz, kata
 | `AyarDosyasiKarti.svelte` | 54 | "Settings file" at the end of Görünüm › Gelişmiş: make config.toml or open its folder, how many settings come from it, and which lines are wrong. |  |
 | `AyarIskeleti.svelte` | 51 | Skeleton of a settings page while its file loads (src/lib/tembel.ts): a header bar, then grouped cards whose rows have the round | `kartlar = [3, 4, 2], baslik = true` |
 | `AyrilOnay.svelte` | 37 | "Leave the room / space?" with what leaving would cost here: nobody left inside, no admin left, or no way back without an invitation. |  |
-| `BaglamMenusu.svelte` | 201 | Context menu for a message (design section 8): opens at the touch point (scales 0.92 → 1 from there, 180ms), the message stays lit and |  |
+| `BaglamMenusu.svelte` | 268 | Context menu (design section 8): opens at the touch point, the rest dims. Only actions that really work are listed (the parent decides). It is a LAYER |  |
 | `BaglantiKarti.svelte` | 99 | Rich link card under a message. YouTube: 16:9 thumbnail with a play button, title + channel (oEmbed), tap plays INLINE (youtube-nocookie). | `b, sifreli = false` |
 | `BaglantiOnay.svelte` | 87 | Link sheet (mounted once in App.svelte): the full address, the ways to open it, "always for this site", copy and share. |  |
 | `Baslangic.svelte` | 90 | Wide start page, while no chat is open: four ways on and one tip at a time. The chats themselves stand in the list on the left, so |  |
@@ -124,7 +124,7 @@ kendi baş yorumlarından üretildi; yeni dosya eklersen baş yorumunu yaz, kata
 | `BicimDugum.svelte` | 96 | One node of the sanitized message HTML tree (see bicim/temizle.ts). Every allowed tag is written out here as normal Svelte markup, so | `d, odaId` |
 | `BicimliMetin.svelte` | 20 | A received formatted message body (HTML) drawn safely: the HTML goes through the whitelist sanitizer (bicim/temizle.ts) and the resulting | `html, odaId` |
 | `Bildirim.svelte` | 51 | Toast (design section 8): sits above the fixed bottom bars (--alt-yer), 4 s, Material snackbar: grows up from the bottom, fades out. |  |
-| `BildirimPaneli.svelte` | 550 | Notification center panel (mounted once in App.svelte): |  |
+| `BildirimPaneli.svelte` | 554 | Notification center panel (mounted once in App.svelte): |  |
 | `BildirimSayfasi.svelte` | 410 | Per-room notification mode sheet (Figma 10 |  |
 | `BirakmaAlani.svelte` | 130 | Everything that comes into the window from outside: files and folders dragged over it, and Ctrl+V. They go to the chat whose message box is on the |  |
 | `BosDurum.svelte` | 148 | Empty / error state (design section 13): the raccoon mascot (pose per situation), a title, one sentence and at most one primary action. |  |
@@ -255,7 +255,7 @@ kendi baş yorumlarından üretildi; yeni dosya eklersen baş yorumunu yaz, kata
 | `odalar.svelte.ts` | 498 | Room list state: initial snapshot from "odalar-guncellendi" / odalariAl, then incremental deltas from "odalar-fark", filtered locally. |  |
 | `odayaGir.svelte.ts` | 155 | One way into a room, wherever it was found (Discover, a space, a link, an address). Each of those screens used to decide on its own and |  |
 | `onYukle.svelte.ts` | 214 | Decides which rooms are kept warm. Score = how often and how recently the user visits (halves every 5 days) + unread / mention / pinned. |  |
-| `oturum.svelte.ts` | 219 | Session state (Svelte 5 runes). Single source of truth for "who is logged in". |  |
+| `oturum.svelte.ts` | 221 | Session state (Svelte 5 runes). Single source of truth for "who is logged in". |  |
 | `rubychatAlan.ts` | 33 | Single source of truth for the official rubychat community Matrix space (used in Explore and Ben › About). |  |
 | `saat.svelte.ts` | 28 | The hour on the device's clock, for whatever changes with the time of day. Looked at once a minute and when the app comes back into view (a |  |
 | `sifreleme.svelte.ts` | 248 | End-to-end encryption UI state (Svelte 5 runes): verification, recovery key, cross-signing password, which sheet is open. |  |
@@ -349,7 +349,7 @@ kendi baş yorumlarından üretildi; yeni dosya eklersen baş yorumunu yaz, kata
 | `ciftDokun.ts` | 31 | Double tap on a message: two taps within 280ms, at most 24px apart. Links, buttons and media inside the message keep their own tap. |  |
 | `derinlik.ts` | 67 | The scenery's depth, as from a train window: when the mouse moves, near things shift a few pixels and far ones hardly at all; the sky stands |  |
 | `disAc.ts` | 63 | Opening a web address. On Android the native bridge (RubyBaglanti, MainActivity.kt) does it: a browser tab inside the app (Custom Tab, the |  |
-| `dokunma.ts` | 186 | The tactile layer: ONE mechanism for every tappable thing (design 22/10), installed once with `dokunmaBaslat()`. |  |
+| `dokunma.ts` | 227 | The tactile layer: ONE mechanism for every tappable thing (design 22/10), installed once with `dokunmaBaslat()`. |  |
 | `ertele.svelte.ts` | 149 | Deferred-mount and progressive-list helpers so heavy content never blocks the opening animation's first frames. |  |
 | `fareGezinme.ts` | 110 | Desktop mouse navigation and native context-menu suppression: |  |
 | `fareOynadi.ts` | 26 | Did the hand move the mouse, or did the list move under a mouse that lies still? Browsers send a pointermove for both. Lists that |  |
@@ -377,9 +377,9 @@ kendi baş yorumlarından üretildi; yeni dosya eklersen baş yorumunu yaz, kata
 | `qr.ts` | 187 | Small QR code maker (byte mode, error level M, versions 1-10 = up to 213 bytes): enough for a web address, without a package. |  |
 | `renk.ts` | 17 | Readable text on any colour (WCAG relative luminance). |  |
 | `selam.ts` | 15 | Which greeting the clock asks for |  |
-| `seyrekYuru.ts` | 53 | Drifting pieces on a touch device. A CSS animation is drawn anew at every refresh, 120 times a second, for petals that need twenty seconds to fall: |  |
+| `seyrekYuru.ts` | 66 | Drifting pieces on a touch device. Every step of a petal makes the phone draw the whole screen anew. A CSS animation does that 120 times a second: |  |
 | `surum.ts` | 30 | Versions such as "0.1.0-beta.17" and their order, by the same rules as `Surum` in guncelleme.rs. |  |
-| `tekMenu.ts` | 12 | One menu at a time. The dock's buttons stay in reach while a menu stands open, so holding "Ara" used to lay the recent chats over the "+" menu (user,  |  |
+| `tekMenu.ts` | 21 | One menu at a time. The dock's buttons stay in reach while a menu stands open, so holding "Ara" used to lay the recent chats over the "+" menu (user,  |  |
 | `tembel.ts` | 105 | Lazily loaded screens. The app was ONE 1.3 MB script, so every start parsed all settings pages, the call screen, the tour... even |  |
 | `yaziyorBildirim.ts` | 53 | My own "typing…" notice: when to announce it, renew it and take it back. The only place that keeps this time; Rust just passes |  |
 | `zaman-bicim.ts` | 58 | Small date/time formatting helpers (locale follows the app language). |  |

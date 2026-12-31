@@ -89,6 +89,8 @@ class Oturum {
       /* not persisted · saklanamadı */
     }
   }
+  /** An account is remembered: `baslat` opens on it at once · Hatırlanan bir hesap var: `baslat` hemen onunla açar */
+  readonly hatirlanan = benOku() !== null;
   /** false until the first restore attempt finished · ilk geri yükleme denemesi bitene kadar false */
   hazir = $state(false);
   mesgul = $state(false);

@@ -48,7 +48,6 @@ export const trE = {
   "menu.kaydet": "Cihaza kaydet",
   "menu.kaydedildi": "Kaydedildi: {ad}",
   "menu.gorenler": "Görenler ({n})",
-  "menu.sen": "Sen",
   "menu.mesaj": "Mesaj",
   "gorunum.dil": "Dil",
   "ayar.odaAcilisi": "Oda açılış süresi",

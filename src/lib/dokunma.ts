@@ -120,6 +120,22 @@ export function dokunmaBaslat(): () => void {
 }
 
 /**
+ * The finger that opened a menu by holding is still down: the menu may take it over, so sliding on and letting go picks a row (user, 2026-12-31).
+ * Menüyü basılı tutarak açan parmak hâlâ ekranda: menü onu devralabilir; kaldırmadan kaydırıp bırakmak satırı seçer (kullanıcı, 2026-12-31).
+ */
+export interface Parmak {
+  oyna: (x: number, y: number) => void;
+  /** `alindi`: the system took the touch away, nothing was chosen · `alindi`: dokunuşu sistem aldı, bir şey seçilmedi */
+  birak: (alindi: boolean) => void;
+}
+let parmakta: Parmak | null = null;
+let basiliAcik = false;
+/** Called by a menu as it opens; does nothing when no finger is held (mouse, keyboard) · Menü açılırken çağırır; basılı parmak yoksa (fare, klavye) bir şey yapmaz */
+export function parmagiDevral(p: Parmak) {
+  if (basiliAcik) parmakta = p;
+}
+
+/**
  * Long-press action: after `sure` ms without moving more than 10px the element grows to 1.02, the phone vibrates 10ms and `ac(x, y)` runs.
  * A normal tap is untouched (the click still fires unless a long press happened: that click is swallowed).
  * Uzun basma eylemi: `sure` ms boyunca 10px'ten fazla oynamazsa öğe 1.02'ye büyür, telefon 10ms titrer ve `ac(x, y)` çalışır.
@@ -131,15 +147,36 @@ export function uzunBasma(node: HTMLElement, secenek: { ac: (x: number, y: numbe
   let bx = 0;
   let by = 0;
   let oldu = false;
+  let kimlik = -1;
   const iptal = () => clearTimeout(z);
+  const parmakBitti = (alindi: boolean) => {
+    if (kimlik === -1) return;
+    kimlik = -1;
+    basiliAcik = false;
+    const p = parmakta;
+    parmakta = null;
+    p?.birak(alindi);
+  };
+  const birakti = (e: PointerEvent) => {
+    iptal();
+    if (e.pointerId === kimlik) parmakBitti(e.type === "pointercancel");
+  };
+  // Held open, the touch belongs to the menu and must not scroll the messages behind it · Basılı tutularak açılınca dokunuş menünündür, arkadaki mesajları kaydırmamalı
+  const kaymasin = (e: TouchEvent) => {
+    if (kimlik !== -1 && e.cancelable) e.preventDefault();
+  };
   const asagi = (e: PointerEvent) => {
     if (ayar.etkin === false || e.pointerType === "mouse") return;
     oldu = false;
     bx = e.clientX;
     by = e.clientY;
     iptal();
+    const id = e.pointerId;
     z = setTimeout(() => {
       oldu = true;
+      kimlik = id;
+      basiliAcik = true;
+      parmakta = null;
       titret("agir");
       if (hareketVar()) {
         const sure = sureMs("--sure-orta");
@@ -149,7 +186,8 @@ export function uzunBasma(node: HTMLElement, secenek: { ac: (x: number, y: numbe
     }, ayar.sure ?? 300);
   };
   const oyna = (e: PointerEvent) => {
-    if (Math.hypot(e.clientX - bx, e.clientY - by) > 10) iptal();
+    if (e.pointerId === kimlik) parmakta?.oyna(e.clientX, e.clientY);
+    else if (Math.hypot(e.clientX - bx, e.clientY - by) > 10) iptal();
   };
   const yut = (e: Event) => {
     if (oldu) {
@@ -165,8 +203,9 @@ export function uzunBasma(node: HTMLElement, secenek: { ac: (x: number, y: numbe
   };
   node.addEventListener("pointerdown", asagi);
   node.addEventListener("pointermove", oyna);
-  node.addEventListener("pointerup", iptal);
-  node.addEventListener("pointercancel", iptal);
+  node.addEventListener("pointerup", birakti);
+  node.addEventListener("pointercancel", birakti);
+  node.addEventListener("touchmove", kaymasin, { passive: false });
   node.addEventListener("click", yut, true);
   node.addEventListener("contextmenu", sag);
   return {
@@ -175,10 +214,12 @@ export function uzunBasma(node: HTMLElement, secenek: { ac: (x: number, y: numbe
     },
     destroy() {
       iptal();
+      parmakBitti(true);
       node.removeEventListener("pointerdown", asagi);
       node.removeEventListener("pointermove", oyna);
-      node.removeEventListener("pointerup", iptal);
-      node.removeEventListener("pointercancel", iptal);
+      node.removeEventListener("pointerup", birakti);
+      node.removeEventListener("pointercancel", birakti);
+      node.removeEventListener("touchmove", kaymasin);
       node.removeEventListener("click", yut, true);
       node.removeEventListener("contextmenu", sag);
     },

@@ -193,7 +193,7 @@
     class:yeni
     class:vurgulu
     data-olay-id={oge.olayId ?? undefined}
-    data-imlec={secili ? "" : undefined}
+    data-imlec={secili || vurgulu ? "" : undefined}
     use:kaydirYanit={{ ac: () => yanitla?.(oge), etkin: yanitlanabilir && !!yanitla }}
     use:ciftDokun={{ ac: kalpBirak, etkin: yanitlanabilir }}
   >

@@ -115,10 +115,13 @@
   // Geniş ekran açılır panel yaşam döngüsü: katman yığını (Esc/geri), konum ölçümü, odak yönetimi ve odağı geri verme.
   $effect(() => {
     if (!bildirimMerkezi.acik || !gezinme.genis) return;
-    untrack(() => tekMenu(() => bildirimMerkezi.kapat()));
-    yenidenOlc = false;
-    if (ekranW !== window.innerWidth) ekranW = window.innerWidth;
-    if (ekranH !== window.innerHeight) ekranH = window.innerHeight;
+    const kapandi = untrack(() => tekMenu(() => bildirimMerkezi.kapat()));
+    // Untracked: a window resized since the last opening must not run this whole effect a second time. · İzlenmez: son açılıştan beri boyu değişen pencere bütün bu etkiyi ikinci kez çalıştırmamalı.
+    untrack(() => {
+      yenidenOlc = false;
+      if (ekranW !== window.innerWidth) ekranW = window.innerWidth;
+      if (ekranH !== window.innerHeight) ekranH = window.innerHeight;
+    });
     const oncekiOdak = bildirimMerkezi.tetik ?? (document.activeElement as HTMLElement | null);
     const katmanId = gezinme.katmanAc(() => {
       bildirimMerkezi.kapat();
@@ -132,6 +135,7 @@
     window.addEventListener("keydown", tus);
     queueMicrotask(() => panelEl?.focus({ preventScroll: true }));
     return () => {
+      kapandi();
       window.removeEventListener("resize", yeniden);
       window.removeEventListener("keydown", tus);
       gezinme.katmanBirak(katmanId);

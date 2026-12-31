@@ -217,4 +217,9 @@ Denenecek:
 ## 4.1'den sonra (2026-12-31)
 - [ ] Basılı tutma menüsü ve hızlı tepkiler telefonun tuşlarının, üstteki saatin altına girmiyor (`src/lib/pay.ts`; 4.1.0'da yok, sonraki sürümde telefonda denenecek)
 - [ ] Mobil hız: aynı işler (soğuk açılış, sohbete ve ayarlara giriş, mesajların ve resimlerin yüklenmesi, kaydırma, basılı tutma menüsü) rubychat ve Element X'te yan yana ölçülecek; en çok kazandırandan başlanacak
+- [ ] Sohbette bulanıklık: telefonda beş ayrı cam yerine üstte bir, altta bir şerit (`buzlu.css`); telefonda kaydırma ve boşta işlemci yeniden ölçülecek
+- [ ] Soğuk açılış: hatırlanan hesapta açılış ekranı ve manzarası kurulmuyor, doğrudan liste (`App.svelte`); telefonda yeniden ölçülecek (4.1.0: 3,4–3,6 sn)
+- [ ] Bellek: 4.1.0 telefonda 673 MB, Element X 266 MB; ne kadarı WebView'in kendisi, boş bir WebView ile karşılaştırılacak
+- [ ] Mesaj menüsü: küçük, en çok üç eylem + "Daha fazla"; parmak kaldırılmadan kaydırılarak seçiliyor (gerçek telefonda denenecek)
+- [ ] Bildirim paneli ikinci açılışta kapanmıyor (`tekMenu.ts`; masaüstünde fare ve klavye kısayoluyla denenecek)
 - [ ] İlk sürümde yeni derleme düzeninin toplam süresi (4.0.0: 32 dakika)

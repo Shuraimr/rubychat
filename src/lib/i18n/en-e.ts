@@ -48,7 +48,6 @@ export const enE = {
   "menu.kaydet": "Save to device",
   "menu.kaydedildi": "Saved: {ad}",
   "menu.gorenler": "Seen by ({n})",
-  "menu.sen": "You",
   "menu.mesaj": "Message",
   "gorunum.dil": "Language",
   "ayar.odaAcilisi": "Room opening time",
