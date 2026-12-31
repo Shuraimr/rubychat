@@ -1,0 +1,88 @@
+# The Android APK. surum.yml calls it for a release, onbellek.yml only to keep its dependencies compiled.
+# The APK is signed with the SAME key as every earlier APK (repository secrets ANDROID_KEYSTORE_B64 / ANDROID_KEYSTORE_PASS):
+# Android only accepts an update signed by the key the installed app was signed with.
+# Android APK'si. Sürümde surum.yml çağırır, onbellek.yml ise yalnızca bağımlılıkları derlenmiş dursun diye.
+# APK, önceki bütün APK'lerle AYNI anahtarla imzalanır (depo sırları ANDROID_KEYSTORE_B64 / ANDROID_KEYSTORE_PASS):
+# Android güncellemeyi yalnızca kurulu uygulamayı imzalayan anahtarla imzalanmışsa kabul eder.
+name: APK
+
+on:
+  workflow_call:
+    inputs:
+      surum:
+        type: string
+        default: ""
+      yalniz_onbellek:
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    name: Android APK (arm64)
+    runs-on: ubuntu-24.04
+    env:
+      # target/release: the build scripts and macros, which run on this machine · bu makinede çalışan derleme betikleri ve makrolar
+      YOL: |
+        ~/.cargo/registry
+        ~/.cargo/git
+        ~/.gradle/caches
+        ~/.gradle/wrapper
+        src-tauri/target/webrtc
+        src-tauri/target/release
+        src-tauri/target/aarch64-linux-android
+    steps:
+      # The runner's own Android SDK and toolchains are not used (the Nix shell brings the exact local ones); removing them frees the disk the
+      # NDK build needs. It takes two minutes and nobody has to wait for it.
+      # Makinenin kendi Android SDK'sı ve araçları kullanılmaz (Nix kabuğu yereldekilerin aynısını getirir); silmek NDK derlemesinin ihtiyaç
+      # duyduğu diski açar. İki dakika sürer, kimsenin beklemesi gerekmez.
+      - name: Disk aç
+        run: sudo nohup rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL > /dev/null 2>&1 &
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/onbellek-al
+        id: onbellek
+        with:
+          ad: apk
+          yol: ${{ env.YOL }}
+      # Same flake as on the developer machine: same Rust, NDK, JDK, SDK and cargo-tauri, so the CI APK equals a local one.
+      # Geliştirici makinesindekiyle aynı flake: aynı Rust, NDK, JDK, SDK ve cargo-tauri; CI APK'si yerelde yapılanla aynı olur.
+      - uses: cachix/install-nix-action@v31
+        if: ${{ !inputs.yalniz_onbellek || steps.onbellek.outputs.tam != 'true' }}
+      - name: Derle
+        id: derle
+        if: ${{ !inputs.yalniz_onbellek || steps.onbellek.outputs.tam != 'true' }}
+        # The runner exports ANDROID_NDK_HOME for its own (removed) NDK and apk.sh would keep it; drop it so the Nix NDK is used.
+        # Makine kendi (silinen) NDK'sı için ANDROID_NDK_HOME verir ve apk.sh onu korurdu; Nix NDK'sı kullanılsın diye kaldırılır.
+        run: |
+          unset ANDROID_NDK_HOME ANDROID_NDK ANDROID_NDK_ROOT ANDROID_NDK_LATEST_HOME
+          nix develop .#apk -c sh -c "npm ci && sh araclar/apk.sh"
+          df -h / | tail -1
+      - name: Hizala ve imzala
+        if: ${{ !inputs.yalniz_onbellek }}
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          SURUM: ${{ inputs.surum }}
+        run: |
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/anahtar.keystore"
+          ham=$(ls src-tauri/gen/android/app/build/outputs/apk/*/release/*-release-unsigned.apk | head -1)
+          cikti="rubychat-$SURUM.apk"
+          nix develop .#apk -c sh -c "
+            \$ANDROID_HOME/build-tools/36.0.0/zipalign -p -f 4 '$ham' hizali.apk &&
+            \$ANDROID_HOME/build-tools/36.0.0/apksigner sign --ks '$RUNNER_TEMP/anahtar.keystore' --ks-pass env:KS_PASS --v4-signing-enabled false --out '$cikti' hizali.apk &&
+            \$ANDROID_HOME/build-tools/36.0.0/apksigner verify --print-certs '$cikti'"
+          rm -f "$RUNNER_TEMP/anahtar.keystore" hizali.apk
+      - uses: actions/upload-artifact@v4
+        if: ${{ !inputs.yalniz_onbellek }}
+        with:
+          name: apk
+          path: rubychat-*.apk
+          if-no-files-found: error
+          compression-level: 0
+      - uses: ./.github/actions/onbellek-sakla
+        if: ${{ !cancelled() && github.ref_type == 'branch' && github.event_name != 'pull_request' && steps.derle.outcome == 'success' && steps.onbellek.outputs.tam != 'true' }}
+        with:
+          anahtar: ${{ steps.onbellek.outputs.anahtar }}
+          yol: ${{ env.YOL }}

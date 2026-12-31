@@ -5,11 +5,6 @@
 # .deb, .rpm, .AppImage ile Windows kurucusu. Linux paketleri ayrıca GitHub Pages'teki güncelleme adresine gider (adres.yml).
 # Uygulama içi güncelleyici bu sürümleri okur ve kendi dosyasını adının sonundan tanır (src-tauri/src/paket.rs `dosya_sonu`): değiştirme.
 #
-# The APK is signed with the SAME key as every earlier APK (repository secrets ANDROID_KEYSTORE_B64 / ANDROID_KEYSTORE_PASS):
-# Android only accepts an update signed by the key the installed app was signed with.
-# APK, önceki bütün APK'lerle AYNI anahtarla imzalanır (depo sırları ANDROID_KEYSTORE_B64 / ANDROID_KEYSTORE_PASS):
-# Android güncellemeyi yalnızca kurulu uygulamayı imzalayan anahtarla imzalanmışsa kabul eder.
-#
 # "Run workflow" (workflow_dispatch) builds them without publishing: a dry run, the files stay as downloadable artifacts.
 # "Run workflow" (workflow_dispatch) hepsini yayınlamadan derler: deneme çalışması, dosyalar indirilebilir yapıt olarak kalır.
 name: Sürüm
@@ -28,7 +23,7 @@ concurrency:
 
 jobs:
   denetle:
-    name: Sürüm numarası ve ön yüz denetimi
+    name: Sürüm numarası
     runs-on: ubuntu-24.04
     outputs:
       surum: ${{ steps.surum.outputs.surum }}
@@ -52,62 +47,20 @@ jobs:
           v=$(sed -n 's/^version = "\(.*\)"$/\1/p' src-tauri/Cargo.toml | head -1)
           [ "$v" = "${kod%%-*}" ] || { echo "::error::Cargo.toml sürümü ($v) SURUM ($kod) ile uyuşmuyor"; exit 1; }
           echo "surum=$etiket" >> "$GITHUB_OUTPUT"
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm run check
-      - run: npm run build
 
   apk:
-    name: Android APK (arm64)
+    name: APK
     needs: denetle
-    runs-on: ubuntu-24.04
-    steps:
-      # The runner's own Android SDK and toolchains are not used (the Nix shell brings the exact local ones); removing them frees
-      # the disk the NDK build needs. · Makinenin kendi Android SDK'sı ve araçları kullanılmaz (Nix kabuğu yereldekilerin aynısını getirir);
-      # silmek NDK derlemesinin ihtiyaç duyduğu diski açar.
-      - name: Disk aç
-        run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
-      - uses: actions/checkout@v4
-      # Same flake as on the developer machine: same Rust, NDK, JDK, SDK and cargo-tauri, so the CI APK equals a local one.
-      # Geliştirici makinesindekiyle aynı flake: aynı Rust, NDK, JDK, SDK ve cargo-tauri; CI APK'si yerelde yapılanla aynı olur.
-      - uses: cachix/install-nix-action@v31
-      - uses: actions/cache@v4
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            src-tauri/target/webrtc
-            src-tauri/target/aarch64-linux-android
-          key: apk-${{ hashFiles('src-tauri/Cargo.lock') }}
-          restore-keys: apk-
-      - name: Derle
-        # The runner exports ANDROID_NDK_HOME for its own (removed) NDK and apk.sh would keep it; drop it so the Nix NDK is used.
-        # Makine kendi (silinen) NDK'sı için ANDROID_NDK_HOME verir ve apk.sh onu korurdu; Nix NDK'sı kullanılsın diye kaldırılır.
-        run: |
-          unset ANDROID_NDK_HOME ANDROID_NDK ANDROID_NDK_ROOT ANDROID_NDK_LATEST_HOME
-          nix develop -c npm ci
-          nix develop -c sh araclar/apk.sh
-      - name: Hizala ve imzala
-        env:
-          KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
-          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
-        run: |
-          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/anahtar.keystore"
-          ham=$(ls src-tauri/gen/android/app/build/outputs/apk/*/release/*-release-unsigned.apk | head -1)
-          cikti="rubychat-${{ needs.denetle.outputs.surum }}.apk"
-          nix develop -c sh -c "
-            \$ANDROID_HOME/build-tools/36.0.0/zipalign -p -f 4 '$ham' hizali.apk &&
-            \$ANDROID_HOME/build-tools/36.0.0/apksigner sign --ks '$RUNNER_TEMP/anahtar.keystore' --ks-pass env:KS_PASS --v4-signing-enabled false --out '$cikti' hizali.apk &&
-            \$ANDROID_HOME/build-tools/36.0.0/apksigner verify --print-certs '$cikti'"
-          rm -f "$RUNNER_TEMP/anahtar.keystore" hizali.apk
-      - uses: actions/upload-artifact@v4
-        with:
-          name: apk
-          path: rubychat-*.apk
-          if-no-files-found: error
+    uses: ./.github/workflows/apk.yml
+    with:
+      surum: ${{ needs.denetle.outputs.surum }}
+    secrets: inherit
+
+  # Beside the builds, not before them: nothing is published until it is through. · Derlemelerden önce değil, onlarla birlikte: bitmeden hiçbir şey yayınlanmaz.
+  on-yuz:
+    name: Denetim
+    needs: denetle
+    uses: ./.github/workflows/denetim.yml
 
   # Nothing is published while a Rust test fails · Rust denemelerinden biri başarısızken hiçbir şey yayınlanmaz
   arka-uc:
@@ -125,7 +78,7 @@ jobs:
   # Sürümün kendisinden önce: uygulama yeni sürümü gördüğü an adresinde de bulunmalı. Betalar yalnızca sürüm sayfasında kalır.
   adres:
     name: Site ve güncelleme adresi
-    needs: [denetle, apk, arka-uc, paketler]
+    needs: [denetle, on-yuz, apk, arka-uc, paketler]
     if: github.ref_type == 'tag' && !contains(github.ref_name, '-')
     uses: ./.github/workflows/adres.yml
     secrets: inherit
@@ -136,8 +89,8 @@ jobs:
 
   yayinla:
     name: Sürümü yayınla
-    needs: [denetle, apk, arka-uc, paketler, adres]
-    if: ${{ !cancelled() && github.ref_type == 'tag' && needs.apk.result == 'success' && needs.paketler.result == 'success' && needs.arka-uc.result == 'success' && (needs.adres.result == 'success' || needs.adres.result == 'skipped') }}
+    needs: [denetle, on-yuz, apk, arka-uc, paketler, adres]
+    if: ${{ !cancelled() && github.ref_type == 'tag' && needs.apk.result == 'success' && needs.on-yuz.result == 'success' && needs.paketler.result == 'success' && needs.arka-uc.result == 'success' && (needs.adres.result == 'success' || needs.adres.result == 'skipped') }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4

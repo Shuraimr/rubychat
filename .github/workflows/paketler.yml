@@ -8,6 +8,11 @@ name: Paketler
 
 on:
   workflow_call:
+    inputs:
+      # Only compile and keep the dependencies (onbellek.yml) · Yalnızca bağımlılıkları derle ve sakla (onbellek.yml)
+      yalniz_onbellek:
+        type: boolean
+        default: false
   workflow_dispatch:
   pull_request:
     paths:
@@ -24,48 +29,40 @@ permissions:
   contents: read
 
 concurrency:
-  group: paketler-${{ github.ref }}
+  group: paketler-${{ github.ref }}${{ inputs.yalniz_onbellek && '-onbellek' || '' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   TAURI_CLI: 2.12.6 # same as in flake.lock and paket/linux.sh · flake.lock ve paket/linux.sh'deki ile aynı
 
 jobs:
+  # The program is the one from the .deb: compiled on the oldest system it also runs on GNOME's runtime, and it finds out by itself where it was
+  # installed from (paket.rs). Compiling it a second time took longer than everything else.
+  # Program, .deb'inkinin aynısı: en eski sistemde derlendiği için GNOME'un çalışma ortamında da açılır, nereden kurulduğunu kendisi anlar
+  # (paket.rs). İkinci kez derlemek her şeyden uzun sürüyordu.
   flatpak:
     name: Flatpak (x86_64)
+    needs: linux
+    if: ${{ !inputs.yalniz_onbellek }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/download-artifact@v4
         with:
-          node-version: 22
-          cache: npm
-      - uses: dtolnay/rust-toolchain@stable
-      - name: Flatpak ve GNOME SDK
+          name: program
+          path: program
+      - name: Flatpak ve GNOME
         run: |
           sudo apt-get update
-          sudo apt-get install -y flatpak ostree xdg-desktop-portal xvfb dbus-daemon imagemagick python3-gi gir1.2-gtk-3.0 xdotool
+          sudo apt-get install -y flatpak ostree desktop-file-utils xdg-desktop-portal xvfb dbus-daemon imagemagick python3-gi gir1.2-gtk-3.0 xdotool
           flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-          flatpak install --user -y --noninteractive flathub org.gnome.Sdk//51 org.gnome.Platform//51 org.freedesktop.Sdk.Extension.llvm23//26.08
-      # Crates are cached between releases; derle.sh builds offline, so they are fetched once here.
-      # Crate'ler sürümler arasında önbellekte kalır; derle.sh çevrimdışı derler, bu yüzden burada bir kez indirilir.
-      - uses: actions/cache@v4
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            src-tauri/target/flatpak/hedef
-          key: flatpak-${{ hashFiles('src-tauri/Cargo.lock') }}
-          restore-keys: flatpak-
-      - run: cargo fetch --locked --manifest-path src-tauri/Cargo.toml
-      - run: npm ci
-      - name: Derle
+          flatpak install --user -y --noninteractive flathub org.gnome.Platform//51
+      - name: Paketle
         env:
-          CARGO_BUILD_JOBS: 4
+          HAZIR_PROGRAM: program/rubychat
           # Only a release sees the real key; a test signs with one of its own. · Gerçek anahtarı yalnızca sürüm görür; deneme kendi ürettiğiyle imzalar.
           FLATPAK_ANAHTAR: ${{ github.ref_type == 'tag' && secrets.FLATPAK_ANAHTAR || '' }}
         run: |
-          export RUST_BIN="$(rustc --print sysroot)/bin"
           surum=$(sed -n 's/^pub const SURUM: &str = "\(.*\)";/\1/p' src-tauri/src/guncelleme.rs)
           ./flatpak/derle.sh "$PWD/rubychat-$surum-x86_64.flatpak"
       - uses: actions/upload-artifact@v4
@@ -73,6 +70,7 @@ jobs:
           name: flatpak
           path: rubychat-*-x86_64.flatpak
           if-no-files-found: error
+          compression-level: 0
       - name: Kendini güncellesin, sürüklenen dosyayı alsın
         env:
           DISPLAY: ":98"
@@ -87,6 +85,13 @@ jobs:
     name: Linux paketleri (deb, rpm, AppImage)
     runs-on: ubuntu-24.04
     container: ubuntu:22.04
+    env:
+      YOL: |
+        ~/.cargo/registry
+        ~/.cargo/git
+        src-tauri/target/release/deps
+        src-tauri/target/release/build
+        src-tauri/target/release/.fingerprint
     defaults:
       run:
         shell: bash
@@ -112,40 +117,44 @@ jobs:
         with:
           node-version: 22
       - uses: dtolnay/rust-toolchain@stable
-      # Kept even when a package fails, as below for Windows · Aşağıdaki Windows'taki gibi, paket çıkmasa da saklanır
-      - uses: actions/cache/restore@v4
+      - uses: ./.github/actions/onbellek-al
         id: onbellek
         with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            src-tauri/target/release/deps
-            src-tauri/target/release/build
-            src-tauri/target/release/.fingerprint
-          key: paket-linux-${{ hashFiles('src-tauri/Cargo.lock') }}
-          restore-keys: paket-linux-
+          ad: paket-linux
+          yol: ${{ env.YOL }}
       - run: npm ci
+        if: ${{ !inputs.yalniz_onbellek || steps.onbellek.outputs.tam != 'true' }}
       - id: derle
+        if: ${{ !inputs.yalniz_onbellek || steps.onbellek.outputs.tam != 'true' }}
+        env:
+          YALNIZ_DERLE: ${{ inputs.yalniz_onbellek && '1' || '' }}
         run: paket/linux.sh cikti
-      - uses: actions/cache/save@v4
-        if: ${{ !cancelled() && steps.derle.outcome != 'skipped' && steps.onbellek.outputs.cache-hit != 'true' }}
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            src-tauri/target/release/deps
-            src-tauri/target/release/build
-            src-tauri/target/release/.fingerprint
-          key: paket-linux-${{ hashFiles('src-tauri/Cargo.lock') }}
       - uses: actions/upload-artifact@v4
+        if: ${{ !inputs.yalniz_onbellek }}
         with:
           name: linux-paketleri
           path: cikti/*
           if-no-files-found: error
+          compression-level: 0
+      # For the Flatpak · Flatpak için
+      - uses: actions/upload-artifact@v4
+        if: ${{ !inputs.yalniz_onbellek }}
+        with:
+          name: program
+          path: src-tauri/target/paket/kok/usr/bin/rubychat
+          if-no-files-found: error
+          retention-days: 3
+      # Kept even when our own code fails to compile: that is exactly when the next run comes soon. · Kendi kodumuz derlenmese de saklanır: sonraki çalışma tam o zaman hemen gelir.
+      - uses: ./.github/actions/onbellek-sakla
+        if: ${{ !cancelled() && github.ref_type == 'branch' && github.event_name != 'pull_request' && steps.derle.outcome != 'skipped' && steps.onbellek.outputs.tam != 'true' }}
+        with:
+          anahtar: ${{ steps.onbellek.outputs.anahtar }}
+          yol: ${{ env.YOL }}
 
   linux-dene:
     name: Dene · ${{ matrix.sistem }} · ${{ matrix.tur }}
     needs: linux
+    if: ${{ !inputs.yalniz_onbellek }}
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
@@ -184,6 +193,7 @@ jobs:
   masaustu-dene:
     name: Kullan · ubuntu:24.04 · deb
     needs: linux
+    if: ${{ !inputs.yalniz_onbellek }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -215,6 +225,12 @@ jobs:
     env:
       # Ready-made assembler output of aws-lc; otherwise NASM must be installed. · aws-lc'nin hazır assembler çıktısı; yoksa NASM kurmak gerekir.
       AWS_LC_SYS_PREBUILT_NASM: 1
+      YOL: |
+        ~/.cargo/registry
+        ~/.cargo/git
+        src-tauri/target/release/deps
+        src-tauri/target/release/build
+        src-tauri/target/release/.fingerprint
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -222,22 +238,62 @@ jobs:
           node-version: 22
           cache: npm
       - uses: dtolnay/rust-toolchain@stable
-      # Kept even when our own code fails to compile: that is exactly when the next run comes soon. · Kendi kodumuz derlenmese de saklanır: sonraki çalışma tam o zaman hemen gelir.
-      - uses: actions/cache/restore@v4
+      - uses: ./.github/actions/onbellek-al
         id: onbellek
         with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            src-tauri/target/release/deps
-            src-tauri/target/release/build
-            src-tauri/target/release/.fingerprint
-          key: paket-windows-${{ hashFiles('src-tauri/Cargo.lock') }}
-          restore-keys: paket-windows-
+          ad: paket-windows
+          yol: ${{ env.YOL }}
       - run: npm ci
+        if: ${{ !inputs.yalniz_onbellek || steps.onbellek.outputs.tam != 'true' }}
       - run: npm run build
+        if: ${{ !inputs.yalniz_onbellek || steps.onbellek.outputs.tam != 'true' }}
       - id: derle
+        if: ${{ !inputs.yalniz_onbellek || steps.onbellek.outputs.tam != 'true' }}
         run: cargo build --release --locked --features tauri/custom-protocol --bin rubychat --manifest-path src-tauri/Cargo.toml
+      - name: Kurucu
+        if: ${{ !inputs.yalniz_onbellek }}
+        shell: bash
+        run: |
+          surum=$(sed -n 's/^pub const SURUM: &str = "\(.*\)";/\1/p' src-tauri/src/guncelleme.rs | tr -d '\r')
+          npx --yes "@tauri-apps/cli@$TAURI_CLI" bundle --verbose --bundles nsis
+          mkdir -p cikti && cp src-tauri/target/release/bundle/nsis/*-setup.exe "cikti/rubychat-$surum-x64-setup.exe" && ls -la cikti
+      - uses: actions/upload-artifact@v4
+        if: ${{ !inputs.yalniz_onbellek }}
+        with:
+          name: windows-kurucusu
+          path: cikti/*
+          if-no-files-found: error
+          compression-level: 0
+      # Kept even when our own code fails to compile: that is exactly when the next run comes soon. · Kendi kodumuz derlenmese de saklanır: sonraki çalışma tam o zaman hemen gelir.
+      - uses: ./.github/actions/onbellek-sakla
+        if: ${{ !cancelled() && github.ref_type == 'branch' && github.event_name != 'pull_request' && steps.derle.outcome != 'skipped' && steps.onbellek.outputs.tam != 'true' }}
+        with:
+          anahtar: ${{ steps.onbellek.outputs.anahtar }}
+          yol: ${{ env.YOL }}
+
+  # Beside the installer: its tests compile our code a second time. · Kurucuyla birlikte yürür: denemeler kodumuzu ikinci kez derler.
+  windows-birim:
+    name: Windows birim denemeleri
+    if: ${{ !inputs.yalniz_onbellek }}
+    runs-on: windows-2025
+    env:
+      AWS_LC_SYS_PREBUILT_NASM: 1
+      YOL: |
+        ~/.cargo/registry
+        ~/.cargo/git
+        src-tauri/target/release/deps
+        src-tauri/target/release/build
+        src-tauri/target/release/.fingerprint
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: ./.github/actions/onbellek-al
+        id: onbellek
+        with:
+          ad: paket-windows
+          yol: ${{ env.YOL }}
+      # Tauri looks for the built interface while compiling; the tests do not need its content. · Tauri derlerken arayüzün çıktısını arar; denemelere içeriği gerekmez.
+      - run: mkdir dist
       # Windows only loads the dialogs of today for a program that asks for them; the app does, a test program has to be given the same note.
       # Windows bugünkü iletişim kutularını yalnızca isteyen programa yükler; uygulama ister, deneme programına aynı not elle verilir.
       - name: Birim denemeleri
@@ -252,31 +308,11 @@ jobs:
           & $mt.FullName -nologo -manifest $not "-outputresource:$program;#1"
           & $program
           exit $LASTEXITCODE
-      - uses: actions/cache/save@v4
-        if: ${{ !cancelled() && steps.derle.outcome != 'skipped' && steps.onbellek.outputs.cache-hit != 'true' }}
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            src-tauri/target/release/deps
-            src-tauri/target/release/build
-            src-tauri/target/release/.fingerprint
-          key: paket-windows-${{ hashFiles('src-tauri/Cargo.lock') }}
-      - name: Kurucu
-        shell: bash
-        run: |
-          surum=$(sed -n 's/^pub const SURUM: &str = "\(.*\)";/\1/p' src-tauri/src/guncelleme.rs | tr -d '\r')
-          npx --yes "@tauri-apps/cli@$TAURI_CLI" bundle --verbose --bundles nsis
-          mkdir -p cikti && cp src-tauri/target/release/bundle/nsis/*-setup.exe "cikti/rubychat-$surum-x64-setup.exe" && ls -la cikti
-      - uses: actions/upload-artifact@v4
-        with:
-          name: windows-kurucusu
-          path: cikti/*
-          if-no-files-found: error
 
   windows-dene:
     name: Dene · Windows
     needs: windows
+    if: ${{ !inputs.yalniz_onbellek }}
     runs-on: windows-2025
     steps:
       - uses: actions/checkout@v4

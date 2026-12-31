@@ -23,5 +23,8 @@ cp "$DIZIN/$IC/libwebrtc.jar" "$KOK/src-tauri/gen/android/app/libs/libwebrtc.jar
 
 [ "${1:-}" = "--yalniz-hazirla" ] && exit 0
 export LK_CUSTOM_WEBRTC="$DIZIN/$IC"
+# The library is ready before Gradle starts; Gradle's own step would only compile it a second time (BuildTask.kt).
+# Kütüphane Gradle başlamadan hazırdır; Gradle'ın kendi adımı onu yalnızca ikinci kez derlerdi (BuildTask.kt).
+export RUBYCHAT_KUTUPHANE_HAZIR=1
 export ANDROID_NDK_HOME="${ANDROID_NDK_HOME:-${NDK_HOME:-}}"
 exec cargo tauri android build --apk --target aarch64 --features yerel-arama

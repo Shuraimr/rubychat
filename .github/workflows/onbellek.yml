@@ -1,0 +1,38 @@
+# Keeps the compiled dependencies ready on main, the one place every release can read them from; before, each release compiled 640 crates four
+# times over and left the result where nobody could reach it. Ready already = this ends in a minute.
+# GitHub throws away what nobody asked for in seven days, hence the two mornings a week.
+# Derlenmiş bağımlılıkları main'de hazır tutar: bütün sürümlerin okuyabildiği tek yer. Önceden her sürüm 640 crate'i dört kez derliyor, sonucu
+# da kimsenin ulaşamayacağı bir yere bırakıyordu. Zaten hazırsa bu bir dakikada biter.
+# GitHub yedi gün istenmeyeni atar, haftada iki sabah bu yüzden.
+name: Önbellek
+
+on:
+  push:
+    branches: [main]
+    paths: ["src-tauri/Cargo.lock", "src-tauri/Cargo.toml", "motor/**", "flake.*", "araclar/onbellek-anahtari.sh", ".github/actions/**", ".github/workflows/*.yml"]
+  schedule:
+    - cron: "17 4 * * 1,4"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: onbellek-${{ github.ref }}
+
+jobs:
+  apk:
+    name: APK
+    uses: ./.github/workflows/apk.yml
+    with:
+      yalniz_onbellek: true
+  paketler:
+    name: Paketler
+    uses: ./.github/workflows/paketler.yml
+    with:
+      yalniz_onbellek: true
+  # A push that touches Rust runs it by itself · Rust'a dokunan push onu zaten çalıştırır
+  arka-uc:
+    name: Arka uç
+    if: github.event_name != 'push'
+    uses: ./.github/workflows/arka-uc.yml

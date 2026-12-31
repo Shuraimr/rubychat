@@ -7,10 +7,10 @@ license = "AGPL-3.0-or-later"
 rust-version = "1.96"
 
 [lib]
-# staticlib + cdylib are needed for the Android/iOS builds; rlib for the desktop binary
-# staticlib + cdylib Android/iOS derlemesi için gerekir; rlib masaüstü ikilisi için
+# cdylib is needed for Android; rlib for the desktop binary (iOS would need staticlib)
+# cdylib Android için gerekir; rlib masaüstü ikilisi için (iOS staticlib isterdi)
 name = "rubychat_lib"
-crate-type = ["staticlib", "cdylib", "rlib"]
+crate-type = ["cdylib", "rlib"]
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }

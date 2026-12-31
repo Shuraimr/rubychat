@@ -23,6 +23,8 @@ abstract class BuildTask : DefaultTask() {
 
     @TaskAction
     fun assemble() {
+        // araclar/apk.sh: `tauri android build` has just compiled and linked it here. · araclar/apk.sh: `tauri android build` onu az önce derleyip buraya bağladı.
+        if (System.getenv("RUBYCHAT_KUTUPHANE_HAZIR") == "1" && target == "aarch64" && File(projectDir, "src/main/jniLibs/arm64-v8a/librubychat_lib.so").exists()) return
         val executable = """cargo""";
         try {
             runTauriCli(executable)

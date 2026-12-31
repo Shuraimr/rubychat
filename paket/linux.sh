@@ -20,6 +20,8 @@ rm -rf "$IS"; mkdir -p "$IS"
 npm run build
 # Same features and compiler as the Flatpak (flatpak/derle.sh). · Flatpak'teki özellikler ve derleyici (flatpak/derle.sh).
 CC=clang CXX=clang++ cargo build --release --locked --features tauri/custom-protocol,yerel-arama --bin rubychat --manifest-path src-tauri/Cargo.toml
+# Enough for keeping the compiled dependencies (onbellek.yml) · Derlenmiş bağımlılıkları saklamaya bu kadarı yeter (onbellek.yml)
+[ -z "${YALNIZ_DERLE:-}" ] || exit 0
 
 # ---- The files both packages install · İki paketin de kurduğu dosyalar ----
 kok="$IS/kok"

@@ -1,0 +1,17 @@
+# Keeps the compiled dependencies for the next runs, without our own program: that one is compiled anew every time.
+# Derlenmiş bağımlılıkları sonraki çalışmalar için saklar, kendi programımız olmadan: o her seferinde yeniden derlenir.
+name: Önbelleği sakla
+inputs:
+  anahtar:
+    required: true
+  yol:
+    required: true
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: find src-tauri/target \( -path '*/deps/*rubychat*' -o -path '*/build/rubychat-*' -o -path '*/.fingerprint/rubychat-*' \) -prune -exec rm -rf {} + || true
+    - uses: actions/cache/save@v4
+      with:
+        path: ${{ inputs.yol }}
+        key: ${{ inputs.anahtar }}

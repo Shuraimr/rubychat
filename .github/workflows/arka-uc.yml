@@ -11,9 +11,9 @@ name: Arka uç
 on:
   push:
     branches: [main]
-    paths: ["src-tauri/**", "!src-tauri/gen/**", ".github/workflows/arka-uc.yml"]
+    paths: ["src-tauri/**", "!src-tauri/gen/**", "motor/**", ".github/workflows/arka-uc.yml"]
   pull_request:
-    paths: ["src-tauri/**", "!src-tauri/gen/**", ".github/workflows/arka-uc.yml"]
+    paths: ["src-tauri/**", "!src-tauri/gen/**", "motor/**", ".github/workflows/arka-uc.yml"]
   # The release waits for these tests too (surum.yml) · Sürüm de bu denemeleri bekler (surum.yml)
   workflow_call:
     inputs:
@@ -37,6 +37,11 @@ jobs:
   denemeler:
     name: Rust (derleme + denemeler)
     runs-on: ubuntu-24.04
+    env:
+      YOL: |
+        ~/.cargo/registry
+        ~/.cargo/git
+        src-tauri/target
     steps:
       - uses: actions/checkout@v4
       # GitHub's package mirror sometimes stops in the middle: give up on that connection and ask again, instead of waiting for hours.
@@ -49,17 +54,11 @@ jobs:
           sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libgtk-3-dev libsoup-3.0-dev librsvg2-dev \
             libdbus-1-dev libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev xdotool
       - uses: dtolnay/rust-toolchain@stable
-      # Restored and saved apart: the compiled dependencies are kept even when our own code fails to compile, which is exactly when the next run comes soon.
-      # Ayrı ayrı alınır ve saklanır: derlenmiş bağımlılıklar kendi kodumuz derlenmese de kalır; sonraki çalışma tam o zaman hemen gelir.
-      - uses: actions/cache/restore@v4
+      - uses: ./.github/actions/onbellek-al
         id: onbellek
         with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            src-tauri/target
-          key: arka-uc-${{ hashFiles('src-tauri/Cargo.lock') }}
-          restore-keys: arka-uc-
+          ad: arka-uc
+          yol: ${{ env.YOL }}
       # Tauri looks for the built interface while compiling; the tests do not need its content. · Tauri derlerken arayüzün çıktısını arar; denemelere içeriği gerekmez.
       - run: mkdir -p dist
       # Cargo.toml optimizes the dependencies of dev builds; here compiling fast matters more. · Cargo.toml geliştirme derlemelerinde bağımlılıkları iyileştirir; burada hızlı derlemek daha önemli.
@@ -113,11 +112,9 @@ jobs:
       - name: Sunucunun günlüğü
         if: ${{ failure() }}
         run: docker logs synapse 2>&1 | grep -v " - INFO - " | tail -40 || true
-      - uses: actions/cache/save@v4
-        if: ${{ !cancelled() && steps.derle.outcome != 'skipped' && steps.onbellek.outputs.cache-hit != 'true' }}
+      # Kept even when a test fails: that is exactly when the next run comes soon. · Deneme geçmese de saklanır: sonraki çalışma tam o zaman hemen gelir.
+      - uses: ./.github/actions/onbellek-sakla
+        if: ${{ !cancelled() && github.ref_type == 'branch' && github.event_name != 'pull_request' && steps.derle.outcome != 'skipped' && steps.onbellek.outputs.tam != 'true' }}
         with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            src-tauri/target
-          key: arka-uc-${{ hashFiles('src-tauri/Cargo.lock') }}
+          anahtar: ${{ steps.onbellek.outputs.anahtar }}
+          yol: ${{ env.YOL }}

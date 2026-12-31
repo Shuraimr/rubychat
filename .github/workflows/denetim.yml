@@ -8,6 +8,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  # The release waits for it too (surum.yml) · Sürüm de bunu bekler (surum.yml)
+  workflow_call:
 
 jobs:
   on-yuz:

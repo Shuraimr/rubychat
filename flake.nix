@@ -43,7 +43,8 @@
       };
       sdk = "${android.androidsdk}/libexec/android-sdk";
     in {
-      devShells.${sistem}.default = pkgs.mkShell {
+      devShells.${sistem} = {
+      default = pkgs.mkShell {
         nativeBuildInputs = with pkgs; [ rust nodejs_22 pkg-config jdk17 android.androidsdk cargo-tauri gh jq ];
         # Linux desktop (WebKitGTK) libraries / Linux masaüstü (WebKitGTK) kütüphaneleri
         buildInputs = with pkgs; [
@@ -69,6 +70,19 @@
           # Nix kabuğunda GStreamer eklentilerini bu değişkenle bulur (`nice` eklentisi libnice'ten gelir).
           export GST_PLUGIN_SYSTEM_PATH_1_0="${pkgs.libnice}/lib/gstreamer-1.0:${pkgs.gst_all_1.gst-plugins-base}/lib/gstreamer-1.0:${pkgs.gst_all_1.gst-plugins-good}/lib/gstreamer-1.0:${pkgs.gst_all_1.gst-plugins-bad}/lib/gstreamer-1.0:${pkgs.gst_all_1.gst-plugins-ugly}/lib/gstreamer-1.0:${pkgs.gst_all_1.gst-libav}/lib/gstreamer-1.0"
         '';
+      };
+      # Only what the APK needs (GitHub, apk.yml): no WebKitGTK, no GStreamer, one Rust target. · Yalnızca APK'nin gerektirdikleri (GitHub, apk.yml): WebKitGTK ve GStreamer yok, tek Rust hedefi.
+      apk = pkgs.mkShellNoCC {
+        nativeBuildInputs = with pkgs; [
+          (rust-bin.stable.latest.minimal.override { targets = [ "aarch64-linux-android" ]; })
+          stdenv.cc nodejs_22 pkg-config jdk17 android.androidsdk cargo-tauri
+        ];
+        ANDROID_HOME = sdk;
+        ANDROID_SDK_ROOT = sdk;
+        NDK_HOME = "${sdk}/ndk-bundle";
+        JAVA_HOME = "${pkgs.jdk17}";
+        GRADLE_OPTS = "-Dorg.gradle.project.android.aapt2FromMavenOverride=${sdk}/build-tools/36.0.0/aapt2";
+      };
       };
     };
 }

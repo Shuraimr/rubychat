@@ -1,0 +1,35 @@
+# Brings back the compiled dependencies (hundreds of crates, 6-15 minutes), so that a run compiles only our own code. A run sees only what was
+# saved on its own branch or on main: onbellek.yml keeps main's copy ready, releases and pull requests only read it.
+# Derlenmiş bağımlılıkları geri getirir (yüzlerce crate, 6-15 dakika); çalışma yalnızca kendi kodumuzu derler. Bir çalışma yalnızca kendi
+# dalında ya da main'de saklananı görür: main'dekini onbellek.yml hazır tutar, sürümler ve çekme istekleri yalnızca okur.
+name: Önbelleği al
+inputs:
+  ad:
+    required: true
+  yol:
+    required: true
+outputs:
+  anahtar:
+    value: ${{ steps.anahtar.outputs.anahtar }}
+  tam:
+    description: "true = nothing has to be compiled again but our own code · kendi kodumuzdan başka derlenecek yok"
+    value: ${{ steps.al.outputs.cache-hit }}
+runs:
+  using: composite
+  steps:
+    - id: anahtar
+      shell: bash
+      env:
+        AD: ${{ inputs.ad }}
+      run: ./araclar/onbellek-anahtari.sh "$AD" >> "$GITHUB_OUTPUT"
+    - id: al
+      uses: actions/cache/restore@v4
+      with:
+        path: ${{ inputs.yol }}
+        key: ${{ steps.anahtar.outputs.anahtar }}
+        restore-keys: ${{ inputs.ad }}-
+    # Cargo goes by a file's date, and a checkout makes them all new. The key says these are the very files that were compiled.
+    # Cargo dosyanın tarihine bakar, checkout ise hepsini yeni yapar. Anahtar, bunların derlenmiş dosyaların ta kendisi olduğunu söylüyor.
+    - if: steps.al.outputs.cache-hit == 'true'
+      shell: bash
+      run: find motor -type f -exec touch -d 2020-01-01T00:00:00 {} +
