@@ -19,9 +19,12 @@ WEBRTC="${LK_CUSTOM_WEBRTC:-}"; [ -d "$D/webrtc" ] && WEBRTC="$D/webrtc"
 NIX=""; [ -d /nix ] && NIX="--filesystem=/nix:ro"
 mkdir -p "$D"
 
-# Packing a ready program needs only the runtime, not the SDK. · Hazır programı paketlemek SDK istemez, çalışma ortamı yeter.
-EKLENTI=(--sdk-extension=org.freedesktop.Sdk.Extension.llvm23); [ -z "${HAZIR_PROGRAM:-}" ] || EKLENTI=()
-baslat() { flatpak build-init "$D/app" "${EKLENTI[@]}" $KIMLIK org.gnome.Sdk//$SURUM org.gnome.Platform//$SURUM; }
+# Packing a ready program needs only the runtime; build-init insists on an SDK that is installed, so the runtime stands in for it.
+# Hazır programı paketlemeye çalışma ortamı yeter; build-init kurulu bir SDK ister, onun yerinde çalışma ortamı durur.
+baslat() {
+  if [ -n "${HAZIR_PROGRAM:-}" ]; then flatpak build-init "$D/app" $KIMLIK org.gnome.Platform//$SURUM org.gnome.Platform//$SURUM
+  else flatpak build-init "$D/app" --sdk-extension=org.freedesktop.Sdk.Extension.llvm23 $KIMLIK org.gnome.Sdk//$SURUM org.gnome.Platform//$SURUM; fi
+}
 [ -d "$D/app" ] || baslat
 
 # An earlier build-finish cannot be repeated: start the package folder again, the compiled crates stay in $D/hedef.
@@ -60,6 +63,7 @@ desktop-file-validate "$F/share/applications/$KIMLIK.desktop"
 # StatusNotifierWatcher = system tray icon while running in the background.
 # secrets = sistem anahtarlığındaki giriş anahtarları; xdg-download = "medyayı kaydet"; pulseaudio = aramalar;
 # StatusNotifierWatcher = arka planda çalışırken sistem tepsisi simgesi.
+sed -i 's|^sdk=org.gnome.Platform/|sdk=org.gnome.Sdk/|' "$D/app/metadata"
 flatpak build-finish "$D/app" --command=rubychat --share=network --share=ipc --socket=wayland --socket=fallback-x11 \
   --socket=pulseaudio --device=dri --talk-name=org.freedesktop.secrets --talk-name=org.kde.StatusNotifierWatcher --filesystem=xdg-download
 # The repository starts empty each time: people only ever need the newest version. · Depo her seferinde boş başlar: kimseye en yeni sürümden başkası gerekmez.
