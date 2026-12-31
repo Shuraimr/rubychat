@@ -213,3 +213,8 @@ Denenecek:
 - [ ] "+" menüsü ile basılı tutulan "Ara" kartı üst üste binmiyor (`tekMenu.ts`)
 - [ ] Alt çubuğun bulanıklığı sohbete girip çıkarken gidip gelmiyor
 - [ ] Temalar › rubychat: görünüm değiştirilmişse "İlk hâline döndür", ardından "Geri al"
+
+## 4.1'den sonra (2026-12-31)
+- [ ] Basılı tutma menüsü ve hızlı tepkiler telefonun tuşlarının, üstteki saatin altına girmiyor (`src/lib/pay.ts`; 4.1.0'da yok, sonraki sürümde telefonda denenecek)
+- [ ] Mobil hız: aynı işler (soğuk açılış, sohbete ve ayarlara giriş, mesajların ve resimlerin yüklenmesi, kaydırma, basılı tutma menüsü) rubychat ve Element X'te yan yana ölçülecek; en çok kazandırandan başlanacak
+- [ ] İlk sürümde yeni derleme düzeninin toplam süresi (4.0.0: 32 dakika)
