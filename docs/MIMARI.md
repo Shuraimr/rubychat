@@ -324,7 +324,7 @@ YerelArama.svelte ──invoke──▶ matrix/yerel_arama.rs (komutlar) ──�
   Uygulama listesi `pactl -f json list sink-inputs` (rubychat'in kendi akışları hariç), tek uygulama `parec --monitor-stream=N`.
 - Çalma borusu `F_SETPIPE_SZ` ile 4096 bayta kısaltılır (gecikmeyi ses kartı belirler). `LC_NUMERIC=C` GTK'dan önce ayarlanır (Türkçe yerelde libwebrtc
   istatistik çıktısı süreci düşürüyordu).
-- **Derleme**: yalnızca Flatpak GNOME SDK 51 + llvm23 eklentisiyle (`flatpak/derle.sh`, denetim `flatpak/denetle.sh`); `LK_CUSTOM_WEBRTC`
+- **Derleme**: GitHub'da `paket/linux.sh`; elle derlemek için Flatpak GNOME SDK 51 + llvm23 eklentisi (`flatpak/derle.sh`, denetim `flatpak/denetle.sh`); `LK_CUSTOM_WEBRTC`
   `src-tauri/target/flatpak/webrtc` varsa indirme yapılmaz. Özellik kapalıyken `yerel_arama.rs` boş bir `motor` modülü kullanır, `yerel_arama_var` = false
   ve arayüz Element Call'a döner.
 - Figma: sayfa "25 · rubychat arama ekranı" (133:2). Kamera yayını YOK; Element'te uygulama ses adları görünmez (yalnızca izler).
@@ -469,6 +469,13 @@ Element Call webview'u yerine Android'de de aynı motor çalışır (`yerel-aram
   `libwayland-*` çıkarılır: ekran kartı sürücüsü sistemin Wayland kitaplıklarıyla çalışmalı.
 - **Derleme** (`.github/workflows/paketler.yml`): Linux paketleri Ubuntu 22.04 kabında tek programdan (`paket/linux.sh`), Windows kurucusu (NSIS, kullanıcı
   başına, yönetici izni istemez) GitHub'ın Windows makinesinde. `surum.yml` sürümde bunu çağırır.
+  Flatpak ayrıca derlenmez: .deb'in programını paketler (`HAZIR_PROGRAM`), program nereden kurulduğunu çalışırken anlar (`paket.rs`).
+- **Önbellek** (`onbellek.yml`): GitHub'da bir etiketin sakladığını başka etiket göremez, yalnızca `main`'inkini herkes görür. Bu yüzden derlenmiş
+  bağımlılıkları `main` hazır tutar (bağımlılık değişince ve haftada iki kez; hazırsa bir dakikada biter), sürümler yalnızca okur. Anahtar
+  `araclar/onbellek-anahtari.sh`: Cargo dosyaları (kendi sürüm numaramız hariç), `motor/` ve Rust sürümü. Tam eşleşmede `motor/` dosyalarının tarihi
+  geri alınır, yoksa Cargo onları ve üstündeki her şeyi yeniden derlerdi. Depo başına sınır 10 GB.
+- **APK** (`apk.yml`): kütüphaneyi `cargo tauri` derler; Gradle'ın aynı işi yineleyen adımı `RUBYCHAT_KUTUPHANE_HAZIR` ile atlanır (`BuildTask.kt`).
+  Araçlar `flake.nix`'in `apk` kabuğundan gelir.
 - **Deneme** aynı akışta: `paket/dene-linux.sh` paketi temiz Ubuntu, Debian, Fedora ve openSUSE'ye kurup X11 ve Wayland'da açar;
   `paket/dene-parola.sh` parola yolunu gerçek polkit'le, `paket/dene-flatpak.sh` Flatpak'ın kendini güncellemesini üç kurulum biçiminde dener;
   `paket/dene-windows.ps1` + `dene-sayfa.mjs` Windows'ta kurar, açar, günceller, kaldırır. Görüntüler ve Windows filmi çalışmanın "Artifacts" bölümünde.
